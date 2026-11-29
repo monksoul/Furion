@@ -1,0 +1,26 @@
+packages:
+  - '.'
+allowBuilds:
+  '@astryxdesign/cli': true
+  '@astryxdesign/core': true
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.76.0 || 1.80.0 || 1.82.0
+  - '@eloqnt/extractor@0.1.0'
+  - '@eloqnt/messages@0.1.0'
+  - next-intl@4.15.3 || 4.16.2
+  - autoprefixer@10.7.0
+  - '@axe-core/playwright@4.14.1'
+  - '@types/node@26.6.10 || 26.6.11'
+  - '@types/react@19.3.2 || 19.3.3'
+  - '@vitest/mocker@5.1.2'
+  - '@vitest/spy@5.1.2'
+  - vitest@5.1.2
+  - eslint@10.16.0
+  - postcss@8.5.34
+  - recharts@3.11.2
+  - '@eslint/config-array@0.23.7'
+overrides:
+  '@babel/core@<7.29.1': 7.29.7

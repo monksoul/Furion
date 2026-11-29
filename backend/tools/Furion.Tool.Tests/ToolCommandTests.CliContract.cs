@@ -1,0 +1,138 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+namespace Furion.Tool.Tests;
+
+/// <summary>
+/// 命令行参数契约回归测试，覆盖等号形式、终止符、互斥校验、JSON 失败信封与安静档输出
+/// </summary>
+/// <remarks>
+/// 参数解析与输出档位属于冻结的 CLI 契约。
+/// 每条断言都针对一个可单独复现的行为。
+/// </remarks>
+public sealed partial class ToolCommandTests
+{
+    /// <summary>
+    /// 验证 --name=value 形式与 --name value 等价
+    /// </summary>
+    [Test]
+    public async Task CliParser_AcceptsEqualsForm()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        using var staging = CreateStagingCopy(static _ => { });
+        var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-equals-");
+        var outputPath = Path.Combine(outputDirectory.FullName, "probe.fpkg");
+        try
+        {
+            var expanded = CliArguments.ExpandEqualsForm([$"--source={staging.Source}", $"--output={outputPath}"]);
+            var exitCode = await PackCommand.RunAsync(expanded);
+
+            await Assert.That(exitCode).IsEqualTo(CliExitCodes.Success)
+                .Because("--name=value must be accepted exactly like --name value.");
+            await Assert.That(File.Exists(outputPath)).IsTrue()
+                .Because("the pack command must produce the requested output file.");
+        }
+        finally
+        {
+            outputDirectory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// 验证 -- 之后的参数不再被当作全局选项剥离
+    /// </summary>
+    [Test]
+    public async Task CliParser_HonorsDoubleDashTerminator()
+    {
+        var remaining = CliOutput.SplitGlobals(["--json", "pack", "--", "--verbosity", "quiet"], out var globals, out var error);
+
+        await Assert.That(error).IsNull();
+        await Assert.That(globals.Json).IsTrue();
+        await Assert.That(globals.Verbosity).IsEqualTo(CliVerbosity.Normal)
+            .Because("global options after -- must stay as literal arguments, not change the output mode.");
+        await Assert.That(remaining).IsEquivalentTo(["pack", "--verbosity", "quiet"]);
+    }
+
+    /// <summary>
+    /// 验证诊断目标参数互斥时按用法错误拒绝
+    /// </summary>
+    [Test]
+    public async Task CliParser_RejectsConflictingDiagnoseTargets()
+    {
+        CliAmbient.Globals = new CliGlobals(false, CliVerbosity.Quiet, false);
+        var (exitCode, error) = await RunCapturingErrorAsync(() => DiagnoseCommand.RunAsync(["--dump", "missing.dmp", "--pid", "1"]));
+
+        await Assert.That(exitCode).IsEqualTo(CliExitCodes.UsageError)
+            .Because("passing two diagnosis targets is a usage error, not a silent preference.");
+        await Assert.That(error).Contains("only one of");
+    }
+
+    /// <summary>
+    /// 验证 schema 参数错误在 JSON 模式下输出失败信封
+    /// </summary>
+    [Test]
+    public async Task Schema_UsageError_EmitsJsonEnvelope()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        var (exitCode, error) = await RunCapturingErrorAsync(() => PackCommand.RunSchemaAsync(["a", "b"]));
+
+        await Assert.That(exitCode).IsEqualTo(CliExitCodes.UsageError);
+        var failure = ParseFailure(error);
+        await Assert.That(failure.Code).IsEqualTo("cli.usage");
+        await Assert.That(string.IsNullOrWhiteSpace(failure.Remediation)).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证安静档不再输出打包警告
+    /// </summary>
+    [Test]
+    public async Task Pack_Quiet_SuppressesWarnings()
+    {
+        CliAmbient.Globals = new CliGlobals(false, CliVerbosity.Quiet, false);
+        using var staging = CreateStagingCopy(static _ => { }, extraFile: "probe.xml", extraContent: "<root />"u8.ToArray());
+        var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-quiet-");
+        try
+        {
+            var (exitCode, output) = await RunPackAsync(staging.Source, Path.Combine(outputDirectory.FullName, "probe.fpkg"));
+
+            await Assert.That(exitCode).IsEqualTo(CliExitCodes.Success);
+            await Assert.That(output).DoesNotContain("Warning:")
+                .Because("quiet mode keeps the final result only and must not print warnings.");
+        }
+        finally
+        {
+            outputDirectory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// 验证签名缺少私钥时的修复建议使用命令行开关名
+    /// </summary>
+    [Test]
+    public async Task Pack_SignerWithoutKey_RemediationUsesCliOptions()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        using var staging = CreateStagingCopy(static _ => { });
+        var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-signer-");
+        try
+        {
+            var (exitCode, output) = await RunPackAsync(
+                staging.Source,
+                Path.Combine(outputDirectory.FullName, "probe.fpkg"),
+                "--signer",
+                "Probe <probe@example.com>");
+
+            await Assert.That(exitCode).IsEqualTo(CliExitCodes.SignatureTrustError);
+            var failure = ParseFailure(output);
+            await Assert.That(failure.Code).IsEqualTo("plugin.signing_key_missing");
+            await Assert.That(failure.Remediation).Contains("--key-file");
+            await Assert.That(failure.Message).DoesNotContain("AuthorKeyPath")
+                .Because("CLI users must see the command-line switch names, not library option names.");
+        }
+        finally
+        {
+            outputDirectory.Delete(recursive: true);
+        }
+    }
+}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Tests.FaultInjection.UninstallException</RootNamespace>
+    <AssemblyName>Furion.Tests.FaultInjection.UninstallException</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Description>故障注入插件：停止时始终抛异常，供卸载漏斗容错端到端测试</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

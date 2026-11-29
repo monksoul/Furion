@@ -1,0 +1,241 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Events;
+using Furion.Events.Records;
+using Furion.Hosting;
+using Furion.Plugins.Registry;
+using Furion.Sandbox.Controllers;
+using Furion.Sandbox.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+
+namespace Furion.Sandbox.Tests;
+
+/// <summary>
+/// 观测控制器查询过滤的测试
+/// </summary>
+/// <remarks>
+/// 过滤只允许在缓冲查询里发生一次。控制器不得对查询结果再做二次 Where。
+/// 用计数缓冲断言查询次数与传入过滤条件，并断言缓冲返回的条目原样进入响应。
+/// </remarks>
+public sealed class ObservabilityQueryTests
+{
+    /// <summary>
+    /// 查询过滤只发生一次
+    /// </summary>
+    [Test]
+    public async Task Query_PassesFilterOnce()
+    {
+        var records = new[]
+        {
+            new FurionEventRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, "alpha", "Furion.Tests.AlphaEvent", LogLevel.Information, "alpha event", null),
+            new FurionEventRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, "beta", "Furion.Tests.BetaEvent", LogLevel.Information, "beta event", null)
+        };
+        var buffer = new CountingEventBuffer(records);
+        var controller = new ObservabilityController(buffer, null!, null!, null!, new StubLifecycleAdministration(), null!);
+
+        var result = controller.Events("alpha", "Furion.Tests.AlphaEvent", null, 1);
+
+        var ok = (await Assert.That(result).IsTypeOf<OkObjectResult>())!;
+        var body = (await Assert.That(ok.Value).IsTypeOf<FurionSandboxEventListRow>())!;
+        await Assert.That(buffer.Queries).HasSingleItem()
+            .Because("the controller must call the buffer query once; a second Where over Items would double-filter.");
+        await Assert.That(buffer.Queries[0].PluginId).IsEqualTo("alpha");
+        await Assert.That(buffer.Queries[0].EventType).IsEqualTo("Furion.Tests.AlphaEvent");
+        await Assert.That(buffer.Queries[0].Level).IsNull();
+        await Assert.That(buffer.Queries[0].Page).IsEqualTo(1);
+        await Assert.That(buffer.Queries[0].PageSize).IsEqualTo(20);
+        await Assert.That(body.Items).Count().IsEqualTo(2)
+            .Because("items returned by the buffer must be used as-is; re-filtering by pluginId or eventType would drop a row.");
+        await Assert.That(body.Total).IsEqualTo(2);
+    }
+
+    /// <summary>
+    /// 事件类型过滤只返回匹配类型的行
+    /// </summary>
+    [Test]
+    public async Task Events_EventTypeFilter_ReturnsOnlyMatchingRows()
+    {
+        var records = new[]
+        {
+            new FurionEventRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, "alpha", "Furion.Tests.AlphaEvent", LogLevel.Information, "alpha event", null),
+            new FurionEventRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, "alpha", "Furion.Tests.BetaEvent", LogLevel.Information, "beta event", null)
+        };
+        var buffer = new FilteringEventBuffer(records);
+        var controller = new ObservabilityController(buffer, null!, null!, null!, new StubLifecycleAdministration(), null!);
+
+        var result = controller.Events(null, "Furion.Tests.AlphaEvent", null, 1);
+
+        var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxEventListRow>())!;
+        var row = (await Assert.That(body.Items).HasSingleItem())!;
+        await Assert.That(row.EventType).IsEqualTo("Furion.Tests.AlphaEvent");
+        await Assert.That(body.Total).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 响应带真与假两种采集开关状态
+    /// </summary>
+    [Test]
+    public async Task Events_ExposesCaptureEnabled()
+    {
+        var records = new[]
+        {
+            new FurionEventRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, "alpha", "Furion.Tests.AlphaEvent", LogLevel.Information, "alpha event", null)
+        };
+
+        foreach (var captureEnabled in new[] { true, false })
+        {
+            var buffer = new CountingEventBuffer(records, captureEnabled);
+            var controller = new ObservabilityController(buffer, null!, null!, null!, new StubLifecycleAdministration(), null!);
+
+            var result = controller.Events(null, null, null, 1);
+
+            var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxEventListRow>())!;
+            await Assert.That(body.CaptureEnabled).IsEqualTo(captureEnabled);
+        }
+    }
+
+    /// <summary>
+    /// 响应把发布者与目标插件分开返回
+    /// </summary>
+    [Test]
+    public async Task Events_ExposesPublisherAndTargetPlugin()
+    {
+        var records = new[]
+        {
+            new FurionEventRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, FurionDefaults.BrainId, "Furion.Plugins.Registry.Events.FurionPluginActivatedEvent", LogLevel.Information, "activated", null, "demo")
+        };
+        var buffer = new CountingEventBuffer(records);
+        var controller = new ObservabilityController(buffer, null!, null!, null!, new StubLifecycleAdministration(), null!);
+
+        var result = controller.Events(null, null, null, 1);
+
+        var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxEventListRow>())!;
+        var row = (await Assert.That(body.Items).HasSingleItem())!;
+        await Assert.That(row.PluginId).IsEqualTo(FurionDefaults.BrainId);
+        await Assert.That(row.TargetPluginId).IsEqualTo("demo");
+    }
+
+    /// <summary>
+    /// 记录查询条件并按原样返回固定条目的缓冲
+    /// </summary>
+    /// <param name="records">固定返回的条目</param>
+    /// <param name="captureEnabled">采集开关状态</param>
+    private sealed class CountingEventBuffer(IReadOnlyList<FurionEventRecord> records, bool captureEnabled = true) : IFurionEventBuffer
+    {
+        /// <summary>
+        /// 已发生的查询调用
+        /// </summary>
+        public List<QueryCall> Queries { get; } = [];
+
+        /// <inheritdoc />
+        public int Count => records.Count;
+
+        /// <inheritdoc />
+        public bool CaptureEnabled => captureEnabled;
+
+        /// <inheritdoc />
+        public (IReadOnlyList<FurionEventRecord> Items, int Total) Query(string? pluginId, string? eventType, LogLevel? level, int page, int pageSize)
+        {
+            Queries.Add(new QueryCall(pluginId, eventType, level, page, pageSize));
+            return (records, records.Count);
+        }
+    }
+
+    /// <summary>
+    /// 按事件类型过滤固定条目的缓冲
+    /// </summary>
+    /// <param name="records">固定返回的条目</param>
+    private sealed class FilteringEventBuffer(IReadOnlyList<FurionEventRecord> records) : IFurionEventBuffer
+    {
+        /// <inheritdoc />
+        public int Count => records.Count;
+
+        /// <inheritdoc />
+        public bool CaptureEnabled => true;
+
+        /// <inheritdoc />
+        public (IReadOnlyList<FurionEventRecord> Items, int Total) Query(string? pluginId, string? eventType, LogLevel? level, int page, int pageSize)
+        {
+            var matched = records
+                .Where(record => eventType is null || string.Equals(record.EventType, eventType, StringComparison.Ordinal))
+                .ToArray();
+            return (matched, matched.Length);
+        }
+    }
+
+    /// <summary>
+    /// 一次查询调用的条件快照
+    /// </summary>
+    /// <param name="PluginId">插件标识过滤</param>
+    /// <param name="EventType">事件类型过滤</param>
+    /// <param name="Level">级别过滤</param>
+    /// <param name="Page">页码</param>
+    /// <param name="PageSize">每页条数</param>
+    private sealed record QueryCall(string? PluginId, string? EventType, LogLevel? Level, int Page, int PageSize);
+
+    /// <summary>
+    /// 只提供已安装清单的生命周期管理面替身
+    /// </summary>
+    /// <remarks>
+    /// 观测事件动作只读取 Running，默认取 Installed，其余管理能力一律不支持。
+    /// </remarks>
+    private sealed class StubLifecycleAdministration : IFurionPluginLifecycleAdministration
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FurionPluginRecord> Installed => [];
+
+        /// <inheritdoc />
+        public bool IsInstalled(string pluginId) => throw new NotSupportedException("The stub does not track installed state.");
+
+        /// <inheritdoc />
+        public bool IsActive(string pluginId) => throw new NotSupportedException("The stub does not track active state.");
+
+        /// <inheritdoc />
+        public FurionPluginRecord? Find(string pluginId) => throw new NotSupportedException("The stub does not track records.");
+
+        /// <inheritdoc />
+        public string GetPublicPrefix(string pluginId) => throw new NotSupportedException("The stub has no public prefix.");
+
+        /// <inheritdoc />
+        public string GetFrontendPrefix(string pluginId) => throw new NotSupportedException("The stub has no frontend prefix.");
+
+        /// <inheritdoc />
+        public IReadOnlyList<string> FindDependents(string pluginId) => throw new NotSupportedException("The stub has no dependency graph.");
+
+        /// <inheritdoc />
+        public IReadOnlyList<FurionPendingRestartInformation> PendingRestarts => throw new NotSupportedException("The stub has no pending restarts.");
+
+        /// <inheritdoc />
+        public IReadOnlyList<string> PendingCleanup => throw new NotSupportedException("The stub has no pending cleanup.");
+
+        /// <inheritdoc />
+        public IReadOnlyList<FurionPluginCleanupDeadLetter> AbandonedCleanups => throw new NotSupportedException("The stub has no abandoned cleanups.");
+
+        /// <inheritdoc />
+        public Task InitializeAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not initialize.");
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionPluginRecord>> InstallAsync(Stream package, FurionInstallOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not install packages.");
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionPluginRecord>> UpgradeAsync(Stream package, FurionInstallOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not upgrade packages.");
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionPluginRecord>> UninstallAsync(string pluginId, FurionUninstallOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not uninstall plugins.");
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionPluginRecord>> EnableAsync(string pluginId, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not enable plugins.");
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionPluginRecord>> DisableAsync(string pluginId, FurionDisableOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not disable plugins.");
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionPluginRecord>> ReloadAsync(string pluginId, FurionReloadOptions? options = null, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not reload plugins.");
+
+        /// <inheritdoc />
+        public Task ProvisionLicenseAsync(string pluginId, string licenseDocument, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not provision licenses.");
+    }
+}

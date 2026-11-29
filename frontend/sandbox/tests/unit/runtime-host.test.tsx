@@ -1,0 +1,186 @@
+import type { ReactNode } from 'react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { SWRConfig } from 'swr';
+import { LayerProvider } from '@astryxdesign/core/Layer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { RuntimeView } from '@/components/runtime/RuntimeView';
+import { HostView } from '@/components/runtime/HostView';
+import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
+import { SANDBOX_PERMISSIONS } from '@/lib/authz';
+import { useTasks } from '@/stores/tasks';
+import { useUi } from '@/stores/ui';
+import { stubApi } from '../support/api';
+
+/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
+const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
+vi.mock('@/lib/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/query')>();
+  return { ...actual, useQueryParams: () => queryState.params };
+});
+
+/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染组件。 */
+function renderConsole(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+        <LayerProvider>{ui}</LayerProvider>
+      </SWRConfig>
+    </NextIntlClientProvider>
+  );
+}
+
+const BOOTSTRAP = { apiPrefix: '/furion', brainVersion: '6.0.0+build.1', plugins: [] };
+const HEALTH = {
+  status: 'healthy',
+  totalDurationMs: 2.3,
+  checks: [{ name: 'self', status: 'healthy', durationMs: 1.1, description: null }]
+};
+
+describe('运行时页门控', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    queryState.params = new URLSearchParams();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+  });
+
+  it('只有 host.restart 时进入宿主视图，不显示配置页签', async () => {
+    signIn({ settingsView: false, settingsManage: false, hostRestart: true });
+    const requested = stubApi([
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH }
+    ]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.runtime.configView)).not.toBeInTheDocument();
+    await waitFor(() => expect(requested.some((url) => url.includes('/frontend'))).toBe(true));
+  });
+
+  it('只有 settings.view 时显示配置页签，没有重启入口', async () => {
+    signIn({ settingsView: true, hostRestart: false });
+    stubApi([
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH },
+      { path: '/settings', body: { entries: [], storage: 'file' } }
+    ]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.runtime.configView)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.runtime.restart })).toBeNull();
+    expect(screen.queryByText(zhCN.runtime.restartCardTitle)).toBeNull();
+  });
+
+  it('两项能力都没有时只显示无权限说明，且不发起任何请求', async () => {
+    signIn({ settingsView: false, hostRestart: false });
+    const requested = stubApi([]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.forbidden.title)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.forbidden.description)).toBeInTheDocument();
+    expect(screen.getByText(SANDBOX_PERMISSIONS.settingsView)).toBeInTheDocument();
+    expect(screen.getByText(SANDBOX_PERMISSIONS.hostRestart)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.gateOr)).toBeInTheDocument();
+    expect(requested).toEqual([]);
+  });
+
+  it('只有 host.restart 时 view=config 落回宿主视图并提示缺少配置权限', async () => {
+    signIn({ settingsView: false, hostRestart: true });
+    queryState.params = new URLSearchParams('view=config');
+    const requested = stubApi([
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH }
+    ]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.runtime.configView)).not.toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.configViewForbidden)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.configViewForbiddenDescription)).toBeInTheDocument();
+    expect(requested.some((url) => url.includes('/settings'))).toBe(false);
+  });
+});
+
+describe('宿主视图', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    queryState.params = new URLSearchParams();
+    useTasks.setState({ tasks: [] });
+    useUi.setState({ taskTrayOpen: false });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+  });
+
+  it('只展示宿主版本、只读管理前缀与实时健康检查结果', async () => {
+    const requested = stubApi([
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH }
+    ]);
+    renderConsole(<HostView locale="zh-CN" />);
+
+    expect(await screen.findByText('6.0.0')).toBeInTheDocument();
+    await waitFor(() => expect(document.body.textContent).toContain('/furion'));
+    expect(screen.getByText(zhCN.runtime.hostFactsDescription)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.healthRealtimeHint)).toBeInTheDocument();
+    expect(await screen.findByText('self')).toBeInTheDocument();
+    await waitFor(() => expect(requested.some((url) => url.includes('/health'))).toBe(true));
+  });
+
+  it('健康检查失败时显示可重试错误', async () => {
+    const requested = stubApi([
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: { code: 'test.failure', detail: 'health unavailable' }, status: 500 }
+    ]);
+    renderConsole(<HostView locale="zh-CN" />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    const before = requested.filter((url) => url.includes('/health')).length;
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
+    await waitFor(() => expect(requested.filter((url) => url.includes('/health')).length).toBeGreaterThan(before));
+  });
+
+  it('重启确认框写明 202、503、连接中断与实例身份边界', async () => {
+    stubApi([
+      { path: '/host/restart', body: { restarted: false, failureReason: 'process path unavailable' }, status: 503 },
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH }
+    ]);
+    renderConsole(<HostView locale="zh-CN" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.runtime.restart }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(zhCN.runtime.restartDescription)).toBeInTheDocument();
+
+    expect(screen.getByText(zhCN.runtime.restartAcceptedNote)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.restartFailedNote)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.restartConnectionNote)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.restartIdentityNote)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.restartTrayNote)).toBeInTheDocument();
+  });
+
+  it('确认重启后提交请求并打开任务托盘承接过程', async () => {
+    const requested = stubApi([
+      { path: '/host/restart', body: { restarted: false, failureReason: 'process path unavailable' }, status: 503 },
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH }
+    ]);
+    renderConsole(<HostView locale="zh-CN" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.runtime.restart }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.runtime.restartConfirm }));
+
+    await waitFor(() => expect(requested.some((url) => url.includes('/host/restart'))).toBe(true));
+    expect(useUi.getState().taskTrayOpen).toBe(true);
+    expect(useTasks.getState().tasks.length).toBeGreaterThan(0);
+  });
+});

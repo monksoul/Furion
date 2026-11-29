@@ -1,0 +1,35 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "hot-demo",
+  "name": "Hot Install Demo",
+  "version": "1.0.0",
+  "description": "Runtime hot-install verification plugin",
+  "author": "Bai Xiaoseng",
+  "company": "Baiqian Technology (Guangdong) Co., Ltd.",
+  "license": "UNLICENSED",
+  "entry": "Furion.Tests.HotInstallPlugin.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/declared",
+      "text": "declared-text",
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/described",
+      "handler": "HotHandlers:Describe",
+      "anonymous": true
+    },
+    {
+      "method": "GET",
+      "path": "/secured",
+      "text": "secured-text",
+      "permission": "home.view"
+    }
+  ]
+}

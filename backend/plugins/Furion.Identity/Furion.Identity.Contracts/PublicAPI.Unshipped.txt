@@ -1,0 +1,147 @@
+#nullable enable
+const Furion.Identity.FurionIdentityProviders.Local = "local" -> string!
+const Furion.Identity.FurionIdentityOptions.PasswordMaximumLength = 128 -> int
+Furion.Identity.FurionAuthAuditEntry
+Furion.Identity.FurionAuthAuditEntry.ClientAddress.get -> string?
+Furion.Identity.FurionAuthAuditEntry.ClientAddress.init -> void
+Furion.Identity.FurionAuthAuditEntry.FurionAuthAuditEntry(System.DateTimeOffset timestampUtc, string! providerId, string! username, int? userId, string? tenantId, Furion.Identity.FurionAuthAuditOutcome outcome, string? clientAddress) -> void
+Furion.Identity.FurionAuthAuditEntry.Outcome.get -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditEntry.Outcome.init -> void
+Furion.Identity.FurionAuthAuditEntry.ProviderId.get -> string!
+Furion.Identity.FurionAuthAuditEntry.ProviderId.init -> void
+Furion.Identity.FurionAuthAuditEntry.TenantId.get -> string?
+Furion.Identity.FurionAuthAuditEntry.TenantId.init -> void
+Furion.Identity.FurionAuthAuditEntry.TimestampUtc.get -> System.DateTimeOffset
+Furion.Identity.FurionAuthAuditEntry.TimestampUtc.init -> void
+Furion.Identity.FurionAuthAuditEntry.UserId.get -> int?
+Furion.Identity.FurionAuthAuditEntry.UserId.init -> void
+Furion.Identity.FurionAuthAuditEntry.Username.get -> string!
+Furion.Identity.FurionAuthAuditEntry.Username.init -> void
+Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.Failed = 2 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.LockedOut = 3 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.RefreshTokenReuse = 5 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.Revoked = 4 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.Succeeded = 1 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.Unknown = 0 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionIdentityOptions
+Furion.Identity.FurionIdentityOptions.AuthAuditRetentionDays.get -> int
+Furion.Identity.FurionIdentityOptions.AuthAuditRetentionDays.set -> void
+Furion.Identity.FurionIdentityOptions.AutoMigrate.get -> bool
+Furion.Identity.FurionIdentityOptions.AutoMigrate.set -> void
+Furion.Identity.FurionIdentityOptions.ConnectionString.get -> string?
+Furion.Identity.FurionIdentityOptions.ConnectionString.set -> void
+Furion.Identity.FurionIdentityOptions.FurionIdentityOptions() -> void
+Furion.Identity.FurionIdentityOptions.LockoutDurationMinutes.get -> int
+Furion.Identity.FurionIdentityOptions.LockoutDurationMinutes.set -> void
+Furion.Identity.FurionIdentityOptions.LockoutMaxFailedAccessAttempts.get -> int
+Furion.Identity.FurionIdentityOptions.LockoutMaxFailedAccessAttempts.set -> void
+Furion.Identity.FurionIdentityOptions.PasswordHashIterations.get -> int
+Furion.Identity.FurionIdentityOptions.PasswordHashIterations.set -> void
+Furion.Identity.FurionIdentityOptions.PasswordRequireDigit.get -> bool
+Furion.Identity.FurionIdentityOptions.PasswordRequireDigit.set -> void
+Furion.Identity.FurionIdentityOptions.PasswordRequiredLength.get -> int
+Furion.Identity.FurionIdentityOptions.PasswordRequiredLength.set -> void
+Furion.Identity.FurionIdentityOptions.PasswordRequireLowercase.get -> bool
+Furion.Identity.FurionIdentityOptions.PasswordRequireLowercase.set -> void
+Furion.Identity.FurionIdentityOptions.PasswordRequireNonAlphanumeric.get -> bool
+Furion.Identity.FurionIdentityOptions.PasswordRequireNonAlphanumeric.set -> void
+Furion.Identity.FurionIdentityOptions.PasswordRequireUppercase.get -> bool
+Furion.Identity.FurionIdentityOptions.PasswordRequireUppercase.set -> void
+Furion.Identity.FurionIdentityOptions.RefreshTokenAbsoluteLifetimeDays.get -> int
+Furion.Identity.FurionIdentityOptions.RefreshTokenAbsoluteLifetimeDays.set -> void
+Furion.Identity.FurionIdentityOptions.RefreshTokenLifetimeDays.get -> int
+Furion.Identity.FurionIdentityOptions.RefreshTokenLifetimeDays.set -> void
+Furion.Identity.FurionIdentityOptions.SeedInitialAdmin.get -> bool
+Furion.Identity.FurionIdentityOptions.SeedInitialAdmin.set -> void
+Furion.Identity.FurionIdentityOptions.TokenAudience.get -> string?
+Furion.Identity.FurionIdentityOptions.TokenAudience.set -> void
+Furion.Identity.FurionIdentityOptions.TokenIssuer.get -> string?
+Furion.Identity.FurionIdentityOptions.TokenIssuer.set -> void
+Furion.Identity.FurionIdentityOptions.TokenLifetimeHours.get -> int
+Furion.Identity.FurionIdentityOptions.TokenLifetimeHours.set -> void
+Furion.Identity.FurionIdentityOptions.TokenSigningSecret.get -> string?
+Furion.Identity.FurionIdentityOptions.TokenSigningSecret.set -> void
+Furion.Identity.FurionIdentityPage<T>
+Furion.Identity.FurionIdentityPage<T>.<Clone>$() -> Furion.Identity.FurionIdentityPage<T>!
+Furion.Identity.FurionIdentityPage<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T>! Items, out int Total, out int Page, out int PageSize) -> void
+Furion.Identity.FurionIdentityPage<T>.Equals(Furion.Identity.FurionIdentityPage<T>? other) -> bool
+Furion.Identity.FurionIdentityPage<T>.FurionIdentityPage(System.Collections.Generic.IReadOnlyList<T>! Items, int Total, int Page, int PageSize) -> void
+Furion.Identity.FurionIdentityPage<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+Furion.Identity.FurionIdentityPage<T>.Items.init -> void
+Furion.Identity.FurionIdentityPage<T>.Page.get -> int
+Furion.Identity.FurionIdentityPage<T>.Page.init -> void
+Furion.Identity.FurionIdentityPage<T>.PageSize.get -> int
+Furion.Identity.FurionIdentityPage<T>.PageSize.init -> void
+Furion.Identity.FurionIdentityPage<T>.Total.get -> int
+Furion.Identity.FurionIdentityPage<T>.Total.init -> void
+Furion.Identity.FurionIdentityProviders
+Furion.Identity.FurionRoleDirectoryRow
+Furion.Identity.FurionRoleDirectoryRow.CreatedAt.get -> System.DateTime
+Furion.Identity.FurionRoleDirectoryRow.CreatedAt.init -> void
+Furion.Identity.FurionRoleDirectoryRow.Description.get -> string?
+Furion.Identity.FurionRoleDirectoryRow.Description.init -> void
+Furion.Identity.FurionRoleDirectoryRow.FurionRoleDirectoryRow(int id, string! name, string? description, int userCount, int permissionCount, System.DateTime createdAt) -> void
+Furion.Identity.FurionRoleDirectoryRow.Id.get -> int
+Furion.Identity.FurionRoleDirectoryRow.Id.init -> void
+Furion.Identity.FurionRoleDirectoryRow.Name.get -> string!
+Furion.Identity.FurionRoleDirectoryRow.Name.init -> void
+Furion.Identity.FurionRoleDirectoryRow.PermissionCount.get -> int
+Furion.Identity.FurionRoleDirectoryRow.PermissionCount.init -> void
+Furion.Identity.FurionRoleDirectoryRow.UserCount.get -> int
+Furion.Identity.FurionRoleDirectoryRow.UserCount.init -> void
+Furion.Identity.FurionUserDirectoryRow
+Furion.Identity.FurionUserDirectoryRow.CreatedAt.get -> System.DateTime
+Furion.Identity.FurionUserDirectoryRow.CreatedAt.init -> void
+Furion.Identity.FurionUserDirectoryRow.DisplayName.get -> string!
+Furion.Identity.FurionUserDirectoryRow.DisplayName.init -> void
+Furion.Identity.FurionUserDirectoryRow.Email.get -> string?
+Furion.Identity.FurionUserDirectoryRow.Email.init -> void
+Furion.Identity.FurionUserDirectoryRow.FurionUserDirectoryRow(int id, string! username, string! displayName, string? email, bool isEnabled, System.DateTime createdAt) -> void
+Furion.Identity.FurionUserDirectoryRow.Id.get -> int
+Furion.Identity.FurionUserDirectoryRow.Id.init -> void
+Furion.Identity.FurionUserDirectoryRow.IsEnabled.get -> bool
+Furion.Identity.FurionUserDirectoryRow.IsEnabled.init -> void
+Furion.Identity.FurionUserDirectoryRow.Username.get -> string!
+Furion.Identity.FurionUserDirectoryRow.Username.init -> void
+Furion.Identity.FurionUserRoleRow
+Furion.Identity.FurionUserRoleRow.FurionUserRoleRow(int userId, int roleId, string! roleName) -> void
+Furion.Identity.FurionUserRoleRow.RoleId.get -> int
+Furion.Identity.FurionUserRoleRow.RoleId.init -> void
+Furion.Identity.FurionUserRoleRow.RoleName.get -> string!
+Furion.Identity.FurionUserRoleRow.RoleName.init -> void
+Furion.Identity.FurionUserRoleRow.UserId.get -> int
+Furion.Identity.FurionUserRoleRow.UserId.init -> void
+Furion.Identity.IFurionAuthAuditStore
+Furion.Identity.IFurionAuthAuditStore.GetRecentAsync(int take, string? tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Identity.FurionAuthAuditEntry!>!>!
+Furion.Identity.IFurionAuthAuditStore.GetRecentAsync(int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Identity.FurionAuthAuditEntry!>!>!
+Furion.Identity.IFurionAuthAuditStore.RecordAsync(Furion.Identity.FurionAuthAuditEntry! entry, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionExternalLoginStore
+Furion.Identity.IFurionExternalLoginStore.FindUserAsync(string! providerId, string! externalKey, string? tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int?>!
+Furion.Identity.IFurionExternalLoginStore.LinkAsync(int userId, string! providerId, string! externalKey, string? tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionExternalLoginStore.UnlinkAsync(int userId, string! providerId, string? tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionIdentityLoginThrottle
+Furion.Identity.IFurionIdentityLoginThrottle.IsLockedAsync(string! username, string? clientAddress, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Identity.IFurionIdentityLoginThrottle.RecordFailureAsync(string! username, string? clientAddress, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionIdentityLoginThrottle.ResetAsync(string! username, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionRoleStore
+Furion.Identity.IFurionRoleStore.AssignRolesAsync(int userId, string! tenantId, System.Collections.Generic.IReadOnlyList<string!>! roles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionRoleStore.GetPermissionsAsync(int userId, string! tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+Furion.Identity.IFurionRoleStore.GetPermissionsForRoleIdsAsync(System.Collections.Generic.IReadOnlyList<int>! roleIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+Furion.Identity.IFurionRoleStore.GetRolesAsync(int userId, string! tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+Furion.Identity.IFurionTenantMembershipStore
+Furion.Identity.IFurionTenantMembershipStore.GetTenantsAsync(int userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+Furion.Identity.IFurionTenantMembershipStore.IsMemberAsync(int userId, string! tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Identity.IFurionUserDirectory
+Furion.Identity.IFurionUserDirectory.FindUserAsync(int id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Furion.Identity.FurionUserDirectoryRow?>!
+Furion.Identity.IFurionUserDirectory.GetAllUserRolesAsync(int userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Identity.FurionUserRoleRow!>!>!
+Furion.Identity.IFurionUserDirectory.GetRolesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Identity.FurionRoleDirectoryRow!>!>!
+Furion.Identity.IFurionUserDirectory.GetUserRolesAsync(int userId, string? tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Identity.FurionUserRoleRow!>!>!
+Furion.Identity.IFurionUserDirectory.GetUsersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Identity.FurionUserDirectoryRow!>!>!
+Furion.Identity.IFurionUserDirectoryAdministration
+Furion.Identity.IFurionUserDirectoryAdministration.AssignUserRolesAsync(int userId, string? tenantId, System.Collections.Generic.IReadOnlyList<int>! roleIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+override Furion.Identity.FurionIdentityPage<T>.Equals(object? obj) -> bool
+override Furion.Identity.FurionIdentityPage<T>.GetHashCode() -> int
+override Furion.Identity.FurionIdentityPage<T>.ToString() -> string!
+static Furion.Identity.FurionIdentityPage<T>.operator !=(Furion.Identity.FurionIdentityPage<T>? left, Furion.Identity.FurionIdentityPage<T>? right) -> bool
+static Furion.Identity.FurionIdentityPage<T>.operator ==(Furion.Identity.FurionIdentityPage<T>? left, Furion.Identity.FurionIdentityPage<T>? right) -> bool

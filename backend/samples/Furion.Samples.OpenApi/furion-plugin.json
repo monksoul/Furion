@@ -1,0 +1,11 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "furion-openapi",
+  "name": "OpenAPI 文档",
+  "version": "1.0.0",
+  "description": "插件自托管的 Swagger 文档与界面，覆盖整个应用接口",
+  "author": "百小僧",
+  "company": "百签科技（广东）有限公司",
+  "license": "MPL-2.0",
+  "entry": "Furion.Samples.OpenApi.dll"
+}

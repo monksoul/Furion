@@ -1,0 +1,66 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { readQueryView } from '@/lib/query-view';
+import { useQueryParams } from '@/lib/query';
+import { PageLayout } from '@/components/common/PageLayout';
+import { QueryTabs } from '@/components/common/QueryTabs';
+import { QueryViewNotice } from '@/components/common/QueryViewNotice';
+import { CapabilityGate } from '@/components/common/CapabilityGate';
+import { EventsView } from '@/components/observe/EventsView';
+import { LogsView } from '@/components/observe/LogsView';
+import { DiscoveryView } from '@/components/observe/DiscoveryView';
+import { MetricsView } from '@/components/observe/MetricsView';
+
+/** 观测工作区属性。 */
+interface ObserveViewProps {
+  /** 当前语言。 */
+  locale: string;
+}
+
+/** 观测工作区的视图白名单，顺序即页签顺序。 */
+const VIEWS = ['events', 'logs', 'discovery', 'metrics'] as const;
+
+/** 各视图的页头说明，全部来自文案表。 */
+const VIEW_DESCRIPTION_KEYS = {
+  events: 'eventsDescription',
+  logs: 'logsDescription',
+  discovery: 'discoveryDescription',
+  metrics: 'metricsDescription'
+} as const;
+
+/** 观测工作区：事件、日志、发现与指标。页头与视图切换固定在 Layout header 槽。 */
+export function ObserveView({ locale }: ObserveViewProps) {
+  const t = useTranslations('observe');
+  const params = useQueryParams();
+  const parsed = readQueryView(params.get('view'), VIEWS, 'events');
+  const view = parsed.view;
+  return (
+    <CapabilityGate capability="observabilityView" locale={locale}>
+      <PageLayout
+        title={t('title')}
+        description={t(VIEW_DESCRIPTION_KEYS[view])}
+        actions={
+          <QueryTabs
+            label={t('title')}
+            value={view}
+            tabs={[
+              { value: 'events', label: t('eventsView') },
+              { value: 'logs', label: t('logsView') },
+              { value: 'discovery', label: t('discoveryView') },
+              { value: 'metrics', label: t('metricsView') }
+            ]}
+          />
+        }
+        headerExtra={parsed.unknown ? (
+          <QueryViewNotice titleKey="common.noticeUnknownView" descriptionKey="common.noticeUnknownViewDescription" />
+        ) : undefined}
+      >
+        {view === 'logs' ? <LogsView locale={locale} /> : null}
+        {view === 'discovery' ? <DiscoveryView locale={locale} /> : null}
+        {view === 'metrics' ? <MetricsView locale={locale} /> : null}
+        {view === 'events' ? <EventsView locale={locale} /> : null}
+      </PageLayout>
+    </CapabilityGate>
+  );
+}

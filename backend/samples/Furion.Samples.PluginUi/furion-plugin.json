@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "plugin-ui",
+  "name": "Sample Plugin UI",
+  "version": "1.0.0",
+  "description": "插件前端静态页面样例，由大脑按插件前缀托管，不依赖宿主壳。",
+  "entry": "Furion.Samples.PluginUi.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

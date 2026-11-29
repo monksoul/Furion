@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion\Furion.csproj" />
+    <ProjectReference Include="..\Furion.TestSupport\Furion.TestSupport.csproj" />
+    <ProjectReference Include="..\Furion.Tests.TestPlugin\Furion.TestPlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Furion.Tests.TestPlugin.Dependency\Furion.TestPlugin.Dependency.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- 并行测试程序集不带程序集级 [NotInParallel]，按 TUnit 默认并行执行以验证并行装载与卸载不串扰 -->
+  <Target Name="CopyParallelPluginFixture" AfterTargets="Build">
+    <ItemGroup>
+      <_ParallelPluginFiles Include="$(MSBuildProjectDirectory)\..\Furion.Tests.TestPlugin\bin\$(Configuration)\$(TargetFramework)\Furion.TestPlugin.*" />
+      <_ParallelPluginFiles Include="$(MSBuildProjectDirectory)\..\Furion.Tests.TestPlugin.Dependency\bin\$(Configuration)\$(TargetFramework)\Furion.TestPlugin.Dependency.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ParallelPluginFiles)" DestinationFolder="$(OutputPath)parallel-plugin\" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

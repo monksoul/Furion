@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "sample-blazor-2",
+  "name": "Sample Blazor WASM Plugin 2",
+  "version": "1.0.0",
+  "description": "托管同一 Blazor WebAssembly 应用的第二份样例插件，用于验证多插件隔离。",
+  "entry": "Furion.Samples.BlazorPlugin2.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

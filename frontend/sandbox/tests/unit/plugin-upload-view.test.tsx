@@ -1,0 +1,160 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { PackageUploadView } from '@/components/plugins/PackageUploadView';
+import { useTasks } from '@/stores/tasks';
+import { useUi } from '@/stores/ui';
+import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
+import { jsonResponse, stubApi } from '../support/api';
+
+/** 插件列表接口的模拟行。 */
+const PLUGIN_ROWS = [
+  {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.2.3',
+    state: 'enabled',
+    source: 'installed',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: null
+  }
+];
+
+/** 插件列表接口的模拟路由。 */
+function pluginRoutes() {
+  return [{ path: '/plugins', body: { items: PLUGIN_ROWS } }];
+}
+
+describe('插件包上传视图', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    useTasks.setState({ tasks: [] });
+    useUi.setState({ taskTrayOpen: false });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+    useUi.setState({ taskTrayOpen: false });
+  });
+
+  it('无受信权限时隐藏未签名与系统插件特权选项', async () => {
+    signIn({ pluginsTrust: false, pluginsManage: false });
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.installForm.allowUnsigned)).not.toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.installForm.confirmSystem)).not.toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.installForm.privilegedHint)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.upgradeForm.allowDowngrade)).not.toBeInTheDocument();
+  });
+
+  it('受信权限显示特权选项，安装形态不显示降级选项', async () => {
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+
+    expect(await screen.findByText(zhCN.plugins.installForm.allowUnsigned)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.installForm.confirmSystem)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.upgradeForm.allowDowngrade)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.installForm.submit })).toBeInTheDocument();
+  });
+
+  it('升级形态显示目标当前版本与降级选项', async () => {
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    expect(await screen.findByText(/Demo · 当前版本: 1\.2\.3/)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.upgradeForm.targetHint)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.upgradeForm.allowDowngrade)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.upgradeForm.submit })).toBeInTheDocument();
+  });
+
+  it('升级目标不在列表时显示选择插件空态', async () => {
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="ghost" />);
+
+    expect(await screen.findByText(zhCN.plugins.selectPlugin)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.backToList })).toBeInTheDocument();
+  });
+
+  it('无安装权限时提交按钮不可用', async () => {
+    signIn({ pluginsInstall: false });
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+
+    expect(await screen.findByRole('button', { name: zhCN.plugins.installForm.submit })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('未选择文件时提交给出前端校验提示', async () => {
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.installForm.submit }));
+    expect(await screen.findByText(zhCN.validation.packageRequired)).toBeInTheDocument();
+  });
+
+  it('上传超限时展示宿主纯文本原文，失败后保留文件可再次提交', async () => {
+    const hostText = 'The plugin package is too large (2048 bytes). The limit is 1024 bytes.';
+    const requests: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+      requests.push(method + ' ' + url);
+      if (method === 'POST') {
+        return new Response(hostText, { status: 413, headers: { 'content-type': 'text/plain' } });
+      }
+      return jsonResponse({ items: PLUGIN_ROWS });
+    }));
+
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
+
+    // 413 是纯文本响应：原文原样展示，并给出上限口径说明，而不是解析 JSON。
+    expect(await screen.findByText(hostText)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.upload.tooLargeTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.upload.tooLargeHint)).toBeInTheDocument();
+
+    // 失败不丢文件：再次提交会重新上传同一份包。
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
+    await waitFor(() => expect(requests.filter((entry) => entry.startsWith('POST '))).toHaveLength(2));
+  });
+
+  it('上传中在页内任务卡提供取消入口', async () => {
+    let aborted = false;
+    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') !== 'POST') {
+        return Promise.resolve(jsonResponse({ items: PLUGIN_ROWS }));
+      }
+      return new Promise<Response>((_resolve, reject) => {
+        const stop = (): void => {
+          aborted = true;
+          reject(new DOMException('Aborted', 'AbortError'));
+        };
+        if (init?.signal?.aborted === true) {
+          stop();
+          return;
+        }
+        init?.signal?.addEventListener('abort', stop, { once: true });
+      });
+    }));
+
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.task.cancel }));
+
+    await waitFor(() => expect(useTasks.getState().tasks.some((task) => task.status === 'canceled')).toBe(true));
+    expect(aborted).toBe(true);
+  });
+});

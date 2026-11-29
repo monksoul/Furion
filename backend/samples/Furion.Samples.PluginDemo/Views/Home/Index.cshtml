@@ -1,0 +1,14 @@
+@model HomeModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<h1 class="title">@Model.Title</h1>
+<p class="message">@Model.Message</p>
+
+<ul class="counts">
+    <li>Heartbeat ticks: <span class="heartbeats">@Model.Heartbeats</span></li>
+    <li>Received events: <span class="pings">@Model.Pings</span></li>
+</ul>
+
+<a href="@Url.Content("~/Home/Index")" class="back-link">Back to home</a>

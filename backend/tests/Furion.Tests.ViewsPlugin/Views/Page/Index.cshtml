@@ -1,0 +1,10 @@
+@model PageModel
+<h1>@Model.Title</h1>
+<label asp-for="Message"></label>
+<p class="message">@Model.Message</p>
+<a asp-action="About" class="about-link">about</a>
+<partial name="_Card" model="Model" />
+<a class="bare-link" href="/Page/About">bare</a>
+<a class="cross-plugin-link" href="@FurionLinkBoundary.Plugin("views-plugin2", "/Page/About")">cross</a>
+<a class="host-root-link" href="@FurionLinkBoundary.HostRoot("/health")">host</a>
+<a class="marker-bare-link" href="furion-plugin:views-plugin2:/Page/About">marker</a>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Tests.PagesPlugin</RootNamespace>
+    <AssemblyName>Furion.Tests.PagesPlugin</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <!-- 验收载体只依赖契约包，不引用大脑实现 -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+    <ProjectReference Include="..\Furion.Tests.PagesPlugin.Rcl\Furion.Tests.PagesPlugin.Rcl.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="furion-plugin.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <Content Update="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

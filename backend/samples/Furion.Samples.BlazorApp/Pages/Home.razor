@@ -1,0 +1,47 @@
+@page "/"
+@using System.Net.Http.Headers
+@inject HttpClient Http
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Blazor WASM plugin</PageTitle>
+
+<h1>Furion Blazor WASM plugin</h1>
+<p id="marker">blazor-wasm-plugin</p>
+<p id="api">@message</p>
+<p id="secure">@secureMessage</p>
+
+@code {
+    private string message = "loading";
+    private string secureMessage = "unauthorized";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var endpoint = new Uri(new Uri(Navigation.BaseUri), "blazor-data");
+        var result = await Http.GetFromJsonAsync<BlazorData>(endpoint);
+        message = result?.Message ?? "empty";
+
+        var token = await ReadTokenAsync();
+        if (!string.IsNullOrWhiteSpace(token))
+        {
+            Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var secureEndpoint = new Uri(new Uri(Navigation.BaseUri), "blazor-secure");
+            var secure = await Http.GetFromJsonAsync<BlazorData>(secureEndpoint);
+            secureMessage = secure?.Message ?? "empty";
+        }
+    }
+
+    private async Task<string?> ReadTokenAsync()
+    {
+        try
+        {
+            return await JS.InvokeAsync<string?>("localStorage.getItem", "furion-token");
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private sealed record BlazorData(string Message);
+}

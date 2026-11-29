@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/plugins/">
+    <Project Path="Furion.Plugin1.Contracts/Furion.Plugin1.Contracts.csproj" />
+    <Project Path="Furion.Plugin1/Furion.Plugin1.csproj" />
+  </Folder>
+  <Folder Name="/host/">
+    <Project Path="Furion.Plugin1.DevHost/Furion.Plugin1.DevHost.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Furion.Plugin1.Tests/Furion.Plugin1.Tests.csproj" />
+  </Folder>
+</Solution>

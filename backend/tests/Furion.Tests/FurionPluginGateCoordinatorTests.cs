@@ -1,0 +1,207 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Plugins.Registry;
+
+namespace Furion.Tests;
+
+/// <summary>
+/// 插件注册中心变更门控测试
+/// </summary>
+/// <remarks>
+/// 变更锁串行执行管理操作，同一异步流程重入时明确失败。
+/// </remarks>
+public sealed class FurionPluginGateCoordinatorTests
+{
+    /// <summary>
+    /// 验证变更锁未释放时第二个管理操作不会进入
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusiveAsync_SecondOperationWaitsUntilRelease(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondEntered = 0;
+
+        var first = gate.RunExclusiveAsync(async () =>
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            return 1;
+        }, cancellationToken);
+
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        var second = gate.RunExclusiveAsync(() =>
+        {
+            Interlocked.Exchange(ref secondEntered, 1);
+            return Task.FromResult(2);
+        }, cancellationToken);
+
+        var completed = await Task.WhenAny(second, Task.Delay(100, cancellationToken));
+        await Assert.That(completed).IsNotSameReferenceAs(second);
+        await Assert.That(Volatile.Read(ref secondEntered)).IsEqualTo(0);
+
+        release.TrySetResult();
+        var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+
+        await Assert.That(results).IsEquivalentTo([1, 2], CollectionOrdering.Matching);
+        await Assert.That(Volatile.Read(ref secondEntered)).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 验证 HTTP 请求内的嵌套管理操作按重入快速拒绝，不排队等待
+    /// </summary>
+    /// <remarks>
+    /// 同一 HTTP 请求的逻辑流已持有变更锁时再调管理操作，必须立刻抛重入异常。
+    /// 嵌套调用等待的是自己已持有的锁，直接拒绝。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusiveAsync_NestedCallInsideHttpRequest_ThrowsReentrancyWithoutWaiting(CancellationToken cancellationToken)
+    {
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance, accessor);
+        Exception? captured = null;
+        var elapsed = TimeSpan.Zero;
+
+        await gate.RunExclusiveAsync(async () =>
+        {
+            var started = Stopwatch.GetTimestamp();
+            var inner = gate.RunExclusiveAsync(() => Task.FromResult(2), cancellationToken);
+            var completed = await Task.WhenAny(inner, Task.Delay(TimeSpan.FromSeconds(2), cancellationToken));
+            elapsed = Stopwatch.GetElapsedTime(started);
+            captured = completed == inner ? await FurionExceptionCapture.CaptureAsync(() => inner) : null;
+            return 1;
+        }, cancellationToken);
+
+        await Assert.That(captured).IsTypeOf<FurionPluginGateReentrancyException>();
+        await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue()
+            .Because($"Nested management calls inside an HTTP request must fail fast but took {elapsed}.");
+    }
+
+    /// <summary>
+    /// 验证暂停期间新管理操作在屏障外等待，恢复后按序进入
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PauseAsync_BlocksSecondOperationUntilResumed(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance);
+        var paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondEntered = 0;
+
+        var first = gate.RunExclusiveAsync(async () =>
+        {
+            await using var pause = await gate.PauseAsync(cancellationToken);
+            paused.TrySetResult();
+            await release.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            return 1;
+        }, cancellationToken);
+
+        await paused.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        var second = gate.RunExclusiveAsync(() =>
+        {
+            Interlocked.Exchange(ref secondEntered, 1);
+            return Task.FromResult(2);
+        }, cancellationToken);
+
+        var completed = await Task.WhenAny(second, Task.Delay(100, cancellationToken));
+        await Assert.That(completed).IsNotSameReferenceAs(second);
+        await Assert.That(Volatile.Read(ref secondEntered)).IsEqualTo(0);
+
+        release.TrySetResult();
+        var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+
+        await Assert.That(results).IsEquivalentTo([1, 2], CollectionOrdering.Matching);
+        await Assert.That(Volatile.Read(ref secondEntered)).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 验证已持锁时嵌套管理操作按重入拒绝且不清除外层持锁标记
+    /// </summary>
+    /// <remarks>
+    /// 用例用反射置入外层持锁标记，然后执行一次内层操作。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task NestedRunExclusive_Reentrancy_KeepsHeldFlag(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance);
+        var heldFlag = (AsyncLocal<bool>)typeof(FurionPluginGateCoordinator)
+            .GetField("_gateHeld", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(gate)!;
+
+        heldFlag.Value = true;
+        try
+        {
+            await Assert.That(() => gate.RunExclusiveAsync(() => Task.FromResult(2), cancellationToken))
+                .ThrowsExactly<FurionPluginGateReentrancyException>();
+
+            await Assert.That(gate.IsHeld).IsTrue()
+                .Because("a rejected reentrant call must not clear the outer held flag.");
+        }
+        finally
+        {
+            heldFlag.Value = false;
+        }
+    }
+
+    /// <summary>
+    /// 验证未持有变更锁时不能暂停
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PauseAsync_WithoutHolding_Throws(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance);
+
+        await Assert.That(async () => await gate.PauseAsync(cancellationToken).AsTask()).ThrowsExactly<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 验证同一异步流程重入变更锁时抛出重入异常
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusiveAsync_Reentrant_Throws(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance);
+
+        await Assert.That(() => gate.RunExclusiveAsync(
+            () => gate.RunExclusiveAsync(() => Task.FromResult(1), cancellationToken),
+            cancellationToken)).ThrowsExactly<FurionPluginGateReentrancyException>();
+    }
+
+    /// <summary>
+    /// 验证插件回调里调管理操作时立刻抛重入异常，而不是等满门控上限
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusiveAsync_FromPluginCallback_ThrowsImmediately(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance);
+        Exception? captured = null;
+        var elapsed = TimeSpan.Zero;
+
+        await FurionPluginWatchdog.RunLifecycleAsync(
+            async token =>
+            {
+                var started = Stopwatch.GetTimestamp();
+                captured = await FurionExceptionCapture.CaptureAsync(() => gate.RunExclusiveAsync(() => Task.FromResult(1), token));
+                elapsed = Stopwatch.GetElapsedTime(started);
+            },
+            TimeSpan.FromSeconds(10),
+            "reentrant-plugin",
+            FurionDefaults.WatchdogActivationPhase,
+            NullLogger.Instance,
+            TimeProvider.System,
+            cancellationToken);
+
+        await Assert.That(captured).IsTypeOf<FurionPluginGateReentrancyException>();
+        await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue().Because($"Reentrancy must fail fast but took {elapsed}.");
+    }
+}

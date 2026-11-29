@@ -1,0 +1,190 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Hosting;
+using Furion.Sandbox.Controllers;
+using Furion.Sandbox.Models;
+using Furion.Web.Authentication;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
+using System.Reflection;
+using System.Security.Claims;
+
+namespace Furion.Sandbox.Tests;
+
+/// <summary>
+/// 宿主生命周期控制器测试
+/// </summary>
+/// <remarks>
+/// 受管重启成功回 202，拉起失败回 503 并带出原因，两种结果都要留下管理审计。
+/// </remarks>
+public sealed class HostControllerTests
+{
+    /// <summary>
+    /// 新实例已拉起回 202 与已重启结果
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_Succeeded_Returns202(CancellationToken cancellationToken)
+    {
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(true, null) });
+
+        var result = await controller.Restart(cancellationToken);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(objectResult.StatusCode).IsEqualTo(202);
+        var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
+        await Assert.That(body.Restarted).IsTrue();
+        await Assert.That(body.FailureReason).IsNull();
+    }
+
+    /// <summary>
+    /// 拉起失败回 503 并带出失败原因
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_Failed_Returns503WithReason(CancellationToken cancellationToken)
+    {
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") });
+
+        var result = await controller.Restart(cancellationToken);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(objectResult.StatusCode).IsEqualTo(503);
+        var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
+        await Assert.That(body.Restarted).IsFalse();
+        await Assert.That(body.FailureReason).IsEqualTo("process path unavailable");
+    }
+
+    /// <summary>
+    /// 验证重启使用独立权限短码
+    /// </summary>
+    [Test]
+    public async Task Restart_RequiresHostRestartPermission()
+    {
+        var attribute = (await Assert.That(typeof(HostController).GetCustomAttribute<FurionPermissionAttribute>()).IsTypeOf<FurionPermissionAttribute>())!;
+
+        await Assert.That(attribute.Permission).IsEqualTo("host.restart");
+    }
+
+    /// <summary>
+    /// 重启写管理审计，成功与失败都留痕且带操作者
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_WritesAdministrationAudit(CancellationToken cancellationToken)
+    {
+        var loggerFactory = new CapturingLoggerFactory();
+
+        await Create(new StubHostLifecycle { Result = new FurionRestartResult(true, null) }, loggerFactory).Restart(cancellationToken);
+        await Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "boom") }, loggerFactory).Restart(cancellationToken);
+
+        var audit = loggerFactory.Categories.Distinct(StringComparer.Ordinal).ToArray();
+        await Assert.That(audit).IsEquivalentTo(["Furion.Sandbox.Administration.Audit"], CollectionOrdering.Matching);
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")).Count().IsEqualTo(2);
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[0]).Contains("restart");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[0]).Contains("restarted");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[1]).Contains("failed");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[0]).Contains("operator-1");
+    }
+
+    /// <summary>
+    /// 组装被测控制器
+    /// </summary>
+    /// <param name="lifecycle">宿主生命周期桩</param>
+    /// <param name="loggerFactory">可选的日志工厂</param>
+    /// <returns>控制器</returns>
+    private static HostController Create(IFurionHostLifecycle lifecycle, ILoggerFactory? loggerFactory = null)
+    {
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(
+                new ClaimsIdentity([new Claim(ClaimTypes.Name, "operator-1")], "test"))
+        };
+
+        return new HostController(lifecycle, new HttpContextAccessor { HttpContext = context }, loggerFactory);
+    }
+
+    /// <summary>
+    /// 记录日志消息的日志工厂
+    /// </summary>
+    private sealed class CapturingLoggerFactory : ILoggerFactory
+    {
+        /// <summary>
+        /// 已创建的类别名称
+        /// </summary>
+        private readonly List<string> _categories = [];
+
+        /// <summary>
+        /// 各类别的日志消息
+        /// </summary>
+        private readonly ConcurrentDictionary<string, List<string>> _messages = new(StringComparer.Ordinal);
+
+        /// <summary>
+        /// 已创建的类别名称
+        /// </summary>
+        public IReadOnlyList<string> Categories => _categories;
+
+        /// <summary>
+        /// 取某个类别的日志消息
+        /// </summary>
+        /// <param name="category">类别名称</param>
+        /// <returns>日志消息</returns>
+        public IReadOnlyList<string> Messages(string category) => _messages.TryGetValue(category, out var list) ? list : [];
+
+        /// <inheritdoc />
+        public void AddProvider(ILoggerProvider provider)
+        {
+        }
+
+        /// <inheritdoc />
+        public ILogger CreateLogger(string categoryName)
+        {
+            _categories.Add(categoryName);
+            return new CapturingLogger(categoryName, _messages);
+        }
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+        }
+    }
+
+    /// <summary>
+    /// 记录消息的日志器
+    /// </summary>
+    /// <param name="category">类别名称</param>
+    /// <param name="messages">消息存储</param>
+    private sealed class CapturingLogger(string category, ConcurrentDictionary<string, List<string>> messages) : ILogger
+    {
+        /// <inheritdoc />
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        /// <inheritdoc />
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        /// <inheritdoc />
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => messages.GetOrAdd(category, static _ => []).Add(formatter(state, exception));
+    }
+}
+
+/// <summary>
+/// 测试用宿主生命周期桩
+/// </summary>
+internal sealed class StubHostLifecycle : IFurionHostLifecycle
+{
+    /// <summary>
+    /// 重启返回的结果
+    /// </summary>
+    public FurionRestartResult Result { get; set; } = new(false, null);
+
+    /// <inheritdoc />
+    public Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken = default) => Task.FromResult(Result);
+
+    /// <inheritdoc />
+    public Task<FurionRestartResult> StopAsync(CancellationToken cancellationToken = default) => Task.FromResult(Result);
+}

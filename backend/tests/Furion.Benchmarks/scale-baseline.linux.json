@@ -1,0 +1,52 @@
+{
+  "CapturedAt": "2026-11-21",
+  "Source": "Ubuntu 26.04.1 LTS X64, .NET 11.0.100, 运行时 11.0.0, Release；2026-11-21 重新采集",
+  "ToleranceFactor": 3,
+  "Scenarios": {
+    "event-bus": {
+      "ElapsedSeconds": 2.3856859,
+      "OperationsPerSecond": 12574.999919310418,
+      "AllocatedBytes": 478644736,
+      "ResidentBytes": 3239864,
+      "Gen2": 2
+    },
+    "request-tracker": {
+      "ElapsedSeconds": 0.0795493,
+      "OperationsPerSecond": 1257082.086203147,
+      "AllocatedBytes": 25329416,
+      "ResidentBytes": 6824,
+      "Gen2": 0
+    },
+    "event-concurrency-latency": {
+      "ElapsedSeconds": 0.1557215,
+      "OperationsPerSecond": 128434.41657060842,
+      "AllocatedBytes": 296352528,
+      "ResidentBytes": 3885280,
+      "Gen2": 3,
+      "P99Ms": 1.3763
+    },
+    "idle-cpu": {
+      "ElapsedSeconds": 1.1020093,
+      "OperationsPerSecond": 0,
+      "AllocatedBytes": 4360,
+      "ResidentBytes": 240,
+      "Gen2": 1,
+      "CpuPercent": 0.0019759447702661958
+    },
+    "alc-recycling": {
+      "ElapsedSeconds": 0.2797032,
+      "OperationsPerSecond": 35.75218302829571,
+      "AllocatedBytes": 120616,
+      "ResidentBytes": 0,
+      "Gen2": 50
+    },
+    "fault-injection-tail": {
+      "ElapsedSeconds": 10.4962214,
+      "OperationsPerSecond": 394656.88099909935,
+      "AllocatedBytes": 31694395432,
+      "ResidentBytes": 33213088,
+      "Gen2": 2,
+      "P99Ms": 0.052733
+    }
+  }
+}

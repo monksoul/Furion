@@ -1,0 +1,13 @@
+@page "{id:int?}"
+@model Furion.Tests.PagesPlugin.Pages.FeaturesModel
+<h1 class="features">features-from-pages-plugin</h1>
+<p class="query">query=@Model.Query</p>
+<p class="route">route=@Model.Id</p>
+<p class="form">form=@Model.Name</p>
+<p class="filter">filter=@Model.FilterMarker</p>
+<vc:plugin text="vc-from-plugin"></vc:plugin>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <input name="Name" value="from-form" />
+    <button type="submit">post</button>
+</form>

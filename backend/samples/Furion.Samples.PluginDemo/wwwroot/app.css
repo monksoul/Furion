@@ -1,0 +1,23 @@
+body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    margin: 2rem;
+    color: #222;
+}
+
+.layout-signature {
+    color: #888;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.title {
+    color: #2b5797;
+}
+
+.counts {
+    line-height: 1.8;
+}
+
+.back-link {
+    color: #2b5797;
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "views-plugin",
+  "name": "Furion.Tests.ViewsPlugin",
+  "version": "1.0.0",
+  "description": "MVC views acceptance plugin",
+  "entry": "Furion.Tests.ViewsPlugin.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

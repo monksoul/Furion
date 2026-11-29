@@ -1,0 +1,34 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Plugins.Registry;
+
+namespace Furion.Plugins.Storage;
+
+/// <summary>
+/// 插件记录存储
+/// </summary>
+internal interface IFurionPluginStore
+{
+    /// <summary>
+    /// 加载全部插件记录
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>插件记录清单</returns>
+    Task<IReadOnlyList<FurionPluginRecord>> LoadAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 保存插件记录
+    /// </summary>
+    /// <param name="record">插件记录</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    Task SaveAsync(FurionPluginRecord record, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 删除插件记录
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    Task DeleteAsync(string pluginId, CancellationToken cancellationToken);
+}

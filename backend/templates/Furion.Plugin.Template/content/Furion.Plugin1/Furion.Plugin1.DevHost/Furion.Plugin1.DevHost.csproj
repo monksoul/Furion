@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Furion" Version="Furion.Abstractions.Version" />
+  </ItemGroup>
+
+  <!-- 调试宿主只与插件工程建立构建顺序，不引用程序集、不复制进宿主输出。
+       大脑经 launchSettings.json 的 FURION_DEVELOPER_PLUGINS 指向插件工程输出目录直载，断点可命中。 -->
+  <ItemGroup>
+    <ProjectReference Include="..\Furion.Plugin1\Furion.Plugin1.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\Furion.Plugin1.Contracts\Furion.Plugin1.Contracts.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+</Project>
+

@@ -1,0 +1,10 @@
+/** 宿主响应契约的 Zod schema 与类型；实现按领域拆在 ./schemas 下。 */
+export * from './schemas/shared';
+export * from './schemas/plugin';
+export * from './schemas/health';
+export * from './schemas/ledgers';
+export * from './schemas/observability';
+export * from './schemas/settings';
+export * from './schemas/auth';
+export * from './schemas/system';
+export * from './schemas/audits';

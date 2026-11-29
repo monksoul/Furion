@@ -1,0 +1,9 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "contract-provider",
+  "name": "Contract Provider",
+  "version": "1.0.0",
+  "description": "Shared contract provider fixture",
+  "entry": "Furion.Tests.ProviderPlugin.dll",
+  "sharedContracts": ["Furion.Tests.ProviderContract"]
+}

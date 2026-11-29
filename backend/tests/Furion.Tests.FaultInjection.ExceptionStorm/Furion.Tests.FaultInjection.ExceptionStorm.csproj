@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Tests.FaultInjection.ExceptionStorm</RootNamespace>
+    <AssemblyName>Furion.Tests.FaultInjection.ExceptionStorm</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Description>故障注入插件：后台任务持续抛异常并自行吞掉，供隔离机制端到端测试</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

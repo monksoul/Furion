@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.TestPlugin</RootNamespace>
+    <AssemblyName>Furion.TestPlugin</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <GenerateDependencyFile>true</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <!-- 验收载体只依赖契约包与本地依赖程序集，不引用大脑实现 -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+    <!-- 本地依赖：验证可收集装载上下文从插件目录解析非共享程序集 -->
+    <ProjectReference Include="..\Furion.Tests.TestPlugin.Dependency\Furion.TestPlugin.Dependency.csproj" />
+  </ItemGroup>
+
+</Project>

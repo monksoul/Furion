@@ -1,0 +1,8 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "signalr-plugin",
+  "name": "Furion.Tests.SignalRPlugin",
+  "version": "1.0.0",
+  "description": "SignalR spike plugin",
+  "entry": "Furion.Tests.SignalRPlugin.dll"
+}

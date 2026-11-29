@@ -1,0 +1,33 @@
+<Project>
+
+  <PropertyGroup>
+    <LangVersion>15</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <WarningsAsErrors>$(WarningsAsErrors);IDE0005</WarningsAsErrors>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NuGetAudit>true</NuGetAudit>
+    <NeutralLanguage>zh-CN</NeutralLanguage>
+    <SatelliteResourceLanguages>zh-Hans;zh-CN;en</SatelliteResourceLanguages>
+    <Version>6.0.0-preview.2</Version>
+    <AssemblyVersion>6.0.0.0</AssemblyVersion>
+    <FileVersion>6.0.0.0</FileVersion>
+    <Company>百签科技（广东）有限公司</Company>
+    <Authors>百小僧</Authors>
+    <Product>Furion</Product>
+    <Copyright>Copyright © 2026 百签科技（广东）有限公司。保留所有权利。</Copyright>
+    <PackageProjectUrl>https://gitee.com/dotnetchina/Furion</PackageProjectUrl>
+    <RepositoryUrl>https://gitee.com/dotnetchina/Furion</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageTags>Furion;plugin;plugins;ASP.NET;AspNetCore;minimal-api;extensible;brain;runtime</PackageTags>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)../nupkgs</PackageOutputPath>
+  </PropertyGroup>
+
+</Project>

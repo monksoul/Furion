@@ -1,0 +1,11 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "acme-minimal-identity",
+  "name": "Minimal Identity",
+  "version": "1.0.0",
+  "description": "Drop-in minimal identity plugin for authentication contract acceptance",
+  "author": "Furion Tests",
+  "company": "Furion Tests",
+  "license": "UNLICENSED",
+  "entry": "Furion.Tests.MinimalIdentityPlugin.dll"
+}

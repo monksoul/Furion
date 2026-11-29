@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json.schemastore.org/template",
+  "author": "百签科技（广东）有限公司",
+  "classifications": [
+    "Furion",
+    "Plugin",
+    "Web",
+    "ASP.NET Core"
+  ],
+  "identity": "Furion.Plugin",
+  "name": "Furion Plugin",
+  "shortName": "furion-plugin",
+  "sourceName": "Furion.Plugin1",
+  "defaultName": "Furion.MyPlugin",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sources": [
+    {
+      "source": "./",
+      "target": "./",
+      "modifiers": [
+        {
+          "exclude": [
+            ".template.config/**",
+            "**/bin/**",
+            "**/obj/**",
+            "manifests/**",
+            "common-plugin/**",
+            "process/**",
+            "frontend/**",
+            "root-frontend/**"
+          ]
+        },
+        {
+          "condition": "(Shape != 'in-process')",
+          "exclude": [
+            "Furion.Plugin1/**",
+            "Furion.Plugin1.Contracts/**",
+            "Furion.Plugin1.DevHost/**",
+            "Furion.Plugin1.Tests/**",
+            "Furion.Plugin1.sln",
+            "Furion.Plugin1.slnx",
+            "README.md"
+          ]
+        },
+        {
+          "condition": "(Shape == 'in-process' && Views == 'None')",
+          "exclude": [
+            "Furion.Plugin1/Views/**",
+            "Furion.Plugin1/wwwroot/**",
+            "Furion.Plugin1/Models/**",
+            "Furion.Plugin1/Controllers/HomeController.cs"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "./common-plugin",
+      "target": "./Furion.Plugin1",
+      "modifiers": [
+        {
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "./manifests/in-process-none",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'in-process' && Views == 'None')"
+    },
+    {
+      "source": "./manifests/in-process-razor",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'in-process' && Views == 'Razor')"
+    },
+    {
+      "source": "./manifests/in-process-root",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'in-process' && Views == 'Root')"
+    },
+    {
+      "source": "./manifests/in-process-admin",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'in-process' && Views == 'Admin')"
+    },
+    {
+      "source": "./manifests/frontend",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'frontend')"
+    },
+    {
+      "source": "./manifests/root-frontend",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'root-frontend')"
+    },
+    {
+      "source": "./manifests/process",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'process')"
+    },
+    {
+      "source": "./process",
+      "target": "./",
+      "condition": "(Shape == 'process')",
+      "modifiers": [
+        {
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "./frontend",
+      "target": "./",
+      "condition": "(Shape == 'frontend')",
+      "modifiers": [
+        {
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**"
+          ]
+        }
+      ]
+    },
+    {
+      "source": "./root-frontend",
+      "target": "./",
+      "condition": "(Shape == 'root-frontend')",
+      "modifiers": [
+        {
+          "exclude": [
+            "**/bin/**",
+            "**/obj/**"
+          ]
+        }
+      ]
+    }
+  ],
+  "symbols": {
+    "Shape": {
+      "type": "parameter",
+      "description": "Plugin shape: in-process runtime entry, external process, static frontend assets, or static frontend assets mounted at the host root.",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "in-process",
+          "description": "Runtime entry plugin: loaded into the host process with its own collectible load context."
+        },
+        {
+          "choice": "process",
+          "description": "Process plugin: a standalone program the host starts and proxies, isolated in its own process."
+        },
+        {
+          "choice": "frontend",
+          "description": "Static frontend plugin: no .NET code, assets served under the plugin prefix."
+        },
+        {
+          "choice": "root-frontend",
+          "description": "Static frontend plugin mounted at the host root address."
+        }
+      ],
+      "defaultValue": "in-process"
+    },
+    "Views": {
+      "type": "parameter",
+      "description": "Only applies to the in-process shape: choose whether the plugin includes Razor MVC views and static web assets.",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "None",
+          "description": "Plain plugin: entry and HTTP API only, no views or static assets."
+        },
+        {
+          "choice": "Razor",
+          "description": "Add MVC views, a shared layout and wwwroot static assets."
+        },
+        {
+          "choice": "Root",
+          "description": "In-process plugin with Razor views, wwwroot assets and the manifest mounted at the host root."
+        },
+        {
+          "choice": "Admin",
+          "description": "In-process plugin with Razor views, wwwroot assets and the manifest mounted under the admin slot."
+        }
+      ],
+      "defaultValue": "None",
+      "shortName": "V",
+      "isEnabled": "(Shape == 'in-process')"
+    },
+    "PluginId": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "Plugin identifier in lowercase kebab-case. Leave empty to derive it from the project name.",
+      "defaultValue": ""
+    },
+    "pluginIdRaw": {
+      "type": "generated",
+      "generator": "regex",
+      "parameters": {
+        "source": "name",
+        "steps": [
+          {
+            "regex": "^[Ff]urion[._-]?",
+            "replacement": ""
+          },
+          {
+            "regex": "([a-z0-9])([A-Z])",
+            "replacement": "$1-$2"
+          },
+          {
+            "regex": "[^a-zA-Z0-9]+",
+            "replacement": "-"
+          },
+          {
+            "regex": "^-+|-+$",
+            "replacement": ""
+          }
+        ]
+      }
+    },
+    "pluginIdChosen": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "PluginId",
+        "fallbackVariableName": "pluginIdRaw"
+      }
+    },
+    "pluginIdNormalized": {
+      "type": "generated",
+      "generator": "regex",
+      "parameters": {
+        "source": "pluginIdChosen",
+        "steps": [
+          {
+            "regex": "([a-z0-9])([A-Z])",
+            "replacement": "$1-$2"
+          },
+          {
+            "regex": "[^a-zA-Z0-9]+",
+            "replacement": "-"
+          },
+          {
+            "regex": "^-+|-+$",
+            "replacement": ""
+          }
+        ]
+      }
+    },
+    "pluginIdValue": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": {
+        "source": "pluginIdNormalized",
+        "toLower": true
+      },
+      "replaces": "plugin1"
+    },
+    "Author": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "Author name written to the manifest author field and the LICENSE copyright line. Required before packing; the default is empty so a generated project never claims the vendor identity.",
+      "defaultValue": "",
+      "replaces": "AUTHOR_TOKEN"
+    },
+    "Company": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "Company or organization written to the manifest company field and the LICENSE copyright line. Required before packing; the default is empty so a generated project never claims the vendor identity.",
+      "defaultValue": "",
+      "replaces": "COMPANY_TOKEN"
+    },
+    "License": {
+      "type": "parameter",
+      "datatype": "string",
+      "description": "SPDX license identifier written to the manifest license field.",
+      "defaultValue": "MIT",
+      "replaces": "LICENSE_TOKEN"
+    },
+    "FrameworkVersion": {
+      "type": "parameter",
+      "description": "Furion framework package version shared by Furion and Furion.Abstractions (both packages use the same version number).",
+      "defaultValue": "6.0.0-preview.2",
+      "replaces": "Furion.Abstractions.Version"
+    },
+    "TUnitVersion": {
+      "type": "parameter",
+      "description": "TUnit package version used by the bundled test project",
+      "defaultValue": "1.88.2",
+      "replaces": "TUnitVersion"
+    },
+    "SdkRazor": {
+      "type": "parameter",
+      "description": "Razor SDK name",
+      "defaultValue": "Microsoft.NET.Sdk.Razor",
+      "replaces": "SdkToken",
+      "isEnabled": "(Views != 'None')"
+    },
+    "SdkPlain": {
+      "type": "parameter",
+      "description": "Plain SDK name",
+      "defaultValue": "Microsoft.NET.Sdk",
+      "replaces": "SdkToken",
+      "isEnabled": "(Views == 'None')"
+    },
+    "RazorPropsOn": {
+      "type": "parameter",
+      "description": "Razor MVC properties",
+      "defaultValue": "\n    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>",
+      "replaces": "RazorPropsToken",
+      "isEnabled": "(Views != 'None')"
+    },
+    "RazorPropsOff": {
+      "type": "parameter",
+      "description": "No Razor MVC properties",
+      "defaultValue": "",
+      "replaces": "RazorPropsToken",
+      "isEnabled": "(Views == 'None')"
+    },
+    "WwwrootItemOn": {
+      "type": "parameter",
+      "description": "Wwwroot content item",
+      "defaultValue": "\n    <Content Update=\"wwwroot\\**\\*\" CopyToOutputDirectory=\"PreserveNewest\" />",
+      "replaces": "WwwrootItemToken",
+      "isEnabled": "(Views != 'None')"
+    },
+    "WwwrootItemOff": {
+      "type": "parameter",
+      "description": "No wwwroot content item",
+      "defaultValue": "",
+      "replaces": "WwwrootItemToken",
+      "isEnabled": "(Views == 'None')"
+    }
+  }
+}

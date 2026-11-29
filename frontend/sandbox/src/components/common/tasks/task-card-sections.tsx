@@ -1,0 +1,220 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { Ban, ExternalLink, RotateCcw, X } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { Code } from '@astryxdesign/core/Code';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { consoleHref } from '@/lib/api/base';
+import { ApiError } from '@/lib/errors';
+import { capitalize, formatDateTime } from '@/lib/format';
+import { useAdminBase } from '@/lib/location';
+import { goToQueryUrl } from '@/lib/query';
+import { restartRequiredForCode } from '@/lib/tasks/task-feedback';
+import { cancelTask, useTaskActions } from '@/lib/tasks/use-task-actions';
+import { taskStatusDotTone } from '@/lib/status-tone';
+import type { TaskRecord } from '@/stores/tasks';
+import { Diagnostics } from '@/components/common/Diagnostics';
+import { OperationReceiptView } from '@/components/common/OperationReceiptView';
+import { StatusLabel } from '@/components/common/StatusLabel';
+import { statusIcon, statusKey } from '@/components/common/tasks/task-card-model';
+
+/** 重启任务的目标标识；界面上显示为「宿主」。 */
+const HOST_TARGET = 'host';
+
+/** 状态头属性。 */
+interface TaskCardHeaderProps {
+  /** 任务记录。 */
+  task: TaskRecord;
+  /** 是否为托盘完整版。 */
+  isTray: boolean;
+  /** 当前语言，用于格式化时间。 */
+  locale: string;
+}
+
+/** 卡片状态头：状态图标、任务与目标、阶段与时间。 */
+export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
+  const t = useTranslations('task');
+  const rootT = useTranslations();
+  const kindLabel = t('kind' + capitalize(task.kind));
+  const targetLabel = task.targetLabel === HOST_TARGET ? rootT('common.hostScope') : task.targetLabel;
+  return (
+    <>
+      <HStack gap={2} vAlign={isTray ? 'start' : 'center'} justify="between" wrap="wrap">
+        <HStack gap={2} vAlign="center">
+          <Icon icon={statusIcon(task.status)} size="sm" />
+          <VStack gap={0.5}>
+            {isTray ? <Text type="body" weight="semibold">{kindLabel} · {targetLabel}</Text> : null}
+            {/* 阶段行是实时播报区域；页内与托盘同开时只由托盘播报。 */}
+            {isTray ? (
+              <Text type="supporting" color="secondary" role="status" aria-live="polite" aria-atomic>{t(task.stage)}</Text>
+            ) : (
+              <Text type="body" weight="semibold">{t(task.stage)}</Text>
+            )}
+          </VStack>
+        </HStack>
+        <StatusLabel label={t(statusKey(task.status))} tone={taskStatusDotTone(task.status)} />
+      </HStack>
+      {isTray ? (
+        <HStack gap={3} wrap="wrap">
+          <Text type="supporting" color="secondary">{t('startedAt')}: {formatDateTime(new Date(task.startedAt).toISOString(), locale)}</Text>
+          {task.finishedAt !== null ? <Text type="supporting" color="secondary">{t('finishedAt')}: {formatDateTime(new Date(task.finishedAt).toISOString(), locale)}</Text> : null}
+        </HStack>
+      ) : null}
+    </>
+  );
+}
+
+/** 回执或错误区属性。 */
+interface TaskCardOutcomeProps {
+  /** 任务记录。 */
+  task: TaskRecord;
+  /** 是否为托盘完整版。 */
+  isTray: boolean;
+  /** 是否具备重启宿主权限。 */
+  canRestart: boolean;
+  /** 打开重启确认的回调。 */
+  onRestart: () => void;
+}
+
+/** 回执或错误区：回执优先，其次错误说明与下一步。 */
+export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCardOutcomeProps) {
+  const t = useTranslations('task');
+  const rootT = useTranslations();
+  const needsRestart = task.error !== null && restartRequiredForCode(task.error.code);
+  if (task.receipt !== null) {
+    return <OperationReceiptView receipt={task.receipt} canRestart={canRestart} onRestart={onRestart} />;
+  }
+  if (task.error === null) return null;
+  return (
+    <VStack gap={1}>
+      <Text type="body" color="secondary">{rootT(task.error.messageKey ?? 'errors.unknown.message')}</Text>
+      {task.error.nextStepKey !== undefined ? (
+        <Text type="supporting" color="secondary">{t('nextStep')}: {rootT(task.error.nextStepKey)}</Text>
+      ) : null}
+      {needsRestart && canRestart ? (
+        <Button
+          label={t('restartHostNow')}
+          variant="secondary"
+          size="sm"
+          icon={<Icon icon={RotateCcw} size="sm" />}
+          onClick={onRestart}
+        />
+      ) : null}
+      {/* 托盘给完整诊断，页内只给错误码。 */}
+      {isTray ? (
+        task.error.code !== null || task.error.traceId !== null ? (
+          <Diagnostics error={new ApiError({
+            status: task.error.status ?? 0,
+            code: task.error.code,
+            traceId: task.error.traceId,
+            message: task.error.message,
+            kind: 'problem'
+          })} />
+        ) : null
+      ) : (
+        task.error.code !== null ? <Code>{task.error.code}</Code> : null
+      )}
+    </VStack>
+  );
+}
+
+/** 任务提示区属性。 */
+interface TaskCardNotesProps {
+  /** 任务记录。 */
+  task: TaskRecord;
+  /** 卸载已受理但尚未完成。 */
+  uninstallingAccepted: boolean;
+  /** 需要重新选择文件。 */
+  reselectFile: boolean;
+}
+
+/** 任务提示区：文件不可用、卸载不可取消、卸载受理中与重新选文件。 */
+export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: TaskCardNotesProps) {
+  const t = useTranslations('task');
+  return (
+    <>
+      {task.status === 'interrupted' && task.file === null ? (
+        <VStack gap={0.5}>
+          <Text type="supporting" color="secondary">{t('fileUnavailable')}</Text>
+          <Text type="supporting" color="secondary">{t('fileUnavailableNext')}</Text>
+        </VStack>
+      ) : null}
+      {task.kind === 'uninstall' && (task.status === 'running' || task.status === 'waiting') ? (
+        <Text type="supporting" color="secondary">{t('uninstallCannotCancel')}</Text>
+      ) : null}
+      {uninstallingAccepted ? (
+        <Text type="supporting" color="secondary">{t('uninstallingNote')}</Text>
+      ) : null}
+      {reselectFile ? (
+        <VStack gap={0.5}>
+          <Text type="supporting" color="secondary">{t('reselectFile')}</Text>
+          <Text type="supporting" color="secondary">{t('reselectFileNext')}</Text>
+        </VStack>
+      ) : null}
+    </>
+  );
+}
+
+/** 动作区属性。 */
+interface TaskCardActionsProps {
+  /** 任务记录。 */
+  task: TaskRecord;
+  /** 是否为托盘完整版。 */
+  isTray: boolean;
+  /** 是否为结束态。 */
+  finished: boolean;
+  /** 卸载目标是否已不存在。 */
+  targetGone: boolean;
+  /** 从托盘移除该任务。 */
+  onRemove: () => void;
+  /** 当前语言，用于拼接控制台路由。 */
+  locale: string;
+}
+
+/** 动作区：取消、重试、打开目标与从托盘移除。 */
+export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, locale }: TaskCardActionsProps) {
+  const t = useTranslations('task');
+  const common = useTranslations('common');
+  const base = useAdminBase(locale);
+  const actions = useTaskActions();
+  return (
+    <>
+      {task.resultPlugins.length > 0 ? (
+        <Text type="supporting" color="secondary" maxLines={isTray ? 0 : 2}>{t('affectedPlugins')}: {task.resultPlugins.join(', ')}</Text>
+      ) : null}
+      <HStack gap={1} wrap="wrap">
+        {task.canCancel ? (
+          <Button label={t('cancel')} variant="ghost" size="sm" icon={<Icon icon={Ban} size="sm" />} onClick={() => cancelTask(task.id)} />
+        ) : null}
+        {(task.status === 'error' || task.status === 'interrupted') && task.file !== null ? (
+          <Button label={common('retry')} variant="secondary" size="sm" icon={<Icon icon={RotateCcw} size="sm" />} onClick={() => actions.retryPackage(task.id)} />
+        ) : null}
+        {isTray ? (
+          <>
+            {/* 卸载成功后目标插件已不存在，不给出会跳到空详情的入口。 */}
+            {task.targetId !== null && !targetGone ? (
+              <Button
+                label={t('openTarget')}
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={ExternalLink} size="sm" />}
+                onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(task.targetId ?? '')))}
+              />
+            ) : null}
+            {task.kind === 'restart' ? (
+              <Button label={t('openTarget')} variant="ghost" size="sm" onClick={() => goToQueryUrl(consoleHref(base, locale, 'runtime?view=host'))} />
+            ) : null}
+            {finished ? (
+              <Button label={common('remove')} variant="ghost" size="sm" icon={<Icon icon={X} size="sm" />} onClick={onRemove} />
+            ) : null}
+          </>
+        ) : null}
+      </HStack>
+    </>
+  );
+}
+

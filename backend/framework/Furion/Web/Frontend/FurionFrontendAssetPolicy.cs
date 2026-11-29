@@ -1,0 +1,67 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+namespace Furion.Web.Frontend;
+
+/// <summary>
+/// 前端静态资源外发策略
+/// </summary>
+/// <remarks>
+/// 插件槽、管理槽与根槽共用同一份拒绝名单。
+/// 构建残留与部署配置在任何槽位都不外发。
+/// 预压缩副本按去掉压缩后缀后的逻辑资源名判定。
+/// </remarks>
+internal static class FurionFrontendAssetPolicy
+{
+    /// <summary>
+    /// 前端目录里一律不外发的文件后缀
+    /// </summary>
+    private static readonly FrozenSet<string> s_deniedAssetExtensions = new[]
+    {
+        ".map", ".pdb", ".xml", ".config", ".log", ".csproj", ".user", ".env", ".db", ".sqlite", ".nupkg", ".snupkg"
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 去掉预压缩后缀，取回逻辑资源路径
+    /// </summary>
+    /// <remarks>
+    /// 只去掉 .br 与 .gz 后缀。
+    /// </remarks>
+    /// <param name="assetPath">请求命中的资源路径</param>
+    /// <returns>逻辑资源路径</returns>
+    public static string StripPrecompressedSuffix(string assetPath) =>
+        assetPath.EndsWith(".br", StringComparison.OrdinalIgnoreCase) || assetPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
+            ? assetPath[..^3]
+            : assetPath;
+
+    /// <summary>
+    /// 判断资源是否属于拒绝外发的文件
+    /// </summary>
+    /// <remarks>
+    /// 以 .env 或 appsettings 开头、以 .deps.json 结尾的文件名同样拒绝。
+    /// </remarks>
+    /// <param name="assetPath">逻辑资源路径</param>
+    /// <returns>不外发时返回真</returns>
+    public static bool IsDeniedAsset(string assetPath)
+    {
+        var fileName = Path.GetFileName(assetPath);
+        if (fileName.StartsWith(".env", StringComparison.OrdinalIgnoreCase)
+            || fileName.StartsWith("appsettings", StringComparison.OrdinalIgnoreCase)
+            || fileName.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var extension = Path.GetExtension(fileName);
+        return extension.Length > 0 && s_deniedAssetExtensions.Contains(extension);
+    }
+
+    /// <summary>
+    /// 按请求形态的相对路径判定是否不外发
+    /// </summary>
+    /// <param name="relativePath">相对路径，可带前导斜杠</param>
+    /// <returns>不外发时返回真</returns>
+    public static bool IsDeniedAssetPath(string relativePath) =>
+        IsDeniedAsset(StripPrecompressedSuffix(relativePath.TrimStart('/')));
+}

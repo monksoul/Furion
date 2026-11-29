@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "sample-static-frontend",
+  "name": "纯前端插件样例",
+  "version": "1.0.0",
+  "description": "只有静态构建产物、没有 C# 程序集的纯前端插件，直接演示把前端发布目录打成 .fpkg。",
+  "shape": "frontend",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

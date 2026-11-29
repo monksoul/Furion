@@ -1,0 +1,137 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Plugins.Runtime;
+using System.Collections;
+using static Furion.Hosting.Caching.FurionCacheReflection;
+
+namespace Furion.Hosting.Caching;
+
+/// <summary>
+/// 清理第三方库静态缓存
+/// </summary>
+/// <remarks>
+/// 清扫目标取 <see cref="FurionCacheEvictionOptions.StaticSweepTargets" /> 配置。
+/// 类型名可写成 <c>类型全名, 程序集名</c>，不配置就不清扫。
+/// 只剔除键引用被卸载插件的条目，目标取不到时只写日志，程序集可能留到进程重启。
+/// </remarks>
+internal sealed class FurionStaticCacheSweepAnchor : IFurionCacheAnchor
+{
+    /// <inheritdoc />
+    /// <exception cref="ArgumentNullException">缓存失效上下文为空时抛出</exception>
+    public void Evict(FurionCacheEvictionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var targets = context.Services.GetService<FurionOptions>()?.CacheEviction?.StaticSweepTargets;
+        if (targets is null || targets.Count == 0)
+        {
+            return;
+        }
+
+        var logger = context.Services.GetService<ILoggerFactory>()?.CreateLogger(FurionLogCategories.RuntimeCache);
+        var removed = 0;
+        foreach (var target in targets)
+        {
+            var hostType = ResolveTarget(target);
+            if (hostType is null)
+            {
+                logger?.LogDebug("Static sweep target {Target} was not found in the default load context.", target);
+                continue;
+            }
+
+            try
+            {
+                removed += SweepStaticFields(hostType, context);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                logger?.LogDebug(exception, "Static sweep of {Target} for plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", target, context.PluginId);
+            }
+        }
+
+        if (removed > 0)
+        {
+            logger?.LogDebug("Removed {Count} static cache entry or entries of plugin {PluginId} by configured sweep targets.", removed, context.PluginId);
+        }
+    }
+
+    /// <summary>
+    /// 解析配置里的类型名
+    /// </summary>
+    /// <remarks>
+    /// 目标必须位于默认装载上下文，插件程序集里的类型不参与清扫。
+    /// </remarks>
+    /// <param name="target">配置里的类型名</param>
+    /// <returns>目标类型，解析不到返回空</returns>
+    private static Type? ResolveTarget(string target)
+    {
+        var hostType = Type.GetType(target, throwOnError: false)
+            ?? FindTypeByName(target);
+        if (hostType is null)
+        {
+            return null;
+        }
+
+        return ReferenceEquals(AssemblyLoadContext.GetLoadContext(hostType.Assembly), AssemblyLoadContext.Default)
+            ? hostType
+            : null;
+    }
+
+    /// <summary>
+    /// 清扫目标类型静态字段里的插件条目
+    /// </summary>
+    /// <param name="hostType">目标类型</param>
+    /// <param name="context">缓存失效上下文</param>
+    /// <returns>移除条目数</returns>
+    private static int SweepStaticFields(Type hostType, FurionCacheEvictionContext context)
+    {
+        var loadContext = context.LoadContext;
+        var removed = 0;
+        foreach (var field in hostType.GetFields(StaticMembers))
+        {
+            object? value;
+            try
+            {
+                value = field.GetValue(null);
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (value is null or string)
+            {
+                continue;
+            }
+
+            var store = FindConcurrentStore(value);
+            if (store is not null)
+            {
+                removed += EvictOwnedKeys(store, loadContext);
+                continue;
+            }
+
+            if (value is IDictionary dictionary)
+            {
+                if (!IsSafeForConcurrentMutation(dictionary))
+                {
+                    if (ContainsContextOwnedKeys(dictionary, loadContext))
+                    {
+                        context.ReportFailure($"static dictionary {field.DeclaringType?.FullName}.{field.Name} is not thread-safe");
+                    }
+
+                    continue;
+                }
+
+                removed += EvictOwnedEntries(dictionary, loadContext);
+                continue;
+            }
+
+            context.ReportFailure($"runtime hash cache {field.DeclaringType?.FullName}.{field.Name} cannot be mutated safely");
+        }
+
+        return removed;
+    }
+}

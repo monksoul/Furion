@@ -1,0 +1,40 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+namespace Furion.Tests;
+
+/// <summary>
+/// 运行配置选项校验测试
+/// </summary>
+/// <remarks>
+/// 保存方式必须显式落在 File 或 Memory，反序列化得到的 Unknown 不得放行。
+/// </remarks>
+public sealed class FurionConfigurationOptionsTests
+{
+    /// <summary>
+    /// 验证 Unknown 保存方式被拒绝
+    /// </summary>
+    [Test]
+    public async Task Validate_RejectsUnknownPersistenceValue()
+    {
+        var options = new FurionConfigurationOptions { Persistence = FurionConfigurationPersistence.Unknown };
+
+        var exception = (await Assert.That(() => options.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
+
+        await Assert.That(exception.ParamName).IsEqualTo("Persistence");
+    }
+
+    /// <summary>
+    /// 验证 File 与 Memory 保存方式通过校验
+    /// </summary>
+    [Test]
+    [Arguments(FurionConfigurationPersistence.File)]
+    [Arguments(FurionConfigurationPersistence.Memory)]
+    public async Task Validate_AcceptsDefinedPersistenceValues(FurionConfigurationPersistence persistence)
+    {
+        var options = new FurionConfigurationOptions { Persistence = persistence };
+
+        await Assert.That(() => options.Validate()).ThrowsNothing();
+    }
+}

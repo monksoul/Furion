@@ -1,0 +1,8 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "pinned-plugin",
+  "name": "Furion.Tests.PinnedPlugin",
+  "version": "1.0.0",
+  "description": "ALC pinning acceptance plugin",
+  "entry": "Furion.Tests.PinnedPlugin.dll"
+}

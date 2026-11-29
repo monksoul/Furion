@@ -1,0 +1,33 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "external-demo",
+  "name": "External Process Demo",
+  "version": "1.0.0",
+  "description": "Process-shape acceptance carrier with the full process declaration",
+  "shape": "process",
+  "process": {
+    "command": ["dotnet", "external-demo/Furion.ExternalProcessDemo.dll"],
+    "args": [],
+    "env": {
+      "MY_PORT": "{MY_PORT}"
+    },
+    "startupTimeoutSeconds": 30,
+    "shutdownTimeoutSeconds": 10,
+    "health": {
+      "path": "/furion-healthz",
+      "port": "MAIN_PORT",
+      "intervalSeconds": 2,
+      "initialDelaySeconds": 1
+    },
+    "shutdown": {
+      "path": "/furion-shutdown",
+      "method": "POST"
+    },
+    "ports": [
+      { "as": "MAIN_PORT" },
+      { "as": "MY_PORT" }
+    ],
+    "events": ["FurionPluginInstalledEvent"],
+    "outputBytesLimit": 1048576
+  }
+}

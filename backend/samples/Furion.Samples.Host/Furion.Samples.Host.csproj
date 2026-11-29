@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion\Furion.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Furion.Samples.PluginDemo\Furion.Samples.PluginDemo.csproj" ReferenceOutputAssembly="false" Private="false" Condition="'$(Configuration)' == 'Debug'" />
+    <ProjectReference Include="..\Furion.Samples.PluginUi\Furion.Samples.PluginUi.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\Furion.Samples.ExternalProcess\Furion.Samples.ExternalProcess.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\Furion.Samples.OpenApi\Furion.Samples.OpenApi.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Furion.Identity\Furion.Identity\Furion.Identity.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\Furion.Sandbox\Furion.Sandbox\Furion.Sandbox.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="PrepareNodeSsrSample" AfterTargets="Build" Condition="'$(PrepareNodeSsrSample)' == 'true'">
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)/../Furion.Samples.NodeSsrPlugin/prepare.ps1&quot; -Configuration $(Configuration)" />
+  </Target>
+
+</Project>

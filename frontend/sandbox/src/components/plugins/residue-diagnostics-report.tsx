@@ -1,0 +1,160 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import type { Residue } from '@/lib/api/schemas';
+import { residuePresentation } from '@/lib/attention-presentation';
+import { probeDotTone } from '@/lib/status-tone';
+import { StatusLabel } from '@/components/common/StatusLabel';
+
+/** 残留诊断文案翻译函数。 */
+type AttentionTranslator = ReturnType<typeof useTranslations<'plugins.attention'>>;
+
+/** 插件命名空间翻译函数，用于残留来源里的通用术语。 */
+type PluginsTranslator = ReturnType<typeof useTranslations<'plugins'>>;
+
+/** 只有这两种残留状态需要重启宿主收尾。 */
+export function needsHostRestart(status: string): boolean {
+  return status === 'restart-pending' || status === 'leak-suspected';
+}
+
+/** 探针结论按已知状态本地化，未知状态原样展示。 */
+function probeStatusLabel(t: AttentionTranslator, status: string): string {
+  if (status === 'clean') return t('probeClean');
+  if (status === 'leak') return t('probeLeak');
+  if (status === 'failed') return t('probeFailed');
+  if (status === 'unknown') return t('probeUnknown');
+  return status;
+}
+
+/** 持有源标识按内置来源本地化，第三方探针标识原样展示。 */
+function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source: string): string {
+  switch (source) {
+    case 'event-subscriptions': return t('residueSourceEventSubscriptions');
+    case 'endpoints': return pluginsT('endpoints');
+    case 'dynamic-services': return t('residueSourceDynamicServices');
+    case 'in-flight-requests': return t('residueSourceInFlightRequests');
+    case 'health-checks': return t('residueSourceHealthChecks');
+    case 'discovery-sources': return t('residueSourceDiscoverySources');
+    case 'runtime': return t('residueSourceRuntime');
+    case 'static-caches': return t('residueSourceStaticCaches');
+    case 'api-descriptions': return t('residueSourceApiDescriptions');
+    default: return t('residueSourceUnknown');
+  }
+}
+
+/** 残留状态的下一步；不把 clean 与 no-load-context 说成零残留。 */
+function nextStep(t: AttentionTranslator, entry: Residue): string {
+  if (needsHostRestart(entry.status)) return t('nextStepRestart');
+  if (entry.staleBackup || entry.status === 'stale-backup') return t('nextStepStaleBackup');
+  if (entry.status === 'no-load-context') return t('nextStepNoLoadContext');
+  if (entry.status === 'clean') return t('nextStepClean');
+  return t('nextStepUnknown');
+}
+
+/** 残留报告正文属性。 */
+export interface ResidueDiagnosticsReportProps {
+  /** 该插件的残留报告。 */
+  report: Residue;
+  /** 是否具备重启宿主权限。 */
+  canRestart: boolean;
+}
+
+/** 残留报告正文：状态、下一步、探针覆盖、泄漏、疑似原因与深度诊断提示。 */
+export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnosticsReportProps) {
+  const t = useTranslations('plugins.attention');
+  const pluginsT = useTranslations('plugins');
+  const common = useTranslations('common');
+  const taskT = useTranslations('task');
+  const statusPresentation = residuePresentation(report.status, false);
+  return (
+    <VStack gap={3}>
+      <VStack gap={1}>
+        <Text type="supporting" color="secondary">{t('residueDiagnosticsDescription')}</Text>
+        <Text type="supporting" color="secondary">{t('residueReportScope')}</Text>
+      </VStack>
+      <MetadataList columns={2} label={{ position: 'top' }}>
+        <MetadataListItem label={t('residuePluginId')}>
+          <Text type="code" maxLines={1}>{report.pluginId}</Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('residueStatus')}>
+          <StatusLabel label={t(statusPresentation.labelKey)} tone={statusPresentation.tone} />
+        </MetadataListItem>
+        <MetadataListItem label={t('residueStaleBackup')}>
+          {report.staleBackup
+            ? <StatusLabel label={t('staleBackup')} tone="warning" />
+            : <Text type="body">{common('none')}</Text>}
+        </MetadataListItem>
+        <MetadataListItem label={t('residueMeaning')}>
+          <Text type="body">{t(statusPresentation.noteKey)}</Text>
+        </MetadataListItem>
+      </MetadataList>
+      <VStack gap={1}>
+        <Text type="label">{taskT('nextStep')}</Text>
+        <Text type="body">{nextStep(t, report)}</Text>
+      </VStack>
+      {report.probes.length > 0 ? (
+        <VStack gap={1}>
+          <Text type="label">{t('probeCoverage')}</Text>
+          <Text type="supporting" color="secondary">{t('probeCoverageDescription')}</Text>
+          <List hasDividers density="compact">
+            {report.probes.map((probe) => (
+              <ListItem
+                key={probe.source}
+                label={sourceLabel(t, pluginsT, probe.source)}
+                description={<Text type="code">{probe.source}</Text>}
+                endContent={<StatusLabel label={probeStatusLabel(t, probe.status)} tone={probeDotTone(probe.status)} />}
+              />
+            ))}
+          </List>
+        </VStack>
+      ) : null}
+      {report.leaks.length > 0 ? (
+        <VStack gap={1}>
+          <Text type="label">{t('residueLeaks')}</Text>
+          <List hasDividers density="compact">
+            {report.leaks.map((leak) => (
+              <ListItem
+                key={leak.source}
+                label={sourceLabel(t, pluginsT, leak.source)}
+                description={
+                  <VStack as="span" gap={1}>
+                    <Text type="body">{leak.recommendation}</Text>
+                    {leak.detail ? <Text type="supporting" color="secondary">{leak.detail}</Text> : null}
+                  </VStack>
+                }
+                endContent={
+                  leak.retainedCount !== null && leak.retainedCount !== undefined ? (
+                    <Text type="supporting" color="secondary">{t('retainedCount', { count: leak.retainedCount })}</Text>
+                  ) : null
+                }
+              />
+            ))}
+          </List>
+        </VStack>
+      ) : null}
+      {report.suspectedCauses.length > 0 ? (
+        <VStack gap={1}>
+          <Text type="label">{t('suspectedCauses')}</Text>
+          <List listStyle="disc" density="compact">
+            {report.suspectedCauses.map((cause) => (
+              <ListItem key={cause} label={<Text type="supporting" color="secondary">{cause}</Text>} />
+            ))}
+          </List>
+        </VStack>
+      ) : null}
+      {report.deepDiagnosisHint ? (
+        <VStack gap={1}>
+          <Text type="label">{t('deepDiagnosisHint')}</Text>
+          <Text type="supporting" color="secondary">{report.deepDiagnosisHint}</Text>
+        </VStack>
+      ) : null}
+      {needsHostRestart(report.status) && !canRestart ? (
+        <Text type="supporting" color="secondary">{t('restartPermissionMissing')}</Text>
+      ) : null}
+    </VStack>
+  );
+}

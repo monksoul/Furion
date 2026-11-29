@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "sample-blazor",
+  "name": "Sample Blazor WASM Plugin",
+  "version": "1.0.0",
+  "description": "托管已发布 Blazor WebAssembly 应用及其插件 API 的样例插件。",
+  "entry": "Furion.Samples.BlazorPlugin.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

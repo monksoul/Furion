@@ -1,0 +1,115 @@
+import type { ReactNode } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { SWRConfig } from 'swr';
+import { LayerProvider } from '@astryxdesign/core/Layer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { AboutView } from '@/components/about/AboutView';
+import { DOCS_URL } from '@/lib/constants';
+import { formatVersion } from '@/lib/format';
+import { SANDBOX_VERSION } from '@/lib/version';
+import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
+import { stubApi } from '../support/api';
+
+/** 本次改版新增的关于页文案；用例自带文案，不依赖消息文件的合入时点。 */
+const EXTRA_ABOUT = {
+  openSource: '基于开源 Furion 框架构建，管理控制台以插件形式独立发布。'
+} as const;
+
+/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染关于页。 */
+function renderAbout(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={{ ...zhCN, about: { ...zhCN.about, ...EXTRA_ABOUT } }}>
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+        <LayerProvider>{ui}</LayerProvider>
+      </SWRConfig>
+    </NextIntlClientProvider>
+  );
+}
+
+const BOOTSTRAP = { apiPrefix: '/furion', brainVersion: '6.0.0+build.9', plugins: [] };
+
+describe('关于页版本信息', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+  });
+
+  it('显示宿主版本、Sandbox 版本、管理前缀、许可证与开源声明', async () => {
+    const requested = stubApi([{ path: '/frontend', body: BOOTSTRAP }]);
+    renderAbout(<AboutView />);
+
+    // 宿主版本去掉构建元数据，Sandbox 版本来自构建期注入常量。
+    expect(await screen.findByText('6.0.0')).toBeInTheDocument();
+    expect(await screen.findByText('/furion')).toBeInTheDocument();
+    expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
+    expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
+    expect(screen.getByText(EXTRA_ABOUT.openSource)).toBeInTheDocument();
+
+    const docsLinks = screen.getAllByRole('link', { name: zhCN.about.docs });
+    expect(docsLinks.length).toBeGreaterThan(0);
+    for (const link of docsLinks) {
+      expect(link).toHaveAttribute('href', DOCS_URL);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.getAttribute('rel')).toContain('noreferrer');
+    }
+    expect(requested.some((url) => url.includes('/frontend'))).toBe(true);
+  });
+
+  it('首屏显示加载占位', () => {
+    stubApi([{ path: '/frontend', body: BOOTSTRAP }]);
+    renderAbout(<AboutView />);
+
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+    // 版本区加载不拖住静态资源：控制台版本、许可证与文档入口始终可见。
+    expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
+    expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);
+  });
+
+  it('宿主版本缺失时降级显示破折号，页面其余内容仍可用', async () => {
+    stubApi([{ path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } }]);
+    renderAbout(<AboutView />);
+
+    expect(await screen.findByText('/furion')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(zhCN.about.title);
+  });
+
+  it('宿主返回 503 时显示错误说明与重试', async () => {
+    const requested = stubApi([{ path: '/frontend', body: { code: 'test.unavailable' }, status: 503 }]);
+    renderAbout(<AboutView />);
+
+    expect(await screen.findByText(zhCN.errors.unavailable.message)).toBeInTheDocument();
+    // 版本读取失败只影响远端两项；控制台版本、许可证与文档入口仍然可用。
+    expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
+    expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);
+    const retry = screen.getByRole('button', { name: zhCN.common.retry });
+    await userEvent.click(retry);
+
+    await waitFor(() => expect(requested.filter((url) => url.includes('/frontend')).length).toBeGreaterThan(1));
+  });
+
+  it('缺少 plugins.view 时不请求引导接口并给出说明', () => {
+    signIn({ pluginsView: false });
+    const requested = stubApi([]);
+    renderAbout(<AboutView />);
+
+    expect(screen.getByText(zhCN.about.bootstrapUnavailable)).toBeInTheDocument();
+    expect(requested).toEqual([]);
+    expect(screen.queryByText('—')).toBeNull();
+    // 无权限空态仍保留构建期版本、许可证与文档入口。
+    expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
+    expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);
+  });
+});

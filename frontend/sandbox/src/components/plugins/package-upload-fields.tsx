@@ -1,0 +1,67 @@
+'use client';
+
+import { Controller, type UseFormReturn } from 'react-hook-form';
+import { useTranslations } from 'next-intl';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { FileInput } from '@astryxdesign/core/FileInput';
+import { Text } from '@astryxdesign/core/Text';
+import { PACKAGE_EXTENSION } from '@/lib/plugins/package-file';
+import type { PackageUploadValues } from '@/components/plugins/package-upload-model';
+
+/** 插件包上传字段属性。 */
+export interface PackageUploadFieldsProps {
+  /** 上传表单。 */
+  form: UseFormReturn<PackageUploadValues>;
+  /** 是否为升级用途。 */
+  upgrading: boolean;
+  /** 是否具备特权选项权限。 */
+  canTrust: boolean;
+}
+
+/** 插件包上传字段：文件选择、大小提示与特权选项。 */
+export function PackageUploadFields({ form, upgrading, canTrust }: PackageUploadFieldsProps) {
+  const t = useTranslations('plugins');
+  const rootT = useTranslations();
+  return (
+    <>
+      <Controller
+        control={form.control}
+        name="file"
+        render={({ field, fieldState }) => (
+          <FileInput
+            label={t('installForm.fileLabel')}
+            description={t('installForm.fileHint')}
+            value={field.value instanceof File ? field.value : null}
+            onChange={(files) => {
+              const next = Array.isArray(files) ? files[0] ?? null : files;
+              field.onChange(next);
+            }}
+            accept={PACKAGE_EXTENSION}
+            isRequired
+            placeholder={t('installForm.chooseFile')}
+            status={fieldState.error ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.packageRequired') } : undefined}
+          />
+        )}
+      />
+      <Text type="supporting" color="secondary">{t('installForm.maxSizeHint')}</Text>
+      <Text type="supporting" color="secondary">{t('upload.retainFileHint')}</Text>
+      {upgrading ? (
+        <Controller control={form.control} name="allowDowngrade" render={({ field }) => (
+          <CheckboxInput label={t('upgradeForm.allowDowngrade')} description={t('upgradeForm.allowDowngradeHint')} value={field.value} onChange={field.onChange} />
+        )} />
+      ) : null}
+      {canTrust ? (
+        <>
+          <Controller control={form.control} name="allowUnsigned" render={({ field }) => (
+            <CheckboxInput label={t('installForm.allowUnsigned')} description={t('installForm.allowUnsignedHint')} value={field.value} onChange={field.onChange} />
+          )} />
+          <Controller control={form.control} name="confirmSystem" render={({ field }) => (
+            <CheckboxInput label={t('installForm.confirmSystem')} description={t('installForm.confirmSystemHint')} value={field.value} onChange={field.onChange} />
+          )} />
+        </>
+      ) : (
+        <Text type="supporting" color="secondary">{t('installForm.privilegedHint')}</Text>
+      )}
+    </>
+  );
+}

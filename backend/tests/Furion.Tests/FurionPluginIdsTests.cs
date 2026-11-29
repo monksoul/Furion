@@ -1,0 +1,74 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Plugins.Identity;
+
+namespace Furion.Tests;
+
+/// <summary>
+/// 插件标识合法性校验测试
+/// </summary>
+/// <remarks>
+/// 标识只允许小写字母、数字与连字符，且不能以连字符开头或结尾。
+/// 长度上限见 FurionPluginIds.MaxLength。
+/// </remarks>
+public sealed class FurionPluginIdsTests
+{
+    /// <summary>
+    /// 验证空值返回假
+    /// </summary>
+    [Test]
+    public async Task IsValid_Null_ReturnsFalse() => await Assert.That(FurionPluginIds.IsValid(null)).IsFalse();
+
+    /// <summary>
+    /// 验证合法标识返回真
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    [Test]
+    [Arguments("furion")]
+    [Arguments("a")]
+    [Arguments("furion-sqlite")]
+    [Arguments("a-b-c1")]
+    public async Task IsValid_ValidIds_ReturnsTrue(string pluginId) => await Assert.That(FurionPluginIds.IsValid(pluginId)).IsTrue();
+
+    /// <summary>
+    /// 验证非法标识返回假
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    [Test]
+    [Arguments("")]
+    [Arguments("Furion")]
+    [Arguments("-furion")]
+    [Arguments("furion-")]
+    [Arguments("furion_data")]
+    [Arguments("furion data")]
+    [Arguments("furion.data")]
+    [Arguments("1.0")]
+    public async Task IsValid_InvalidIds_ReturnsFalse(string pluginId) => await Assert.That(FurionPluginIds.IsValid(pluginId)).IsFalse();
+
+    /// <summary>
+    /// 验证 Windows 保留设备名不能作为插件标识
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    [Test]
+    [Arguments("con")]
+    [Arguments("prn")]
+    [Arguments("aux")]
+    [Arguments("nul")]
+    [Arguments("com1")]
+    [Arguments("lpt1")]
+    [Arguments("com9")]
+    public async Task IsValid_WindowsReservedDeviceNames_ReturnsFalse(string pluginId) =>
+        await Assert.That(FurionPluginIds.IsValid(pluginId)).IsFalse().Because("a Windows reserved device name cannot be used as an install directory name");
+
+    /// <summary>
+    /// 验证恰为最大长度的标识合法，超出一个字符非法
+    /// </summary>
+    [Test]
+    public async Task IsValid_LengthBoundary_Enforced()
+    {
+        await Assert.That(FurionPluginIds.IsValid(new string('a', FurionPluginIds.MaxLength))).IsTrue();
+        await Assert.That(FurionPluginIds.IsValid(new string('a', FurionPluginIds.MaxLength + 1))).IsFalse();
+    }
+}

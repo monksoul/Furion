@@ -1,0 +1,83 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { HeartPulse } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Icon } from '@astryxdesign/core/Icon';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
+import { usePluginHealth } from '@/lib/api/hooks';
+import { formatDateTime } from '@/lib/format';
+import { HealthChecks } from '@/components/common/health/HealthChecks';
+import { AppDialog } from '@/components/common/AppDialog';
+
+/** 插件健康详情对话框属性。 */
+interface PluginHealthDialogProps {
+  /** 非 null 表示打开该插件的健康详情；关闭时不发请求。 */
+  pluginId: string | null;
+  /** 当前语言。 */
+  locale: string;
+  /** 打开状态变化的回调。 */
+  onOpenChange: (open: boolean) => void;
+}
+
+/** 插件健康详情对话框：整体状态、检查项表格与加载/错误/空态。 */
+export function PluginHealthDialog({ pluginId, locale, onOpenChange }: PluginHealthDialogProps) {
+  const t = useTranslations('plugins.attention');
+  const pluginsT = useTranslations('plugins');
+  const common = useTranslations('common');
+  const health = usePluginHealth(pluginId);
+  // keepPreviousData 会在切换插件时短暂保留上一个插件的载荷；按 pluginId 校验后再展示。
+  const payload = health.data !== undefined && health.data.pluginId === pluginId ? health.data : undefined;
+  const checks = payload?.checks ?? [];
+  const open = pluginId !== null;
+
+  const close = (): void => onOpenChange(false);
+
+  return (
+    <AppDialog
+      isOpen={open}
+      onOpenChange={close}
+      title={t('healthDialogTitle')}
+      subtitle={pluginId ?? undefined}
+      size="detail"
+      footer={
+        <HStack gap={2} justify="end">
+          <Button label={common('close')} variant="secondary" size="sm" onClick={close} />
+        </HStack>
+      }
+    >
+      <VStack gap={3}>
+        <Text type="supporting" color="secondary">{t('healthDialogDescription')}</Text>
+        <HealthChecks
+          variant="table"
+          status={payload?.status}
+          statusLabel={common('status')}
+          meta={payload !== undefined ? (
+            <Text type="supporting" color="secondary">
+              {pluginsT('healthCheckedAt')}: {formatDateTime(payload.checkedAtUtc, locale)}
+            </Text>
+          ) : undefined}
+          checks={checks}
+          locale={locale}
+          empty={<EmptyState title={pluginsT('healthEmptyTitle')} description={pluginsT('healthEmptyDescription')} icon={<Icon icon={HeartPulse} size="lg" color="secondary" />} isCompact />}
+          error={health.error}
+          isLoading={payload === undefined && (health.isLoading || health.isValidating)}
+          isValidating={health.isValidating && payload !== undefined}
+          hasData={payload !== undefined}
+          isEmpty={payload !== undefined && checks.length === 0}
+          onRetry={() => void health.mutate()}
+          loadingRows={3}
+          columnLabels={{
+            name: t('healthCheckName'),
+            status: t('healthCheckStatus'),
+            description: t('healthCheckDescription'),
+            duration: t('healthCheckDuration')
+          }}
+        />
+      </VStack>
+    </AppDialog>
+  );
+}

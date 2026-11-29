@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Tests.FaultInjection.InfiniteLoop</RootNamespace>
+    <AssemblyName>Furion.Tests.FaultInjection.InfiniteLoop</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Description>故障注入插件：启动进入不可中断的 CPU 死循环，供看门狗超时与宿主存活子进程演练</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

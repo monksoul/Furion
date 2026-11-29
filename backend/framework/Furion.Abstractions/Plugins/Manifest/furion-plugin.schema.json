@@ -1,0 +1,484 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://furion.net/schemas/furion-plugin.schema.json",
+  "title": "Furion 插件清单",
+  "description": "插件包根目录 furion-plugin.json 的结构契约。开发期可用本结构获得编辑器补全与基础校验，权威校验以打包工具和安装期解析结果为准。",
+  "type": "object",
+  "required": ["id", "name", "version"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "description": "清单结构声明地址，供编辑器补全与基础校验，打包与安装期忽略" },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "插件唯一标识，小写字母、数字与连字符组成，不得以连字符开头或结尾"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "展示名称"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$",
+      "description": "语义化版本，如 1.0.0；核心段不允许前导零，预发布标识不允许为空"
+    },
+    "targetFurionVersion": {
+      "type": "string",
+      "pattern": "^\\d+(?:\\.\\d+)?$",
+      "description": "构建基线大版本，由打包目标按入口程序集引用自动生成，不得手写，如 6 或 6.0；安装期按不高于宿主放行，缺失表示不校验"
+    },
+    "packageSha256": {
+      "type": "string",
+      "pattern": "^[0-9A-Fa-f]{64}$",
+      "description": "包内容 SHA-256，由打包工具写入并纳入作者签名；安装期重算比对，依赖或资源被替换即验签失败"
+    },
+    "description": {
+      "type": "string",
+      "description": "功能描述"
+    },
+    "author": {
+      "type": "string",
+      "description": "作者个人，所属组织用 company"
+    },
+    "company": {
+      "type": "string",
+      "description": "所属公司或组织"
+    },
+    "contact": {
+      "$ref": "#/$defs/contact",
+      "description": "联系方式，email 与 url 至少填一项"
+    },
+    "license": {
+      "type": "string",
+      "description": "许可证标识，开源填 SPDX 标识如 MIT 或 Apache-2.0，闭源填 UNLICENSED"
+    },
+    "repository": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "源码仓库地址，须为绝对 HTTP 或 HTTPS 地址，闭源留空"
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "description": "项目主页，须为绝对 HTTP 或 HTTPS 地址"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/dependency" },
+      "description": "依赖声明，元素为字符串形态或对象形态"
+    },
+    "nugetPackages": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$" },
+      "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9.+_-]*[A-Za-z0-9])?$" },
+      "description": "随包 NuGet 依赖清单，由打包目标按包内实际携带的第三方 NuGet 依赖自动生成，键为包标识、值为精确版本，不得手写"
+    },
+    "entry": {
+      "type": "string",
+      "description": "进程内插件入口程序集文件名，含扩展名，相对安装目录，须为不含上级目录跳转的安全相对路径；进程型与纯前端插件不得填写"
+    },
+    "shape": {
+      "type": "string",
+      "enum": ["inProcess", "process", "frontend"],
+      "default": "inProcess",
+      "description": "插件形态，inProcess 为进程内插件，process 为进程型插件，frontend 为纯前端插件，缺省为进程内插件"
+    },
+    "system": {
+      "type": "boolean",
+      "default": false,
+      "description": "是否系统级插件，系统级插件卸载或禁用需显式二次确认；仅受信来源且 id 以 furion- 开头的官方插件可声明，其他插件声明为真时安装校验拒绝"
+    },
+    "endpoints": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/endpoint" },
+      "description": "宿主侧公开端点；仅进程内插件可声明，进程型与纯前端插件不得声明"
+    },
+    "frontend": {
+      "$ref": "#/$defs/frontend",
+      "description": "前端资源声明；进程型插件不得声明"
+    },
+    "mountAt": {
+      "type": "string",
+      "enum": ["plugin", "root", "admin", "fixed"],
+      "default": "plugin",
+      "description": "路由挂载位置：plugin 为插件自有前缀，root 为宿主根地址，admin 为管理控制台地址且不带插件标识，fixed 为进程型插件的 {RoutePrefix}/-/{id} 子路径；root/admin 全局至多一个活跃占位，进程型插件不得声明 frontend，fixed 仅允许进程型插件"
+    },
+    "signature": {
+      "$ref": "#/$defs/signature",
+      "description": "作者 RSA-SHA256 签名，无签名允许安装但如实标记"
+    },
+    "licensing": {
+      "$ref": "#/$defs/licensing",
+      "description": "商业许可策略，缺省为免费插件"
+    },
+    "sharedContracts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/contractName" },
+      "description": "共享契约程序集简单名清单，如 Furion.X.Contracts，与 Furion.Abstractions 同等待遇，打包时剔除这些程序集；不得填共享框架、宿主框架或宿主入口程序集的名称"
+    },
+    "administrationContracts": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 64,
+      "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$" },
+      "description": "只允许管理控制台槽位与插件自身解析的契约类型全名清单，取值是该类型的 FullName，例如 Furion.Identity.IFurionAuthAuditStore"
+    },
+    "targetFrameworks": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string" },
+      "description": "多目标包的目标框架目录名清单，如 net11.0，与包内 lib 目录布局一一对应，不得重复"
+    },
+    "process": {
+      "$ref": "#/$defs/process",
+      "description": "进程型插件启动声明，存在即进程型插件，与 entry、endpoints、frontend 互斥；mountAt 取 plugin、root、admin 或 fixed"
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" },
+      "maxProperties": 32,
+      "description": "随包固化的扩展元数据，供市场、工具链与宿主管理面透传，大脑只透传不解释；键为带点命名空间名，值为任意 JSON，运行时可变配置应使用插件配置而非本字段"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "mountAt": { "enum": ["root", "admin"] },
+          "shape": { "not": { "const": "process" } }
+        },
+        "required": ["mountAt"]
+      },
+      "then": { "required": ["frontend"] }
+    },
+    {
+      "if": { "properties": { "mountAt": { "const": "fixed" } }, "required": ["mountAt"] },
+      "then": {
+        "properties": { "shape": { "const": "process" } },
+        "required": ["shape"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "process": {
+            "properties": { "preservePath": { "const": true } },
+            "required": ["preservePath"]
+          }
+        },
+        "required": ["process"]
+      },
+      "then": {
+        "properties": { "mountAt": { "const": "plugin" } }
+      }
+    },
+    {
+      "if": { "properties": { "system": { "const": true } }, "required": ["system"] },
+      "then": { "properties": { "id": { "pattern": "^furion-[a-z0-9-]*$" } } }
+    },
+    {
+      "if": { "required": ["process"] },
+      "then": {
+        "allOf": [
+          { "not": { "required": ["entry"] } },
+          { "not": { "required": ["endpoints"] } },
+          { "not": { "required": ["frontend"] } },
+          { "properties": { "shape": { "const": "process" } } }
+        ]
+      }
+    },
+    {
+      "if": { "properties": { "shape": { "const": "process" } }, "required": ["shape"] },
+      "then": { "required": ["process"] }
+    },
+    {
+      "if": { "properties": { "shape": { "const": "frontend" } }, "required": ["shape"] },
+      "then": {
+        "allOf": [
+          { "required": ["frontend"] },
+          { "not": { "required": ["entry"] } },
+          { "not": { "required": ["endpoints"] } }
+        ]
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          { "not": { "required": ["shape"] } },
+          { "properties": { "shape": { "const": "inProcess" } }, "required": ["shape"] }
+        ]
+      },
+      "then": {
+        "allOf": [
+          { "required": ["entry"] },
+          { "not": { "required": ["process"] } }
+        ]
+      }
+    },
+    {
+      "if": { "required": ["licensing"] },
+      "then": { "required": ["license"] }
+    },
+    {
+      "if": {
+        "required": ["signature"],
+        "properties": {
+          "signature": {
+            "anyOf": [
+              { "not": { "required": ["version"] } },
+              { "properties": { "version": { "minimum": 4 } } }
+            ]
+          }
+        }
+      },
+      "then": { "required": ["packageSha256"] }
+    }
+  ],
+  "$defs": {
+    "contact": {
+      "type": "object",
+      "additionalProperties": true,
+      "anyOf": [
+        { "required": ["email"] },
+        { "required": ["url"] }
+      ],
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "联系邮箱" },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://", "description": "联系网址" }
+      }
+    },
+    "dependency": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(?:>=(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)?(?:<(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)?$",
+          "description": "字符串形态，插件标识加版本区间，如 furion-sqlite>=1.0.0；对大脑的依赖必须用此形态"
+        },
+        {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["id"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "依赖插件标识" },
+            "version": { "type": "string", "pattern": "^(?:>=\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?(?:<\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?)?|<\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?)$", "description": "版本区间，至少写一侧边界，如 >=1.0.0 或 >=1.0.0<2.0.0" },
+            "options": { "description": "消费方对提供者的声明选项，可为任意 JSON 值" }
+          }
+        }
+      ]
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["method", "path"],
+      "oneOf": [
+        { "required": ["handler"] },
+        { "required": ["file"] },
+        { "required": ["text"] }
+      ],
+      "allOf": [
+        {
+          "anyOf": [
+            { "required": ["anonymous"] },
+            { "required": ["permission"], "properties": { "permission": { "minLength": 1 } } },
+            { "required": ["interopOnly"], "properties": { "interopOnly": { "const": true } } },
+            { "required": ["interopCallers"], "properties": { "interopCallers": { "minItems": 1 } } }
+          ]
+        },
+        {
+          "not": {
+            "required": ["anonymous", "permission"],
+            "properties": {
+              "anonymous": { "const": true },
+              "permission": { "minLength": 1 }
+            }
+          }
+        },
+        {
+          "not": {
+            "required": ["anonymous", "integrity"],
+            "properties": {
+              "anonymous": { "const": true },
+              "integrity": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["contentType"],
+            "properties": { "contentType": { "minLength": 1 } }
+          },
+          "then": { "required": ["text"] }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["interopOnly"],
+                "properties": { "interopOnly": { "const": true } }
+              },
+              {
+                "required": ["interopCallers"],
+                "properties": { "interopCallers": { "minItems": 1 } }
+              }
+            ]
+          },
+          "then": {
+            "allOf": [
+              {
+                "not": {
+                  "required": ["anonymous"],
+                  "properties": { "anonymous": { "const": true } }
+                }
+              },
+              {
+                "not": {
+                  "required": ["permission"],
+                  "properties": { "permission": { "minLength": 1 } }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "QUERY"],
+          "description": "HTTP 方法"
+        },
+        "path": { "type": "string", "pattern": "^/", "description": "路由路径，必须以斜杠开头，与方法组合后不得重复" },
+        "description": { "type": "string", "description": "端点说明" },
+        "permission": { "type": "string", "description": "所需权限标识，与 anonymous 互斥，与互调面互斥" },
+        "handler": { "type": "string", "description": "处理器标识，handler、file、text 三者恰好填一项" },
+        "file": { "type": "string", "description": "静态文件相对路径，不含上级目录跳转；handler、file、text 三者恰好填一项" },
+        "text": { "type": "string", "description": "内联响应文本；handler、file、text 三者恰好填一项" },
+        "contentType": { "type": "string", "description": "响应内容类型，仅 text 端点可用" },
+        "anonymous": { "type": "boolean", "description": "是否允许匿名访问；必须显式声明 true 或 false，或改用 permission/interopOnly/interopCallers 声明授权意图" },
+        "integrity": { "type": "string", "enum": ["hmac-sha256"], "description": "完整性校验方案，目前仅支持 hmac-sha256" },
+        "interopOnly": { "type": "boolean", "default": false, "description": "是否仅接受插件间互调访问" },
+        "interopCallers": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "uniqueItems": true,
+          "description": "允许互调的调用方插件标识清单，非空时该端点即为互调面，不得重复"
+        },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "接口文档分组标签"
+        }
+      }
+    },
+    "frontend": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["path", "entry"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "description": "前端资源目录，相对安装目录，不含上级目录跳转" },
+        "entry": { "type": "string", "minLength": 1, "description": "入口页面文件名" },
+        "icon": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)(?!.*:)(?!.*\\\\).+$", "description": "图标路径，相对资源目录，如 assets/icon.svg；不接受互联网地址" },
+        "basePath": { "type": "string", "description": "普通插件前端静态资源挂载子路径，相对路径且不含上级目录跳转；只改变前端静态文件 URL，不改变控制器、页面、声明式端点、最小 API、中间件或后端链接生成" },
+        "cachePolicy": { "type": "string", "enum": ["default", "no-store"], "default": "default", "description": "前端静态资源缓存策略；default 交给浏览器默认缓存，no-store 表示入口与全部静态资源不缓存，用于升级后必须立即生效的管理控制台外壳" }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["algorithm", "fingerprint", "signer", "signedAtUtc", "publicKey", "value"],
+      "properties": {
+        "version": { "type": "integer", "const": 4, "default": 4, "description": "签名协议版本，运行时只接受 4；缺省为 4" },
+        "algorithm": { "type": "string", "const": "RSA-SHA256", "description": "签名算法" },
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$", "description": "公钥指纹，64 位十六进制字符串" },
+        "signer": { "type": "string", "minLength": 1, "description": "签名者标识" },
+        "signedAtUtc": { "type": "string", "format": "date-time", "description": "签名时间，UTC" },
+        "publicKey": { "type": "string", "contentEncoding": "base64", "description": "Base64 编码公钥" },
+        "value": { "type": "string", "contentEncoding": "base64", "description": "Base64 编码签名值" }
+      }
+    },
+    "licensing": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "required": { "type": "boolean", "default": false, "description": "为真即付费插件，激活时校验官方市场签发的宿主绑定许可" }
+      }
+    },
+    "process": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["command"],
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "可执行程序及前缀参数，首项为运行时宿主 dotnet/node/nodejs 或包内安全相对路径，元素不得为空"
+        },
+        "args": { "type": "array", "items": { "type": "string" }, "description": "命令参数" },
+        "preservePath": { "type": "boolean", "default": false, "description": "仅 mountAt 为 plugin 的进程插件有效；为真时宿主保留完整 RoutePrefix 公开路径，不剥插件前缀" },
+        "workingDirectory": { "type": "string", "description": "工作目录，包内安全相对路径" },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "附加环境变量，宿主注入的端口变量也在此环境中"
+        },
+        "startupTimeoutSeconds": { "type": "integer", "minimum": 1, "default": 30, "description": "启动健康等待秒数" },
+        "shutdownTimeoutSeconds": { "type": "integer", "minimum": 1, "default": 10, "description": "优雅停止等待秒数" },
+        "health": { "$ref": "#/$defs/processHealth", "description": "健康探针配置" },
+        "shutdown": { "$ref": "#/$defs/processShutdown", "description": "优雅停止请求配置" },
+        "ports": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/processPort" },
+          "uniqueItems": true,
+          "description": "宿主分配并注入环境变量的端口声明，as 名称不得重复"
+        },
+        "events": {
+          "type": "array",
+          "items": { "type": "string" },
+          "uniqueItems": true,
+          "description": "转发到子进程的事件类型名清单，星号表示全部，不得重复"
+        },
+        "outputBytesLimit": { "type": "integer", "minimum": 1, "default": 1048576, "description": "标准输出与错误输出的字节上限" }
+      }
+    },
+    "processHealth": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "default": "/furion-healthz", "description": "健康探测路径" },
+        "port": { "type": "string", "default": "MAIN_PORT", "description": "健康端口对应的端口环境变量名，须在 ports 中声明" },
+        "intervalSeconds": { "type": "integer", "minimum": 1, "default": 2, "description": "探测间隔秒数" },
+        "initialDelaySeconds": { "type": "integer", "minimum": 0, "default": 1, "description": "首次探测延迟秒数" }
+      }
+    },
+    "processShutdown": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "path": { "type": "string", "default": "/furion-shutdown", "description": "优雅停止请求路径" },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "QUERY"],
+          "default": "POST",
+          "description": "优雅停止请求方法"
+        }
+      }
+    },
+    "processPort": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["as"],
+      "properties": {
+        "as": { "type": "string", "minLength": 1, "description": "端口环境变量名，宿主分配回环端口后注入该变量" }
+      }
+    },
+    "contractName": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+      "description": "契约类型或程序集简单名，以字母开头，可含点分段，如 IFurionEventBus 或 Furion.X.Contracts"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Plugins.Loading;
+using Furion.Plugins.Identity;
+
+namespace Furion.Diagnostics;
+
+/// <summary>
+/// 拼接异常对外的完整错误码
+/// </summary>
+/// <remarks>
+/// 完整错误码由归属插件标识与业务短码拼成。
+/// 框架自身异常保留短码，插件自定义异常按传入的归属拼码。
+/// 拼接规则与权限码共用 <see cref="FurionPluginNamespaces.Prefix"/>。
+/// </remarks>
+internal static class FurionErrorCodes
+{
+    /// <summary>
+    /// 解析异常对外的完整错误码
+    /// </summary>
+    /// <remarks>
+    /// 异常自带归属插件标识时优先用自带的，否则用传入的归属。
+    /// 框架自身异常不按传入的归属加插件前缀，保留固定码。
+    /// 异常与参数都没有归属时返回短码。
+    /// </remarks>
+    /// <param name="pluginId">边界归属插件标识，空表示大脑自身异常</param>
+    /// <param name="exception">已捕获的异常</param>
+    /// <returns>完整错误码</returns>
+    /// <exception cref="ArgumentNullException">异常为空时抛出</exception>
+    /// <exception cref="ArgumentException">归属插件标识不合法时抛出</exception>
+    public static string Resolve(string? pluginId, FurionException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        if (!string.IsNullOrWhiteSpace(exception.SourcePluginId))
+        {
+            return FurionPluginNamespaces.Prefix(exception.SourcePluginId, exception.Code);
+        }
+
+        if (string.IsNullOrWhiteSpace(pluginId) || IsFrameworkExceptionType(exception))
+        {
+            return exception.Code;
+        }
+
+        return FurionPluginNamespaces.Prefix(pluginId, exception.Code);
+    }
+
+    /// <summary>
+    /// 判断异常类型是否来自框架程序集
+    /// </summary>
+    /// <param name="exception">已捕获的异常</param>
+    /// <returns>框架异常返回真</returns>
+    private static bool IsFrameworkExceptionType(FurionException exception) =>
+        exception.GetType().Assembly.GetName().Name is { } assemblyName && FurionHostAssemblyNames.IsFrameworkAssembly(assemblyName);
+}

@@ -1,0 +1,178 @@
+import type { Page } from '@playwright/test';
+
+/** 当前用户模拟载荷；权限与租户改由访问令牌声明提供。 */
+export const currentUserFixture = {
+  id: '1',
+  username: 'furion',
+  displayName: 'Furion Admin',
+  email: 'admin@example.com',
+  roles: ['admin']
+} as const;
+
+/** 默认的管理权限码。 */
+const DEFAULT_PERMISSIONS = [
+  'furion-sandbox.plugins.view',
+  'furion-sandbox.plugins.manage',
+  'furion-sandbox.health.view',
+  'furion-sandbox.observability.view',
+  'furion-sandbox.settings.view',
+  'furion-sandbox.settings.manage',
+  'furion-sandbox.host.restart'
+];
+
+/** 构造带权限与租户声明的模拟 JWT。 */
+export function mockAccessToken(permissions: string[] = DEFAULT_PERMISSIONS): string {
+  const payload = {
+    sub: '1',
+    tenant_id: 'default',
+    'furion:permission': permissions
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return encoded + '.' + encoded + '.mock-signature';
+}
+
+const now = '2026-01-02T03:04:05Z';
+
+/** 路由到固定模拟响应的 API 表。 */
+const api: Array<[string, unknown]> = [
+  ['/auth/providers', [{ pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]],
+  ['/auth/furion-identity/refresh', { accessToken: mockAccessToken(), refreshToken: 'mock-refresh', accessTokenExpiresAtUtc: '2026-12-31T00:00:00Z' }],
+  ['/frontend', { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] }],
+  ['/auth/me', currentUserFixture],
+  ['/plugins', { items: [
+    { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: '/furion/demo' },
+    { pluginId: 'furion-identity', name: 'Identity', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: true, iconUrl: null, publicPath: '/furion/furion-identity' }
+  ] }],
+  ['/plugins/demo', {
+    identity: { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', failure: null },
+    about: { description: '示例插件', author: 'Furion', company: null, contactEmail: null, contactUrl: null, license: 'MIT', repository: null, targetFurionVersion: '6.0', iconUrl: null, homepage: null },
+    deployment: { shape: 'inProcess', slot: 'plugin', entry: 'Demo.dll', system: false, hasFrontend: false, hasProcess: false, targetFrameworks: ['net11.0'], sharedContracts: [] },
+    dependencies: [],
+    nugetPackages: {},
+    endpoints: [{ method: 'GET', path: '/hello', permission: null, anonymous: false }],
+    signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
+    licensing: { required: true },
+    documents: { readme: '# Demo plugin\n\nA sample plugin used by console fixtures.', license: 'MIT License', changelog: null }
+  }],
+  ['/plugins/demo/health', { pluginId: 'demo', status: 'healthy', checkedAtUtc: now, checks: [{ name: 'demo-check', status: 'healthy', description: null, durationMs: 1.2, kernel: false }] }],
+  ['/plugins/furion-identity/health', { pluginId: 'furion-identity', status: 'unhealthy', checkedAtUtc: now, checks: [
+    { name: 'token-store', status: 'unhealthy', description: 'token store unreachable', durationMs: 4.2, kernel: false },
+    { name: 'self', status: 'healthy', description: null, durationMs: 0.6, kernel: true }
+  ] }],
+  ['/plugins/pending-restarts', [{ pluginId: 'demo', version: '1.0.0', reason: 'upgrade' }]],
+  ['/plugins/pending-cleanup', []],
+  ['/plugins/cleanup-dead-letters', [{ pluginId: 'ghost-plugin', attempts: 3 }]],
+  ['/plugins/residue', [
+    { pluginId: 'demo', status: 'restart-pending', staleBackup: false },
+    { pluginId: 'furion-identity', status: 'clean', staleBackup: true }
+  ]],
+  ['/plugins/audits', [
+    { timestampUtc: now, operator: 'furion', action: 'Plugins.Enable', target: 'demo', outcome: 'Succeeded', statusCode: 200, requestId: '0HN7A1B2C3D4E:00000001' },
+    { timestampUtc: now, operator: 'furion', action: 'Plugins.Disable', target: 'demo', outcome: 'Denied', statusCode: 403, requestId: '0HN7A1B2C3D4E:00000002' }
+  ]],
+  ['/plugins/trusted-authors', []],
+  ['/host/restart', { restarted: true, failureReason: null }],
+  ['/health', { status: 'healthy', totalDurationMs: 2.3, checks: [{ name: 'self', status: 'healthy', durationMs: 1.1, description: null }] }],
+  ['/health/plugins', { items: [
+    { pluginId: 'demo', status: 'healthy', checkedAtUtc: now, checks: [] },
+    { pluginId: 'furion-identity', status: 'unhealthy', checkedAtUtc: now, checks: [{ name: 'token-store', status: 'unhealthy', description: 'token store unreachable', durationMs: 4.2, kernel: false }] }
+  ] }],
+  ['/observability/events', { items: [{ timestampUtc: now, pluginId: 'demo', targetPluginId: null, eventType: 'Demo.Event', level: 'information', message: '示例事件', data: '{"ok":true}' }], total: 1, page: 1, pageSize: 20, plugins: ['demo', 'brain'], captureEnabled: true }],
+  ['/observability/logs', { items: [{ timestampUtc: now, level: 'information', category: 'Demo', message: '示例日志', exception: null }], total: 1, page: 1, pageSize: 20 }],
+  ['/observability/discovery', { summary: { total: 1, active: 1, superseded: 0, failed: 0, generatedAtUtc: now }, items: [{ pluginId: 'demo', family: 'demo', contractTypeName: 'Demo.IContract', implementationTypeName: 'Demo.Impl', sourceAssembly: 'Demo', declarationKind: 'module', status: 'active', failureCode: null, timestampUtc: now }] }],
+  ['/observability/metrics', { eventDelivery: { published: 3, delivered: 3, failed: 0, canceled: 0, handlers: 1, partitions: 1 }, buffers: { events: 1, logs: 1 }, watchdog: { timeouts: 0, activeGuards: 0 } }],
+  ['/settings', { entries: [{ key: 'Furion:PluginHost:InstallDirectory', value: 'furion-plugins', provider: 'JsonConfigurationProvider', isSecret: false }], storage: 'file' }]
+];
+
+/** 上传接口的模拟结果。 */
+export type UploadScenario = 'ok' | 'trust-denied' | 'identity-denied' | 'too-large';
+
+/** 控制台模拟属性。 */
+export interface MockConsoleOptions {
+  /** 是否预先写入已登录会话，默认 true。 */
+  authenticated?: boolean;
+  /** 覆盖访问令牌里的权限码；省略时使用默认管理权限。 */
+  permissions?: string[];
+  /** 安装/升级上传接口的模拟结果，默认成功。 */
+  upload?: UploadScenario;
+}
+
+/**
+ * 安装 API 模拟与已登录会话。
+ * 未列出的请求继续交给静态服务器，便于同时验证资源与深链。
+ *
+ * @param page Playwright 页面
+ * @param options 会话与上传场景选项
+ */
+export async function mockConsole(page: Page, options: MockConsoleOptions = {}): Promise<void> {
+  if (options.authenticated !== false) {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('furion.sandbox.refresh', 'mock-refresh');
+      window.localStorage.setItem('furion.sandbox.provider', 'furion-identity');
+    });
+  }
+  const token = mockAccessToken(options.permissions ?? DEFAULT_PERMISSIONS);
+  const upload = options.upload ?? 'ok';
+  await page.route('**/furion/**', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname.includes('/_next') || url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname.endsWith('.svg')) {
+      await route.continue();
+      return;
+    }
+    if (url.pathname === '/furion/auth/furion-identity/refresh') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ accessToken: token, refreshToken: 'mock-refresh', accessTokenExpiresAtUtc: '2026-12-31T00:00:00Z' })
+      });
+      return;
+    }
+    if (request.method() === 'POST' && (url.pathname === '/furion/plugins' || url.pathname === '/furion/plugins/upgrade')) {
+      if (upload === 'too-large') {
+        await route.fulfill({ status: 413, contentType: 'text/plain', body: 'The package exceeds the host limit.' });
+        return;
+      }
+      const isRetry = url.searchParams.get('approve') === 'true' || url.searchParams.get('overrideReservedIdentity') === 'true';
+      if (upload === 'trust-denied' && !isRetry) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            pluginId: 'demo',
+            fingerprint: 'A'.repeat(64),
+            signer: 'Furion',
+            code: 'plugin.trust_untrusted',
+            message: 'The package signature is not trusted.'
+          })
+        });
+        return;
+      }
+      if (upload === 'identity-denied' && !isRetry) {
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            pluginId: 'demo',
+            reason: 'reservedPrefix',
+            code: 'plugin.identity_reserved_prefix',
+            message: 'The plugin uses a reserved identity.'
+          })
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ plugins: ['demo'], state: 'completed' })
+      });
+      return;
+    }
+    const match = api.find(([suffix]) => url.pathname === '/furion' + suffix);
+    if (match) {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(match[1]) });
+      return;
+    }
+    await route.continue();
+  });
+}

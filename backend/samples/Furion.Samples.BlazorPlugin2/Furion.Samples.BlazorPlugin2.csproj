@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Samples.BlazorPlugin2</RootNamespace>
+    <AssemblyName>Furion.Samples.BlazorPlugin2</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+    <ProjectReference Include="..\Furion.Samples.BlazorApp\Furion.Samples.BlazorApp.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="furion-plugin.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <Target Name="PublishBlazorWasm" AfterTargets="Build">
+    <RemoveDir Condition="'$(CleanBlazorWasm)' == 'true'" Directories="..\Furion.Samples.BlazorApp\bin\$(Configuration);..\Furion.Samples.BlazorApp\obj\$(Configuration)" />
+    <RemoveDir Directories="$(TargetDir)wwwroot" />
+    <MSBuild Projects="..\Furion.Samples.BlazorApp\Furion.Samples.BlazorApp.csproj"
+             Targets="Publish"
+             Condition="'$(CleanBlazorWasm)' != 'true'"
+             Properties="Configuration=$(Configuration);NuGetAudit=false" />
+    <MSBuild Projects="..\Furion.Samples.BlazorApp\Furion.Samples.BlazorApp.csproj"
+             Targets="Restore;Publish"
+             Condition="'$(CleanBlazorWasm)' == 'true'"
+             Properties="Configuration=$(Configuration);NuGetAudit=false" />
+    <ItemGroup>
+      <BlazorWasmFile Include="..\Furion.Samples.BlazorApp\bin\$(Configuration)\net11.0\publish\wwwroot\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BlazorWasmFile)"
+          DestinationFolder="$(TargetDir)wwwroot\%(RecursiveDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

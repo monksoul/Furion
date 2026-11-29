@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "pages-plugin2",
+  "name": "Furion.Tests.PagesPlugin2",
+  "version": "1.0.0",
+  "description": "Razor Pages acceptance plugin",
+  "entry": "Furion.Tests.PagesPlugin2.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

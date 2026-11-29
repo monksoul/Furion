@@ -1,0 +1,12 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "views-plugin2",
+  "name": "Furion.Tests.ViewsPlugin2",
+  "version": "1.0.0",
+  "description": "MVC views adversarial isolation plugin",
+  "entry": "Furion.Tests.ViewsPlugin2.dll",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

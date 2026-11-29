@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Tests.StartupFixtures</RootNamespace>
+    <AssemblyName>Furion.Tests.StartupFixtures</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Description>两阶段启动夹具模块与插件：独立程序集避免被宿主入口扫描，仅在作为插件装载时贡献模块</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

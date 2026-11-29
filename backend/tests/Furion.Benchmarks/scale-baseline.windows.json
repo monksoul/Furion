@@ -1,0 +1,52 @@
+{
+  "CapturedAt": "2026-11-21",
+  "Source": "Windows 10.0.26300 X64, AMD Ryzen 7 7840U, .NET 11.0.100, 运行时 11.0.0, Release；2026-11-21 重新采集",
+  "ToleranceFactor": 3,
+  "Scenarios": {
+    "event-bus": {
+      "ElapsedSeconds": 1.0186658,
+      "OperationsPerSecond": 29450.286835977022,
+      "AllocatedBytes": 468309688,
+      "ResidentBytes": 3242952,
+      "Gen2": 1
+    },
+    "request-tracker": {
+      "ElapsedSeconds": 0.0827211,
+      "OperationsPerSecond": 1208881.409942566,
+      "AllocatedBytes": 25322872,
+      "ResidentBytes": 280,
+      "Gen2": 0
+    },
+    "event-concurrency-latency": {
+      "ElapsedSeconds": 0.2427125,
+      "OperationsPerSecond": 82402.01884946182,
+      "AllocatedBytes": 296359384,
+      "ResidentBytes": 3881984,
+      "Gen2": 3,
+      "P99Ms": 1.6285
+    },
+    "idle-cpu": {
+      "ElapsedSeconds": 1.1154703,
+      "OperationsPerSecond": 0,
+      "AllocatedBytes": 4376,
+      "ResidentBytes": 320,
+      "Gen2": 1,
+      "CpuPercent": 0
+    },
+    "alc-recycling": {
+      "ElapsedSeconds": 0.8510496,
+      "OperationsPerSecond": 11.750196463284867,
+      "AllocatedBytes": 127416,
+      "ResidentBytes": 0,
+      "Gen2": 50
+    },
+    "fault-injection-tail": {
+      "ElapsedSeconds": 10.4494654,
+      "OperationsPerSecond": 313694.4211519185,
+      "AllocatedBytes": 25046537648,
+      "ResidentBytes": 26312784,
+      "Gen2": 1,
+      "P99Ms": 0.0202
+    }
+  }
+}

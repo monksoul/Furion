@@ -1,0 +1,82 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { Card } from '@astryxdesign/core/Card';
+import { VStack } from '@astryxdesign/core/VStack';
+import { Text } from '@astryxdesign/core/Text';
+import { Button } from '@astryxdesign/core/Button';
+import { Table, pixel, proportional } from '@astryxdesign/core/Table';
+import { formatDateTime } from '@/lib/format';
+import { useLogLevelLabel } from '@/hooks/use-log-level-label';
+import { useTableDensity } from '@/hooks/use-table-density';
+import { LogLevelBadge } from '@/components/common/LogLevelBadge';
+import { EventPluginCell } from '@/components/common/buffer/EventRow';
+import type { BufferPaging } from '@/components/common/buffer/use-buffer-paging';
+import type { EventRow } from '@/lib/api/schemas';
+
+/** 事件表格属性。 */
+export interface EventsTableProps {
+  /** 服务端返回的当前页事件行。 */
+  items: EventRow[];
+  /** 服务端分页信息。 */
+  paging: BufferPaging;
+  /** 当前语言，用于时间格式化。 */
+  locale: string;
+  /** 查看某行负载；行不存在时传 null。 */
+  onSelect: (event: EventRow | null) => void;
+}
+
+/**
+ * 事件表格
+ *
+ * 只渲染当前页的行，翻页与总数由服务端分页提供；行对象带页内下标，
+ * 详情按该下标取原始行。
+ */
+export function EventsTable({ items, paging, locale, onSelect }: EventsTableProps) {
+  const t = useTranslations('observe');
+  const common = useTranslations('common');
+  const levelLabel = useLogLevelLabel();
+  const density = useTableDensity();
+  const rows = items.map((item, index) => ({ ...item, __rowId: index }));
+  return (
+    <Card padding={5}>
+      <VStack gap={4} width="100%">
+        <Table
+          plugins={paging.showPagination ? { pagination: paging.pagination } : undefined}
+          data={rows}
+          density={density}
+          dividers="rows"
+          hasHover
+          textOverflow="truncate"
+          rowIndexStart={(paging.currentPage - 1) * paging.pageSize + 1}
+          rowCount={paging.total}
+          columns={[
+            { key: 'timestampUtc', header: t('eventTime'), width: pixel(180), renderCell: (row) => <Text type="body" hasTabularNumbers>{formatDateTime(String(row.timestampUtc ?? ''), locale)}</Text> },
+            {
+              key: 'pluginId',
+              header: t('eventPlugin'),
+              width: pixel(160),
+              renderCell: (row) => (
+                <EventPluginCell
+                  publisherId={typeof row.pluginId === 'string' ? row.pluginId : null}
+                  targetId={typeof row.targetPluginId === 'string' ? row.targetPluginId : null}
+                  hostLabel={common('hostScope')}
+                  publisherLabel={t('eventPublisher')}
+                />
+              )
+            },
+            { key: 'eventType', header: t('eventType'), width: proportional(2, { minWidth: 260 }), renderCell: (row) => <Text type="code" maxLines={1}>{String(row.eventType ?? '')}</Text> },
+            { key: 'level', header: t('eventLevel'), width: pixel(110), renderCell: (row) => <LogLevelBadge level={String(row.level ?? '')} label={levelLabel(String(row.level ?? ''))} /> },
+            { key: 'message', header: t('eventMessage'), renderCell: (row) => <Text type="body" maxLines={2}>{String(row.message ?? '')}</Text> },
+            {
+              key: 'data',
+              header: common('actions'),
+              width: pixel(110),
+              renderCell: (row) => row.data === null ? '—' : <Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(items[Number(row.__rowId)] ?? null)} />
+            }
+          ]}
+        />
+      </VStack>
+    </Card>
+  );
+}

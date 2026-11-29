@@ -1,0 +1,245 @@
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { LoginView } from '@/components/account/LoginView';
+import { LoginPanel } from '@/components/account/login-panel';
+import { replaceLocation } from '@/components/account/navigation';
+import { renderWithIntl, resetConsoleSession } from '../support/render';
+import { jsonResponse, stubApi } from '../support/api';
+
+vi.mock('@/components/account/navigation', () => ({
+  assignLocation: vi.fn(),
+  replaceLocation: vi.fn()
+}));
+
+const mockedReplace = vi.mocked(replaceLocation);
+const FUTURE = new Date(Date.now() + 3_600_000).toISOString();
+
+/** 宿主公布的单个认证方式；插件标识故意不是 furion-identity。 */
+const PROVIDER = { pluginId: 'acme-sso', displayName: 'Acme SSO', supportsChallenge: false };
+
+/** 登录成功的 wire 响应。 */
+const LOGIN_OK = {
+  tokens: {
+    accessToken: 'access-token',
+    refreshToken: 'refresh-token',
+    accessTokenExpiresAtUtc: FUTURE
+  },
+  username: 'furion',
+  displayName: 'Furion Admin',
+  roles: ['admin']
+};
+
+/** 登录成功后的当前用户响应。 */
+const CURRENT_USER = {
+  id: '1',
+  username: 'furion',
+  displayName: 'Furion Admin',
+  email: null,
+  roles: ['admin']
+};
+
+/** 渲染登录页并填入凭据。 */
+async function fillCredentials(): Promise<void> {
+  await userEvent.type(screen.getByLabelText(/^用户名/), 'furion');
+  await userEvent.type(screen.getByLabelText(/^口令/), 'Valid1!Password');
+}
+
+/** 点击登录按钮。 */
+async function submit(): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: zhCN.auth.signIn }));
+}
+
+describe('登录页认证方式', () => {
+  beforeEach(() => {
+    mockedReplace.mockClear();
+    resetConsoleSession();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('单个认证方式只显示说明，登录前不请求 /frontend 并提交到该插件路径', async () => {
+    const requested = stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: '/auth/acme-sso/login', body: LOGIN_OK },
+      { path: '/auth/me', body: CURRENT_USER }
+    ]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(await screen.findByText('认证方式：Acme SSO')).toBeInTheDocument();
+    expect(requested.some((url) => url.endsWith('/frontend'))).toBe(false);
+    expect(screen.queryByRole('combobox', { name: zhCN.auth.providerLabel })).toBeNull();
+    expect(screen.queryByText(zhCN.auth.sessionExpiredTitle)).toBeNull();
+
+    await fillCredentials();
+    await submit();
+
+    await waitFor(() => expect(mockedReplace).toHaveBeenCalledWith('/zh-CN/overview/'));
+    expect(requested.some((url) => url.includes('/auth/acme-sso/login'))).toBe(true);
+    expect(requested.some((url) => url.includes('furion-identity'))).toBe(false);
+  });
+
+  it('认证方式加载中显示占位并保留登录标题', async () => {
+    let resolveProviders: ((response: Response) => void) | null = null;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      resolveProviders = resolve;
+    })));
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(zhCN.auth.title);
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+
+    await act(async () => {
+      resolveProviders?.(jsonResponse([PROVIDER]));
+    });
+    expect(await screen.findByText('认证方式：Acme SSO')).toBeInTheDocument();
+  });
+
+  it('键盘聚焦登录按钮后回车即可提交', async () => {
+    const requested = stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: '/auth/acme-sso/login', body: LOGIN_OK },
+      { path: '/auth/me', body: CURRENT_USER }
+    ]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+    await screen.findByText('认证方式：Acme SSO');
+    await fillCredentials();
+
+    screen.getByRole('button', { name: zhCN.auth.signIn }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(() => expect(mockedReplace).toHaveBeenCalledWith('/zh-CN/overview/'));
+    expect(requested.some((url) => url.includes('/auth/acme-sso/login'))).toBe(true);
+  });
+
+  it('多个认证方式时显示可选择的认证方式下拉', async () => {
+    stubApi([
+      {
+        path: '/auth/providers',
+        body: [PROVIDER, { pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]
+      }
+    ]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    const selector = await screen.findByRole('combobox', { name: zhCN.auth.providerLabel });
+    expect(selector).toHaveTextContent('Acme SSO');
+  });
+
+  it('没有认证方式时给出可操作说明与重试入口', async () => {
+    const requested = stubApi([{ path: '/auth/providers', body: [] }]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.auth.noProvidersTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.auth.noProvidersMessage)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
+    await waitFor(() => expect(requested.filter((url) => url.includes('/auth/providers')).length).toBeGreaterThan(1));
+  });
+
+  it('认证方式读取失败时显示错误与重试', async () => {
+    const requested = stubApi([{ path: '/auth/providers', status: 503, body: { code: 'identity.unavailable', detail: 'down' } }]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.errors.unavailable.message)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
+    await waitFor(() => expect(requested.filter((url) => url.includes('/auth/providers')).length).toBeGreaterThan(1));
+  });
+});
+
+describe('登录页失败分支', () => {
+  beforeEach(() => {
+    mockedReplace.mockClear();
+    resetConsoleSession();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    window.sessionStorage.clear();
+  });
+
+  const CASES = [
+    { name: '口令错误', status: 401, code: 'identity.invalid_credentials', message: zhCN.auth.invalidCredentials },
+    { name: '触发限流', status: 429, code: 'identity.rate_limited', message: zhCN.auth.rateLimited },
+    { name: '认证方式不存在', status: 404, code: 'identity.provider_missing', message: zhCN.auth.providerNotFound },
+    { name: '身份插件故障', status: 502, code: 'identity.provider_faulted', message: zhCN.auth.providerFaulted },
+    { name: '认证服务不可用', status: 503, code: 'identity.unavailable', message: zhCN.auth.serviceUnavailable }
+  ] as const;
+
+  for (const scenario of CASES) {
+    it(scenario.name + '时留在登录页并给出对应文案', async () => {
+      stubApi([
+        { path: '/auth/providers', body: [PROVIDER] },
+        { path: '/auth/acme-sso/login', status: scenario.status, body: { code: scenario.code, detail: 'rejected' } }
+      ]);
+      renderWithIntl(<LoginView locale="zh-CN" />);
+      await screen.findByText('认证方式：Acme SSO');
+      await fillCredentials();
+      await submit();
+
+      const alerts = await screen.findAllByRole('alert');
+      expect(alerts.some((alert) => alert.textContent?.includes(scenario.message))).toBe(true);
+      expect(mockedReplace).not.toHaveBeenCalled();
+    });
+  }
+
+  it('网络中断归类为认证服务不可用', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes('/auth/providers')) return jsonResponse([PROVIDER]);
+      throw new TypeError('network down');
+    }));
+    renderWithIntl(<LoginView locale="zh-CN" />);
+    await screen.findByText('认证方式：Acme SSO');
+    await fillCredentials();
+    await submit();
+
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts.some((alert) => alert.textContent?.includes(zhCN.auth.serviceUnavailable))).toBe(true);
+  });
+});
+
+describe('登录页一次性提示', () => {
+  beforeEach(() => {
+    resetConsoleSession();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    window.sessionStorage.clear();
+  });
+
+  it('改密成功提示按成功语气展示且只出现一次', async () => {
+    stubApi([{ path: '/auth/providers', body: [PROVIDER] }]);
+    window.sessionStorage.setItem('furion.sandbox.flash', 'auth.passwordChanged');
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.auth.passwordChanged)).toBeInTheDocument();
+    const statuses = screen.getAllByRole('status');
+    expect(statuses.some((status) => status.textContent?.includes(zhCN.auth.passwordChangedDescription))).toBe(true);
+    expect(window.sessionStorage.getItem('furion.sandbox.flash')).toBeNull();
+  });
+
+  it('登出失败提示按告警语气展示', async () => {
+    stubApi([{ path: '/auth/providers', body: [PROVIDER] }]);
+    window.sessionStorage.setItem('furion.sandbox.flash', 'auth.revokeFailed');
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.auth.revokeFailed)).toBeInTheDocument();
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts.some((alert) => alert.textContent?.includes(zhCN.auth.revokeFailedDescription))).toBe(true);
+  });
+
+  it('带返回目标时说明会话已结束', async () => {
+    stubApi([{ path: '/auth/providers', body: [PROVIDER] }]);
+    renderWithIntl(<LoginPanel locale="zh-CN" returnTo="/furion/zh-CN/plugins/" flash={null} />);
+
+    expect(await screen.findByText(zhCN.auth.sessionExpiredTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.auth.sessionExpiredDescription)).toBeInTheDocument();
+  });
+});

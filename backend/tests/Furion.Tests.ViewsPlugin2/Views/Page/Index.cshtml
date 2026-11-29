@@ -1,0 +1,6 @@
+@model PageModel
+<h1>@Model.Title</h1>
+<label asp-for="Message"></label>
+<p class="message">@Model.Message</p>
+<a asp-action="About" class="about-link">about</a>
+<partial name="_Card" model="Model" />

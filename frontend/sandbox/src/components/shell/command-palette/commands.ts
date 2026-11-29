@@ -1,0 +1,203 @@
+import { Blocks, Info, LayoutDashboard, ServerCog } from 'lucide-react';
+import type { SearchableItem } from '@astryxdesign/core/Typeahead';
+import { capitalize } from '@/lib/format';
+import type { PluginRow } from '@/lib/api/schemas';
+
+/** 命令条目附加数据。 */
+export interface CommandData {
+  /** 分组名，已翻译。 */
+  group: string;
+  /** 图标类型。 */
+  icon: 'navigate' | 'inspect' | 'act' | 'help';
+  /** 副标题，可省略。 */
+  description?: string;
+  /** 搜索关键词。 */
+  keywords: string[];
+  /** 选中后执行的动作。 */
+  run: () => void;
+}
+
+/** 命令面板条目。 */
+export type PaletteCommand = SearchableItem<CommandData>;
+
+/** 命令文案的翻译函数。 */
+export type CommandTranslate = (key: string) => string;
+
+/** 命令构建所需的权限。 */
+export interface CommandPermissions {
+  /** 查看插件。 */
+  pluginsView: boolean;
+  /** 安装插件。 */
+  pluginsInstall: boolean;
+  /** 启用插件。 */
+  pluginsEnable: boolean;
+  /** 禁用插件。 */
+  pluginsDisable: boolean;
+  /** 重载插件。 */
+  pluginsReload: boolean;
+  /** 卸载插件。 */
+  pluginsUninstall: boolean;
+  /** 查看配置。 */
+  settingsView: boolean;
+  /** 重启宿主。 */
+  hostRestart: boolean;
+  /** 查看观测。 */
+  observabilityView: boolean;
+}
+
+/** 命令对应的本地动作。 */
+export interface CommandActions {
+  /** 跳转控制台路径。 */
+  go: (path: string) => void;
+  /** 切换主题。 */
+  toggleTheme: () => void;
+  /** 切换语言。 */
+  switchLanguage: () => void;
+  /** 刷新全部数据。 */
+  refreshAll: () => void;
+  /** 打开快捷键帮助。 */
+  openShortcuts: () => void;
+}
+
+/** 命令构建输入。 */
+export interface CommandBuildInput {
+  /** 命令文案翻译，命名空间为 command。 */
+  t: CommandTranslate;
+  /** 导航名称翻译，命名空间为 rail。 */
+  nav: CommandTranslate;
+  /** 宿主运行时文案翻译，命名空间为 runtime。 */
+  runtimeT: CommandTranslate;
+  /** 当前账号权限。 */
+  permissions: CommandPermissions;
+  /** 插件列表，用于查看组与插件动作。 */
+  plugins: PluginRow[];
+  /** 当前选中的插件标识。 */
+  selectedId: string | null;
+  /** 本地动作。 */
+  actions: CommandActions;
+}
+
+/** 插件动作到权限名的映射。 */
+const PLUGIN_ACTIONS = ['enable', 'disable', 'reload', 'uninstall'] as const;
+type PluginAction = (typeof PLUGIN_ACTIONS)[number];
+type PluginActionCapability = 'pluginsEnable' | 'pluginsDisable' | 'pluginsReload' | 'pluginsUninstall';
+
+/**
+ * 构建命令面板条目
+ *
+ * 四组命令按固定顺序拼装：导航、查看、动作、帮助。每个条目前置权限判断，
+ * 没有权限的命令不出现；插件动作只对已安装且当前打开详情的插件出现。
+ *
+ * @param input 翻译、权限、插件列表与本地动作
+ * @returns 命令条目列表
+ */
+export function buildCommands({ t, nav, runtimeT, permissions, plugins, selectedId, actions }: CommandBuildInput): PaletteCommand[] {
+  const navigateGroup = t('navigate');
+  const inspectGroup = t('inspect');
+  const actGroup = t('act');
+  const helpGroup = nav('help');
+  const list: PaletteCommand[] = [
+    { id: 'go-overview', label: t('goOverview'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['overview', nav('overview')], run: () => actions.go('overview') } },
+    { id: 'go-account', label: t('goAccount'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['account', nav('account')], run: () => actions.go('account') } },
+    { id: 'go-about', label: t('goAbout'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['about', nav('about')], run: () => actions.go('about') } }
+  ];
+
+  if (permissions.pluginsView) {
+    list.push({ id: 'go-plugins', label: t('goPlugins'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['plugins', nav('plugins')], run: () => actions.go('plugins') } });
+  }
+  if (permissions.settingsView || permissions.hostRestart) {
+    list.push({ id: 'go-runtime', label: t('goRuntime'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['runtime', nav('runtime')], run: () => actions.go('runtime') } });
+  }
+  if (permissions.observabilityView) {
+    list.push({ id: 'go-observe', label: t('goObserve'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['observe', nav('observe')], run: () => actions.go('observe') } });
+  }
+
+  if (permissions.pluginsView) {
+    for (const plugin of plugins) {
+      list.push({
+        id: 'plugin:' + plugin.pluginId,
+        label: plugin.name,
+        auxiliaryData: {
+          group: inspectGroup,
+          icon: 'inspect',
+          description: plugin.pluginId + ' · ' + plugin.version,
+          keywords: [plugin.pluginId, plugin.version],
+          run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(plugin.pluginId))
+        }
+      });
+    }
+  }
+
+  if (permissions.pluginsInstall) {
+    list.push({ id: 'install-plugin', label: t('installPlugin'), auxiliaryData: { group: actGroup, icon: 'act', keywords: ['install', 'fpkg'], run: () => actions.go('plugins?view=install') } });
+  }
+  if (permissions.hostRestart) {
+    list.push({ id: 'restart-host', label: runtimeT('restart'), auxiliaryData: { group: actGroup, icon: 'act', keywords: ['restart', 'host'], run: () => actions.go('runtime?view=host&action=restart') } });
+  }
+  if (permissions.pluginsView) {
+    const selectedPlugin = plugins.find((plugin) => plugin.pluginId === selectedId);
+    const pluginActions = PLUGIN_ACTIONS.filter((action: PluginAction) => {
+      const capability = ('plugins' + capitalize(action)) as PluginActionCapability;
+      return permissions[capability];
+    });
+    if (selectedId !== null && selectedPlugin?.source === 'installed') {
+      for (const action of pluginActions) {
+        list.push({
+          id: 'plugin-action:' + action + ':' + selectedId,
+          label: t('pluginAction' + capitalize(action)),
+          auxiliaryData: {
+            group: actGroup,
+            icon: 'act',
+            description: selectedId,
+            keywords: [selectedId, action],
+            run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action)
+          }
+        });
+      }
+    }
+  }
+
+  list.push({
+    id: 'toggle-theme',
+    label: t('toggleTheme'),
+    auxiliaryData: {
+      group: actGroup,
+      icon: 'act',
+      keywords: ['theme', 'dark', 'light'],
+      run: actions.toggleTheme
+    }
+  });
+  list.push({
+    id: 'switch-language',
+    label: t('switchLanguage'),
+    auxiliaryData: {
+      group: actGroup,
+      icon: 'act',
+      keywords: ['language', 'locale'],
+      run: actions.switchLanguage
+    }
+  });
+  list.push({
+    id: 'refresh-data',
+    label: t('refreshData'),
+    auxiliaryData: { group: actGroup, icon: 'act', keywords: ['refresh', 'reload'], run: actions.refreshAll }
+  });
+  list.push({ id: 'shortcuts', label: t('shortcuts'), auxiliaryData: { group: helpGroup, icon: 'help', keywords: ['keyboard', 'help'], run: actions.openShortcuts } });
+
+  return list;
+}
+
+/**
+ * 命令图标类型对应的图标
+ *
+ * @param kind 图标类型
+ * @returns 图标组件
+ */
+export function paletteIcon(kind: CommandData['icon']) {
+  switch (kind) {
+    case 'navigate': return LayoutDashboard;
+    case 'inspect': return Blocks;
+    case 'act': return ServerCog;
+    default: return Info;
+  }
+}

@@ -1,0 +1,244 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Plugins.Manifest;
+using Furion.Plugins.Registry;
+using Furion.Plugins.Storage;
+using System.Text.Json;
+
+namespace Furion.Tests;
+
+/// <summary>
+/// 升级过程中进程崩溃窗口的恢复测试
+/// </summary>
+/// <remarks>
+/// 升级顺序包含"备份旧目录、落地新目录、替换记录"多次目录与文件操作。
+/// 进程在中间被强杀时启动清扫不能把唯一的旧版本备份当残留删掉。
+/// </remarks>
+public sealed class FurionPluginInstallCrashWindowTests
+{
+    /// <summary>
+    /// 验证记录缺失时保留升级备份
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterBackupWithoutRecord_KeepsBackupForRecovery(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        var backup = CreateBackup(context, "crash-missing", "2.0.0");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue()
+            .Because("the only copy of the previous version must survive the sweep when no record explains it.");
+    }
+
+    /// <summary>
+    /// 验证记录版本与备份版本不一致时保留备份
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterBackupWithOlderRecord_KeepsBackupForRecovery(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-stale", "1.0.0"), cancellationToken);
+        var backup = CreateBackup(context, "crash-stale", "2.0.0");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue()
+            .Because("a backup of a newer version than the surviving record belongs to an interrupted upgrade.");
+    }
+
+    /// <summary>
+    /// 验证备份版本与记录一致时按残留清理
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterBackupWithMatchingRecord_DeletesStaleBackup(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-clean", "1.0.0"), cancellationToken);
+        var backup = CreateBackup(context, "crash-clean", "1.0.0");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsFalse()
+            .Because("a backup matching the installed version is a finished upgrade leftover.");
+    }
+
+    /// <summary>
+    /// 验证启动时发现的崩溃意图保留对应备份
+    /// </summary>
+    /// <remarks>
+    /// 备份版本与记录一致时本应清理，只有操作意图能证明它属于未完成的升级。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterInterruptedUpgradeIntent_KeepsMatchingBackup(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-intent", "1.0.0"), cancellationToken);
+        var backup = CreateBackup(context, "crash-intent", "1.0.0");
+        context.Ledger.RegisterOperation("crash-intent", "upgrade", "2.0.0", backupId: Path.GetFileName(backup));
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue()
+            .Because("an interrupted upgrade intent must keep the backup even when its version temporarily matches the record.");
+    }
+
+    /// <summary>
+    /// 验证周期清扫对同一份保留备份只记录一次告警
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepPendingCleanupPeriodic_RepeatedPreserve_LogsWarningOnce(CancellationToken cancellationToken)
+    {
+        var logger = new RegistryRecordingLogger();
+        using var context = CreateContext(logger);
+        var backup = CreateBackup(context, "crash-unrecorded", "2.0.0");
+
+        await context.Registry.SweepPendingCleanupPeriodicAsync(cancellationToken);
+        await context.Registry.SweepPendingCleanupPeriodicAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue();
+        await Assert.That(logger.Entries).HasSingleItem(entry => entry.Message.Contains("Kept upgrade backup", StringComparison.Ordinal));
+        await Assert.That(logger.Entries).DoesNotContain(entry => entry.Level is LogLevel.Warning && entry.Message.Contains("Plugin residue sweep finished", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证清单缺失且记录存在的备份残片会被清理
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterPartiallyDeletedBackupWithMatchingRecord_FinishesDeletion(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-partial", "1.0.0"), cancellationToken);
+        var backup = Path.Combine(
+            context.TempDirectory,
+            context.Options.PluginHost.InstallDirectory,
+            ".backup",
+            "crash-partial." + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(backup);
+        File.WriteAllText(Path.Combine(backup, "crash-partial.dll"), "backup-entry");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsFalse()
+            .Because("a partially deleted backup whose plugin is still installed must not be preserved forever.");
+        var pluginRoot = Path.Combine(context.TempDirectory, context.Options.PluginHost.InstallDirectory);
+        await Assert.That(Directory.Exists(Path.Combine(pluginRoot, ".backup"))).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证备份清单存在但读不出来时仍按恢复材料保留
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterUnreadableBackupManifest_KeepsBackupForRecovery(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-unreadable", "1.0.0"), cancellationToken);
+        var backup = Path.Combine(
+            context.TempDirectory,
+            context.Options.PluginHost.InstallDirectory,
+            ".backup",
+            "crash-unreadable." + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(backup);
+        File.WriteAllText(Path.Combine(backup, FurionDefaults.ManifestFileName), "{");
+        File.WriteAllText(Path.Combine(backup, "crash-unreadable.dll"), "backup-entry");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue()
+            .Because("a backup whose manifest cannot be parsed may still be the only recoverable copy.");
+    }
+
+    /// <summary>
+    /// 创建崩溃窗口测试上下文
+    /// </summary>
+    /// <param name="logger">注册中心日志记录器，空时不记录</param>
+    /// <returns>测试上下文</returns>
+    private static RegistryTestContext CreateContext(ILogger<FurionPluginRegistry>? logger = null)
+    {
+        var root = TestHelpers.CreateTempDirectory();
+        var options = new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions { PackageTrustPolicy = FurionPackageTrustPolicy.Warn }
+        };
+        var environment = new TestHelpers.FakeEnvironment(root);
+        return new RegistryTestContext(
+            options: options,
+            storage: new FurionFileSystemPluginStorage(options, environment),
+            store: new FurionInMemoryPluginStore(),
+            tempDirectory: root,
+            logger: logger);
+    }
+
+    /// <summary>
+    /// 在安装根下构造一个升级备份目录
+    /// </summary>
+    /// <param name="context">测试上下文</param>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="version">备份里的清单版本</param>
+    /// <returns>备份目录绝对路径</returns>
+    private static string CreateBackup(RegistryTestContext context, string pluginId, string version)
+    {
+        var backup = Path.Combine(
+            context.TempDirectory,
+            context.Options.PluginHost.InstallDirectory,
+            ".backup",
+            pluginId + "." + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(backup);
+        var manifest = new FurionPluginManifest
+        {
+            Id = pluginId,
+            Name = pluginId,
+            Version = version,
+            Entry = pluginId + ".dll"
+        };
+        File.WriteAllText(Path.Combine(backup, FurionDefaults.ManifestFileName), JsonSerializer.Serialize(manifest));
+        File.WriteAllText(Path.Combine(backup, pluginId + ".dll"), "backup-entry");
+        return backup;
+    }
+
+    /// <summary>
+    /// 构造已安装记录
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="version">版本</param>
+    /// <returns>插件记录</returns>
+    private static FurionPluginRecord CreateRecord(string pluginId, string version) => new()
+    {
+        PluginId = pluginId,
+        Manifest = new FurionPluginManifest { Id = pluginId, Name = pluginId, Version = version, Entry = pluginId + ".dll" },
+        State = FurionPluginState.Enabled,
+        InstallPath = Path.Combine("install", pluginId),
+        InstalledAt = DateTimeOffset.UnixEpoch,
+        Entry = pluginId + ".dll"
+    };
+
+    /// <summary>
+    /// 收集注册中心全部日志的假日志记录器
+    /// </summary>
+    private sealed class RegistryRecordingLogger : ILogger<FurionPluginRegistry>
+    {
+        /// <summary>
+        /// 已记录的级别与消息
+        /// </summary>
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        /// <inheritdoc />
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        /// <inheritdoc />
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        /// <inheritdoc />
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
+    }
+}

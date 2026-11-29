@@ -1,0 +1,193 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Modules.Activation;
+using Furion.Plugins.Manifest;
+using Furion.Web.Endpoints;
+using Furion.Web.Pipeline;
+using Microsoft.Extensions.Primitives;
+
+namespace Furion.Tests;
+
+/// <summary>
+/// 验证响应位置头按插件作用域改写
+/// </summary>
+/// <remarks>
+/// 插件按根视角写本地地址，边界补插件前缀。
+/// 外部绝对地址、协议相对地址与已就位地址保持原样。
+/// 宿主请求基址参与拼接且不重复前置。
+/// </remarks>
+public sealed class FurionPluginScopedLocationTests
+{
+    /// <summary>
+    /// 验证本地地址按插件作用域改写
+    /// </summary>
+    /// <param name="location">插件写出的位置头</param>
+    /// <param name="expected">改写后的位置头</param>
+    [Test]
+    [Arguments("/account", "/furion/acs-orders/account")]
+    [Arguments("~/orders/42?tab=items#detail", "/furion/acs-orders/orders/42?tab=items#detail")]
+    [Arguments("/furion/acs-orders/account", "/furion/acs-orders/account")]
+    public async Task LocalLocation_IsScopedToPluginSlot(string location, string expected)
+    {
+        var context = CreateContext();
+        context.Response.Headers.Location = location;
+
+        FurionPluginScopedLocationMiddleware.RewriteLocation(context, CreatePluginMetadata());
+
+        await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo(expected);
+    }
+
+    /// <summary>
+    /// 验证外部地址与协议相对地址不被改写
+    /// </summary>
+    [Test]
+    public async Task ExternalAndProtocolRelativeLocations_ArePreserved()
+    {
+        var context = CreateContext();
+        context.Response.Headers.Location = new StringValues(["https://example.com/x", "//cdn.example.com/y"]);
+
+        FurionPluginScopedLocationMiddleware.RewriteLocation(context, CreatePluginMetadata());
+
+        await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/x,//cdn.example.com/y");
+    }
+
+    /// <summary>
+    /// 验证宿主请求基址参与拼接且不重复前置
+    /// </summary>
+    [Test]
+    public async Task PathBase_IsPrependedOnce()
+    {
+        var scoped = CreateContext();
+        scoped.Request.PathBase = "/app";
+        scoped.Response.Headers.Location = "/account";
+
+        FurionPluginScopedLocationMiddleware.RewriteLocation(scoped, CreatePluginMetadata());
+
+        await Assert.That(scoped.Response.Headers.Location.ToString()).IsEqualTo("/app/furion/acs-orders/account");
+
+        var alreadyScoped = CreateContext();
+        alreadyScoped.Request.PathBase = "/app";
+        alreadyScoped.Response.Headers.Location = "/app/furion/acs-orders/account";
+
+        FurionPluginScopedLocationMiddleware.RewriteLocation(alreadyScoped, CreatePluginMetadata());
+
+        await Assert.That(alreadyScoped.Response.Headers.Location.ToString()).IsEqualTo("/app/furion/acs-orders/account");
+    }
+
+    /// <summary>
+    /// 验证根前端与管理槽的位置头按各自槽位拼接
+    /// </summary>
+    [Test]
+    public async Task RootAndAdminMounts_UseTheirOwnSlot()
+    {
+        var root = CreateContext();
+        root.Request.PathBase = "/app";
+        root.Response.Headers.Location = "/settings";
+        FurionPluginScopedLocationMiddleware.RewriteLocation(root, CreateMetadata(FurionPluginMountSlot.Root));
+
+        var admin = CreateContext();
+        admin.Response.Headers.Location = "/login";
+        FurionPluginScopedLocationMiddleware.RewriteLocation(admin, CreateMetadata(FurionPluginMountSlot.Admin));
+
+        await Assert.That(root.Response.Headers.Location.ToString()).IsEqualTo("/app/settings");
+        await Assert.That(admin.Response.Headers.Location.ToString()).IsEqualTo("/furion/login");
+    }
+
+    /// <summary>
+    /// 验证没有端点时也能按插件中间件前缀改写位置头
+    /// </summary>
+    [Test]
+    public async Task LocationWithoutEndpoint_UsesPluginMiddlewarePrefix()
+    {
+        var table = new FurionPluginPipelineTable();
+        table.Set("acs-orders", FurionPluginMountSlot.Plugin, FurionDefaults.RoutePrefix, [static _ => static context => { context.Response.Headers.Location = "/account"; return Task.CompletedTask; }]);
+        var context = CreateContext();
+        context.Request.Path = "/furion/acs-orders/middleware-missing";
+        context.Response.Headers.Location = "/account";
+
+        await Assert.That(table.TryResolve(context.Request.Path, out var entry)).IsTrue();
+        var metadata = new FurionPluginEndpointMetadata(entry!.PluginId, PrefixBody: entry.Prefix.TrimStart('/'));
+        FurionPluginScopedLocationMiddleware.RewriteLocation(context, metadata);
+
+        await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("/furion/acs-orders/account");
+    }
+
+    /// <summary>
+    /// 前缀匹配不切出临时字符串
+    /// </summary>
+    /// <remarks>
+    /// 稳态下重复匹配同一批路径的分配字节数必须保持为 0。
+    /// 测量前先预热以排除字典扩容与 JIT 的一次性分配。
+    /// </remarks>
+    [Test]
+    public async Task TryResolve_SteadyState_DoesNotAllocate()
+    {
+        var table = new FurionPluginPipelineTable();
+        table.Set("acs-orders", FurionPluginMountSlot.Plugin, "furion", []);
+
+        for (var index = 0; index < 64; index++)
+        {
+            _ = table.TryResolve(new PathString("/furion/acs-orders/orders/42?x=1"), out _);
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var index = 0; index < 256; index++)
+        {
+            _ = table.TryResolve(new PathString("/furion/acs-orders/orders/42?x=1"), out _);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        await Assert.That(allocated).IsEqualTo(0);
+    }
+
+    /// <summary>
+    /// 验证未声明边界的插件 Cookie 保持原样
+    /// </summary>
+    [Test]
+    public async Task Cookies_PluginEndpoint_WithoutBoundaryMarker_KeepOriginalCookie()
+    {
+        var context = CreateContext();
+        context.Request.PathBase = "/app";
+        context.Response.Headers.SetCookie = "session=abc; Path=/; HttpOnly";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreatePluginMetadata());
+
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("session=abc; Path=/; HttpOnly");
+    }
+
+    /// <summary>
+    /// 验证根槽插件的 Cookie 保持原样
+    /// </summary>
+    [Test]
+    public async Task Cookies_RootMount_LeavesPathUnchanged()
+    {
+        var context = CreateContext();
+        context.Response.Headers.SetCookie = "session=abc; Path=/";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreateMetadata(FurionPluginMountSlot.Root));
+
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("session=abc; Path=/");
+    }
+
+    /// <summary>
+    /// 创建空请求上下文
+    /// </summary>
+    /// <returns>HTTP 上下文</returns>
+    private static DefaultHttpContext CreateContext() => new();
+
+    /// <summary>
+    /// 创建普通插件端点归属信息
+    /// </summary>
+    /// <returns>端点归属信息</returns>
+    private static FurionPluginEndpointMetadata CreatePluginMetadata() => CreateMetadata(FurionPluginMountSlot.Plugin);
+
+    /// <summary>
+    /// 按挂载槽位创建端点归属信息
+    /// </summary>
+    /// <param name="mount">挂载槽位</param>
+    /// <returns>端点归属信息</returns>
+    private static FurionPluginEndpointMetadata CreateMetadata(FurionPluginMountSlot mount) =>
+        new("acs-orders", Mount: mount, PrefixBody: mount.GetPrefixBody("acs-orders", FurionDefaults.RoutePrefix));
+}

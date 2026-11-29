@@ -1,0 +1,9 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "contract-consumer",
+  "name": "Contract Consumer",
+  "version": "1.0.0",
+  "description": "Shared contract consumer fixture",
+  "entry": "Furion.Tests.ConsumerPlugin.dll",
+  "dependencies": ["contract-provider>=1.0.0"]
+}

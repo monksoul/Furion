@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Furion.Tool</RootNamespace>
+    <AssemblyName>Furion.Tool</AssemblyName>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>furion</ToolCommandName>
+    <PackageId>Furion.Tool</PackageId>
+    <IsPackable>true</IsPackable>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Description>Furion 命令行工具：打包插件、导出清单结构、生成工程与诊断卸载残留。</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Furion.Pack\Furion.Pack.csproj" />
+    <ProjectReference Include="..\Furion.Diagnose\Furion.Diagnose.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

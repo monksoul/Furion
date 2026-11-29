@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Furion.Plugin1.DevHost (Debug)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://127.0.0.1:0",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "FURION_DEVELOPER_PLUGINS": "../Furion.Plugin1/bin/Debug/net11.0"
+      }
+    },
+    "Furion.Plugin1.DevHost (Release)": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://127.0.0.1:0",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "FURION_DEVELOPER_PLUGINS": "../Furion.Plugin1/bin/Release/net11.0"
+      }
+    }
+  }
+}

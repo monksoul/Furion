@@ -1,0 +1,12 @@
+@page
+@model Furion.Tests.PagesPlugin.Pages.CodeBehindModel
+<h1 class="code-behind">code-behind-from-pages-plugin</h1>
+<p class="marker">marker=@Model.Marker</p>
+<p class="instance-id">instance=@Model.InstanceId</p>
+<p class="model-assembly">assembly=@Model.ModelAssembly</p>
+<p class="message">message=@Model.Message</p>
+<form method="post">
+    @Html.AntiForgeryToken()
+    <input asp-for="Message" />
+    <button type="submit">post</button>
+</form>

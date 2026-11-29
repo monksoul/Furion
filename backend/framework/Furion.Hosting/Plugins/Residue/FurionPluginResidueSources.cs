@@ -1,0 +1,60 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+namespace Furion.Plugins.Residue;
+
+/// <summary>
+/// 内置残留持有源标识
+/// </summary>
+/// <remarks>
+/// 诊断报告和日志用这些稳定标识指出引用来自框架运行时的哪个子系统。
+/// 第三方宿主侧探针自定义标识时，不要与这些常量重名。
+/// </remarks>
+public static class FurionPluginResidueSources
+{
+    /// <summary>
+    /// 事件订阅
+    /// </summary>
+    public const string EventSubscriptions = "event-subscriptions";
+
+    /// <summary>
+    /// 运行期注册的端点
+    /// </summary>
+    public const string Endpoints = "endpoints";
+
+    /// <summary>
+    /// 动态注册的服务
+    /// </summary>
+    public const string DynamicServices = "dynamic-services";
+
+    /// <summary>
+    /// 在途请求，已经开始但还没跑完的请求
+    /// </summary>
+    public const string InFlightRequests = "in-flight-requests";
+
+    /// <summary>
+    /// 健康检查
+    /// </summary>
+    public const string HealthChecks = "health-checks";
+
+    /// <summary>
+    /// 插件发现来源
+    /// </summary>
+    public const string DiscoverySources = "discovery-sources";
+
+    /// <summary>
+    /// 插件运行期登记
+    /// </summary>
+    public const string Runtime = "runtime";
+
+    /// <summary>
+    /// 进程级静态类型缓存
+    /// </summary>
+    public const string StaticCaches = "static-caches";
+
+    /// <summary>
+    /// MVC 接口描述缓存
+    /// </summary>
+    public const string ApiDescriptions = "api-descriptions";
+}

@@ -1,0 +1,305 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import type { PluginRow } from '@/lib/api/schemas';
+import { PluginsListPanel } from '@/components/plugins/PluginsListPanel';
+import { setRequestCulture } from '@/lib/api/culture';
+import { useTasks } from '@/stores/tasks';
+import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
+import { stubApi } from '../support/api';
+
+// 图标底板使用 StyleX 源码，vitest 不编译 .stylex.ts；这里只替换样式对象。
+vi.mock('@/components/plugins/plugin-icon.stylex', () => ({ pluginIconTile: {} }));
+
+/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
+const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
+vi.mock('@/lib/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/query')>();
+  return { ...actual, useQueryParams: () => queryState.params };
+});
+
+const ITEMS: PluginRow[] = [
+  { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: '/furion/demo' },
+  { pluginId: 'devkit', name: 'DevKit', version: '1.1.0', state: 'failed', source: 'developer', slot: 'admin', system: false, iconUrl: null, publicPath: null }
+];
+const PLUGIN_LIST = { items: ITEMS };
+
+/** 系统插件行：缺少信任权限时其破坏性动作应显示为禁用项。 */
+const SYSTEM_ITEMS: PluginRow[] = [
+  { pluginId: 'sys', name: 'Sys', version: '2.0.0', state: 'enabled', source: 'installed', slot: 'admin', system: true, iconUrl: null, publicPath: null }
+];
+
+/** jsdom 没有媒体查询；这里固定为桌面宽度，让整页形态渲染表格。 */
+const originalMatchMedia = window.matchMedia;
+
+/** 固定桌面宽度。 */
+function stubDesktop(): void {
+  window.matchMedia = ((query: string) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false
+  })) as typeof window.matchMedia;
+}
+
+/** 固定窄屏宽度。 */
+function stubNarrow(): void {
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false
+  })) as typeof window.matchMedia;
+}
+
+/** 行内动作触发器在该行插件名称下的可访问名。 */
+function moreLabel(name: string): string {
+  return zhCN.plugins.actions.moreFor.replace('{name}', name);
+}
+
+/** 打开指定行的动作菜单并返回菜单节点。 */
+async function openRowMenu(name: string): Promise<HTMLElement> {
+  await screen.findByText(name);
+  await userEvent.click(screen.getByRole('button', { name: moreLabel(name) }));
+  return screen.findByRole('menu');
+}
+
+/**
+ * 菜单项的可访问名匹配。
+ *
+ * 禁用项会把「原因」并入可访问名，因此按前缀匹配动作名称。
+ */
+function menuItemName(label: string): RegExp {
+  return new RegExp('^' + label);
+}
+
+describe('插件列表', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    queryState.params = new URLSearchParams();
+    useTasks.setState({ tasks: [] });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    setRequestCulture(null);
+    useTasks.setState({ tasks: [] });
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('窄屏使用列表形态，点击行进入详情', async () => {
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    const onSelect = vi.fn();
+    renderWithIntl(<PluginsListPanel onSelect={onSelect} />);
+
+    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    expect(screen.getByText('DevKit')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('table')).toBeNull());
+
+    await userEvent.click(screen.getByText('Demo'));
+    expect(onSelect).toHaveBeenCalledWith('demo');
+  });
+
+  it('双栏形态高亮当前选中项', async () => {
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel variant="panel" selectedId="demo" onSelect={vi.fn()} />);
+
+    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    const current = document.querySelectorAll('[aria-current="true"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]?.textContent).toContain('Demo');
+  });
+
+  it('桌面整页形态渲染表格，动作菜单里可以查看详情', async () => {
+    stubDesktop();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    const onSelect = vi.fn();
+    renderWithIntl(<PluginsListPanel onSelect={onSelect} />);
+
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.table.plugin)).toBeInTheDocument();
+    expect(screen.getByText('/furion/demo')).toBeInTheDocument();
+
+    const menu = await openRowMenu('Demo');
+    await userEvent.click(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.viewDetail }));
+    expect(onSelect).toHaveBeenCalledWith('demo');
+  });
+
+  it('地址筛选生效并显示结果数量', async () => {
+    queryState.params = new URLSearchParams('state=failed');
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    expect(await screen.findByText('DevKit')).toBeInTheDocument();
+    expect(screen.queryByText('Demo')).toBeNull();
+    expect(screen.getByText(/1 个插件/)).toBeInTheDocument();
+  });
+
+  it('搜索输入经过 250ms 防抖后才写入地址', async () => {
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    await screen.findByText('Demo');
+    const input = screen.getByLabelText(zhCN.plugins.searchPlaceholder);
+    await userEvent.type(input, 'demo');
+
+    await waitFor(() => {
+      const urls = replaceState.mock.calls.map((call) => String(call[2]));
+      expect(urls.some((url) => url.includes('q=demo'))).toBe(true);
+    });
+    expect(input).toHaveValue('demo');
+  });
+
+  it('空列表显示安装引导空态', async () => {
+    stubApi([{ path: '/plugins', body: { items: [] } }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    expect(await screen.findByText(zhCN.plugins.noPlugins)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.noPluginsDescription)).toBeInTheDocument();
+  });
+
+  it('加载失败显示可重试错误态', async () => {
+    stubApi([{ path: '/plugins', body: { code: 'authentication.forbidden', detail: 'denied' }, status: 403 }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    expect(await screen.findByText(zhCN.errors.forbidden.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
+  });
+
+  it('插件列表请求带上界面语言，供宿主本地化清单文案', async () => {
+    setRequestCulture('zh-CN');
+    const requested = stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    await screen.findByText('Demo');
+    expect(requested.some((url) => url.includes('/plugins?culture=zh-CN'))).toBe(true);
+  });
+});
+
+describe('插件列表行内动作', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    queryState.params = new URLSearchParams();
+    useTasks.setState({ tasks: [] });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('打开菜单不触发整行进详情，菜单项按状态给出可用动作', async () => {
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    const onSelect = vi.fn();
+    renderWithIntl(<PluginsListPanel onSelect={onSelect} />);
+
+    const menu = await openRowMenu('Demo');
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.enable) })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('禁用、重载、卸载先弹确认框，确认后复用生命周期任务提交', async () => {
+    stubNarrow();
+    const requested = stubApi([
+      { path: '/plugins/demo/disable', body: { plugins: ['demo'], state: 'completed' } },
+      { path: '/plugins', body: PLUGIN_LIST }
+    ]);
+    const onSelect = vi.fn();
+    renderWithIntl(<PluginsListPanel onSelect={onSelect} />);
+
+    const menu = await openRowMenu('Demo');
+    await userEvent.click(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.disable }));
+
+    // 菜单项点击不触发整行进详情。
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(await screen.findByText(/禁用 Demo/)).toBeInTheDocument();
+    expect(onDisabledConfirmation()).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.confirm.actionDisable }));
+
+    await waitFor(() => expect(useTasks.getState().tasks.some((task) => task.kind === 'disable')).toBe(true));
+    expect(requested.some((url) => url.includes('/plugins/demo/disable?confirmSystem=false'))).toBe(true);
+  });
+
+  it('动作菜单可通过键盘打开并用 Esc 关闭', async () => {
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    await screen.findByText('Demo');
+    const trigger = screen.getByRole('button', { name: moreLabel('Demo') });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  it('系统插件缺少信任权限时破坏性菜单项显示为禁用并给出原因', async () => {
+    signIn({ pluginsTrust: false, pluginsManage: false });
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: { items: SYSTEM_ITEMS } }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    const menu = await openRowMenu('Sys');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonSystemTrust).length).toBeGreaterThan(0);
+  });
+
+  it('开发模式插件的生命周期菜单项全部禁用并说明来源限制', async () => {
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    const menu = await openRowMenu('DevKit');
+    for (const label of [
+      zhCN.plugins.actions.enable,
+      zhCN.plugins.actions.disable,
+      zhCN.plugins.actions.reload,
+      zhCN.plugins.actions.upgrade,
+      zhCN.plugins.actions.uninstall
+    ]) {
+      expect(within(menu).getByRole('menuitem', { name: menuItemName(label) })).toHaveAttribute('aria-disabled', 'true');
+    }
+    expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonDeveloper).length).toBeGreaterThan(0);
+  });
+
+  it('缺少动作权限时菜单项直接隐藏而不是禁用', async () => {
+    signIn({ pluginsDisable: false, pluginsReload: false });
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    const menu = await openRowMenu('Demo');
+    expect(within(menu).queryByRole('menuitem', { name: zhCN.plugins.actions.disable })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: zhCN.plugins.actions.reload })).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.uninstall })).toBeInTheDocument();
+  });
+});
+
+/** 确认框主按钮存在即视为确认框已打开。 */
+function onDisabledConfirmation(): boolean {
+  return screen.queryByRole('button', { name: zhCN.plugins.confirm.actionDisable }) !== null;
+}

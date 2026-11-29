@@ -1,0 +1,9 @@
+@page
+@model Furion.Tests.PagesPlugin.Pages.AsyncModel
+@inject IPagesPluginScopedService Injected
+<h1 class="async">async-from-pages-plugin</h1>
+<p class="injected">injected=@Injected.Marker</p>
+<p class="tempdata">tempdata=@TempData["Notice"]</p>
+<form method="get" asp-page-handler="Named">
+    <button type="submit">named</button>
+</form>

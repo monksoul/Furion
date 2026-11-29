@@ -1,0 +1,33 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.svg text
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.dll binary
+*.pdb binary
+*.exe binary
+*.zip binary
+*.fpkg binary
+*.snk binary
+*.pfx binary
+*.wasm binary
+*.br binary
+*.gz binary
+*.db binary
+*.sqlite binary
+*.nupkg binary
+*.snupkg binary
+*.dmp binary
+*.gcdump binary
+*.rsc binary
+*.coverage binary
+*.binlog binary

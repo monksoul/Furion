@@ -1,0 +1,10 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/plugins/">
+    <Project Path="Furion.Plugin1/Furion.Plugin1.csproj" />
+  </Folder>
+</Solution>

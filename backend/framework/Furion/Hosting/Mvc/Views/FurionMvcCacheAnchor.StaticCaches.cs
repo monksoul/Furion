@@ -1,0 +1,515 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.Hosting.Caching;
+using Furion.Plugins.Runtime;
+using System.Collections;
+using static Furion.Hosting.Caching.FurionCacheReflection;
+
+namespace Furion.Hosting.Mvc.Views;
+
+/// <summary>
+/// 清理 MVC 类型缓存中插件条目的锚点
+/// </summary>
+/// <remarks>
+/// 插件卸载时清理实例缓存，静态缓存只剔除归属被卸载插件的条目。
+/// 缓存字段在框架内部类型里，字段名随版本可能变化，清不到时只告警。
+/// 目标取不到或无法安全改写时记为剔除失败，程序集可能保留引用到进程重启。
+/// </remarks>
+internal sealed partial class FurionMvcCacheAnchor
+{
+    /// <summary>
+    /// 剔除静态类型字典中引用装载上下文的条目
+    /// </summary>
+    /// <remarks>
+    /// 单次扫描与剔除有时间上限，到点停止并记录日志，未清完的等宿主重启回收。
+    /// 没有并发写保证的字典只登记失败，不做后台改写。
+    /// </remarks>
+    /// <param name="context">缓存剔除上下文</param>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
+    internal static void EvictStaticTypeCaches(FurionCacheEvictionContext context, ILogger? logger)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var loadContext = context.LoadContext;
+        var fields = GetStaticTypeKeyedDictionaryFields(logger);
+        var removed = 0;
+        var deadline = Stopwatch.GetTimestamp() + s_staticEvictionBudgetTicks;
+        foreach (var field in fields)
+        {
+            if (Stopwatch.GetTimestamp() >= deadline)
+            {
+                logger?.LogDebug("Static type cache eviction reached its time budget; remaining caches are left to the pending-restart safety net.");
+                break;
+            }
+
+            try
+            {
+                if (field.GetValue(null) is not IDictionary dictionary)
+                {
+                    continue;
+                }
+
+                if (!IsSafeForConcurrentMutation(dictionary))
+                {
+                    if (DictionaryReferencesContext(dictionary, loadContext))
+                    {
+                        context.ReportFailure($"static dictionary {field.DeclaringType?.FullName}.{field.Name} is not thread-safe");
+                    }
+
+                    continue;
+                }
+
+                removed += RemoveTypeKeyedEntries(dictionary, loadContext);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                context.ReportFailure($"static dictionary {field.DeclaringType?.FullName}.{field.Name} failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception, "Clearing a static type cache failed; the removed plugin assembly may stay referenced until the process restarts.");
+            }
+        }
+
+        logger?.LogDebug("Static type cache eviction of context {ContextName} inspected {FieldCount} dictionary field or fields and removed {Removed} entry or entries.", loadContext.Name, fields.Length, removed);
+    }
+
+    /// <summary>
+    /// 判断字典能否在并发读写时安全删除条目
+    /// </summary>
+    /// <param name="dictionary">待判断字典</param>
+    /// <returns>可以安全删除条目时返回真</returns>
+    private static bool IsSafeForConcurrentMutation(IDictionary dictionary)
+    {
+        var type = dictionary.GetType();
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ConcurrentDictionary<,>))
+        {
+            return true;
+        }
+
+        return dictionary.IsSynchronized;
+    }
+
+    /// <summary>
+    /// 静态类型字典发现缓存的锁
+    /// </summary>
+    private static readonly Lock s_staticFieldCacheLock = new();
+
+    /// <summary>
+    /// 已发现的静态类型字典字段
+    /// </summary>
+    private static FieldInfo[]? s_staticTypeKeyedDictionaryFields;
+
+    /// <summary>
+    /// 发现缓存对应的框架程序集签名
+    /// </summary>
+    /// <remarks>
+    /// 签名只由不可回收的框架与大脑程序集决定，插件装卸不改变签名。
+    /// </remarks>
+    private static string? s_staticFieldCacheSignature;
+
+    /// <summary>
+    /// 计算框架程序集签名
+    /// </summary>
+    /// <param name="assemblies">当前已装载程序集</param>
+    /// <returns>按名称与版本排序拼接的签名</returns>
+    private static string GetFrameworkAssemblySignature(Assembly[] assemblies)
+    {
+        var names = assemblies
+            .Where(static assembly => !assembly.IsCollectible && !assembly.IsDynamic && IsCacheHostAssembly(assembly))
+            .Select(static assembly => assembly.GetName())
+            .Select(static name => name.Name + ":" + name.Version)
+            .OrderBy(static name => name, StringComparer.Ordinal);
+        return string.Join("|", names);
+    }
+
+    /// <summary>
+    /// 发现候选静态字典的时间上限
+    /// </summary>
+    private static readonly long s_staticDiscoveryBudgetTicks = Stopwatch.Frequency / 2;
+
+    /// <summary>
+    /// 剔除候选静态字典的时间上限
+    /// </summary>
+    private static readonly long s_staticEvictionBudgetTicks = Stopwatch.Frequency / 20;
+
+    /// <summary>
+    /// 取框架程序集里的静态类型字典字段
+    /// </summary>
+    /// <remarks>
+    /// 只扫描不可回收的框架与大脑程序集。
+    /// </remarks>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <returns>静态类型字典字段清单</returns>
+    internal static FieldInfo[] GetStaticTypeKeyedDictionaryFields(ILogger? logger)
+    {
+        var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+        var signature = GetFrameworkAssemblySignature(assemblies);
+        var cached = Volatile.Read(ref s_staticTypeKeyedDictionaryFields);
+        if (cached is not null && string.Equals(Volatile.Read(ref s_staticFieldCacheSignature), signature, StringComparison.Ordinal))
+        {
+            return cached;
+        }
+
+        lock (s_staticFieldCacheLock)
+        {
+            cached = s_staticTypeKeyedDictionaryFields;
+            if (cached is not null && s_staticFieldCacheSignature == signature)
+            {
+                return cached;
+            }
+
+            var fields = new List<FieldInfo>();
+            var truncated = false;
+            var deadline = Stopwatch.GetTimestamp() + s_staticDiscoveryBudgetTicks;
+        outer: foreach (var assembly in assemblies)
+            {
+                if (assembly.IsCollectible || assembly.IsDynamic || !IsCacheHostAssembly(assembly))
+                {
+                    continue;
+                }
+
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException exception)
+                {
+                    types = [.. exception.Types.Where(static type => type is not null).Cast<Type>()];
+                }
+                catch (Exception exception) when (exception is TypeLoadException or FileNotFoundException or NotSupportedException)
+                {
+                    continue;
+                }
+
+                foreach (var type in types)
+                {
+                    if (Stopwatch.GetTimestamp() >= deadline)
+                    {
+                        truncated = true;
+                        break outer;
+                    }
+
+                    fields.AddRange(EnumerateStaticTypeKeyedDictionaries(type));
+                }
+            }
+
+            s_staticTypeKeyedDictionaryFields = [.. fields
+                .GroupBy(static field => (field.DeclaringType?.Assembly.GetName().Name ?? string.Empty) + "!" + (field.DeclaringType?.FullName ?? string.Empty) + "." + field.Name, StringComparer.Ordinal)
+                .Select(static group => group.First())];
+            s_staticFieldCacheSignature = signature;
+            if (truncated)
+            {
+                logger?.LogDebug("Static type cache discovery reached its time budget; later assemblies are left to the pending-restart safety net.");
+            }
+
+            return s_staticTypeKeyedDictionaryFields;
+        }
+    }
+
+    /// <summary>
+    /// 判断程序集是否可能持有进程级静态缓存
+    /// </summary>
+    /// <param name="assembly">程序集</param>
+    /// <returns>框架或大脑程序集返回真</returns>
+    private static bool IsCacheHostAssembly(Assembly assembly)
+    {
+        var name = assembly.GetName().Name;
+        return name is not null
+            && (name.StartsWith("System.", StringComparison.Ordinal)
+                || name.StartsWith("Microsoft.", StringComparison.Ordinal)
+                || name.StartsWith("Furion", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 收集类型上以类型为键的静态字典字段
+    /// </summary>
+    /// <param name="holder">字段持有者类型</param>
+    /// <returns>静态字典字段序列</returns>
+    private static IEnumerable<FieldInfo> EnumerateStaticTypeKeyedDictionaries(Type holder)
+    {
+        if (holder.IsGenericTypeDefinition)
+        {
+            yield break;
+        }
+
+        FieldInfo[] fields;
+        try
+        {
+            fields = holder.GetFields(StaticMembers);
+        }
+        catch (TypeLoadException)
+        {
+            yield break;
+        }
+        catch (FileNotFoundException)
+        {
+            yield break;
+        }
+
+        foreach (var field in fields)
+        {
+            if (IsTypeKeyedDictionaryField(field))
+            {
+                yield return field;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 判断字段是否是以类型为键的静态字典
+    /// </summary>
+    /// <param name="field">字段信息</param>
+    /// <returns>是则返回真</returns>
+    private static bool IsTypeKeyedDictionaryField(FieldInfo field)
+    {
+        try
+        {
+            if (field.FieldType is null || field.FieldType.ContainsGenericParameters || !typeof(IDictionary).IsAssignableFrom(field.FieldType))
+            {
+                return false;
+            }
+
+            if (field.FieldType.IsGenericType)
+            {
+                return field.FieldType.GetGenericArguments()[0] == typeof(Type);
+            }
+
+            return true;
+        }
+        catch (TypeLoadException)
+        {
+            return false;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 移除字典中键类型引用指定装载上下文的条目
+    /// </summary>
+    /// <param name="dictionary">待清理字典</param>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <returns>移除条目数</returns>
+    private static int RemoveTypeKeyedEntries(IDictionary dictionary, AssemblyLoadContext loadContext)
+    {
+        var ownedKeys = new List<object>();
+        foreach (var key in dictionary.Keys)
+        {
+            if (key is Type type && TypeReferencesContext(type, loadContext))
+            {
+                ownedKeys.Add(key);
+            }
+        }
+
+        foreach (var key in ownedKeys)
+        {
+            dictionary.Remove(key);
+        }
+
+        return ownedKeys.Count;
+    }
+
+    /// <summary>
+    /// 判断字典是否引用指定装载上下文的类型
+    /// </summary>
+    /// <remarks>
+    /// 枚举期间被并发修改、无法可靠判断时按可能引用处理，不漏报残留。
+    /// </remarks>
+    /// <param name="dictionary">待判断字典</param>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <returns>可能引用装载上下文时返回真</returns>
+    private static bool DictionaryReferencesContext(IDictionary dictionary, AssemblyLoadContext loadContext)
+    {
+        try
+        {
+            foreach (DictionaryEntry entry in dictionary)
+            {
+                if (entry.Key is Type key && TypeReferencesContext(key, loadContext))
+                {
+                    return true;
+                }
+
+                if (entry.Value is Type value && TypeReferencesContext(value, loadContext))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// 剔除属性助手缓存中插件条目
+    /// </summary>
+    /// <remarks>
+    /// 一并剔除表达式编译缓存，无法清理时只告警，残留等宿主重启回收。
+    /// 没有并发写保证的字典只登记失败，不做后台改写。
+    /// </remarks>
+    /// <param name="context">缓存剔除上下文</param>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
+    internal static void EvictPropertyHelperCache(FurionCacheEvictionContext context, ILogger? logger)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var loadContext = context.LoadContext;
+        try
+        {
+            var propertyHelperTypes = FindTypesByName(FurionCacheAnchorTargets.PropertyHelper);
+            if (propertyHelperTypes.Count == 0)
+            {
+                context.ReportMissingTarget(FurionCacheAnchorTargets.PropertyHelper);
+                logger?.LogWarning("The required MVC cache eviction target {TargetType} was not found; the removed plugin assembly may stay referenced until the process restarts.", FurionCacheAnchorTargets.PropertyHelper);
+                return;
+            }
+
+            var removed = 0;
+            var clearedAssemblies = new List<string>();
+            foreach (var propertyHelperType in propertyHelperTypes)
+            {
+                var removedBefore = removed;
+                foreach (var field in propertyHelperType.GetFields(StaticMembers))
+                {
+                    if (field.GetValue(null) is not { } value)
+                    {
+                        continue;
+                    }
+
+                    if (value is IDictionary dictionary)
+                    {
+                        if (!IsSafeForConcurrentMutation(dictionary))
+                        {
+                            if (DictionaryReferencesContext(dictionary, loadContext))
+                            {
+                                context.ReportFailure($"property helper dictionary {field.Name} is not thread-safe");
+                            }
+
+                            continue;
+                        }
+
+                        removed += RemoveTypeKeyedEntries(dictionary, loadContext);
+                        continue;
+                    }
+
+                    removed += RemoveTypeKeyedConcurrentEntries(value, loadContext);
+                }
+
+                if (removed > removedBefore)
+                {
+                    clearedAssemblies.Add(propertyHelperType.Assembly.GetName().Name ?? "unknown");
+                }
+            }
+
+            EvictCompiledExpressionCaches(loadContext, logger);
+            if (removed > 0)
+            {
+                logger?.LogInformation("Property helper cache eviction removed {Count} entry or entries from {Assemblies}.", removed, string.Join(", ", clearedAssemblies));
+            }
+
+            logger?.LogDebug("Property helper cache eviction inspected {CopyCount} type copy or copies.", propertyHelperTypes.Count);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            context.ReportFailure($"property helper cache eviction failed with {exception.GetType().Name}");
+            logger?.LogWarning(exception, "Clearing the property helper cache failed; the removed plugin assembly may stay referenced until the process restarts.");
+        }
+    }
+
+    /// <summary>
+    /// 扫描静态字典中引用装载上下文的条目
+    /// </summary>
+    /// <remarks>
+    /// 只读扫描，不改写缓存。
+    /// 单次扫描有时间上限，到点返回已发现的部分并标记截断。
+    /// </remarks>
+    /// <param name="loadContext">待检查的装载上下文</param>
+    /// <param name="budget">扫描时间上限</param>
+    /// <returns>引用明细、无法检查的字典数与是否截断</returns>
+    /// <exception cref="ArgumentNullException">装载上下文为空时抛出</exception>
+    internal static StaticCacheScanResult FindContextReferences(AssemblyLoadContext loadContext, TimeSpan budget)
+    {
+        ArgumentNullException.ThrowIfNull(loadContext);
+        var references = new List<StaticCacheReference>();
+        var unverified = 0;
+        var truncated = false;
+        var fields = GetStaticTypeKeyedDictionaryFields(null);
+        var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
+        foreach (var field in fields)
+        {
+            if (Stopwatch.GetTimestamp() >= deadline)
+            {
+                truncated = true;
+                break;
+            }
+
+            var fieldName = (field.DeclaringType?.Assembly.GetName().Name ?? string.Empty) + "!" + (field.DeclaringType?.FullName ?? string.Empty) + "." + field.Name;
+            try
+            {
+                if (field.GetValue(null) is not IDictionary dictionary)
+                {
+                    continue;
+                }
+
+                var count = 0;
+                var inspected = 0;
+                foreach (DictionaryEntry entry in dictionary)
+                {
+                    if ((++inspected & 1023) == 0 && Stopwatch.GetTimestamp() >= deadline)
+                    {
+                        truncated = true;
+                        break;
+                    }
+
+                    if (entry.Key is Type key && TypeReferencesContext(key, loadContext))
+                    {
+                        count++;
+                        continue;
+                    }
+
+                    if (entry.Value is Type value && TypeReferencesContext(value, loadContext))
+                    {
+                        count++;
+                    }
+                }
+
+                if (count > 0)
+                {
+                    references.Add(new StaticCacheReference(fieldName, count));
+                }
+
+                if (truncated)
+                {
+                    break;
+                }
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or TargetInvocationException)
+            {
+                unverified++;
+            }
+        }
+
+        return new StaticCacheScanResult(references, unverified, truncated);
+    }
+
+    /// <summary>
+    /// 静态缓存里引用装载上下文的一处字段
+    /// </summary>
+    /// <param name="Field">字段全名</param>
+    /// <param name="Count">命中条目数</param>
+    internal readonly record struct StaticCacheReference(string Field, int Count);
+
+    /// <summary>
+    /// 静态缓存扫描结果
+    /// </summary>
+    /// <param name="References">确认引用装载上下文的字段</param>
+    /// <param name="Unverified">无法安全检查的字典数量</param>
+    /// <param name="Truncated">是否因时间上限提前结束</param>
+    internal sealed record StaticCacheScanResult(IReadOnlyList<StaticCacheReference> References, int Unverified, bool Truncated);
+}

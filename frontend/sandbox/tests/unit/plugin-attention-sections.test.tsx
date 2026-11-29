@@ -1,0 +1,121 @@
+import { screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { PluginsAttentionView } from '@/components/plugins/PluginsAttentionView';
+import { useTasks } from '@/stores/tasks';
+import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
+import { stubApi } from '../support/api';
+
+/** 空台账的四个区块；具体用例按需覆盖单块数据。 */
+const EMPTY_LEDGERS = [
+  { path: '/plugins/pending-restarts', body: [] },
+  { path: '/plugins/pending-cleanup', body: [] },
+  { path: '/plugins/cleanup-dead-letters', body: [] },
+  { path: '/plugins/residue', body: [] }
+];
+
+/** 残留报告里一条 clean 记录。 */
+const CLEAN_RESIDUE = {
+  pluginId: 'clean-demo',
+  status: 'clean',
+  staleBackup: false,
+  leaks: [],
+  probes: [],
+  suspectedCauses: []
+};
+
+function renderView(): void {
+  renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
+}
+
+describe('插件待处理页的四个区块', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    useTasks.setState({ tasks: [] });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+  });
+
+  it('待重启、待清理、死信与残留各显示自己的条目', async () => {
+    stubApi([
+      { path: '/plugins/pending-restarts', body: [{ pluginId: 'restart-demo', version: '2.0.0', reason: 'upgrade' }] },
+      { path: '/plugins/pending-cleanup', body: [{ pluginId: 'cleanup-demo' }] },
+      { path: '/plugins/cleanup-dead-letters', body: [{ pluginId: 'dead-demo', attempts: 3 }] },
+      {
+        path: '/plugins/residue',
+        body: [{ pluginId: 'leak-demo', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }]
+      }
+    ]);
+    renderView();
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.attention.pendingRestarts })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: zhCN.plugins.attention.pendingCleanup })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: zhCN.plugins.attention.deadLetters })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: zhCN.plugins.attention.residue })).toBeInTheDocument();
+    expect(await screen.findByText('restart-demo')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.reasonUpgrade)).toBeInTheDocument();
+    expect(screen.getByText('cleanup-demo')).toBeInTheDocument();
+    expect(screen.getByText('dead-demo')).toBeInTheDocument();
+    expect(screen.getByText('leak-demo')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.statusLeakSuspected)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.residueMeaningLeakSuspected)).toBeInTheDocument();
+  });
+
+  it('残留 clean 行附带报告范围说明，避免当成清理完成的强保证', async () => {
+    stubApi([
+      { path: '/plugins/pending-restarts', body: [{ pluginId: 'restart-demo', version: '2.0.0', reason: 'unload' }] },
+      { path: '/plugins/pending-cleanup', body: [] },
+      { path: '/plugins/cleanup-dead-letters', body: [] },
+      { path: '/plugins/residue', body: [CLEAN_RESIDUE] }
+    ]);
+    renderView();
+
+    expect(await screen.findByText('clean-demo')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.statusClean)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.cleanReportScope)).toBeInTheDocument();
+  });
+
+  it('残留报告为空时不显示“全部干净”', async () => {
+    stubApi(EMPTY_LEDGERS);
+    renderView();
+
+    expect(await screen.findByText(zhCN.plugins.attention.noResidue)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.noResidueScopeDescription)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.attention.cleanTitle)).not.toBeInTheDocument();
+  });
+
+  it('四块都没有待处理项且残留报告全部 clean 时显示正向空态', async () => {
+    stubApi([
+      { path: '/plugins/pending-restarts', body: [] },
+      { path: '/plugins/pending-cleanup', body: [] },
+      { path: '/plugins/cleanup-dead-letters', body: [] },
+      { path: '/plugins/residue', body: [CLEAN_RESIDUE] }
+    ]);
+    renderView();
+
+    expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
+  });
+
+  it('旧版本备份残留显示待清理提示', async () => {
+    stubApi([
+      { path: '/plugins/pending-restarts', body: [] },
+      { path: '/plugins/pending-cleanup', body: [] },
+      { path: '/plugins/cleanup-dead-letters', body: [] },
+      {
+        path: '/plugins/residue',
+        body: [{ pluginId: 'backup-demo', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] }]
+      }
+    ]);
+    renderView();
+
+    expect(await screen.findByText('backup-demo')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.staleBackup)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.staleBackupHint)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.attention.cleanTitle)).not.toBeInTheDocument();
+  });
+});

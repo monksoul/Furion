@@ -1,0 +1,66 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+  </Configurations>
+  <Folder Name="/framework/">
+    <Project Path="framework/Furion.Abstractions/Furion.Abstractions.csproj" />
+    <Project Path="framework/Furion.Hosting/Furion.Hosting.csproj" />
+    <Project Path="framework/Furion/Furion.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Furion.Benchmarks/Furion.Benchmarks.csproj" />
+    <Project Path="tests/Furion.Tests.ConsumerPlugin/Furion.Tests.ConsumerPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.ExternalProcessDemo/Furion.Tests.ExternalProcessDemo.csproj" />
+    <Project Path="tests/Furion.Tests.FaultInjection.ExceptionStorm/Furion.Tests.FaultInjection.ExceptionStorm.csproj" />
+    <Project Path="tests/Furion.Tests.FaultInjection.InfiniteLoop/Furion.Tests.FaultInjection.InfiniteLoop.csproj" />
+    <Project Path="tests/Furion.Tests.FaultInjection.UninstallException/Furion.Tests.FaultInjection.UninstallException.csproj" />
+    <Project Path="tests/Furion.Tests.HotInstallPlugin/Furion.Tests.HotInstallPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.PinnedPlugin/Furion.Tests.PinnedPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.MinimalIdentityPlugin/Furion.Tests.MinimalIdentityPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.OpenApiPlugin/Furion.Tests.OpenApiPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.StartupFixtures/Furion.Tests.StartupFixtures.csproj" />
+    <Project Path="tests/Furion.Tests.TestPlugin.Dependency/Furion.TestPlugin.Dependency.csproj" />
+    <Project Path="tests/Furion.Tests.TestPlugin/Furion.TestPlugin.csproj" />
+    <Project Path="tests/Furion.Tests/Furion.Tests.csproj" />
+    <Project Path="tests/Furion.Parallel.Tests/Furion.Parallel.Tests.csproj" />
+    <Project Path="tests/Furion.Tests.ViewsPlugin/Furion.Tests.ViewsPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.ViewsPlugin2/Furion.Tests.ViewsPlugin2.csproj" />
+    <Project Path="tests/Furion.Tests.PagesPlugin/Furion.Tests.PagesPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.PagesPlugin.Rcl/Furion.Tests.PagesPlugin.Rcl.csproj" />
+    <Project Path="tests/Furion.Tests.PagesPlugin2/Furion.Tests.PagesPlugin2.csproj" />
+    <Project Path="tests/Furion.Tests.ProviderContract/Furion.Tests.ProviderContract.csproj" />
+    <Project Path="tests/Furion.Tests.ProviderPlugin/Furion.Tests.ProviderPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.SignalRPlugin/Furion.Tests.SignalRPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.SignalRPlugin2/Furion.Tests.SignalRPlugin2.csproj" />
+    <Project Path="tests/Furion.Tests/BackgroundFixtures/Furion.Tests.BackgroundFixtures.csproj" />
+    <Project Path="tests/Furion.Tests/ModuleFixtures.Broken/Furion.Tests.ModuleFixtures.Broken.csproj" />
+    <Project Path="tests/Furion.Tests/ModuleFixtures/Furion.Tests.ModuleFixtures.csproj" />
+    <Project Path="tests/Furion.TestSupport/Furion.TestSupport.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Furion.Diagnose/Furion.Diagnose.csproj" />
+    <Project Path="tools/Furion.Pack/Furion.Pack.csproj" />
+    <Project Path="tools/Furion.Tool.Tests/Furion.Tool.Tests.csproj" />
+    <Project Path="tools/Furion.Tool/Furion.Tool.csproj" />
+  </Folder>
+  <Folder Name="/plugins/">
+    <Project Path="plugins/Furion.Identity/Furion.Identity.Contracts/Furion.Identity.Contracts.csproj" />
+    <Project Path="plugins/Furion.Identity/Furion.Identity/Furion.Identity.csproj" />
+    <Project Path="plugins/Furion.Identity/tests/Furion.Identity.Tests/Furion.Identity.Tests.csproj" />
+    <Project Path="plugins/Furion.Sandbox/Furion.Sandbox/Furion.Sandbox.csproj" />
+    <Project Path="plugins/Furion.Sandbox/tests/Furion.Sandbox.Tests/Furion.Sandbox.Tests.csproj" />
+  </Folder>
+  <Folder Name="/templates/">
+    <Project Path="templates/Furion.Plugin.Template/Furion.Plugin.Template.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Furion.Samples.OpenApi/Furion.Samples.OpenApi.csproj" />
+    <Project Path="samples/Furion.Samples.PluginDemo/Furion.Samples.PluginDemo.csproj" />
+    <Project Path="samples/Furion.Samples.BlazorApp/Furion.Samples.BlazorApp.csproj" />
+    <Project Path="samples/Furion.Samples.BlazorPlugin/Furion.Samples.BlazorPlugin.csproj" />
+    <Project Path="samples/Furion.Samples.BlazorPlugin2/Furion.Samples.BlazorPlugin2.csproj" />
+    <Project Path="samples/Furion.Samples.PluginUi/Furion.Samples.PluginUi.csproj" />
+    <Project Path="samples/Furion.Samples.ExternalProcess/Furion.Samples.ExternalProcess.csproj" />
+    <Project Path="samples/Furion.Samples.Host/Furion.Samples.Host.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "plugin1",
+  "name": "Furion.Plugin1",
+  "version": "1.0.0",
+  "description": "Furion.Plugin1 static frontend plugin mounted at the host root",
+  "author": "AUTHOR_TOKEN",
+  "company": "COMPANY_TOKEN",
+  "license": "LICENSE_TOKEN",
+  "shape": "frontend",
+  "mountAt": "root",
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

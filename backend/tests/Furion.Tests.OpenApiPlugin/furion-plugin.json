@@ -1,0 +1,24 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "openapi-plugin",
+  "name": "OpenAPI Probe Plugin",
+  "version": "1.0.0",
+  "description": "Plugin-hosted Swashbuckle verification carrier",
+  "entry": "Furion.Tests.OpenApiPlugin.dll",
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/declared",
+      "text": "openapi-declared-text",
+      "anonymous": true
+    },
+    {
+      "method": "POST",
+      "path": "/declared-body/{id}",
+      "handler": "Furion.Tests.OpenApiPlugin.OpenApiDeclaredHandlers:Echo",
+      "anonymous": true,
+      "description": "Echo declared payload",
+      "tags": [ "declared" ]
+    }
+  ]
+}

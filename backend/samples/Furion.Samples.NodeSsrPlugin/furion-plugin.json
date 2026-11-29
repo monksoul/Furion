@@ -1,0 +1,40 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "sample-node-ssr",
+  "name": "Furion Node SSR Sample",
+  "version": "1.0.0",
+  "description": "Next.js standalone SSR process plugin sample",
+  "shape": "process",
+  "mountAt": "fixed",
+  "process": {
+    "command": [
+      "node"
+    ],
+    "args": [
+      "server.js"
+    ],
+    "env": {
+      "PORT": "{MAIN_PORT}",
+      "HOSTNAME": "127.0.0.1",
+      "NODE_ENV": "production"
+    },
+    "startupTimeoutSeconds": 120,
+    "shutdownTimeoutSeconds": 15,
+    "health": {
+      "path": "/furion-healthz",
+      "port": "MAIN_PORT",
+      "intervalSeconds": 2,
+      "initialDelaySeconds": 1
+    },
+    "shutdown": {
+      "path": "/furion-shutdown",
+      "method": "POST"
+    },
+    "ports": [
+      {
+        "as": "MAIN_PORT"
+      }
+    ],
+    "outputBytesLimit": 1048576
+  }
+}

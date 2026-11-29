@@ -1,0 +1,200 @@
+import { cleanup, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { TaskCard, type TaskCardVariant } from '@/components/common/tasks/TaskCard';
+import { useTasks, type TaskRecord } from '@/stores/tasks';
+import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
+
+/** 构造任务卡片测试数据。 */
+function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
+  return {
+    id: 'task-1',
+    kind: 'install',
+    targetId: 'demo',
+    targetLabel: 'Demo',
+    status: 'running',
+    stage: 'stage.uploading',
+    startedAt: Date.parse('2026-01-02T03:04:05Z'),
+    finishedAt: null,
+    error: null,
+    trust: null,
+    identity: null,
+    resultPlugins: [],
+    resultState: null,
+    receipt: null,
+    versionBefore: null,
+    options: {},
+    file: new File(['x'], 'demo.fpkg'),
+    canCancel: false,
+    ...overrides
+  };
+}
+
+/** 失败任务的诊断块。 */
+const FAILURE = {
+  status: 400,
+  code: 'plugin.activation_quarantined',
+  traceId: 'trace-1',
+  message: 'quarantined',
+  messageKey: 'errors.activationQuarantined.message',
+  nextStepKey: 'errors.activationQuarantined.next'
+};
+
+/** 渲染一张任务卡片。 */
+function renderCard(task: TaskRecord, variant: TaskCardVariant) {
+  return renderWithIntl(<TaskCard task={task} locale="zh-CN" variant={variant} />);
+}
+
+describe('任务卡片', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+  });
+
+  it('托盘变体展示身份、阶段、回执错误、诊断、影响插件与全部动作', () => {
+    renderCard(sampleTask({
+      status: 'error',
+      stage: 'stage.installFailed',
+      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+      canCancel: true,
+      error: FAILURE,
+      resultPlugins: ['demo', 'other']
+    }), 'tray');
+
+    expect(screen.getByText('安装 · Demo')).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(zhCN.task.startedAt))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(zhCN.task.finishedAt))).toBeInTheDocument();
+    expect(screen.getByText('安装失败')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.task.status.error)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.errors.activationQuarantined.message)).toBeInTheDocument();
+    expect(screen.getByText(/下一步/)).toBeInTheDocument();
+    expect(screen.getByText(/plugin\.activation_quarantined/)).toBeInTheDocument();
+    expect(screen.getByText(/trace-1/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.copyDiagnostics })).toBeInTheDocument();
+    expect(screen.getByText(/影响插件/)).toBeInTheDocument();
+    expect(screen.getByText(/demo, other/)).toBeInTheDocument();
+
+    expect(screen.getByRole('button', { name: zhCN.task.cancel })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.restartHostNow })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.openTarget })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.remove })).toBeInTheDocument();
+  });
+
+  it('页内变体保留状态、错误码与动作，收起托盘专属信息', () => {
+    renderCard(sampleTask({
+      status: 'error',
+      stage: 'stage.installFailed',
+      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+      canCancel: true,
+      error: FAILURE,
+      resultPlugins: ['demo']
+    }), 'inline');
+
+    expect(screen.queryByText('安装 · Demo')).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(zhCN.task.startedAt))).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(zhCN.task.finishedAt))).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.task.openTarget })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.common.remove })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.common.copyDiagnostics })).not.toBeInTheDocument();
+    expect(screen.queryByText(/trace-1/)).not.toBeInTheDocument();
+
+    expect(screen.getByText('安装失败')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.errors.activationQuarantined.message)).toBeInTheDocument();
+    expect(screen.getByText(/plugin\.activation_quarantined/)).toBeInTheDocument();
+    expect(screen.getByText(/影响插件/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.cancel })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.restartHostNow })).toBeInTheDocument();
+  });
+
+  it('重启任务的托盘标题与打开目标入口沿用宿主文案', () => {    renderCard(sampleTask({
+      kind: 'restart',
+      targetId: null,
+      targetLabel: 'host',
+      status: 'success',
+      stage: 'stage.restarted',
+      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+      error: null
+    }), 'tray');
+
+    expect(screen.getByText('重启 · 宿主')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.openTarget })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.remove })).toBeInTheDocument();
+  });
+
+  it('回执结论在托盘与页内都展示下一步与待重启信息', () => {
+    const receipt = {
+      outcome: 'pending-restart' as const,
+      messageKey: 'task.receipt.upgradeStaged',
+      caveatKey: null,
+      nextStepKey: 'task.receipt.restartHost',
+      reason: 'upgrade',
+      targetVersion: '2.0.0',
+      detail: null
+    };
+    const task = sampleTask({ status: 'success', stage: 'stage.pendingRestart', finishedAt: Date.parse('2026-01-02T03:05:05Z'), receipt });
+
+    renderCard(task, 'tray');
+    expect(screen.getByText(zhCN.task.receipt.upgradeStaged)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(zhCN.task.receipt.restartHost))).toBeInTheDocument();
+    expect(screen.getByText(/2\.0\.0/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.restartHostNow })).toBeInTheDocument();
+
+    cleanup();
+    renderCard(task, 'inline');
+    expect(screen.getByText(zhCN.task.receipt.upgradeStaged)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.task.openTarget })).not.toBeInTheDocument();
+  });
+
+  it('不受信任务给出签字信息与批准并重试', () => {
+    renderCard(sampleTask({
+      status: 'needs-trust',
+      stage: 'stage.trustRequired',
+      trust: { pluginId: 'demo', fingerprint: 'ABCDEF0123456789', signer: 'Furion Author', code: 'plugin.untrusted', message: 'untrusted' }
+    }), 'tray');
+
+    expect(screen.getByText(zhCN.task.trustTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.task.trustDescription)).toBeInTheDocument();
+    expect(screen.getByText('Furion Author')).toBeInTheDocument();
+    expect(screen.getByText('ABCDEF0123456789')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.approveAndRetry })).toBeInTheDocument();
+  });
+
+  it('没有信任权限时只提示所需权限，不给批准按钮', () => {
+    signIn({ pluginsTrust: false, pluginsManage: false });
+    renderCard(sampleTask({
+      status: 'needs-trust',
+      stage: 'stage.trustRequired',
+      trust: { pluginId: 'demo', fingerprint: 'ABCDEF0123456789', signer: 'Furion Author', code: 'plugin.untrusted', message: 'untrusted' }
+    }), 'inline');
+
+    expect(screen.getByText(zhCN.task.trustPermissionRequired)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.task.approveAndRetry })).not.toBeInTheDocument();
+  });
+
+  it('身份冲突可覆盖并重试，已覆盖时按钮禁用', () => {
+    const identity = { pluginId: 'demo', reason: 'reserved identity', code: 'plugin.identity_reserved', message: 'reserved' };
+    renderCard(sampleTask({ status: 'needs-identity', stage: 'stage.identityRequired', identity }), 'tray');
+    expect(screen.getByText(zhCN.task.identityTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.task.identityDescription)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.task.overrideAndRetry })).toBeEnabled();
+  });
+
+  it('已覆盖保留身份时覆盖按钮禁用', () => {
+    renderCard(sampleTask({
+      status: 'needs-identity',
+      stage: 'stage.identityRequired',
+      identity: { pluginId: 'demo', reason: 'reserved identity', code: 'plugin.identity_reserved', message: 'reserved' },
+      options: { overrideReservedIdentity: true }
+    }), 'inline');
+
+    expect(screen.getByRole('button', { name: zhCN.task.overrideAndRetry })).toHaveAttribute('aria-disabled', 'true');
+  });
+});

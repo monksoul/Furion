@@ -1,0 +1,14 @@
+# 构建产物
+bin/
+obj/
+
+# 插件包
+*.fpkg
+
+# 内存转储
+*.dmp
+*.gcdump
+
+# IDE
+.vs/
+.idea/

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "plugin1",
+  "name": "Furion.Plugin1",
+  "version": "1.0.0",
+  "description": "Furion.Plugin1 plugin",
+  "author": "AUTHOR_TOKEN",
+  "company": "COMPANY_TOKEN",
+  "license": "LICENSE_TOKEN",
+  "entry": "Furion.Plugin1.dll",
+  "sharedContracts": [
+    "Furion.Plugin1.Contracts"
+  ],
+  "frontend": {
+    "path": "wwwroot",
+    "entry": "index.html"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "plugin-demo",
+  "name": "Sample Plugin",
+  "version": "1.0.0",
+  "description": "控制器、后台任务与事件订阅的样板插件。",
+  "entry": "Furion.Samples.PluginDemo.dll"
+}

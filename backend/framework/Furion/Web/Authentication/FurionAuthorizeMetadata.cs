@@ -1,0 +1,35 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Microsoft.AspNetCore.Authorization;
+
+namespace Furion.Web.Authentication;
+
+/// <summary>
+/// 插件端点的授权元数据归一
+/// </summary>
+/// <remarks>
+/// 控制器端点与最小 API 端点都适用。
+/// </remarks>
+internal static class FurionAuthorizeMetadata
+{
+    /// <summary>
+    /// 为裸授权特性补认证方案
+    /// </summary>
+    /// <remarks>
+    /// 只处理策略、角色与方案三项都为空的特性，作者显式写过任一项时保持原样。
+    /// 命中的特性补 <c>FurionBearer</c> 方案名。
+    /// </remarks>
+    /// <param name="metadata">授权特性集合</param>
+    public static void BindBareAuthorize(IEnumerable<object> metadata)
+    {
+        foreach (var authorize in metadata.OfType<AuthorizeAttribute>())
+        {
+            if (authorize.Policy is null && authorize.Roles is null && string.IsNullOrEmpty(authorize.AuthenticationSchemes))
+            {
+                authorize.AuthenticationSchemes = FurionDefaults.BearerAuthenticationScheme;
+            }
+        }
+    }
+}

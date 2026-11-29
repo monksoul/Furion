@@ -1,0 +1,26 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "sample-external-process",
+  "name": "External Process Sample",
+  "version": "1.0.0",
+  "description": "最小进程型插件样例，演示端口注入、健康检查与优雅停止。",
+  "shape": "process",
+  "process": {
+    "command": ["dotnet", "Furion.Samples.ExternalProcess.dll"],
+    "ports": [
+      { "as": "MAIN_PORT" }
+    ],
+    "health": {
+      "path": "/furion-healthz",
+      "port": "MAIN_PORT",
+      "intervalSeconds": 2,
+      "initialDelaySeconds": 1
+    },
+    "shutdown": {
+      "path": "/furion-shutdown",
+      "method": "POST"
+    },
+    "startupTimeoutSeconds": 30,
+    "shutdownTimeoutSeconds": 10
+  }
+}

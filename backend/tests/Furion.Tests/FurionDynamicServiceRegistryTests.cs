@@ -1,0 +1,1668 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+using Furion.DependencyInjection;
+using Furion.Plugins.Registry;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Globalization;
+
+namespace Furion.Tests;
+
+/// <summary>
+/// 插件运行时动态服务注册表测试
+/// </summary>
+/// <remarks>
+/// 插件注册的服务只在本插件自己的容器里可见。
+/// 宿主经桥接入口解析，一次拿到全部插件的注册。
+/// 覆盖注册即时生效、按归属隔离、受限构造器桥接、宿主桥接面与卸载移除。
+/// </remarks>
+public sealed class FurionDynamicServiceRegistryTests
+{
+    /// <summary>
+    /// 验证构造与注册接口对空值、空白参数抛出并报出参数名
+    /// </summary>
+    [Test]
+    public async Task InvalidArguments_Throw()
+    {
+        var root = new ServiceCollection().BuildServiceProvider();
+
+        var exception = (await Assert.That(() => { new FurionDynamicServiceRegistry(null!); }).ThrowsExactly<ArgumentNullException>())!;
+        await Assert.That(exception.ParamName).IsEqualTo("root");
+        var registry = new FurionDynamicServiceRegistry(root);
+        var exception2 = (await Assert.That(() => registry.Register(" ", ServiceDescriptor.Singleton(new object()))).ThrowsExactly<ArgumentException>())!;
+        await Assert.That(exception2.ParamName).IsEqualTo("pluginId");
+        var exception3 = (await Assert.That(() => registry.Register("demo", (ServiceDescriptor)null!)).ThrowsExactly<ArgumentNullException>())!;
+        await Assert.That(exception3.ParamName).IsEqualTo("descriptor");
+        var exception4 = (await Assert.That(() => registry.RemovePlugin(" ")).ThrowsExactly<ArgumentException>())!;
+        await Assert.That(exception4.ParamName).IsEqualTo("pluginId");
+        var exception5 = (await Assert.That(() => registry.GetService(null!)).ThrowsExactly<ArgumentNullException>())!;
+        await Assert.That(exception5.ParamName).IsEqualTo("serviceType");
+    }
+
+    /// <summary>
+    /// 验证单例激活在解析线程内联完成，不跳到线程池
+    /// </summary>
+    [Test]
+    public async Task SingletonActivation_RunsOnResolvingThread()
+    {
+        var root = new ServiceCollection().BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        registry.Register("thread-probe", ServiceDescriptor.Singleton<ThreadProbe, ThreadProbe>());
+        var expected = Environment.CurrentManagedThreadId;
+
+        var probe = registry.GetPluginProvider("thread-probe").GetRequiredService<ThreadProbe>();
+
+        await Assert.That(probe.CreatedOnThreadId).IsEqualTo(expected);
+    }
+
+    /// <summary>
+    /// 验证插件单例在根激活期不能从根容器捕获宿主作用域服务
+    /// </summary>
+    [Test]
+    public async Task RootActivation_HostScopedDependency_IsBlocked()
+    {
+        var hostServices = new ServiceCollection();
+        hostServices.AddScoped<HostScopedDependency>();
+        var root = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        registry.Register("demo", ServiceDescriptor.Singleton<ISingletonConsumer, SingletonConsumer>());
+
+        var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<ISingletonConsumer>()).ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
+    }
+
+    /// <summary>
+    /// 验证请求宿主作用域生效时插件作用域服务取到同一个宿主作用域实例
+    /// </summary>
+    [Test]
+    public async Task RequestHostScope_PluginScopedHostDependency_UsesRequestProvider()
+    {
+        var hostServices = new ServiceCollection();
+        hostServices.AddScoped<ILoggerFactory>(_ => new LoggerFactory());
+        var root = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        registry.Register("demo", ServiceDescriptor.Scoped<IScopedConsumer, ScopedConsumer>());
+
+        using var requestScope = root.CreateScope();
+        using (registry.BeginRequestHostScope(new FurionRequestHostHandle(requestScope.ServiceProvider)))
+        using (var pluginScope = registry.CreatePluginScope("demo"))
+        {
+            var consumer = (ScopedConsumer)pluginScope.ServiceProvider.GetRequiredService<IScopedConsumer>();
+            await Assert.That(consumer.LoggerFactory).IsSameReferenceAs(requestScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+        }
+    }
+
+    /// <summary>
+    /// 验证插件在请求外自建作用域时不捕获宿主作用域服务
+    /// </summary>
+    [Test]
+    public async Task PluginCreatedScope_OutsideRequest_DoesNotCaptureHostScoped()
+    {
+        var hostServices = new ServiceCollection();
+        hostServices.AddScoped<ILoggerFactory>(_ => new LoggerFactory());
+        var root = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        registry.Register("demo", ServiceDescriptor.Scoped<IScopedConsumer, ScopedConsumer>());
+
+        using var pluginScope = registry.CreatePluginScope("demo");
+
+        var exception = (await Assert.That(() => pluginScope.ServiceProvider.GetRequiredService<IScopedConsumer>())
+            .ThrowsExactly<FurionPluginOperationException>())!;
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode)
+            .Because("a plugin-created scope outside a request must not fall back to host scoped services; the resolution fails in a controlled way instead of capturing a captive instance.");
+    }
+
+    /// <summary>
+    /// 验证请求作用域释放后句柄不再持有宿主 provider
+    /// </summary>
+    /// <remarks>
+    /// 释放前句柄返回请求作用域 provider，释放后返回空。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Dispose_ClearsRequestHostProvider(CancellationToken cancellationToken)
+    {
+        var hostServices = new ServiceCollection();
+        var root = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        using var requestScope = root.CreateScope();
+        var dynamicScope = new FurionDynamicScope(registry, requestScope.ServiceProvider);
+
+        await Assert.That(dynamicScope.HostHandle).IsNotNull();
+        await Assert.That(dynamicScope.HostHandle!.Services).IsSameReferenceAs(requestScope.ServiceProvider);
+
+        await dynamicScope.DisposeAsync();
+
+        await Assert.That(dynamicScope.HostHandle!.Services).IsNull();
+    }
+
+    /// <summary>
+    /// 验证隔离插件时移除登记但不释放容器与实例
+    /// </summary>
+    [Test]
+    public async Task Quarantine_RemovesRegistrationsWithoutDisposingContainer()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var probe = new DisposableProbe();
+        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => probe));
+        await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(probe);
+
+        await Assert.That(registry.Quarantine("demo")).IsTrue();
+
+        await Assert.That(registry.CountPlugin("demo")).IsEqualTo(0);
+        await Assert.That(registry.GetPluginService("demo", typeof(DisposableProbe))).IsNull();
+        await Assert.That(probe.IsDisposed).IsFalse();
+
+        var secondProbe = new DisposableProbe();
+        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => secondProbe));
+        await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(secondProbe);
+        await Assert.That(registry.Quarantine("demo")).IsTrue();
+        await Assert.That(probe.IsDisposed).IsTrue();
+        await Assert.That(secondProbe.IsDisposed).IsFalse();
+
+        _ = registry.RemovePlugin("demo");
+        await Assert.That(secondProbe.IsDisposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证隔离容器按代际释放且不影响新代际
+    /// </summary>
+    [Test]
+    public async Task QuarantineAndReleaseByGeneration_KeepsNewProvider()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var oldProbe = new DisposableProbe();
+        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => oldProbe));
+        _ = registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>();
+
+        var quarantined = registry.QuarantineAndCapture("demo");
+        await Assert.That(quarantined).IsNotNull();
+
+        var newProbe = new DisposableProbe();
+        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => newProbe));
+        await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(newProbe);
+        await Assert.That(oldProbe.IsDisposed).IsFalse();
+
+        await Assert.That(registry.TryReleaseQuarantinedProvider("demo", quarantined!)).IsTrue();
+        await Assert.That(oldProbe.IsDisposed).IsTrue();
+        await Assert.That(newProbe.IsDisposed).IsFalse();
+        await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(newProbe);
+        await Assert.That(registry.TryReleaseQuarantinedProvider("demo", quarantined!)).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证卸载后迟到解析不会为零注册插件重建自有容器
+    /// </summary>
+    [Test]
+    public async Task GetPluginProvider_AfterRemove_DoesNotRebuildEmptyContainer()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        registry.Register("demo", ServiceDescriptor.Singleton(typeof(string), "demo-value"));
+        await Assert.That(registry.CountPlugin("demo")).IsEqualTo(1);
+
+        await Assert.That(registry.RemovePlugin("demo")).IsTrue();
+
+        await Assert.That(registry.GetPluginProvider("demo")).IsNotNull();
+        await Assert.That(registry.CountPlugin("demo")).IsEqualTo(0);
+    }
+
+    /// <summary>
+    /// 验证插件自有容器按需构建且不影响宿主侧动态解析
+    /// </summary>
+    /// <remarks>
+    /// 每个插件的装载只构建自有容器，宿主侧解析仍能取到最后一个登记的所有者。
+    /// </remarks>
+    [Test]
+    public async Task GetPluginProvider_BuildsOwnContainersWithoutDisturbingDynamicResolution()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        for (var index = 0; index < 8; index++)
+        {
+            var pluginId = "plugin-" + index;
+            registry.Register(pluginId, ServiceDescriptor.Singleton(typeof(string), pluginId));
+            await Assert.That(registry.GetPluginProvider(pluginId)).IsNotNull();
+        }
+
+        await Assert.That(registry.GetDynamicService(typeof(string))).IsEqualTo("plugin-7");
+        await Assert.That(registry.GetPluginProvider("plugin-9").GetService(typeof(string))).IsNull();
+    }
+
+    /// <summary>
+    /// 验证并发登记与注销后归属索引与自有容器计数保持一致
+    /// </summary>
+    /// <remarks>
+    /// 归属索引增量维护，并发登记与移除后不得残留归属、也不得漏摘。
+    /// </remarks>
+    [Test]
+    public async Task ConcurrentRegisterAndRemove_KeepsOwnershipIndexConsistent()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        const int Workers = 8;
+        const int Rounds = 250;
+        var failures = 0;
+        var workers = Enumerable.Range(0, Workers).Select(worker => Task.Run(() =>
+        {
+            for (var round = 0; round < Rounds; round++)
+            {
+                var pluginId = $"plugin-{worker}-{round}";
+                registry.Register(pluginId, ServiceDescriptor.Singleton(typeof(string), pluginId));
+                if (registry.GetDynamicService(typeof(string)) is null || registry.FindOwner(typeof(string)) is null)
+                {
+                    Interlocked.Increment(ref failures);
+                }
+
+                if (!registry.RemovePlugin(pluginId) || registry.CountPlugin(pluginId) != 0)
+                {
+                    Interlocked.Increment(ref failures);
+                }
+            }
+        })).ToArray();
+
+        await Task.WhenAll(workers);
+        await Assert.That(failures).IsEqualTo(0);
+        await Assert.That(registry.GetDynamicService(typeof(string))).IsNull();
+        await Assert.That(registry.FindOwner(typeof(string))).IsNull();
+    }
+
+    /// <summary>
+    /// 验证请求作用域释放不借用插件停机长限时
+    /// </summary>
+    [Test]
+    public async Task DisposeRequestScopes_HangingScope_IsBoundedByRequestBudget()
+    {
+        var root = new ServiceCollection().BuildServiceProvider();
+        var options = new FurionOptions();
+        options.PluginHost.ShutdownTimeout = TimeSpan.FromSeconds(30);
+        var registry = new FurionDynamicServiceRegistry(root, options: options);
+        using var release = new ManualResetEventSlim();
+        var scopes = new ConcurrentDictionary<string, Lazy<IServiceScope>>(StringComparer.Ordinal)
+        {
+            ["demo"] = new(() => new BlockingScope(release))
+        };
+
+        var started = Stopwatch.StartNew();
+        try
+        {
+            registry.DisposeRequestScopes(scopes);
+        }
+        finally
+        {
+            started.Stop();
+            release.Set();
+        }
+
+        await Assert.That(started.Elapsed < TimeSpan.FromSeconds(6)).IsTrue().Because($"request scope disposal took {started.Elapsed}; it must use the short request budget.");
+    }
+
+    /// <summary>
+    /// 阻塞到测试放行的请求作用域
+    /// </summary>
+    /// <param name="release">放行信号</param>
+    private sealed class BlockingScope(ManualResetEventSlim release) : IServiceScope
+    {
+        /// <inheritdoc />
+        public IServiceProvider ServiceProvider { get; } = new ServiceCollection().BuildServiceProvider();
+
+        /// <inheritdoc />
+        public void Dispose() => release.Wait(TimeSpan.FromSeconds(30));
+    }
+
+    /// <summary>
+    /// 宿主侧作用域服务的空标记类
+    /// </summary>
+    /// <remarks>
+    /// 宿主指装载并运行插件的进程。
+    /// 作用域指一次请求内共享、请求结束即释放的依赖注入容器范围。
+    /// 测试把它注册成宿主的 scoped 服务，验证插件单例在根容器激活时不能捕获它。
+    /// </remarks>
+    private sealed class HostScopedDependency;
+
+    /// <summary>
+    /// 插件作用域服务索取宿主服务的测试接口
+    /// </summary>
+    private interface IScopedConsumer;
+
+    /// <summary>
+    /// 构造时要求注入宿主作用域服务的插件作用域服务
+    /// </summary>
+    /// <param name="loggerFactory">宿主侧的作用域日志工厂</param>
+    private sealed class ScopedConsumer(ILoggerFactory loggerFactory) : IScopedConsumer
+    {
+        /// <summary>
+        /// 宿主作用域依赖
+        /// </summary>
+        public ILoggerFactory LoggerFactory { get; } = loggerFactory;
+    }
+
+    /// <summary>
+    /// 可释放探针，记录是否被释放
+    /// </summary>
+    private sealed class DisposableProbe : IDisposable
+    {
+        /// <summary>
+        /// 是否已释放
+        /// </summary>
+        public bool IsDisposed { get; private set; }
+
+        /// <inheritdoc />
+        public void Dispose() => IsDisposed = true;
+    }
+
+    /// <summary>
+    /// 插件单例索取宿主服务的测试接口
+    /// </summary>
+    /// <remarks>
+    /// 单例指整个应用生命周期内只创建一次、到处共享的服务。
+    /// 测试用它验证插件单例在根容器激活时能否拿到宿主的作用域服务。
+    /// </remarks>
+    private interface ISingletonConsumer;
+
+    /// <summary>
+    /// 构造时要求注入宿主作用域服务的插件单例
+    /// </summary>
+    /// <remarks>
+    /// 单例生命周期长于作用域，捕获作用域服务会留下过期引用。
+    /// 测试验证这种捕获在根容器激活时被拒绝并报插件激活失败。
+    /// </remarks>
+    /// <param name="dependency">宿主侧的作用域服务</param>
+    private sealed class SingletonConsumer(HostScopedDependency dependency) : ISingletonConsumer
+    {
+        /// <summary>
+        /// 宿主作用域依赖
+        /// </summary>
+        public HostScopedDependency Dependency { get; } = dependency;
+    }
+
+    /// <summary>
+    /// 验证注册按归属隔离且宿主桥接面照常解析
+    /// </summary>
+    /// <remarks>
+    /// 插件侧只看自有注册，其他插件的注册不可见。
+    /// 宿主桥接面仍按全局容器解析。
+    /// </remarks>
+    [Test]
+    public async Task Register_IsIsolatedPerPlugin()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var first = NewView("first", registry);
+        var second = NewView("second", registry);
+
+        first.AddSingleton<IReadOnlyList<string>, List<string>>();
+
+        await Assert.That(registry.GetPluginService("first", typeof(IReadOnlyList<string>))).IsTypeOf<List<string>>();
+        await Assert.That(registry.GetPluginService("second", typeof(IReadOnlyList<string>))).IsNull();
+        await Assert.That(registry.GetService(typeof(IReadOnlyList<string>))).IsTypeOf<List<string>>();
+        await Assert.That(registry.GetPluginService("first", typeof(IReadOnlyDictionary<string, string>))).IsNull();
+    }
+
+    /// <summary>
+    /// 验证同一业务契约被多个插件登记时解析明确失败而不是最后登记顶替
+    /// </summary>
+    [Test]
+    public async Task GetService_MultipleOwners_ThrowsInsteadOfLastWins()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var first = NewView("first", registry);
+        var second = NewView("second", registry);
+        first.AddSingleton<IDynamicProbe, DynamicProbe>();
+        second.AddSingleton<IDynamicProbe, DynamicProbe>();
+
+        var exception = (await Assert.That(() => registry.GetService(typeof(IDynamicProbe))).ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginCrossPluginAmbiguousCode);
+        await Assert.That(exception.Message).Contains("first");
+        await Assert.That(exception.Message).Contains("second");
+    }
+
+    /// <summary>
+    /// 业务契约探针
+    /// </summary>
+    private interface IDynamicProbe;
+
+    /// <summary>
+    /// 业务契约探针实现
+    /// </summary>
+    private sealed class DynamicProbe : IDynamicProbe;
+
+    /// <summary>
+    /// 验证未命中时回退宿主根容器
+    /// </summary>
+    [Test]
+    public async Task GetService_FallsBackToHostRoot()
+    {
+        var marker = new List<int> { 42 };
+        var root = new ServiceCollection().AddSingleton<IReadOnlyList<int>>(marker).BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+
+        await Assert.That(registry.GetService(typeof(IReadOnlyList<int>))).IsSameReferenceAs(marker);
+        await Assert.That(registry.GetService(typeof(IServiceProvider))).IsSameReferenceAs(registry);
+    }
+
+    /// <summary>
+    /// 验证插件构造器视图收窄平台控制面并透传宿主框架服务
+    /// </summary>
+    /// <remarks>
+    /// 宿主控制面接口不经授权在插件视图解析为空。
+    /// 框架与第三方生态服务照常回退宿主解析。
+    /// </remarks>
+    [Test]
+    public async Task Register_ViewClosesControlSurfaceAndPassesFrameworkSurface()
+    {
+        var hostService = new List<int> { 7 };
+        var root = new ServiceCollection()
+            .AddSingleton<IReadOnlyList<int>>(hostService)
+            .AddSingleton<IFurionPluginRegistry>(new TestHelpers.FakeRouteRegistry())
+            .BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        var view = NewView("demo", registry);
+        view.AddSingleton<BridgedService>();
+
+        var bridged = registry.GetPluginService("demo", typeof(BridgedService)) as BridgedService;
+
+        await Assert.That(bridged).IsNotNull();
+        await Assert.That(bridged!.Control).IsNull();
+        await Assert.That(bridged.Host).IsSameReferenceAs(hostService);
+    }
+
+    /// <summary>
+    /// 验证插件卸载成组移除注册
+    /// </summary>
+    [Test]
+    public async Task RemovePlugin_RemovesOwnedRegistrations()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("first", registry).AddSingleton<IReadOnlyList<string>, List<string>>();
+        NewView("second", registry).AddSingleton<ISet<string>, HashSet<string>>();
+
+        await Assert.That(registry.RemovePlugin("ghost")).IsFalse();
+        await Assert.That(registry.RemovePlugin("first")).IsTrue();
+
+        await Assert.That(registry.GetService(typeof(IReadOnlyList<string>))).IsNull();
+        await Assert.That(registry.GetService(typeof(ISet<string>))).IsNotNull();
+    }
+
+    /// <summary>
+    /// 验证卸载一个插件不重建其他存活插件的容器与单例
+    /// </summary>
+    /// <remarks>
+    /// 只摘除本插件的容器与桥接条目，存活插件的单例不变。
+    /// </remarks>
+    [Test]
+    public async Task RemovePlugin_DoesNotRebuildSurvivingPluginSingletons()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("first", registry).AddSingleton<IReadOnlyList<string>, List<string>>();
+        var second = NewView("second", registry);
+        second.AddSingleton<ISet<string>, HashSet<string>>();
+
+        var survivingBefore = registry.GetPluginService("second", typeof(ISet<string>));
+        await Assert.That(survivingBefore).IsNotNull();
+
+        await Assert.That(registry.RemovePlugin("first")).IsTrue();
+
+        await Assert.That(registry.GetPluginService("second", typeof(ISet<string>))).IsSameReferenceAs(survivingBefore);
+        await Assert.That(registry.GetService(typeof(IReadOnlyList<string>))).IsNull();
+        await Assert.That(registry.GetService(typeof(ISet<string>))).IsNotNull();
+    }
+
+    /// <summary>
+    /// 桥接重建不释放存活插件单例
+    /// </summary>
+    [Test]
+    public async Task GlobalBridge_Rebuild_DoesNotDisposeSurvivingPluginSingleton()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("first", registry).AddSingleton<DisposableMarker>();
+
+        var viaBridge = (await Assert.That(registry.GetDynamicService(typeof(DisposableMarker))).IsTypeOf<DisposableMarker>())!;
+
+        NewView("second", registry).AddSingleton<ISet<string>, HashSet<string>>();
+        _ = registry.GetDynamicService(typeof(ISet<string>));
+
+        await Assert.That(viaBridge.Disposed).IsFalse();
+        var again = (await Assert.That(registry.GetDynamicService(typeof(DisposableMarker))).IsTypeOf<DisposableMarker>())!;
+        await Assert.That(again).IsSameReferenceAs(viaBridge);
+        await Assert.That(again.Disposed).IsFalse();
+    }
+
+    /// <summary>
+    /// 桥接重复解析单例返回同一实例
+    /// </summary>
+    [Test]
+    public async Task GlobalBridge_TransientForward_ResolvesSameOwnerSingleton()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddSingleton<DisposableMarker>();
+
+        var first = registry.GetDynamicService(typeof(DisposableMarker));
+        var second = registry.GetDynamicService(typeof(DisposableMarker));
+
+        await Assert.That(second).IsSameReferenceAs(first);
+    }
+
+    /// <summary>
+    /// 并发重建全局桥接不释放存活插件单例，也不让桥接解析失稳
+    /// </summary>
+    /// <remarks>
+    /// 桥接容器只转发到插件自有容器，旧桥接交给垃圾回收，重建不得释放仍存活插件的单例。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GlobalBridge_ConcurrentRebuild_DoesNotDisposeSurvivingSingletons(CancellationToken cancellationToken)
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("owner", registry).AddSingleton<DisposableMarker>();
+        var singleton = (await Assert.That(registry.GetDynamicService(typeof(DisposableMarker))).IsTypeOf<DisposableMarker>())!;
+
+        var writers = Enumerable.Range(0, 8).Select(index => Task.Run(() =>
+        {
+            NewView("peer-" + index, registry).AddSingleton<ISet<string>>(_ => new HashSet<string>(StringComparer.Ordinal) { "peer-" + index });
+            _ = registry.GetDynamicServices(typeof(ISet<string>)).Count();
+        }, cancellationToken));
+        var readers = Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+        {
+            for (var index = 0; index < 500; index++)
+            {
+                await Assert.That(registry.GetDynamicService(typeof(DisposableMarker))).IsSameReferenceAs(singleton);
+            }
+        }, cancellationToken));
+
+        await Task.WhenAll(writers.Concat(readers)).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+
+        await Assert.That(singleton.Disposed).IsFalse();
+        await Assert.That(registry.GetDynamicService(typeof(DisposableMarker))).IsSameReferenceAs(singleton);
+    }
+
+    /// <summary>
+    /// 按消费方隔离的服务每个消费方一份，工厂返回的可释放对象随提供方卸载释放
+    /// </summary>
+    [Test]
+    public async Task PerConsumer_ReturnsCachedInstancePerConsumer_AndDisposesOnOwnerRemoval()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var created = new List<string>();
+        registry.Register("owner", new FurionPerConsumerRegistration(typeof(DisposableMarker), context =>
+        {
+            lock (created)
+            {
+                created.Add(context.ConsumerPluginId);
+            }
+
+            return new DisposableMarker();
+        }));
+
+        var resolver = new FurionCrossPluginResolver(registry);
+
+        var firstForA = (await Assert.That(resolver.Resolve(typeof(DisposableMarker), "consumer-a")!.Instance).IsTypeOf<DisposableMarker>())!;
+        var secondForA = (await Assert.That(resolver.Resolve(typeof(DisposableMarker), "consumer-a")!.Instance).IsTypeOf<DisposableMarker>())!;
+        var firstForB = (await Assert.That(resolver.Resolve(typeof(DisposableMarker), "consumer-b")!.Instance).IsTypeOf<DisposableMarker>())!;
+
+        await Assert.That(secondForA).IsSameReferenceAs(firstForA);
+        await Assert.That(firstForB).IsNotSameReferenceAs(firstForA);
+        await Assert.That(created).Count().IsEqualTo(2);
+
+        await Assert.That(registry.RemovePlugin("owner")).IsTrue();
+
+        await Assert.That(firstForA.Disposed).IsTrue();
+        await Assert.That(firstForB.Disposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 隔离提供方时按消费方缓存的实例同样释放，且只释放一次
+    /// </summary>
+    /// <remarks>
+    /// 隔离保留自有容器，但按消费方隔离的单例已经从缓存摘除，必须当场释放，否则永久泄漏。
+    /// 后续卸载不得重复释放。
+    /// </remarks>
+    [Test]
+    public async Task Quarantine_DisposesPerConsumerSingletonsOnce()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        registry.Register("owner", new FurionPerConsumerRegistration(typeof(CountingDisposable), _ => new CountingDisposable()));
+        var resolver = new FurionCrossPluginResolver(registry);
+
+        var firstForA = (await Assert.That(resolver.Resolve(typeof(CountingDisposable), "consumer-a")!.Instance).IsTypeOf<CountingDisposable>())!;
+        var firstForB = (await Assert.That(resolver.Resolve(typeof(CountingDisposable), "consumer-b")!.Instance).IsTypeOf<CountingDisposable>())!;
+
+        await Assert.That(registry.Quarantine("owner")).IsTrue();
+
+        await Assert.That(firstForA.DisposeCount).IsEqualTo(1);
+        await Assert.That(firstForB.DisposeCount).IsEqualTo(1);
+        await Assert.That(registry.ResolveForConsumer(typeof(CountingDisposable), "consumer-a")).IsNull();
+
+        _ = registry.RemovePlugin("owner");
+        await Assert.That(firstForA.DisposeCount).IsEqualTo(1);
+        await Assert.That(firstForB.DisposeCount).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 验证提供方移除后按消费方解析返回空且不会重建缓存
+    /// </summary>
+    [Test]
+    public async Task ResolveForConsumer_AfterOwnerRemoved_ReturnsNullWithoutRecreating()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var created = 0;
+        registry.Register("owner", new FurionPerConsumerRegistration(typeof(DisposableMarker), _ =>
+        {
+            Interlocked.Increment(ref created);
+            return new DisposableMarker();
+        }));
+
+        var first = (await Assert.That(registry.ResolveForConsumer(typeof(DisposableMarker), "consumer-a")).IsTypeOf<DisposableMarker>())!;
+        await Assert.That(registry.RemovePlugin("owner")).IsTrue();
+
+        await Assert.That(registry.ResolveForConsumer(typeof(DisposableMarker), "consumer-a")).IsNull();
+        await Assert.That(first.Disposed).IsTrue();
+        await Assert.That(Volatile.Read(ref created)).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 验证撤销按消费方注册时释放已缓存实例并停止解析
+    /// </summary>
+    [Test]
+    public async Task PerConsumer_Unregister_DisposesCachedInstances()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var registration = new FurionPerConsumerRegistration(typeof(DisposableMarker), _ => new DisposableMarker());
+        registry.Register("owner", registration);
+        var first = (await Assert.That(registry.ResolveForConsumer(typeof(DisposableMarker), "consumer-a")).IsTypeOf<DisposableMarker>())!;
+
+        registry.Unregister("owner", registration);
+
+        await Assert.That(first.Disposed).IsTrue();
+        await Assert.That(registry.ResolveForConsumer(typeof(DisposableMarker), "consumer-a")).IsNull();
+    }
+
+    /// <summary>
+    /// 验证实例描述符按注册实例原样解析
+    /// </summary>
+    [Test]
+    public async Task Register_InstanceDescriptor_ResolvesRegisteredInstance()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        var instance = new List<int> { 42 };
+        view.AddSingleton(instance);
+
+        await Assert.That(registry.GetPluginService("demo", typeof(List<int>))).IsSameReferenceAs(instance);
+        await Assert.That(registry.GetPluginService("demo", typeof(Dictionary<string, string>))).IsNull();
+        var exception = (await Assert.That(() => registry.GetPluginService("demo", null!)).ThrowsExactly<ArgumentNullException>())!;
+        await Assert.That(exception.ParamName).IsEqualTo("serviceType");
+    }
+
+    /// <summary>
+    /// 验证工厂描述符拿到的是本插件的受限视图
+    /// </summary>
+    [Test]
+    public async Task Register_FactoryDescriptor_BridgesRestrictedScope()
+    {
+        var hostList = new List<int> { 9 };
+        var root = new ServiceCollection()
+            .AddSingleton<IReadOnlyList<int>>(hostList)
+            .AddSingleton<IFurionPluginRegistry>(new TestHelpers.FakeRouteRegistry())
+            .BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        var view = NewView("demo", registry);
+        IServiceProvider? factoryProvider = null;
+        view.AddSingleton<ISet<string>>(serviceProvider =>
+        {
+            factoryProvider = serviceProvider;
+            return new HashSet<string>(["factory"]);
+        });
+
+        var resolved = registry.GetPluginService("demo", typeof(ISet<string>));
+
+        await Assert.That(resolved).IsNotNull();
+        await Assert.That((ISet<string>)resolved!).IsEquivalentTo(new[] { "factory" }, CollectionOrdering.Matching);
+        await Assert.That(factoryProvider).IsTypeOf<FurionPluginServiceScope>();
+        await Assert.That(factoryProvider!.GetService(typeof(IServiceProvider))).IsSameReferenceAs(factoryProvider);
+        await Assert.That(factoryProvider.GetService(typeof(IReadOnlyList<int>))).IsSameReferenceAs(hostList);
+        await Assert.That(factoryProvider.GetService(typeof(IFurionPluginRegistry))).IsNull();
+    }
+
+    /// <summary>
+    /// 验证瞬态注册每次解析均产生新实例
+    /// </summary>
+    [Test]
+    public async Task Register_Transient_ProducesDistinctInstances()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddTransient<List<string>, List<string>>();
+
+        await Assert.That(registry.GetPluginService("demo", typeof(List<string>))).IsNotSameReferenceAs(registry.GetPluginService("demo", typeof(List<string>)));
+    }
+
+    /// <summary>
+    /// 验证封存后注册按冻结错误码快速失败
+    /// </summary>
+    [Test]
+    public async Task Register_AfterSeal_ThrowsFrozenCode()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddSingleton<IReadOnlyList<string>, List<string>>();
+        registry.Seal("demo");
+
+        var exception = (await Assert.That(() => view.AddSingleton<ISet<string>, HashSet<string>>()).ThrowsExactly<FurionPluginOperationException>())!;
+        await Assert.That(exception.Code).IsEqualTo("plugin.runtime_registration_closed");
+        await Assert.That(registry.GetPluginService("demo", typeof(IReadOnlyList<string>))).IsNotNull();
+    }
+
+    /// <summary>
+    /// 验证卸载解封后可重新注册
+    /// </summary>
+    [Test]
+    public async Task Register_AfterRemovePlugin_SealIsLifted()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddSingleton<IReadOnlyList<string>, List<string>>();
+        registry.Seal("demo");
+        registry.RemovePlugin("demo");
+
+        view.AddSingleton<ISet<string>, HashSet<string>>();
+        await Assert.That(registry.GetPluginService("demo", typeof(ISet<string>))).IsNotNull();
+    }
+
+    /// <summary>
+    /// 验证实现类型构造抛错按激活失败归因到插件并保留原始异常
+    /// </summary>
+    [Test]
+    public async Task Resolve_ThrowingConstructor_IsAttributedAsActivationFailure()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddSingleton<IThrowingService, ThrowingImplementation>();
+
+        var exception = (await Assert.That(() => registry.GetPluginService("demo", typeof(IThrowingService))).ThrowsExactly<FurionPluginOperationException>())!;
+        await Assert.That(exception.Code).IsEqualTo("plugin.activation_failed");
+        await Assert.That(exception.InnerException).IsTypeOf<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 验证激活工厂抛错按激活失败归因到插件并保留原始异常
+    /// </summary>
+    [Test]
+    public async Task Resolve_ThrowingFactory_IsAttributedAsActivationFailure()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddSingleton<IThrowingService>(static _ => throw new InvalidOperationException("factory boom"));
+
+        var exception = (await Assert.That(() => registry.GetPluginService("demo", typeof(IThrowingService))).ThrowsExactly<FurionPluginOperationException>())!;
+        await Assert.That(exception.Code).IsEqualTo("plugin.activation_failed");
+        await Assert.That(exception.InnerException).IsTypeOf<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 验证激活成功路径不引入包装、返回插件实例
+    /// </summary>
+    [Test]
+    public async Task Resolve_HealthyFactory_ReturnsInstanceWithoutWrapping()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        var instance = new HealthyImplementation();
+        view.AddSingleton<IThrowingService>(_ => instance);
+
+        await Assert.That(registry.GetPluginService("demo", typeof(IThrowingService))).IsSameReferenceAs(instance);
+    }
+
+    /// <summary>
+    /// 验证插件单例释放挂死被限时放弃，卸载在限定时间内返回且不影响其他插件
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RemovePlugin_HangingSingletonDispose_IsBoundedAndKeepsRegistryUsable(CancellationToken cancellationToken)
+    {
+        var options = new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions
+            {
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
+            },
+        };
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider(), options: options);
+        var plugin = NewView("hang", registry);
+        plugin.AddSingleton<HangingDisposable>();
+        var hanging = (HangingDisposable?)registry.GetPluginService("hang", typeof(HangingDisposable));
+
+        try
+        {
+            var removed = await Task.Run(() => registry.RemovePlugin("hang"))
+                .WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            await Assert.That(removed).IsTrue();
+
+            var survivor = NewView("other", registry);
+            survivor.AddSingleton<IReadOnlyList<string>, List<string>>();
+            await Assert.That(registry.GetPluginService("other", typeof(IReadOnlyList<string>))).IsNotNull();
+        }
+        finally
+        {
+            hanging!.Release();
+        }
+    }
+
+    /// <summary>
+    /// 验证桥接请求作用域内插件 scoped 服务释放挂死时整体在限定时间内返回，不拖死请求收尾
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CreateScope_HangingScopedDispose_IsBounded(CancellationToken cancellationToken)
+    {
+        var options = new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions
+            {
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
+            },
+        };
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider(), options: options);
+        NewView("hang", registry).AddScoped<HangingDisposable, HangingDisposable>();
+
+        var bridge = registry.CreateScope();
+        var hanging = bridge.ServiceProvider.GetService<HangingDisposable>();
+        await Assert.That(hanging).IsNotNull();
+
+        try
+        {
+            await ((IAsyncDisposable)bridge).DisposeAsync().AsTask()
+                .WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+        finally
+        {
+            hanging!.Release();
+        }
+    }
+
+    /// <summary>
+    /// 验证一个插件请求作用域释放抛错不阻断其余插件作用域释放，且异常不外抛
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CreateScope_OnePluginScopedDisposeThrows_OtherPluginStillReleased(CancellationToken cancellationToken)
+    {
+        var options = new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions
+            {
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
+            },
+        };
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider(), options: options);
+        NewView("bad", registry).AddScoped<ThrowingDisposeMarker, ThrowingDisposeMarker>();
+        NewView("good", registry).AddScoped<DisposableMarker, DisposableMarker>();
+
+        var bridge = registry.CreateScope();
+        var throwing = bridge.ServiceProvider.GetService<ThrowingDisposeMarker>();
+        var healthy = bridge.ServiceProvider.GetService<DisposableMarker>();
+        await Assert.That(throwing).IsNotNull();
+        await Assert.That(healthy).IsNotNull();
+
+        await ((IAsyncDisposable)bridge).DisposeAsync().AsTask()
+            .WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+
+        await Assert.That(((DisposableMarker)healthy!).Disposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 桥接请求作用域释放不误放插件单例
+    /// </summary>
+    /// <remarks>
+    /// 插件单例随插件卸载释放，不随请求结束释放。
+    /// </remarks>
+    [Test]
+    public async Task CreateScope_DisposeDoesNotReleasePluginSingleton()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddSingleton<DisposableMarker>();
+        var singleton = registry.GetPluginService("demo", typeof(DisposableMarker)) as DisposableMarker;
+        await Assert.That(singleton).IsNotNull();
+
+        using (var bridgeScope = registry.CreateScope())
+        {
+            await Assert.That(bridgeScope.ServiceProvider.GetService<DisposableMarker>()).IsSameReferenceAs(singleton);
+        }
+
+        await Assert.That(singleton!.Disposed).IsFalse();
+
+        await Assert.That(registry.RemovePlugin("demo")).IsTrue();
+        await Assert.That(singleton.Disposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 桥接请求作用域支持异步释放且不误放插件单例
+    /// </summary>
+    [Test]
+    public async Task CreateScope_AsyncDisposeDoesNotReleasePluginSingleton()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddSingleton<DisposableMarker>();
+        var singleton = registry.GetPluginService("demo", typeof(DisposableMarker)) as DisposableMarker;
+        await Assert.That(singleton).IsNotNull();
+
+        var bridgeScope = registry.CreateScope();
+        await Assert.That(bridgeScope).IsAssignableTo<IAsyncDisposable>();
+        await Assert.That(bridgeScope.ServiceProvider.GetService<DisposableMarker>()).IsSameReferenceAs(singleton);
+        await ((IAsyncDisposable)bridgeScope).DisposeAsync();
+
+        await Assert.That(singleton!.Disposed).IsFalse();
+    }
+
+    /// <summary>
+    /// 插件自有作用域异步释放只实现异步释放的服务
+    /// </summary>
+    [Test]
+    public async Task PluginScope_AsyncDispose_ReleasesAsyncOnlyScopedService()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddScoped<AsyncOnlyMarker, AsyncOnlyMarker>();
+        var factory = (IServiceScopeFactory?)registry.GetPluginProvider("demo").GetService(typeof(IServiceScopeFactory));
+        await Assert.That(factory).IsNotNull();
+
+        var scope = factory!.CreateScope();
+        await Assert.That(scope).IsAssignableTo<IAsyncDisposable>();
+        var service = scope.ServiceProvider.GetService(typeof(AsyncOnlyMarker)) as AsyncOnlyMarker;
+        await Assert.That(service).IsNotNull();
+        await ((IAsyncDisposable)scope).DisposeAsync();
+
+        await Assert.That(service!.AsyncDisposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 卸载插件容器时异步释放只实现异步释放的单例
+    /// </summary>
+    [Test]
+    public async Task RemovePlugin_AsyncOnlySingleton_IsReleasedAsync()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry).AddSingleton<AsyncOnlyMarker>();
+        var singleton = registry.GetPluginService("demo", typeof(AsyncOnlyMarker)) as AsyncOnlyMarker;
+        await Assert.That(singleton).IsNotNull();
+
+        await Assert.That(registry.RemovePlugin("demo")).IsTrue();
+
+        await Assert.That(singleton!.AsyncDisposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 请求作用域内 scoped 服务的构造依赖每请求独立并随请求释放
+    /// </summary>
+    [Test]
+    public async Task CreateScope_ScopedConstructorDependency_IsPerRequestAndReleasedWithRequest()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddScoped<ScopedDependencyMarker, ScopedDependencyMarker>();
+        view.AddScoped<ScopedConsumerMarker, ScopedConsumerMarker>();
+
+        ScopedDependencyMarker firstDependency;
+        ScopedDependencyMarker secondDependency;
+        using (var firstScope = registry.CreateScope())
+        {
+            var firstConsumer = (ScopedConsumerMarker)firstScope.ServiceProvider.GetRequiredService<ScopedConsumerMarker>();
+            firstDependency = firstConsumer.Dependency;
+
+            using (var secondScope = registry.CreateScope())
+            {
+                var secondConsumer = (ScopedConsumerMarker)secondScope.ServiceProvider.GetRequiredService<ScopedConsumerMarker>();
+                secondDependency = secondConsumer.Dependency;
+
+                await Assert.That(secondConsumer).IsNotSameReferenceAs(firstConsumer);
+                await Assert.That(secondDependency).IsNotSameReferenceAs(firstDependency);
+            }
+
+            await Assert.That(secondDependency.Disposed).IsTrue();
+            await Assert.That(firstDependency.Disposed).IsFalse();
+        }
+
+        await Assert.That(firstDependency.Disposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 插件自有请求作用域内 scoped 构造依赖每请求独立并随作用域释放
+    /// </summary>
+    [Test]
+    public async Task PluginScope_ScopedConstructorDependency_IsPerRequestAndDisposedWithScope()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddScoped<ScopedDependencyMarker, ScopedDependencyMarker>();
+        view.AddScoped<ScopedConsumerMarker, ScopedConsumerMarker>();
+
+        var firstScope = registry.CreatePluginScope("demo");
+        var firstConsumer = (ScopedConsumerMarker)firstScope.ServiceProvider.GetRequiredService<ScopedConsumerMarker>();
+
+        var secondScope = registry.CreatePluginScope("demo");
+        var secondConsumer = (ScopedConsumerMarker)secondScope.ServiceProvider.GetRequiredService<ScopedConsumerMarker>();
+
+        await Assert.That(secondConsumer).IsNotSameReferenceAs(firstConsumer);
+        await Assert.That(secondConsumer.Dependency).IsNotSameReferenceAs(firstConsumer.Dependency);
+
+        secondScope.Dispose();
+        await Assert.That(secondConsumer.Dependency.Disposed).IsTrue();
+        await Assert.That(firstConsumer.Dependency.Disposed).IsFalse();
+
+        firstScope.Dispose();
+        await Assert.That(firstConsumer.Dependency.Disposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 一万个插件各注册同名接口实现，按插件拿时互不串，卸载一个不影响别的插件
+    /// </summary>
+    [Test]
+    [Category(FurionTestCategories.Scale)]
+    public async Task TenThousandPlugins_BridgeResolutionAndRemovalStayCorrect()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        const int pluginCount = 10_000;
+
+        for (var index = 0; index < pluginCount; index++)
+        {
+            var pluginId = "p" + index.ToString(CultureInfo.InvariantCulture);
+            NewView(pluginId, registry).AddSingleton<ISet<string>>(_ => new HashSet<string>(StringComparer.Ordinal) { pluginId });
+        }
+
+        var all = registry.GetDynamicServices(typeof(ISet<string>)).Cast<ISet<string>>().ToList();
+
+        await Assert.That(all).Count().IsEqualTo(pluginCount);
+        await Assert.That(all.Select(static set => set.First()).Distinct(StringComparer.Ordinal)).Count().IsEqualTo(pluginCount);
+
+        await Assert.That(registry.RemovePlugin("p0")).IsTrue();
+        var afterRemoval = registry.GetDynamicServices(typeof(ISet<string>)).Cast<ISet<string>>().ToList();
+        await Assert.That(afterRemoval).Count().IsEqualTo(pluginCount - 1);
+
+        var first = registry.GetPluginService("p1", typeof(ISet<string>));
+        var again = registry.GetPluginService("p1", typeof(ISet<string>));
+        await Assert.That(again).IsSameReferenceAs(first);
+        await Assert.That((ISet<string>)first!).Contains("p1");
+    }
+
+    /// <summary>
+    /// 带键注册按键解析，缺失返回空或抛
+    /// </summary>
+    [Test]
+    public async Task Register_KeyedServices_ResolveByKey()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddKeyedSingleton<IMultiInstance, FirstInstance>("a");
+        view.AddKeyedSingleton<IMultiInstance, SecondInstance>("b");
+
+        var keyed = (IKeyedServiceProvider)registry.GetPluginProvider("demo");
+        await Assert.That(keyed.GetRequiredKeyedService(typeof(IMultiInstance), "a")).IsTypeOf<FirstInstance>();
+        await Assert.That(keyed.GetRequiredKeyedService(typeof(IMultiInstance), "b")).IsTypeOf<SecondInstance>();
+        await Assert.That(keyed.GetKeyedService(typeof(IMultiInstance), "missing")).IsNull();
+        await Assert.That(() => keyed.GetRequiredKeyedService(typeof(IMultiInstance), "missing")).ThrowsExactly<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 同一契约多个实现解析为集合
+    /// </summary>
+    [Test]
+    public async Task Register_MultipleImplementations_ResolvesCollection()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry)
+            .AddSingleton<IMultiInstance, FirstInstance>()
+            .AddSingleton<IMultiInstance, SecondInstance>()
+            .AddSingleton<IMultiInstance, ThirdInstance>();
+
+        var all = registry.GetPluginProvider("demo").GetServices<IMultiInstance>().ToList();
+
+        await Assert.That(all).Count().IsEqualTo(3);
+        await Assert.That(all[0]).IsTypeOf<FirstInstance>();
+        await Assert.That(all[1]).IsTypeOf<SecondInstance>();
+        await Assert.That(all[2]).IsTypeOf<ThirdInstance>();
+    }
+
+    /// <summary>
+    /// 必填服务缺失直接抛
+    /// </summary>
+    [Test]
+    public async Task GetRequiredService_Missing_Throws()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        NewView("demo", registry);
+
+        await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<IMultiInstance>()).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService(typeof(IMultiInstance))).ThrowsExactly<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 原生 TryAdd 与 Replace 经受控集合生效
+    /// </summary>
+    [Test]
+    public async Task NativeExtensions_TryAddAndReplace_ApplyThroughControlledCollection()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.TryAddSingleton<IMultiInstance, FirstInstance>();
+        view.TryAddSingleton<IMultiInstance, SecondInstance>();
+
+        await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<IMultiInstance>()).IsTypeOf<FirstInstance>();
+
+        view.Replace(ServiceDescriptor.Singleton<IMultiInstance, ThirdInstance>());
+
+        await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<IMultiInstance>()).IsTypeOf<ThirdInstance>();
+        await Assert.That(registry.GetPluginProvider("demo").GetServices<IMultiInstance>()).HasSingleItem();
+    }
+
+    /// <summary>
+    /// 第三方扩展 AddHttpClient 原样可用
+    /// </summary>
+    [Test]
+    public async Task ThirdPartyExtensions_AddHttpClient_RegistersThroughControlledCollection()
+    {
+        var root = new ServiceCollection().AddLogging().AddOptions().BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        NewView("demo", registry).AddHttpClient();
+
+        await Assert.That(registry.GetPluginService("demo", typeof(IHttpClientFactory))).IsNotNull();
+    }
+
+    /// <summary>
+    /// 封存后移除与清空按冻结错误码快速失败
+    /// </summary>
+    [Test]
+    public async Task Remove_AfterSeal_ThrowsFrozenCode()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddSingleton<IMultiInstance, FirstInstance>();
+        var descriptor = view.Single(static entry => entry.ServiceType == typeof(IMultiInstance));
+        registry.Seal("demo");
+
+        await Assert.That(() => view.Remove(descriptor)).ThrowsExactly<FurionPluginOperationException>();
+        await Assert.That(view.Clear).ThrowsExactly<FurionPluginOperationException>();
+        await Assert.That(registry.GetPluginService("demo", typeof(IMultiInstance))).IsNotNull();
+    }
+
+    /// <summary>
+    /// 卸载成组移除带键与多实现注册
+    /// </summary>
+    [Test]
+    public async Task RemovePlugin_RemovesKeyedAndCollectionRegistrations()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var view = NewView("demo", registry);
+        view.AddKeyedSingleton<IMultiInstance, FirstInstance>("a");
+        view.AddSingleton<IMultiInstance, SecondInstance>();
+        view.AddSingleton<IMultiInstance, ThirdInstance>();
+
+        await Assert.That(registry.RemovePlugin("demo")).IsTrue();
+
+        await Assert.That(registry.GetDynamicServices(typeof(IMultiInstance))).IsEmpty();
+        await Assert.That(registry.GetPluginService("demo", typeof(IMultiInstance))).IsNull();
+    }
+
+    /// <summary>
+    /// 单例构造失败按插件归因，不因超时隔离而替换容器
+    /// </summary>
+    [Test]
+    public async Task SingletonConstructor_Throws_IsAttributedWithoutContainerReplacement()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        registry.Register("demo", ServiceDescriptor.Singleton<ISlowService>(static _ => throw new InvalidOperationException("boom")));
+        var provider = registry.GetPluginProvider("demo");
+
+        var exception = (await Assert.That(() => provider.GetRequiredService<ISlowService>()).ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
+        await Assert.That(registry.GetPluginProvider("demo")).IsSameReferenceAs(provider);
+    }
+
+    /// <summary>
+    /// 验证插件服务的循环依赖被判失败，而不是无限递归
+    /// </summary>
+    [Test]
+    public async Task CircularDependency_ThrowsActivationFailure()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        registry.Register("demo", ServiceDescriptor.Singleton<ICycleAlpha, CycleAlpha>());
+        registry.Register("demo", ServiceDescriptor.Singleton<ICycleBeta, CycleBeta>());
+
+        var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<ICycleAlpha>()).ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
+        var inner = (await Assert.That(exception.InnerException).IsTypeOf<InvalidOperationException>())!;
+        await Assert.That(inner.Message).Contains("circular dependency").WithComparison(StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 验证服务工厂解析自身时被判失败，而不是无限递归
+    /// </summary>
+    [Test]
+    public async Task SelfResolvingFactory_ThrowsActivationFailure()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        registry.Register("demo", ServiceDescriptor.Singleton<ICycleAlpha>(services => services.GetRequiredService<ICycleAlpha>()));
+
+        var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<ICycleAlpha>()).ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
+        await Assert.That(exception.InnerException).IsTypeOf<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 创建路由到注册表的测试用服务集合
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="registry">动态服务注册表</param>
+    /// <returns>增删改都同步到注册表的服务集合</returns>
+    private static PluginView NewView(string pluginId, FurionDynamicServiceRegistry registry) => new(pluginId, registry);
+
+    /// <summary>
+    /// 循环依赖的一端
+    /// </summary>
+    private interface ICycleAlpha;
+
+    /// <summary>
+    /// 循环依赖的另一端
+    /// </summary>
+    private interface ICycleBeta;
+
+    /// <summary>
+    /// 挂死构造测试服务
+    /// </summary>
+    private interface ISlowService;
+
+    /// <summary>
+    /// 构造时阻塞超过限时的服务
+    /// </summary>
+    private sealed class SlowService : ISlowService
+    {
+        /// <summary>
+        /// 初始化慢服务
+        /// </summary>
+        public SlowService() => _ = new ManualResetEventSlim(false).Wait(TimeSpan.FromMilliseconds(500));
+    }
+
+    /// <summary>
+    /// 构造时索取另一端的服务
+    /// </summary>
+    /// <param name="beta">另一端的服务</param>
+    private sealed class CycleAlpha(ICycleBeta beta) : ICycleAlpha
+    {
+        /// <summary>
+        /// 另一端的服务实例
+        /// </summary>
+        public ICycleBeta Beta { get; } = beta;
+    }
+
+    /// <summary>
+    /// 构造时索取另一端的服务
+    /// </summary>
+    /// <param name="alpha">另一端的服务</param>
+    private sealed class CycleBeta(ICycleAlpha alpha) : ICycleBeta
+    {
+        /// <summary>
+        /// 另一端的服务实例
+        /// </summary>
+        public ICycleAlpha Alpha { get; } = alpha;
+    }
+
+    /// <summary>
+    /// 构造器同时索取控制面与框架服务的桥接测试服务
+    /// </summary>
+    /// <remarks>
+    /// 构造时分别取 <see cref="IFurionPluginRegistry"/> 与宿主的只读整数列表。
+    /// 测试验证插件受限视图对控制面返回空，对框架服务照常回退宿主。
+    /// </remarks>
+    private sealed class BridgedService
+    {
+        /// <summary>
+        /// 初始化桥接服务
+        /// </summary>
+        /// <param name="services">本插件的受限服务视图</param>
+        public BridgedService(IServiceProvider services)
+        {
+            Control = services.GetService(typeof(IFurionPluginRegistry));
+            Host = services.GetService(typeof(IReadOnlyList<int>));
+        }
+
+        /// <summary>
+        /// 平台控制面解析结果
+        /// </summary>
+        public object? Control { get; }
+
+        /// <summary>
+        /// 宿主框架服务解析结果
+        /// </summary>
+        public object? Host { get; }
+    }
+
+    /// <summary>
+    /// 能记录自己是否被释放的假单例
+    /// </summary>
+    /// <remarks>
+    /// 实现 IDisposable，释放时只把 Disposed 置为 true。
+    /// 测试用它判断桥接重建、作用域结束、插件卸载时谁动了这个单例。
+    /// </remarks>
+    private sealed class DisposableMarker : IDisposable
+    {
+        /// <summary>
+        /// 是否已释放
+        /// </summary>
+        public bool Disposed { get; private set; }
+
+        /// <inheritdoc />
+        public void Dispose() => Disposed = true;
+    }
+
+    /// <summary>
+    /// 记录释放次数的可释放探针
+    /// </summary>
+    private sealed class CountingDisposable : IDisposable
+    {
+        /// <summary>
+        /// 已释放次数
+        /// </summary>
+        public int DisposeCount => _disposeCount;
+
+        /// <summary>
+        /// 释放次数存储
+        /// </summary>
+        private int _disposeCount;
+
+        /// <inheritdoc />
+        public void Dispose() => Interlocked.Increment(ref _disposeCount);
+    }
+
+    /// <summary>
+    /// 只实现异步释放的假服务
+    /// </summary>
+    /// <remarks>
+    /// 不实现同步释放接口，释放时走 DisposeAsync 并把 AsyncDisposed 置为 true。
+    /// 测试验证只支持异步释放的服务在作用域结束与插件卸载时被正确异步释放。
+    /// </remarks>
+    private sealed class AsyncOnlyMarker : IAsyncDisposable
+    {
+        /// <summary>
+        /// 是否已异步释放
+        /// </summary>
+        public bool AsyncDisposed { get; private set; }
+
+        /// <inheritdoc />
+        public ValueTask DisposeAsync()
+        {
+            AsyncDisposed = true;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// 作用域构造依赖的释放标记假服务
+    /// </summary>
+    /// <remarks>
+    /// 注册为 scoped 服务，释放时把 Disposed 置为 true。
+    /// 测试用它验证每个请求拿到独立实例，作用域结束即被释放。
+    /// </remarks>
+    private sealed class ScopedDependencyMarker : IDisposable
+    {
+        /// <summary>
+        /// 是否已释放
+        /// </summary>
+        public bool Disposed { get; private set; }
+
+        /// <inheritdoc />
+        public void Dispose() => Disposed = true;
+    }
+
+    /// <summary>
+    /// 构造时注入作用域依赖的消费者假服务
+    /// </summary>
+    /// <remarks>
+    /// 注册为 scoped 服务，构造函数向容器要一个 ScopedDependencyMarker。
+    /// 测试用它跟踪依赖在多个作用域之间是否各自独立、何时释放。
+    /// </remarks>
+    private sealed class ScopedConsumerMarker
+    {
+        /// <summary>
+        /// 初始化 scoped 消费者
+        /// </summary>
+        /// <param name="dependency">scoped 构造依赖</param>
+        public ScopedConsumerMarker(ScopedDependencyMarker dependency) => Dependency = dependency;
+
+        /// <summary>
+        /// scoped 构造依赖
+        /// </summary>
+        public ScopedDependencyMarker Dependency { get; }
+    }
+
+    /// <summary>
+    /// 释放时一直阻塞的假单例
+    /// </summary>
+    /// <remarks>
+    /// Dispose 等内部锁被 Release 打开，模拟插件单例释放卡死。
+    /// 测试验证插件卸载与请求收尾都有超时上限，不会被它拖死。
+    /// 同步信号最多等 30 秒，测试漏放行时最迟 30 秒自行解除。
+    /// </remarks>
+    private sealed class HangingDisposable : IDisposable
+    {
+        /// <summary>
+        /// 阻塞信号
+        /// </summary>
+        private readonly ManualResetEventSlim _gate = new();
+
+        /// <summary>
+        /// 放行阻塞的释放线程
+        /// </summary>
+        public void Release()
+        {
+            _gate.Set();
+            _gate.Dispose();
+        }
+
+        /// <inheritdoc />
+        public void Dispose() => _gate.Wait(TimeSpan.FromSeconds(30));
+    }
+
+    /// <summary>
+    /// 释放时直接抛异常的假 scoped 服务
+    /// </summary>
+    /// <remarks>
+    /// Dispose 固定抛出 InvalidOperationException，模拟释放出故障的服务。
+    /// 测试验证一个插件释放抛错不阻断其他插件释放，异常也不外抛给调用方。
+    /// </remarks>
+    private sealed class ThrowingDisposeMarker : IDisposable
+    {
+        /// <inheritdoc />
+        public void Dispose() => throw new InvalidOperationException("dispose boom");
+    }
+
+    /// <summary>
+    /// 多个实现共用的测试标记接口
+    /// </summary>
+    /// <remarks>
+    /// FirstInstance、SecondInstance、ThirdInstance 都实现它。
+    /// 测试用它验证同一契约注册多个实现时解析成集合，带键注册按键取到指定实现。
+    /// </remarks>
+    private interface IMultiInstance;
+
+    /// <summary>
+    /// 多实例契约的第一个空实现
+    /// </summary>
+    /// <remarks>
+    /// 空类，只用来区分同一契约下的三个实现。
+    /// </remarks>
+    private sealed class FirstInstance : IMultiInstance;
+
+    /// <summary>
+    /// 多实例契约的第二个空实现
+    /// </summary>
+    /// <remarks>
+    /// 空类，只用来区分同一契约下的三个实现。
+    /// </remarks>
+    private sealed class SecondInstance : IMultiInstance;
+
+    /// <summary>
+    /// 多实例契约的第三个空实现
+    /// </summary>
+    /// <remarks>
+    /// 空类，只用来区分同一契约下的三个实现。
+    /// </remarks>
+    private sealed class ThirdInstance : IMultiInstance;
+
+    /// <summary>
+    /// 激活失败归因测试用的服务契约
+    /// </summary>
+    /// <remarks>
+    /// 由 ThrowingImplementation 与 HealthyImplementation 分别实现。
+    /// 测试验证构造或工厂抛错时异常被包装成插件激活失败，并保留原始异常。
+    /// </remarks>
+    private interface IThrowingService;
+
+    /// <summary>
+    /// 构造函数直接抛异常的实现
+    /// </summary>
+    /// <remarks>
+    /// 构造函数固定抛出 InvalidOperationException，模拟激活失败。
+    /// 测试验证解析它时错误码归到插件激活失败。
+    /// </remarks>
+    private sealed class ThrowingImplementation : IThrowingService
+    {
+        /// <summary>
+        /// 初始化抛错实现
+        /// </summary>
+        public ThrowingImplementation() => throw new InvalidOperationException("ctor boom");
+    }
+
+    /// <summary>
+    /// 正常激活的对照实现
+    /// </summary>
+    /// <remarks>
+    /// 空类，构造与工厂都不抛错。
+    /// 测试用它对照验证成功路径返回原实例，不做额外包装。
+    /// </remarks>
+    private sealed class HealthyImplementation : IThrowingService;
+
+    /// <summary>
+    /// 模拟插件注册入口的测试用服务集合
+    /// </summary>
+    /// <remarks>
+    /// 每次增删改都立刻同步到动态服务注册表，并记到本插件名下。
+    /// 测试用它代替真实插件的安装代码，观察注册、摘除与冻结行为。
+    /// </remarks>
+    private sealed class PluginView : IServiceCollection
+    {
+        /// <summary>
+        /// 归属插件标识
+        /// </summary>
+        private readonly string _pluginId;
+
+        /// <summary>
+        /// 动态服务注册表
+        /// </summary>
+        private readonly FurionDynamicServiceRegistry _registry;
+
+        /// <summary>
+        /// 本地登记项
+        /// </summary>
+        private readonly List<ServiceDescriptor> _items = [];
+
+        /// <summary>
+        /// 初始化测试用服务集合
+        /// </summary>
+        /// <param name="pluginId">归属插件标识</param>
+        /// <param name="registry">动态服务注册表</param>
+        public PluginView(string pluginId, FurionDynamicServiceRegistry registry)
+        {
+            _pluginId = pluginId;
+            _registry = registry;
+        }
+
+        /// <inheritdoc />
+        public int Count => _items.Count;
+
+        /// <inheritdoc />
+        public bool IsReadOnly => false;
+
+        /// <inheritdoc />
+        public ServiceDescriptor this[int index]
+        {
+            get => _items[index];
+            set
+            {
+                var old = _items[index];
+                _registry.Unregister(_pluginId, old);
+                _registry.Register(_pluginId, value);
+                _items[index] = value;
+            }
+        }
+
+        /// <inheritdoc />
+        public void Add(ServiceDescriptor item)
+        {
+            _registry.Register(_pluginId, item);
+            _items.Add(item);
+        }
+
+        /// <inheritdoc />
+        public void Insert(int index, ServiceDescriptor item)
+        {
+            _registry.Register(_pluginId, item);
+            _items.Insert(index, item);
+        }
+
+        /// <inheritdoc />
+        public bool Remove(ServiceDescriptor item)
+        {
+            _registry.Unregister(_pluginId, item);
+            return _items.Remove(item);
+        }
+
+        /// <inheritdoc />
+        public void RemoveAt(int index)
+        {
+            var item = _items[index];
+            _registry.Unregister(_pluginId, item);
+            _items.RemoveAt(index);
+        }
+
+        /// <inheritdoc />
+        public void Clear()
+        {
+            foreach (var item in _items)
+            {
+                _registry.Unregister(_pluginId, item);
+            }
+
+            _items.Clear();
+        }
+
+        /// <inheritdoc />
+        public bool Contains(ServiceDescriptor item) => _items.Contains(item);
+
+        /// <inheritdoc />
+        public void CopyTo(ServiceDescriptor[] array, int arrayIndex) => _items.CopyTo(array, arrayIndex);
+
+        /// <inheritdoc />
+        public int IndexOf(ServiceDescriptor item) => _items.IndexOf(item);
+
+        /// <inheritdoc />
+        public IEnumerator<ServiceDescriptor> GetEnumerator() => _items.GetEnumerator();
+
+        /// <inheritdoc />
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    /// <summary>
+    /// 记录构造线程的探针服务
+    /// </summary>
+    private sealed class ThreadProbe
+    {
+        /// <summary>
+        /// 创建探针并记录当前线程
+        /// </summary>
+        public ThreadProbe() => CreatedOnThreadId = Environment.CurrentManagedThreadId;
+
+        /// <summary>
+        /// 构造发生的托管线程标识
+        /// </summary>
+        public int CreatedOnThreadId { get; }
+    }
+}

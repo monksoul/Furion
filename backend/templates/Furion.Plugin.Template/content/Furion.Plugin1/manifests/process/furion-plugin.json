@@ -1,0 +1,34 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "plugin1",
+  "name": "Furion.Plugin1",
+  "version": "1.0.0",
+  "description": "Furion.Plugin1 process plugin",
+  "author": "AUTHOR_TOKEN",
+  "company": "COMPANY_TOKEN",
+  "license": "LICENSE_TOKEN",
+  "shape": "process",
+  "process": {
+    "command": [
+      "dotnet",
+      "Furion.Plugin1.dll"
+    ],
+    "ports": [
+      {
+        "as": "MAIN_PORT"
+      }
+    ],
+    "health": {
+      "path": "/furion-healthz",
+      "port": "MAIN_PORT",
+      "intervalSeconds": 2,
+      "initialDelaySeconds": 1
+    },
+    "shutdown": {
+      "path": "/furion-shutdown",
+      "method": "POST"
+    },
+    "startupTimeoutSeconds": 30,
+    "shutdownTimeoutSeconds": 10
+  }
+}
