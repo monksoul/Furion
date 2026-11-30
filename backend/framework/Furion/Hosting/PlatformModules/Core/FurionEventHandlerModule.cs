@@ -20,7 +20,7 @@ internal sealed class FurionEventHandlerModule : IFurionModule
     /// <inheritdoc />
     public void ConfigureBuilder(FurionModuleBuilderContext context)
     {
-        context.Services.AddHostedService<FurionEventHandlerDeclarationHost>(static serviceProvider => new FurionEventHandlerDeclarationHost(
+        context.Services.AddHostedService(static serviceProvider => new FurionEventHandlerDeclarationHost(
             () =>
             {
                 var runtimeHost = serviceProvider.GetRequiredService<FurionPluginRuntimeHost>();

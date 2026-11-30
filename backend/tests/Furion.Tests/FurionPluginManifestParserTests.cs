@@ -217,7 +217,7 @@ public sealed class FurionPluginManifestParserTests
             Version = "abc",
             Dependencies = [FurionPluginDependency.Parse("furion-sqlite>=1.0.0")],
             Endpoints = [new FurionPluginEndpoint { Method = "FOO", Path = "list", Handler = " " }, new FurionPluginEndpoint { Method = "GET", Path = "/x", Handler = " " }, new FurionPluginEndpoint { Method = "GET", Path = "/x", Handler = "Demo:List" }],
-            Frontend = new FurionPluginFrontend { Path = " ", Entry = " " },
+            Frontend = new FurionPluginFrontend { Path = " ", Entry = " " }
         };
 
         var errors = FurionPluginManifestParser.Validate(manifest);

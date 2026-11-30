@@ -89,7 +89,7 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString(CultureInfo.InvariantCulture)),
-            new(ClaimTypes.Name, username),
+            new(ClaimTypes.Name, username)
         };
         if (!string.IsNullOrWhiteSpace(current.DisplayName))
         {

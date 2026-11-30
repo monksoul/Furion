@@ -98,7 +98,7 @@ internal sealed class FurionApiDescriptionResidueProbe(IServiceProvider services
                 ParameterInfo parameter when HoldsType(parameter.ParameterType, context) => true,
                 PropertyInfo property when HoldsType(property.PropertyType, context) => true,
                 FieldInfo field when HoldsType(field.FieldType, context) => true,
-                _ => false,
+                _ => false
             })
             {
                 return true;

@@ -529,7 +529,7 @@ public sealed class FurionPluginResidueDiagnoserTests
 
         foreach (var probe in probes)
         {
-            services.AddSingleton<IFurionPluginResidueProbe>(probe);
+            services.AddSingleton(probe);
         }
 
         services.AddSingleton(sp => new FurionPluginResidueDiagnoser(

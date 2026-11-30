@@ -40,7 +40,7 @@ internal static class ScaleScenarios
             Guard(ScaleScenarioNames.ConcurrencyLatency, () => ConcurrencyLatency(options).GetAwaiter().GetResult()),
             Guard(ScaleScenarioNames.IdleCpu, () => IdleCpu(options)),
             Guard(ScaleScenarioNames.AlcRecycling, () => AlcRecyclingScale.Run(options)),
-            Guard(ScaleScenarioNames.FaultInjectionLatency, () => FaultInjectionLatencyScale.Run(options).GetAwaiter().GetResult()),
+            Guard(ScaleScenarioNames.FaultInjectionLatency, () => FaultInjectionLatencyScale.Run(options).GetAwaiter().GetResult())
         };
 
         Print(results);

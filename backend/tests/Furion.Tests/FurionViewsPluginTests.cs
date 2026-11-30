@@ -111,7 +111,7 @@ public sealed class FurionViewsPluginTests
 
             using var noRedirect = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
             {
-                BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(app)),
+                BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(app))
             };
             var go = await noRedirect.GetAsync("/furion/views-plugin/Page/Go", cancellationToken);
             await Assert.That(go.StatusCode).IsEqualTo(HttpStatusCode.Redirect);

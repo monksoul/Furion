@@ -37,7 +37,7 @@ internal sealed class FurionTenantModule : IFurionModule
         var dynamicServices = context.App.ApplicationServices.GetRequiredService<FurionDynamicServiceRegistry>();
         dynamicServices.Register(
             FurionDefaults.BrainId,
-            ServiceDescriptor.Singleton<IFurionTenant>(tenant));
+            ServiceDescriptor.Singleton(tenant));
 
         context.App.UseMiddleware<FurionTenantMiddleware>();
     }

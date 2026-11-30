@@ -98,7 +98,7 @@ public sealed class FurionModuleAssemblyTests
         (typeof(FurionStartupModule), [typeof(FurionCoreServicesModule), typeof(FurionControllersSetupModule)], []),
         (typeof(FurionBundledPluginsModule), [typeof(FurionStartupModule)], []),
         (typeof(FurionStartupConfigureModule), [typeof(FurionStartupModule), typeof(FurionPluginServiceScopeModule)], []),
-        (typeof(FurionPluginFrontendModule), [typeof(FurionRoutingModule)], [typeof(FurionAuthenticationModule)]),
+        (typeof(FurionPluginFrontendModule), [typeof(FurionRoutingModule)], [typeof(FurionAuthenticationModule)])
     ];
 
     /// <summary>
@@ -128,7 +128,7 @@ public sealed class FurionModuleAssemblyTests
         typeof(FurionActionDescriptorChangeProvider),
         typeof(FurionDiscoveryStore),
         typeof(FurionWatchdogMonitorStore),
-        typeof(FurionConfigurationReleaser),
+        typeof(FurionConfigurationReleaser)
     ];
 
     /// <summary>
@@ -172,7 +172,7 @@ public sealed class FurionModuleAssemblyTests
             Descriptor(typeof(BabRingTwoModule)),
             Descriptor(typeof(AacSinkModule)),
             Descriptor(typeof(BaaRingOneModule)),
-            Descriptor(typeof(AabRelayModule)),
+            Descriptor(typeof(AabRelayModule))
         };
 
         var plan = FurionModulePlanner.Create(descriptors);
@@ -202,7 +202,7 @@ public sealed class FurionModuleAssemblyTests
             Descriptor(typeof(GammaModule)),
             Descriptor(typeof(DeltaModule)),
             Descriptor(typeof(ServiceRegistrationModule), after: [typeof(AlphaModule)], before: [typeof(DeltaModule)]),
-            Descriptor(typeof(BaaRingOneModule), after: [typeof(AlphaModule), typeof(BetaModule)]),
+            Descriptor(typeof(BaaRingOneModule), after: [typeof(AlphaModule), typeof(BetaModule)])
         ]);
 
         var order = plan.Steps.Select((step, position) => (step.ModuleTypeName, position)).ToDictionary(item => item.ModuleTypeName, item => item.position);
@@ -243,7 +243,7 @@ public sealed class FurionModuleAssemblyTests
             Descriptor(typeof(AabRelayModule), after: [typeof(AaaTailModule)]),
             Descriptor(typeof(BaaRingOneModule), after: [typeof(BacRingThreeModule)], before: [typeof(AaaTailModule), typeof(AabRelayModule)]),
             Descriptor(typeof(BabRingTwoModule), after: [typeof(BaaRingOneModule)]),
-            Descriptor(typeof(BacRingThreeModule), after: [typeof(BabRingTwoModule)]),
+            Descriptor(typeof(BacRingThreeModule), after: [typeof(BabRingTwoModule)])
         ])).ThrowsExactly<FurionModuleException>())!;
 
         await Assert.That(exception.Code).IsEqualTo("module.cycle");
@@ -427,7 +427,7 @@ public sealed class FurionModuleAssemblyTests
             new FurionModuleSeed(builder),
             [
                 Descriptor(typeof(LedgerAlphaModule), pluginId: "acme", source: FurionModuleSource.Plugin),
-                Descriptor(typeof(LedgerBetaModule)),
+                Descriptor(typeof(LedgerBetaModule))
             ]);
 
         using var provider = builder.Services.BuildServiceProvider();
@@ -809,7 +809,7 @@ public sealed class FurionModuleAssemblyTests
         var builder = WebApplication.CreateBuilder();
         var assembly = FurionModuleAssembler.RunServicePhase(services, new FurionOptions(), new FurionModuleSeed(builder), [
             Descriptor(typeof(PhaseAlphaModule), pluginId: "acme", source: FurionModuleSource.Plugin),
-            Descriptor(typeof(PhaseBetaModule), source: FurionModuleSource.Platform),
+            Descriptor(typeof(PhaseBetaModule), source: FurionModuleSource.Platform)
         ]);
 
         var alphaStep = assembly.Plan.Steps.First(s => s.ModuleTypeName == typeof(PhaseAlphaModule).FullName);
@@ -1418,7 +1418,7 @@ public sealed class FurionModuleAssemblyTests
         await Assert.That(attempts).IsEqualTo(1);
         await Assert.That(services.Any(static descriptor => descriptor.ServiceType == typeof(FurionBrainMarker))).IsFalse();
 
-        await Assert.That(() => services.AddFurion(options => attempts++, null)).ThrowsExactly<InvalidOperationException>()
+        await Assert.That(() => services.AddFurion(_ => attempts++, null)).ThrowsExactly<InvalidOperationException>()
             .Because("the retry must run assembly again instead of silently returning a half-initialized collection.");
 
         await Assert.That(attempts).IsEqualTo(2);

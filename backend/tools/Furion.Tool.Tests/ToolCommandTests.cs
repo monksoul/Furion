@@ -67,7 +67,7 @@ public sealed partial class ToolCommandTests
             ("new", () => NewCommand.RunAsync(["--help"])),
             ("install", () => PluginCommand.RunInstallAsync(["--help"])),
             ("restart", () => RestartCommand.RunAsync(["--help"])),
-            ("diagnose", () => DiagnoseCommand.RunAsync(["--help"])),
+            ("diagnose", () => DiagnoseCommand.RunAsync(["--help"]))
         };
 
         foreach (var (name, run) in commands)
@@ -664,7 +664,7 @@ public sealed partial class ToolCommandTests
     public async Task Pack_RuntimesFolder_Warns()
     {
         CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
-        using var staging = CreateStagingCopy(manifest => { }, extraFile: Path.Combine("runtimes", "win-x64", "native", "probe.so"), extraContent: [0x7F, 0x45, 0x4C, 0x46]);
+        using var staging = CreateStagingCopy(_ => { }, extraFile: Path.Combine("runtimes", "win-x64", "native", "probe.so"), extraContent: [0x7F, 0x45, 0x4C, 0x46]);
         var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-runtimes-");
         try
         {
@@ -856,7 +856,7 @@ public sealed partial class ToolCommandTests
     public async Task Pack_UnwritableOutput_ReturnsIOError(CancellationToken cancellationToken)
     {
         CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
-        using var staging = CreateStagingCopy(manifest => { });
+        using var staging = CreateStagingCopy(_ => { });
         var blockingFile = Path.Combine(Path.GetTempPath(), "furion-pack-blocker-" + Guid.NewGuid().ToString("N"));
         await File.WriteAllTextAsync(blockingFile, "blocker", cancellationToken);
         try

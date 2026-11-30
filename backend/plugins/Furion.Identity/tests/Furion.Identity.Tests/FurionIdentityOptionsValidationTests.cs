@@ -37,7 +37,7 @@ public sealed class FurionIdentityOptionsValidationTests
         };
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<IOptions<FurionIdentityOptions>>(Options.Create(plugin));
+        services.AddSingleton(Options.Create(plugin));
         FurionIdentityModule.AddStores(services);
         using var provider = services.BuildServiceProvider();
 

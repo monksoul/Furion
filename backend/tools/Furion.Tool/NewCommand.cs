@@ -201,7 +201,7 @@ internal static class NewCommand
     [
         Path.Combine("backend", "templates", "Furion.Plugin.Template", "bin", "Release"),
         Path.Combine("backend", "templates", "Furion.Plugin.Template", "bin", "Debug"),
-        Path.Combine("backend", "artifacts", "nuget"),
+        Path.Combine("backend", "artifacts", "nuget")
     ];
 
     /// <summary>

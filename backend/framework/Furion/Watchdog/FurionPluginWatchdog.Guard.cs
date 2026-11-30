@@ -124,7 +124,7 @@ internal static partial class FurionPluginWatchdog
             IAsyncDisposable asyncDisposable => await GuardAsync(_ => asyncDisposable.DisposeAsync().AsTask(), call)
                 .ConfigureAwait(false),
             IDisposable disposable => await RunBlockingAsync(disposable.Dispose, call),
-            _ => new FurionPluginGuardOutcome(FurionPluginGuardStatus.Completed, null, TimeSpan.Zero),
+            _ => new FurionPluginGuardOutcome(FurionPluginGuardStatus.Completed, null, TimeSpan.Zero)
         };
     }
 

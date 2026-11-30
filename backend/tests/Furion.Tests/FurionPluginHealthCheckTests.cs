@@ -171,8 +171,8 @@ public sealed class FurionPluginHealthCheckTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                StartupTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                StartupTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var registry = new FurionPluginHealthCheckRegistry(
             NullLogger<FurionPluginHealthCheckRegistry>.Instance, options, TimeProvider.System);
@@ -222,7 +222,7 @@ public sealed class FurionPluginHealthCheckTests
             """;
         var options = new FurionOptions
         {
-            PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromMilliseconds(120) },
+            PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromMilliseconds(120) }
         };
         var registry = new FurionPluginHealthCheckRegistry(NullLogger<FurionPluginHealthCheckRegistry>.Instance, options, TimeProvider.System);
         using var services = new ServiceCollection().BuildServiceProvider();
@@ -335,7 +335,7 @@ public sealed class FurionPluginHealthCheckTests
         var timeProvider = new FakeTimeProvider();
         var options = new FurionOptions
         {
-            PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromSeconds(1) },
+            PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromSeconds(1) }
         };
         var registry = new FurionPluginHealthCheckRegistry(NullLogger<FurionPluginHealthCheckRegistry>.Instance, options, timeProvider);
         using var services = new ServiceCollection().BuildServiceProvider();
@@ -415,8 +415,8 @@ public sealed class FurionPluginHealthCheckTests
             PluginHost = new FurionPluginHostOptions
             {
                 StartupTimeout = TimeSpan.FromMilliseconds(120),
-                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var registry = new FurionPluginHealthCheckRegistry(NullLogger<FurionPluginHealthCheckRegistry>.Instance, options, TimeProvider.System);
         using var services = new ServiceCollection().BuildServiceProvider();
@@ -605,8 +605,8 @@ public sealed class FurionPluginHealthCheckTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                HealthCheckTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                HealthCheckTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var (executor, registry, _, _) = BuildExecutor(source, options: options, watchdog: new FakeWatchdogStore());
         registry.Records.Add(InProcessRecord("p.hang"));
@@ -651,8 +651,8 @@ public sealed class FurionPluginHealthCheckTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                HealthCheckTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                HealthCheckTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var (executor, registry, _, _) = BuildExecutor(source, options: options, watchdog: new FakeWatchdogStore());
         registry.Records.Add(InProcessRecord("p.synchang"));
@@ -1016,7 +1016,7 @@ public sealed class FurionPluginHealthCheckTests
             """;
         var options = new FurionOptions
         {
-            PluginHost = new FurionPluginHostOptions { HealthCheckTimeout = TimeSpan.FromMilliseconds(150) },
+            PluginHost = new FurionPluginHostOptions { HealthCheckTimeout = TimeSpan.FromMilliseconds(150) }
         };
         var clock = new FakeTimeProvider();
         var (executor, registry, _, checks) = BuildExecutor(source, options: options, watchdog: new FakeWatchdogStore(), timeProvider: clock);
@@ -1080,7 +1080,7 @@ public sealed class FurionPluginHealthCheckTests
     {
         var options = new FurionOptions
         {
-            PluginHost = new FurionPluginHostOptions { HealthCheckTimeout = timeout },
+            PluginHost = new FurionPluginHostOptions { HealthCheckTimeout = timeout }
         };
         var pluginRegistry = new ConfigurableRegistry();
         var checks = new FurionPluginHealthCheckRegistry();

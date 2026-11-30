@@ -813,8 +813,8 @@ public sealed class FurionPluginWatchdogTests
         {
             PluginCall = new FurionPluginCallOptions
             {
-                InvocationTimeout = TimeSpan.FromMilliseconds(80),
-            },
+                InvocationTimeout = TimeSpan.FromMilliseconds(80)
+            }
         };
         var middleware = new FurionPluginInvocationGuardMiddleware(_ => hang.Task, options, factory);
         var context = new DefaultHttpContext();

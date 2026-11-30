@@ -384,8 +384,8 @@ public sealed class FurionPluginEndpointClientTests
             Respond = () => new HttpResponseMessage(HttpStatusCode.NotFound)
             {
                 ReasonPhrase = "Not Found",
-                Content = new CountingContent("{\"title\":\"missing\"}", () => Interlocked.Increment(ref disposed)),
-            },
+                Content = new CountingContent("{\"title\":\"missing\"}", () => Interlocked.Increment(ref disposed))
+            }
         };
         var client = CreateClient(handler);
 
@@ -412,8 +412,8 @@ public sealed class FurionPluginEndpointClientTests
             Respond = () => new HttpResponseMessage(HttpStatusCode.NotFound)
             {
                 ReasonPhrase = "Not Found",
-                Content = new StringContent("null", Encoding.UTF8, "application/json"),
-            },
+                Content = new StringContent("null", Encoding.UTF8, "application/json")
+            }
         };
         var client = CreateClient(handler);
 
@@ -433,48 +433,48 @@ public sealed class FurionPluginEndpointClientTests
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientBaseUrl = "https://example.com",
-            },
+                EndpointClientBaseUrl = "https://example.com"
+            }
         }.Validate();
 
         var exception = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientBaseUrl = "not a uri",
-            },
+                EndpointClientBaseUrl = "not a uri"
+            }
         }.Validate()).ThrowsExactly<ArgumentException>())!;
         await Assert.That(exception.ParamName).IsEqualTo("EndpointClientBaseUrl");
         var exception2 = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientBaseUrl = "ftp://example.com",
-            },
+                EndpointClientBaseUrl = "ftp://example.com"
+            }
         }.Validate()).ThrowsExactly<ArgumentException>())!;
         await Assert.That(exception2.ParamName).IsEqualTo("EndpointClientBaseUrl");
         var exception3 = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientTimeout = TimeSpan.Zero,
-            },
+                EndpointClientTimeout = TimeSpan.Zero
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception3.ParamName).IsEqualTo("EndpointClientTimeout");
         var exception4 = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientRetryCount = -1,
-            },
+                EndpointClientRetryCount = -1
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception4.ParamName).IsEqualTo("EndpointClientRetryCount");
         var exception5 = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientRetryDelay = TimeSpan.FromMilliseconds(-1),
-            },
+                EndpointClientRetryDelay = TimeSpan.FromMilliseconds(-1)
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception5.ParamName).IsEqualTo("EndpointClientRetryDelay");
     }
@@ -712,8 +712,8 @@ public sealed class FurionPluginEndpointClientTests
         {
             Respond = static () => new HttpResponseMessage(HttpStatusCode.Forbidden)
             {
-                Content = new StringContent("{\"detail\":\"denied\"}", Encoding.UTF8, "application/json"),
-            },
+                Content = new StringContent("{\"detail\":\"denied\"}", Encoding.UTF8, "application/json")
+            }
         };
         var client = CreateClient(handler);
         using var named = client.GetClient("demo");
@@ -749,8 +749,8 @@ public sealed class FurionPluginEndpointClientTests
         {
             Respond = static () => new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(new string('x', 2048), Encoding.UTF8, "application/json"),
-            },
+                Content = new StringContent(new string('x', 2048), Encoding.UTF8, "application/json")
+            }
         };
         var client = CreateClient(handler, out _, maxResponseBytes: 1024);
         using var named = client.GetClient("demo");

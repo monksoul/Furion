@@ -61,5 +61,5 @@ public enum FurionPluginMountSlot
     /// 只允许进程型插件使用。
     /// </remarks>
     [JsonStringEnumMemberName("fixed")]
-    Fixed = 4,
+    Fixed = 4
 }

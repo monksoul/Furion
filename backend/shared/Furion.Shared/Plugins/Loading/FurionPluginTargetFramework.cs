@@ -177,7 +177,7 @@ internal static class FurionPluginTargetFramework
             "ios" => OperatingSystem.IsIOS(),
             "tvos" => OperatingSystem.IsTvOS(),
             "browser" or "wasi" => false,
-            _ => true,
+            _ => true
         };
     }
 

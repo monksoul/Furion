@@ -307,7 +307,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
             var files = archive.Entries
                 .Where(static entry => !string.IsNullOrEmpty(entry.Name) && !string.Equals(entry.FullName, "furion-plugin.json", StringComparison.OrdinalIgnoreCase))
                 .Select(entry => new KeyValuePair<string, Func<CancellationToken, Task<Stream>>>(entry.FullName,
-                    _ => Task.FromResult<Stream>(entry.Open())))
+                    _ => Task.FromResult(entry.Open())))
                 .ToArray();
             var digest = await FurionPackageEntryDigest.ComputePackageAsync(files, cancellationToken);
             await Assert.That(manifest.PackageSha256!.ToUpperInvariant()).IsEqualTo(digest.ToUpperInvariant());
@@ -325,7 +325,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
             var files = archive.Entries
                 .Where(static entry => !string.IsNullOrEmpty(entry.Name) && !string.Equals(entry.FullName, "furion-plugin.json", StringComparison.OrdinalIgnoreCase))
                 .Select(entry => new KeyValuePair<string, Func<CancellationToken, Task<Stream>>>(entry.FullName,
-                    _ => Task.FromResult<Stream>(entry.Open())))
+                    _ => Task.FromResult(entry.Open())))
                 .ToArray();
             var digest = await FurionPackageEntryDigest.ComputePackageAsync(files, cancellationToken);
             await Assert.That(digest).IsNotEqualTo(packagedDigest);

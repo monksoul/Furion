@@ -47,7 +47,7 @@ public sealed class FurionMetricsTests
         "furion.plugin.health",
         "furion.security.denied",
         "furion.plugin.health_check.evaluations",
-        "furion.plugin.health_check.timeouts",
+        "furion.plugin.health_check.timeouts"
     ];
 
     /// <summary>
@@ -154,7 +154,7 @@ public sealed class FurionMetricsTests
     {
         var measurements = new ConcurrentBag<string>();
         using var listener = (await AttachListenerAsync(["furion.event.published", "furion.event.delivered"], cancellationToken)).Listener;
-        listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<long>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName)
             {
@@ -163,7 +163,7 @@ public sealed class FurionMetricsTests
         });
 
         var bus = new FurionEventBus(NullLogger<FurionEventBus>.Instance);
-        bus.Subscribe<string>(static async (payload, cancellationToken) => await Task.CompletedTask, "metrics-plugin");
+        bus.Subscribe<string>(static async (_, _) => await Task.CompletedTask, "metrics-plugin");
         await bus.PublishAsync("metrics", cancellationToken);
 
         await Assert.That(measurements).Contains("furion.event.published");
@@ -179,7 +179,7 @@ public sealed class FurionMetricsTests
     {
         var measurements = new ConcurrentBag<string>();
         using var listener = (await AttachListenerAsync(["furion.event.failed"], cancellationToken)).Listener;
-        listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<long>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName)
             {
@@ -188,7 +188,7 @@ public sealed class FurionMetricsTests
         });
 
         var bus = new FurionEventBus(NullLogger<FurionEventBus>.Instance);
-        bus.Subscribe<string>(static (payload, cancellationToken) => throw new InvalidOperationException("boom"), "metrics-plugin");
+        bus.Subscribe<string>(static (_, _) => throw new InvalidOperationException("boom"), "metrics-plugin");
         await bus.PublishAsync("metrics", cancellationToken);
 
         await Assert.That(measurements).Contains("furion.event.failed");
@@ -203,7 +203,7 @@ public sealed class FurionMetricsTests
     {
         var measurements = new ConcurrentBag<string>();
         using var listener = (await AttachListenerAsync(["furion.event.canceled"], cancellationToken)).Listener;
-        listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<long>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName)
             {
@@ -214,7 +214,7 @@ public sealed class FurionMetricsTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = new CancellationTokenSource();
         var bus = new FurionEventBus(NullLogger<FurionEventBus>.Instance);
-        bus.Subscribe<string>(async (payload, token) =>
+        bus.Subscribe<string>(async (_, token) =>
         {
             started.SetResult();
             await Task.Delay(Timeout.Infinite, token);
@@ -237,7 +237,7 @@ public sealed class FurionMetricsTests
     {
         var evicted = 0;
         using var listener = (await AttachListenerAsync(["furion.watchdog.timeouts.evicted"], cancellationToken)).Listener;
-        listener.SetMeasurementEventCallback<int>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<int>((instrument, value, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName && instrument.Name == "furion.watchdog.timeouts.evicted")
             {
@@ -267,14 +267,14 @@ public sealed class FurionMetricsTests
         var longMeasurements = new ConcurrentBag<string>();
         var doubleMeasurements = new ConcurrentBag<string>();
         using var listener = (await AttachListenerAsync(["furion.plugin.call.total", "furion.plugin.call.duration"], cancellationToken)).Listener;
-        listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<long>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName && MeasurementScope.Token == token)
             {
                 longMeasurements.Add(instrument.Name);
             }
         });
-        listener.SetMeasurementEventCallback<double>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<double>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName && MeasurementScope.Token == token)
             {
@@ -282,10 +282,10 @@ public sealed class FurionMetricsTests
             }
         });
 
-        var handler = new ConfigurableHandler(static (request, cancellationToken) =>
+        var handler = new ConfigurableHandler(static (_, _) =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("true", Encoding.UTF8, "application/json"),
+                Content = new StringContent("true", Encoding.UTF8, "application/json")
             }));
         using var httpClient = new HttpClient(handler);
         var client = CreateEndpointClient(httpClient);
@@ -309,14 +309,14 @@ public sealed class FurionMetricsTests
         var longMeasurements = new ConcurrentBag<string>();
         var doubleMeasurements = new ConcurrentBag<string>();
         using var listener = (await AttachListenerAsync(["furion.plugin.call.failed", "furion.plugin.call.duration"], cancellationToken)).Listener;
-        listener.SetMeasurementEventCallback<long>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<long>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName && MeasurementScope.Token == token)
             {
                 longMeasurements.Add(instrument.Name);
             }
         });
-        listener.SetMeasurementEventCallback<double>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<double>((instrument, _, _, _) =>
         {
             if (instrument.Meter.Name == FurionMetrics.MeterName && MeasurementScope.Token == token)
             {
@@ -324,7 +324,7 @@ public sealed class FurionMetricsTests
             }
         });
 
-        var handler = new ConfigurableHandler(static (request, cancellationToken) => throw new HttpRequestException("connection refused"));
+        var handler = new ConfigurableHandler(static (_, _) => throw new HttpRequestException("connection refused"));
         using var httpClient = new HttpClient(handler);
         var client = CreateEndpointClient(httpClient);
 

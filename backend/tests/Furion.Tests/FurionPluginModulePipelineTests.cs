@@ -227,7 +227,7 @@ public sealed class FurionPluginModulePipelineTests
         await using var host = await StartHostAsync(options => options.PluginCall.InvocationTimeout = TimeSpan.FromMilliseconds(500), pipeline =>
         {
             var acme = pipeline("acme");
-            acme.Use(static async (HttpContext context, RequestDelegate next) =>
+            acme.Use(static async (HttpContext context, RequestDelegate _) =>
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted);
             });

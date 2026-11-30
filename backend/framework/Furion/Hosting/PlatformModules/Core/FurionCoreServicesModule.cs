@@ -143,6 +143,6 @@ internal sealed class FurionCoreServicesModule : IFurionModule
 
         dynamicServices.Register(
             FurionDefaults.BrainId,
-            ServiceDescriptor.Singleton<IFurionPluginTypeScanner>(root.GetRequiredService<IFurionPluginTypeScanner>()));
+            ServiceDescriptor.Singleton(root.GetRequiredService<IFurionPluginTypeScanner>()));
     }
 }

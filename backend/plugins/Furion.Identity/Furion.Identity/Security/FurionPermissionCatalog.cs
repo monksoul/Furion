@@ -200,7 +200,7 @@ internal static class FurionPermissionCatalog
             Full = full,
             Short = shortCode,
             DisplayName = displayName,
-            Detail = description,
+            Detail = description
         };
     }
 

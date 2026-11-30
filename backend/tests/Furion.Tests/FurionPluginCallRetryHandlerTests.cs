@@ -248,8 +248,8 @@ public sealed class FurionPluginCallRetryHandlerTests : IDisposable
             PluginCall = new FurionPluginCallOptions
             {
                 EndpointClientRetryCount = 1,
-                EndpointClientRetryDelay = TimeSpan.FromMilliseconds(1),
-            },
+                EndpointClientRetryDelay = TimeSpan.FromMilliseconds(1)
+            }
         }, new FurionPluginCallKey())
         { InnerHandler = counting };
 
@@ -296,8 +296,8 @@ public sealed class FurionPluginCallRetryHandlerTests : IDisposable
         PluginCall = new FurionPluginCallOptions
         {
             EndpointClientRetryCount = retryCount,
-            EndpointClientRetryDelay = TimeSpan.Zero,
-        },
+            EndpointClientRetryDelay = TimeSpan.Zero
+        }
     }, new FurionPluginCallKey())
     { InnerHandler = inner ?? new CountingHandler() };
 

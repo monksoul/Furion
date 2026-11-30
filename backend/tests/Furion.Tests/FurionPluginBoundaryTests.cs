@@ -353,8 +353,8 @@ public sealed class FurionPluginBoundaryTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [devDirectory],
-                },
+                    DeveloperPaths = [devDirectory]
+                }
             });
             var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
 
@@ -387,8 +387,8 @@ public sealed class FurionPluginBoundaryTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [devDirectory],
-                },
+                    DeveloperPaths = [devDirectory]
+                }
             });
             var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
             await lifecycle.ActivatePendingAsync(cancellationToken);

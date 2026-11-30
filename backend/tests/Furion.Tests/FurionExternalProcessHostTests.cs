@@ -149,7 +149,7 @@ public sealed class FurionExternalProcessHostTests
 
         await Assert.That(pluginId).IsEqualTo("exiter");
         await Assert.That(exitCode).IsEqualTo(7);
-        await TestWait.WaitUntilAsync(() => !host.IsRunning("exiter"), TimeSpan.FromSeconds(10), cancellationToken);
+        await WaitUntilAsync(() => !host.IsRunning("exiter"), TimeSpan.FromSeconds(10), cancellationToken);
         await Assert.That(host.IsRunning("exiter")).IsFalse();
 
         await host.DeactivateAsync(record, cancellationToken);
@@ -336,7 +336,7 @@ public sealed class FurionExternalProcessHostTests
         var record = Record("silent", Process(initialDelay: 0, args: ["--exit-after", "3000"]));
         await host.ActivateAsync(record, cancellationToken);
 
-        await TestWait.WaitUntilAsync(() => !host.IsRunning("silent"), TimeSpan.FromSeconds(10), cancellationToken);
+        await WaitUntilAsync(() => !host.IsRunning("silent"), TimeSpan.FromSeconds(10), cancellationToken);
 
         await Assert.That(host.IsRunning("silent")).IsFalse();
     }
@@ -353,7 +353,7 @@ public sealed class FurionExternalProcessHostTests
         var record = Record("boom", Process(initialDelay: 0, args: ["--exit-after", "3000"]));
         await host.ActivateAsync(record, cancellationToken);
 
-        await TestWait.WaitUntilAsync(() => !host.IsRunning("boom"), TimeSpan.FromSeconds(10), cancellationToken);
+        await WaitUntilAsync(() => !host.IsRunning("boom"), TimeSpan.FromSeconds(10), cancellationToken);
 
         await Assert.That(host.IsRunning("boom")).IsFalse();
     }
@@ -904,7 +904,7 @@ public sealed class FurionExternalProcessHostTests
         {
             entry.StopAsync(declaration, http, 1, cancellationToken),
             entry.KillTreeAsync(),
-            entry.StopAsync(declaration, http, 1, cancellationToken),
+            entry.StopAsync(declaration, http, 1, cancellationToken)
         };
 
         await Task.WhenAll(tasks);
@@ -1001,7 +1001,7 @@ public sealed class FurionExternalProcessHostTests
             var environment = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["PATH"] = "/usr/bin",
-                ["FURION_PLUGIN_ID"] = "env-scrub",
+                ["FURION_PLUGIN_ID"] = "env-scrub"
             };
 
             var startInfo = (ProcessStartInfo)method.Invoke(host, [record, process, environment])!;
@@ -1143,7 +1143,7 @@ public sealed class FurionExternalProcessHostTests
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = true,
+            RedirectStandardError = true
         }) ?? throw new InvalidOperationException("Failed to start the bash wrapper.");
 
         try
@@ -1196,7 +1196,7 @@ public sealed class FurionExternalProcessHostTests
             FileName = "dotnet",
             WorkingDirectory = demoDir,
             UseShellExecute = false,
-            CreateNoWindow = true,
+            CreateNoWindow = true
         };
         startInfo.ArgumentList.Add("Furion.ExternalProcessDemo.dll");
         startInfo.ArgumentList.Add("--sleep");
@@ -1245,7 +1245,7 @@ public sealed class FurionExternalProcessHostTests
             FileName = "setsid",
             WorkingDirectory = demoDir,
             UseShellExecute = false,
-            CreateNoWindow = true,
+            CreateNoWindow = true
         };
         startInfo.ArgumentList.Add("bash");
         startInfo.ArgumentList.Add("-c");
@@ -1316,7 +1316,7 @@ public sealed class FurionExternalProcessHostTests
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = true,
+            RedirectStandardError = true
         };
         startInfo.ArgumentList.Add("-e");
         startInfo.ArgumentList.Add("setTimeout(() => {}, 60000);");
@@ -1383,7 +1383,7 @@ public sealed class FurionExternalProcessHostTests
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
-                RedirectStandardError = true,
+                RedirectStandardError = true
             };
             startInfo.ArgumentList.Add("-c");
             startInfo.ArgumentList.Add(script);
@@ -1441,7 +1441,7 @@ public sealed class FurionExternalProcessHostTests
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
-                RedirectStandardError = true,
+                RedirectStandardError = true
             });
             if (probe is null)
             {
@@ -1507,7 +1507,7 @@ public sealed class FurionExternalProcessHostTests
             FileName = "cmd.exe",
             Arguments = "/c start /b ping -n 120 127.0.0.1 > NUL & ping -n 120 127.0.0.1 > NUL",
             UseShellExecute = false,
-            CreateNoWindow = true,
+            CreateNoWindow = true
         };
 
         var child = DiagnosticProcess.Start(startInfo) ?? throw new InvalidOperationException("Failed to start the helper process tree.");
@@ -1671,14 +1671,14 @@ public sealed class FurionExternalProcessHostTests
     /// 启动长时间运行的辅助进程
     /// </summary>
     /// <returns>已启动的进程</returns>
-    private static Process StartLongLivingProcess()
+    private static DiagnosticProcess StartLongLivingProcess()
     {
         var info = new ProcessStartInfo
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = true,
+            RedirectStandardError = true
         };
 
         if (OperatingSystem.IsWindows())
@@ -1701,7 +1701,7 @@ public sealed class FurionExternalProcessHostTests
     /// 断言进程对象已释放
     /// </summary>
     /// <param name="process">待检查进程</param>
-    private static async Task AssertProcessDisposed(Process process)
+    private static async Task AssertProcessDisposed(DiagnosticProcess process)
     {
         await Assert.That(() => _ = process.ProcessName).Throws<InvalidOperationException>();
     }
@@ -2150,7 +2150,7 @@ public sealed class FurionExternalProcessHostTests
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.Redirect)
             {
                 Content = new StringContent(string.Empty),
-                Headers = { Location = new Uri(location) },
+                Headers = { Location = new Uri(location) }
             });
     }
 

@@ -232,8 +232,8 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DataDirectory = "furion-data",
-            },
+                DataDirectory = "furion-data"
+            }
         }, provider);
 
     /// <summary>
@@ -282,8 +282,8 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DataDirectory = "furion-data",
-                },
+                    DataDirectory = "furion-data"
+                }
             },
             timeProvider: new FakeTimeProvider(now),
             staleTemporaryAge: TimeSpan.FromMinutes(10));

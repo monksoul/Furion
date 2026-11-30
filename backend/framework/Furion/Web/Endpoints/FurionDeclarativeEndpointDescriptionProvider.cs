@@ -80,14 +80,14 @@ internal sealed class FurionDeclarativeEndpointDescriptionProvider(
         {
             DisplayName = route.DisplayName ?? template,
             EndpointMetadata = metadata,
-            RouteValues = { ["controller"] = plugin?.PluginId ?? FirstSegment(template) },
+            RouteValues = { ["controller"] = plugin?.PluginId ?? FirstSegment(template) }
         };
 
         var description = new ApiDescription
         {
             HttpMethod = method,
             RelativePath = template.TrimStart('/'),
-            ActionDescriptor = action,
+            ActionDescriptor = action
         };
 
         AddParameters(route, description);
@@ -125,7 +125,7 @@ internal sealed class FurionDeclarativeEndpointDescriptionProvider(
                 Name = parameter.Name,
                 Type = typeof(string),
                 Source = BindingSource.Path,
-                IsRequired = !parameter.IsOptional,
+                IsRequired = !parameter.IsOptional
             });
         }
 
@@ -141,7 +141,7 @@ internal sealed class FurionDeclarativeEndpointDescriptionProvider(
             Type = requestType,
             Source = BindingSource.Body,
             IsRequired = !accepts.IsOptional,
-            ModelMetadata = modelMetadataProvider.GetMetadataForType(requestType),
+            ModelMetadata = modelMetadataProvider.GetMetadataForType(requestType)
         });
 
         foreach (var contentType in accepts.ContentTypes)

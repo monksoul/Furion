@@ -23,8 +23,8 @@ public sealed class FurionDiscoveryAsyncLoadTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                StartupTimeout = TimeSpan.FromSeconds(2),
-            },
+                StartupTimeout = TimeSpan.FromSeconds(2)
+            }
         };
         var store = new FurionDiscoveryStore(new FurionDiscoveryOptions());
         var hub = new FurionDiscoveryHub(store: store, options: options);

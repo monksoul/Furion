@@ -82,8 +82,8 @@ public sealed class FurionPluginOperationException : FurionException
     /// </summary>
     /// <remarks>
     /// 宿主面管线服务只在宿主根容器生效。
-    /// 控制器请用 <see cref="Furion.Mvc.FurionControllerAttribute" /> 加属性过滤器。
-    /// 端点与中间件请用 <see cref="Furion.Modules.IFurionModulePipeline" />。
+    /// 控制器请用 <see cref="FurionControllerAttribute" /> 加属性过滤器。
+    /// 端点与中间件请用 <see cref="IFurionModulePipeline" />。
     /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <param name="serviceType">被拒绝的服务类型</param>

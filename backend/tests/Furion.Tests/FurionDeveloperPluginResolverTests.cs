@@ -91,16 +91,16 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperDirectory = " ",
-            },
+                DeveloperDirectory = " "
+            }
         }.Validate()).ThrowsExactly<ArgumentException>())!;
         await Assert.That(exception.ParamName).IsEqualTo("DeveloperDirectory");
         new FurionOptions
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperDirectory = "plugins",
-            },
+                DeveloperDirectory = "plugins"
+            }
         }.Validate();
     }
 
@@ -119,8 +119,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             }, logger).Resolve();
 
             var plugin = (await Assert.That(resolution.Plugins).HasSingleItem())!;
@@ -148,8 +148,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [" ", string.Empty],
-            },
+                DeveloperPaths = [" ", string.Empty]
+            }
         }, logger).Resolve();
 
         await Assert.That(resolution.Source).IsEqualTo(FurionDeveloperPluginSource.Production);
@@ -159,8 +159,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = null!,
-            },
+                DeveloperPaths = null!
+            }
         }, new RecordingLogger()).Resolve();
 
         await Assert.That(nullResolution.Plugins).IsEmpty();
@@ -185,8 +185,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [missing, noManifest, badManifest],
-                },
+                    DeveloperPaths = [missing, noManifest, badManifest]
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).IsEmpty();
@@ -215,8 +215,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = ["\0"],
-            },
+                DeveloperPaths = ["\0"]
+            }
         }, logger).Resolve();
 
         await Assert.That(resolution.Plugins).IsEmpty();
@@ -282,8 +282,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperDirectory = root,
-                },
+                    DeveloperDirectory = root
+                }
             }, logger).Resolve();
 
             var plugin = (await Assert.That(resolution.Plugins).HasSingleItem())!;
@@ -311,8 +311,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperDirectory = missing,
-            },
+                DeveloperDirectory = missing
+            }
         }, logger).Resolve();
 
         await Assert.That(resolution.Plugins).IsEmpty();
@@ -322,8 +322,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperDirectory = " ",
-            },
+                DeveloperDirectory = " "
+            }
         }, new RecordingLogger()).Resolve();
 
         await Assert.That(blankResolution.Source).IsEqualTo(FurionDeveloperPluginSource.Production);
@@ -346,8 +346,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [explicitDirectory],
-                },
+                    DeveloperPaths = [explicitDirectory]
+                }
             }, logger).Resolve();
 
             var plugin = (await Assert.That(resolution.Plugins).HasSingleItem())!;
@@ -378,8 +378,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).HasSingleItem();
@@ -408,8 +408,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory, directory.ToUpperInvariant()],
-                },
+                    DeveloperPaths = [directory, directory.ToUpperInvariant()]
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).HasSingleItem();
@@ -443,8 +443,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [lower, upper],
-                },
+                    DeveloperPaths = [lower, upper]
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).Count().IsEqualTo(2);
@@ -548,8 +548,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperScanEnabled = false,
-                },
+                    DeveloperScanEnabled = false
+                }
             }, logger, "Development", conventionBase: root).Resolve();
 
             await Assert.That(resolution.Plugins).DoesNotContain(plugin => plugin.PluginId == "auto-probe-disabled");
@@ -673,8 +673,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperDirectory = root,
-                },
+                    DeveloperDirectory = root
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).IsEmpty();
@@ -709,8 +709,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperDirectory = root,
-                },
+                    DeveloperDirectory = root
+                }
             }, new RecordingLogger()).Resolve();
 
             await Assert.That((await Assert.That(resolution.Plugins).HasSingleItem())!.PluginId).IsEqualTo("dev-host");
@@ -740,8 +740,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperDirectory = root,
-                },
+                    DeveloperDirectory = root
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).IsEmpty();
@@ -770,8 +770,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             }, new RecordingLogger()).Resolve();
 
             var plugin = (await Assert.That(resolution.Plugins).HasSingleItem())!;
@@ -800,8 +800,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).IsEmpty();
@@ -832,8 +832,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [consumerA, consumerB, provider],
-                },
+                    DeveloperPaths = [consumerA, consumerB, provider]
+                }
             }, new RecordingLogger()).Resolve();
 
             await Assert.That(resolution.Directories).IsEquivalentTo([Normalize(provider), Normalize(consumerA), Normalize(consumerB)], CollectionOrdering.Matching);
@@ -864,8 +864,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [first, second],
-                },
+                    DeveloperPaths = [first, second]
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).Count().IsEqualTo(2);
@@ -937,8 +937,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperDirectory = root,
-                },
+                    DeveloperDirectory = root
+                }
             }, logger).Resolve();
 
             await Assert.That(resolution.Plugins).Count().IsEqualTo(2);
@@ -998,8 +998,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperDirectory = root,
-                },
+                    DeveloperDirectory = root
+                }
             }, logger).Resolve();
 
             var plugin = (await Assert.That(resolution.Plugins).HasSingleItem())!;
@@ -1032,8 +1032,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = ["relative-plugin"],
-                },
+                    DeveloperPaths = ["relative-plugin"]
+                }
             }, environment, logger);
 
             var resolution = resolver.Resolve();
@@ -1062,8 +1062,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             };
             var host = new FurionDeveloperPluginResolutionHost(options, HostEnvironment(), new RecordingLogger(), new FurionDeveloperPluginResolutionCache());
 
@@ -1091,8 +1091,8 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [missing],
-            },
+                DeveloperPaths = [missing]
+            }
         };
         var host = new FurionDeveloperPluginResolutionHost(options, HostEnvironment(), new RecordingLogger(), new FurionDeveloperPluginResolutionCache());
 

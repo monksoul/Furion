@@ -341,7 +341,7 @@ public sealed class FurionPluginEndpointDataSourceTests
         var metadata = new List<object>
         {
             new AllowAnonymousAttribute(),
-            new FurionPermissionAttribute("users.view"),
+            new FurionPermissionAttribute("users.view")
         };
 
         var (permission, anonymous) = FurionPluginEndpointAuthorization.Normalize(metadata, "demo");

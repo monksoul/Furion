@@ -204,7 +204,7 @@ internal sealed class FurionIdentityTokenService
             new(JwtRegisteredClaimNames.Sub, userId.ToString(CultureInfo.InvariantCulture)),
             new("name", username),
             new(FurionIdentityAuthenticationGate.TokenVersionClaimType, tokenVersion.ToString(CultureInfo.InvariantCulture)),
-            new("jti", Guid.NewGuid().ToString("N")),
+            new("jti", Guid.NewGuid().ToString("N"))
         };
         if (!string.IsNullOrWhiteSpace(tenantId))
         {
@@ -256,7 +256,7 @@ internal sealed class FurionIdentityTokenService
             IssuedAt = issuedAt.UtcDateTime,
             NotBefore = issuedAt.UtcDateTime,
             Expires = expiresAt.UtcDateTime,
-            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256),
+            SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256)
         };
 
         return (_handler.CreateToken(descriptor), expiresAt);
@@ -304,7 +304,7 @@ internal sealed class FurionIdentityTokenService
                     var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
                     return (notBefore is null || notBefore <= utcNow + s_allowedClockSkew)
                         && (expires is null || expires > utcNow - s_allowedClockSkew);
-                },
+                }
             };
 
             var result = await _handler.ValidateTokenAsync(token, parameters).ConfigureAwait(false);

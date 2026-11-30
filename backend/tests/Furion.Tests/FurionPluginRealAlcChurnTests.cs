@@ -96,8 +96,8 @@ public sealed class FurionPluginRealAlcChurnTests
                 StartupTimeout = TimeSpan.FromSeconds(30),
                 ShutdownTimeout = TimeSpan.FromSeconds(30),
                 UnloadPollInterval = TimeSpan.FromMilliseconds(1),
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         };
 
         using var graph = await HostGraph.Build(options);

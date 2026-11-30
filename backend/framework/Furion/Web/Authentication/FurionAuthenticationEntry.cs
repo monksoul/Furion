@@ -791,7 +791,7 @@ internal static class FurionAuthenticationEntry
             FurionPluginGuardStatus.TimedOut => (StatusCodes.Status504GatewayTimeout, FurionDefaults.WatchdogTimeoutCode),
             FurionPluginGuardStatus.Faulted when outcome.Exception is FurionException business => (FurionProblemResponse.ResolveStatusCode(business), FurionErrorCodes.Resolve(providerPluginId, business)),
             FurionPluginGuardStatus.Faulted => (StatusCodes.Status502BadGateway, FurionAuthenticationErrorCodes.ProviderFaulted),
-            _ => (fallbackStatusCode, fallbackCode),
+            _ => (fallbackStatusCode, fallbackCode)
         };
 
     /// <summary>

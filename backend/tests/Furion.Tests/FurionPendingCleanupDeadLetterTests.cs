@@ -29,8 +29,8 @@ public sealed class FurionPendingCleanupDeadLetterTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                MaxCleanupAttempts = 2,
-            },
+                MaxCleanupAttempts = 2
+            }
         };
         var environment = new TestHelpers.FakeEnvironment(tempDirectory);
         var failing = new FailingDeleteStorage(new FurionFileSystemPluginStorage(options, environment));
@@ -84,8 +84,8 @@ public sealed class FurionPendingCleanupDeadLetterTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                MaxCleanupAttempts = 2,
-            },
+                MaxCleanupAttempts = 2
+            }
         };
         var environment = new TestHelpers.FakeEnvironment(tempDirectory);
         using var testContext = new RegistryTestContext(options, storage: new FurionFileSystemPluginStorage(options, environment), tempDirectory: tempDirectory);

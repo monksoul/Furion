@@ -96,7 +96,7 @@ public sealed class FurionJsonSerializerTests
         await Assert.That(exception2.ParamName).IsEqualTo("json");
         var exception3 = (await Assert.That(() => FurionJsonSerializer.Deserialize("{}", null!)).ThrowsExactly<ArgumentNullException>())!;
         await Assert.That(exception3.ParamName).IsEqualTo("type");
-        var exception4 = (await Assert.That(() => FurionJsonSerializer.SerializeAsync<DemoModel>(null!, new DemoModel(), cancellationToken: cancellationToken)).ThrowsExactly<ArgumentNullException>())!;
+        var exception4 = (await Assert.That(() => FurionJsonSerializer.SerializeAsync(null!, new DemoModel(), cancellationToken: cancellationToken)).ThrowsExactly<ArgumentNullException>())!;
         await Assert.That(exception4.ParamName).IsEqualTo("stream");
         var exception5 = (await Assert.That(() => FurionJsonSerializer.DeserializeAsync<DemoModel>(null!, cancellationToken: cancellationToken)).ThrowsExactly<ArgumentNullException>())!;
         await Assert.That(exception5.ParamName).IsEqualTo("stream");

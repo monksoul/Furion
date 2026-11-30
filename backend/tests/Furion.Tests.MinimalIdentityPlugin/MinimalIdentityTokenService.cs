@@ -118,7 +118,7 @@ internal sealed class MinimalIdentityTokenService
         {
             2 => padded + "==",
             3 => padded + "=",
-            _ => padded,
+            _ => padded
         };
         return Convert.FromBase64String(padded);
     }

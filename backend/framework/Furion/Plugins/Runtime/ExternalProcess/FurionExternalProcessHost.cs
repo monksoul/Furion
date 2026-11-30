@@ -236,7 +236,7 @@ internal sealed partial class FurionExternalProcessHost(
 
         var declared = process.Events.ToHashSet(StringComparer.Ordinal);
         var fullNamesOnly = declared.Any(static name => name.Contains('.', StringComparison.Ordinal));
-        var subscription = eventBus.SubscribeAll((payload, token) =>
+        var subscription = eventBus.SubscribeAll((payload, _) =>
         {
             var type = payload.GetType();
             var simpleName = type.Name;

@@ -70,7 +70,7 @@ public sealed class FurionFileSystemPluginStoreTests
             Entry = "demo.dll",
             IsSystem = true,
             Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/list", Description = "列表", Permission = "demo.list", Handler = "Demo:List" }],
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" },
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
         };
         var record = new FurionPluginRecord
         {

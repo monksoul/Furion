@@ -56,7 +56,7 @@ internal sealed class MinimalIdentityScheme : IFurionAuthenticationScheme
 
     /// <inheritdoc />
     public Task<FurionLoginResult?> HandleCallbackAsync(FurionAuthenticationContext context, string state, CancellationToken cancellationToken = default)
-        => Task.FromResult<FurionLoginResult?>(string.IsNullOrEmpty(context.CodeVerifier) ? null : CreateResponse(context));
+        => Task.FromResult(string.IsNullOrEmpty(context.CodeVerifier) ? null : CreateResponse(context));
 
     /// <summary>
     /// 构造登录成功结果
@@ -75,7 +75,7 @@ internal sealed class MinimalIdentityScheme : IFurionAuthenticationScheme
         {
             new(ClaimTypes.NameIdentifier, UserName),
             new(ClaimTypes.Name, UserName),
-            new(FurionDefaults.DisplayNameClaimType, "Minimal User"),
+            new(FurionDefaults.DisplayNameClaimType, "Minimal User")
         };
         return new FurionLoginResult(
             new ClaimsPrincipal(new ClaimsIdentity(claims, "furion")),

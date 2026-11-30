@@ -75,8 +75,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         });
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
 
@@ -102,8 +102,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [missing, noManifest, badManifest],
-            },
+                DeveloperPaths = [missing, noManifest, badManifest]
+            }
         });
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
 
@@ -126,8 +126,8 @@ public sealed class FurionPluginRegistryTests
             PluginHost = new FurionPluginHostOptions
             {
                 DeveloperPaths = [directory],
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         });
         await testContext.InstallAsync(TestHelpers.Manifest("demo"));
         testContext.Host.Activated.Clear();
@@ -152,8 +152,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         });
         testContext.Host.ActivateError = new FileNotFoundException("The developer plugin entry assembly vanished.");
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
@@ -176,8 +176,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         }, environmentName: "Production");
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
 
@@ -206,8 +206,8 @@ public sealed class FurionPluginRegistryTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [fromOptions],
-                },
+                    DeveloperPaths = [fromOptions]
+                }
             });
             var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
 
@@ -235,8 +235,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         });
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
         await lifecycle.ActivatePendingAsync(cancellationToken);
@@ -263,8 +263,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         });
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
         await lifecycle.ActivatePendingAsync(cancellationToken);
@@ -292,8 +292,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         });
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
         await lifecycle.ActivatePendingAsync(cancellationToken);
@@ -335,8 +335,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DeveloperPaths = [directory],
-            },
+                DeveloperPaths = [directory]
+            }
         });
         var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
         await lifecycle.ActivatePendingAsync(cancellationToken);
@@ -361,8 +361,8 @@ public sealed class FurionPluginRegistryTests
             PluginHost = new FurionPluginHostOptions
             {
                 LicensePublicKey = publicKey,
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         });
         var manifest = new FurionPluginManifest { Id = "paid", Name = "paid", Version = "1.0.0", Entry = "paid.dll", License = "UNLICENSED", Licensing = new FurionPluginLicensing { Required = true } };
         await testContext.Registry.InstallAsync(TestHelpers.PackageWithManifest(manifest), new FurionInstallOptions { ActivateAfterInstall = false }, cancellationToken);
@@ -391,8 +391,8 @@ public sealed class FurionPluginRegistryTests
             PluginHost = new FurionPluginHostOptions
             {
                 LicensePublicKey = publicKey,
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         });
         var manifest = new FurionPluginManifest { Id = "paid", Name = "paid", Version = "1.0.0", Entry = "paid.dll", License = "UNLICENSED", Licensing = new FurionPluginLicensing { Required = true } };
 
@@ -420,8 +420,8 @@ public sealed class FurionPluginRegistryTests
             PluginHost = new FurionPluginHostOptions
             {
                 LicensePublicKey = publicKey,
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         });
         var manifest = new FurionPluginManifest
         {
@@ -455,8 +455,8 @@ public sealed class FurionPluginRegistryTests
             PluginHost = new FurionPluginHostOptions
             {
                 LicensePublicKey = publicKey,
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         });
         var manifest = new FurionPluginManifest { Id = "paid", Name = "paid", Version = "1.0.0", Entry = "paid.dll", License = "UNLICENSED", Licensing = new FurionPluginLicensing { Required = true } };
         await testContext.Registry.InstallAsync(TestHelpers.PackageWithManifest(manifest), new FurionInstallOptions { ActivateAfterInstall = false }, cancellationToken);
@@ -499,8 +499,8 @@ public sealed class FurionPluginRegistryTests
             PluginHost = new FurionPluginHostOptions
             {
                 LicensePublicKey = "unused",
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         });
         await testContext.InstallAsync(TestHelpers.Manifest("demo"));
         await testContext.Registry.ProvisionLicenseAsync("demo", "doc", cancellationToken);
@@ -800,8 +800,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                MaxPackageSizeBytes = 8,
-            },
+                MaxPackageSizeBytes = 8
+            }
         });
 
         var exception = (await Assert.That(async () => await testContext.InstallAsync(TestHelpers.Manifest("demo"))).ThrowsExactly<FurionPluginPackageException>())!;
@@ -820,8 +820,8 @@ public sealed class FurionPluginRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                MaxPackageSizeBytes = 1024 * 1024,
-            },
+                MaxPackageSizeBytes = 1024 * 1024
+            }
         });
         using var package = new GatedPackageStream(TestHelpers.PackageWithManifest(TestHelpers.Manifest("demo")));
         var install = testContext.Registry.InstallAsync(package, null, cancellationToken);

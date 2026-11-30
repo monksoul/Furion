@@ -126,7 +126,7 @@ public sealed class FurionIdentityRetentionTests
         TimestampUtc = timestampUtc,
         ProviderId = "p",
         Username = "u",
-        Outcome = FurionAuthAuditOutcome.Succeeded,
+        Outcome = FurionAuthAuditOutcome.Succeeded
     };
 
     /// <summary>

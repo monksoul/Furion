@@ -39,8 +39,8 @@ public interface IFurionPackageSignature
     /// <param name="manifestJson">清单 JSON 文本</param>
     /// <param name="signatureVersion">签名方案版本，必须等于 <see cref="CurrentVersion"/></param>
     /// <returns>规范化后的 JSON 文本</returns>
-    /// <exception cref="System.ArgumentNullException">清单 JSON 为空时抛出</exception>
-    /// <exception cref="System.ArgumentOutOfRangeException">签名方案版本不是当前版本时抛出</exception>
+    /// <exception cref="ArgumentNullException">清单 JSON 为空时抛出</exception>
+    /// <exception cref="ArgumentOutOfRangeException">签名方案版本不是当前版本时抛出</exception>
     /// <exception cref="System.Text.Json.JsonException">清单 JSON 非法时抛出</exception>
     string CreateCanonicalManifestJson(string manifestJson, int signatureVersion);
 
@@ -50,8 +50,8 @@ public interface IFurionPackageSignature
     /// <param name="manifestJson">清单 JSON 文本</param>
     /// <param name="signatureVersion">签名方案版本，必须等于 <see cref="CurrentVersion"/></param>
     /// <returns>不带字节顺序标记的 UTF-8 字节</returns>
-    /// <exception cref="System.ArgumentNullException">清单 JSON 为空时抛出</exception>
-    /// <exception cref="System.ArgumentOutOfRangeException">签名方案版本不是当前版本时抛出</exception>
+    /// <exception cref="ArgumentNullException">清单 JSON 为空时抛出</exception>
+    /// <exception cref="ArgumentOutOfRangeException">签名方案版本不是当前版本时抛出</exception>
     /// <exception cref="System.Text.Json.JsonException">清单 JSON 非法时抛出</exception>
     byte[] CreateCanonicalManifestJsonBytes(string manifestJson, int signatureVersion);
 
@@ -61,7 +61,7 @@ public interface IFurionPackageSignature
     /// <param name="canonicalManifestJson">规范化清单 JSON</param>
     /// <param name="entrySha256Hex">入口程序集 SHA-256 十六进制摘要，可为空，没有入口程序集时只签清单</param>
     /// <returns>签名与验签共用的载荷文本</returns>
-    /// <exception cref="System.ArgumentNullException">规范化清单为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">规范化清单为空时抛出</exception>
     string CreateSignaturePayload(string canonicalManifestJson, string? entrySha256Hex);
 
     /// <summary>
@@ -70,7 +70,7 @@ public interface IFurionPackageSignature
     /// <param name="entryStream">入口程序集流</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>大写十六进制摘要</returns>
-    /// <exception cref="System.ArgumentNullException">流为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">流为空时抛出</exception>
     Task<string> ComputeEntrySha256HexAsync(Stream entryStream, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -84,6 +84,6 @@ public interface IFurionPackageSignature
     /// <param name="canonicalManifestJson">规范化清单 JSON</param>
     /// <param name="entrySha256Hex">入口程序集 SHA-256 十六进制摘要，可为空</param>
     /// <returns>验证通过返回真，否则返回假</returns>
-    /// <exception cref="System.ArgumentNullException">签名或规范化清单为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">签名或规范化清单为空时抛出</exception>
     bool Verify(FurionPluginSignature signature, string canonicalManifestJson, string? entrySha256Hex);
 }

@@ -50,5 +50,5 @@ public enum FurionPluginShape
     /// 安装即激活，必须声明 <c>frontend</c>。
     /// </remarks>
     [JsonStringEnumMemberName("frontend")]
-    Frontend = 3,
+    Frontend = 3
 }

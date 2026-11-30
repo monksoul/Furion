@@ -66,10 +66,10 @@ internal sealed class FurionObservabilityModule : IFurionModule
 
         dynamicServices.Register(
             FurionDefaults.BrainId,
-            ServiceDescriptor.Singleton<IFurionEventBuffer>(app.ApplicationServices.GetRequiredService<IFurionEventBuffer>()));
+            ServiceDescriptor.Singleton(app.ApplicationServices.GetRequiredService<IFurionEventBuffer>()));
         dynamicServices.Register(
             FurionDefaults.BrainId,
-            ServiceDescriptor.Singleton<IFurionLogBuffer>(app.ApplicationServices.GetRequiredService<IFurionLogBuffer>()));
+            ServiceDescriptor.Singleton(app.ApplicationServices.GetRequiredService<IFurionLogBuffer>()));
 
         var brainOptions = app.ApplicationServices.GetRequiredService<FurionOptions>();
 

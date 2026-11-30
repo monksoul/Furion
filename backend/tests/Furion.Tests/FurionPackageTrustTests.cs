@@ -64,8 +64,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true);
         var manifest = Manifest("demo");
 
@@ -86,8 +86,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true);
         using var rsa = RSA.Create(2048);
         var (package, fingerprint) = await SignedPackage(rsa, "demo");
@@ -112,8 +112,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true);
         using var rsa = RSA.Create(2048);
         var (package, fingerprint) = await SignedPackage(rsa, "demo");
@@ -138,8 +138,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         }, withTrustStore: true);
 
         var chain = await context.Registry.InstallAsync(TestHelpers.PackageWithManifest(Manifest("demo")), new FurionInstallOptions(), cancellationToken);
@@ -160,8 +160,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         }, withTrustStore: true);
         using var rsa = RSA.Create(2048);
         var (package, _) = await SignedPackage(rsa, "demo");
@@ -188,8 +188,8 @@ public sealed class FurionPackageTrustTests
                 PluginHost = new FurionPluginHostOptions
                 {
                     PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             },
             withTrustStore: true);
         var (package, _) = await SignedPackage(rsa, "demo");
@@ -215,8 +215,8 @@ public sealed class FurionPackageTrustTests
                 PluginHost = new FurionPluginHostOptions
                 {
                     PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             },
             withTrustStore: true,
             environmentName: "Production");
@@ -254,8 +254,8 @@ public sealed class FurionPackageTrustTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             },
             withTrustStore: true);
 
@@ -277,8 +277,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true);
 
         await context.TrustStore!.AddAsync(fingerprint, "tester", approvedBy: "tester", cancellationToken);
@@ -299,8 +299,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true);
         using var rsa = RSA.Create(2048);
         var packageSha256 = TestHelpers.PackageDigest(("demo.dll", "stub"));
@@ -330,8 +330,8 @@ public sealed class FurionPackageTrustTests
                 PluginHost = new FurionPluginHostOptions
                 {
                     PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             },
             withTrustStore: true);
         var (package, _) = await SignedPackage(rsa, AuthorFields("furion-demo", entry: "furion-demo.dll"));
@@ -358,8 +358,8 @@ public sealed class FurionPackageTrustTests
                 PluginHost = new FurionPluginHostOptions
                 {
                     PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             },
             withTrustStore: true);
         var (version1, _) = await SignedPackage(rsa, AuthorFields("furion-demo", entry: "furion-demo.dll"));
@@ -386,8 +386,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true);
         await context.TrustStore!.AddAsync(fingerprint, "tester", approvedBy: "tester", cancellationToken);
         var (package, _) = await SignedPackage(rsa, AuthorFields("furion-demo", entry: "furion-demo.dll"));
@@ -409,8 +409,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         }, withTrustStore: true);
 
         var unsigned = (await Assert.That(async () => await
@@ -435,8 +435,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         }, withTrustStore: true);
 
         var installed = await context.Registry.TryInstallBundledAsync(TestHelpers.PackageWithManifest(TestHelpers.Manifest("furion-demo")), cancellationToken);
@@ -456,8 +456,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
 
         var installed = await context.Registry.TryInstallBundledAsync(TestHelpers.PackageWithManifest(Manifest("bundle-unsigned")), cancellationToken);
@@ -480,8 +480,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
 
         var exception = (await Assert.That(async () => await
@@ -501,8 +501,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         using var rsa = RSA.Create(2048);
         var (package, _) = await SignedPackage(rsa, "bundle-untrusted");
@@ -527,8 +527,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         using var rsa = RSA.Create(2048);
         var packageSha256 = TestHelpers.PackageDigest(("demo.dll", "stub"));
@@ -554,8 +554,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
 
         var chain = await context.Registry.InstallAsync(TestHelpers.PackageWithManifest(Manifest("adhoc-unsigned")), new FurionInstallOptions { ActivateAfterInstall = true, AllowUnsigned = true }, cancellationToken);
@@ -576,8 +576,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
 
         var exception = (await Assert.That(async () => await
@@ -597,8 +597,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         var fields = new Dictionary<string, object?>
         {
@@ -631,8 +631,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
 
         var exception = (await Assert.That(async () => await
@@ -655,8 +655,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         var events = new List<FurionReservedIdentityOverriddenEvent>();
         using var subscription = context.Bus.Subscribe<FurionReservedIdentityOverriddenEvent>((raised, _) => { events.Add(raised); return Task.CompletedTask; });
@@ -681,8 +681,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         var package = UnsignedFrontendPackage("site-root", "root");
 
@@ -706,8 +706,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         var events = new List<FurionReservedIdentityOverriddenEvent>();
         using var subscription = context.Bus.Subscribe<FurionReservedIdentityOverriddenEvent>((raised, _) => { events.Add(raised); return Task.CompletedTask; });
@@ -729,8 +729,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
 
         var exception = (await Assert.That(async () => await
@@ -750,8 +750,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+            }
         }, withTrustStore: true, environmentName: "Production");
         await context.Registry.InstallAsync(TestHelpers.PackageWithManifest(Manifest("furion-adhoc")), new FurionInstallOptions { AllowUnsigned = true, OverrideReservedIdentity = true }, cancellationToken);
 
@@ -781,8 +781,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = (FurionPackageTrustPolicy)0,
-            },
+                PackageTrustPolicy = (FurionPackageTrustPolicy)0
+            }
         }, withTrustStore: true);
 
         var exception = (await Assert.That(async () => await
@@ -826,8 +826,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         }, withTrustStore: true);
 
         foreach (var mount in new[] { "root", "admin" })
@@ -854,8 +854,8 @@ public sealed class FurionPackageTrustTests
                 PluginHost = new FurionPluginHostOptions
                 {
                     PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             },
             withTrustStore: true);
         var (package, _) = await SignedPackage(rsa, AuthorFields("site", mountAt: "root"));
@@ -879,8 +879,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                TrustedAuthors = [fingerprint],
-            },
+                TrustedAuthors = [fingerprint]
+            }
         }, withTrustStore: true);
 
         var entry = (await Assert.That(context.TrustStore!.Entries).HasSingleItem())!;
@@ -904,8 +904,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                TrustedAuthors = [fingerprint],
-            },
+                TrustedAuthors = [fingerprint]
+            }
         }, withTrustStore: true);
         using var otherRsa = RSA.Create(2048);
         var otherFingerprint = FingerprintOf(otherRsa);
@@ -937,8 +937,8 @@ public sealed class FurionPackageTrustTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         }, withTrustStore: true);
         var (package, _) = await SignedPackage(rsa, AuthorFields("furion-demo", entry: "furion-demo.dll", system: true));
 

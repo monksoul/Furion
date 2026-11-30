@@ -441,8 +441,8 @@ public sealed class FurionPluginReclaimerTests
                     StartupTimeout = TimeSpan.FromSeconds(2),
                     ShutdownTimeout = TimeSpan.FromSeconds(2),
                     UnloadPollInterval = TimeSpan.FromMilliseconds(10),
-                    UnloadTimeout = TimeSpan.FromMilliseconds(50),
-                },
+                    UnloadTimeout = TimeSpan.FromMilliseconds(50)
+                }
             };
             var inner = new FurionFileSystemPluginStorage(options, environment);
             var storage = new CountingStorage(inner);

@@ -24,8 +24,8 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                InstallDirectory = " ",
-            },
+                InstallDirectory = " "
+            }
         };
 
         var exception = (await Assert.That(() => options.Validate()).ThrowsExactly<ArgumentException>())!;
@@ -42,8 +42,8 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                BundledDirectory = " ",
-            },
+                BundledDirectory = " "
+            }
         };
 
         var exception = (await Assert.That(() => options.Validate()).ThrowsExactly<ArgumentException>())!;
@@ -60,8 +60,8 @@ public sealed class FurionOptionsTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                IpRateLimitPermitLimit = 0,
-            },
+                IpRateLimitPermitLimit = 0
+            }
         };
         await Assert.That((await Assert.That(() => nonPositiveLimit.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!.ParamName).IsEqualTo("IpRateLimitPermitLimit");
 
@@ -69,8 +69,8 @@ public sealed class FurionOptionsTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                IpRateLimitWindow = TimeSpan.Zero,
-            },
+                IpRateLimitWindow = TimeSpan.Zero
+            }
         };
         await Assert.That((await Assert.That(() => nonPositiveWindow.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!.ParamName).IsEqualTo("IpRateLimitWindow");
 
@@ -78,8 +78,8 @@ public sealed class FurionOptionsTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                IpRateLimitEnabled = false,
-            },
+                IpRateLimitEnabled = false
+            }
         };
         disabled.Validate();
     }
@@ -255,8 +255,8 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DataDirectory = " ",
-            },
+                DataDirectory = " "
+            }
         };
 
         var exception = (await Assert.That(() => options.Validate()).ThrowsExactly<ArgumentException>())!;
@@ -276,8 +276,8 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                MaxPackageSizeBytes = size,
-            },
+                MaxPackageSizeBytes = size
+            }
         };
 
         var exception = (await Assert.That(() => options.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
@@ -297,32 +297,32 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                StartupTimeout = TimeSpan.FromSeconds(seconds),
-            },
+                StartupTimeout = TimeSpan.FromSeconds(seconds)
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception.ParamName).IsEqualTo("StartupTimeout");
         var exception2 = (await Assert.That(() => new FurionOptions
         {
             PluginHost = new FurionPluginHostOptions
             {
-                ShutdownTimeout = TimeSpan.FromSeconds(seconds),
-            },
+                ShutdownTimeout = TimeSpan.FromSeconds(seconds)
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception2.ParamName).IsEqualTo("ShutdownTimeout");
         var exception3 = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                InvocationTimeout = TimeSpan.FromSeconds(seconds),
-            },
+                InvocationTimeout = TimeSpan.FromSeconds(seconds)
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception3.ParamName).IsEqualTo("InvocationTimeout");
         var exception4 = (await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                MaxDepth = seconds,
-            },
+                MaxDepth = seconds
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>())!;
         await Assert.That(exception4.ParamName).IsEqualTo("MaxDepth");
     }
@@ -350,8 +350,8 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                BundledDirectory = null,
-            },
+                BundledDirectory = null
+            }
         }.Validate();
     }
 
@@ -370,8 +370,8 @@ public sealed class FurionOptionsTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                AuthenticationCallbackBaseUrl = value,
-            },
+                AuthenticationCallbackBaseUrl = value
+            }
         };
 
         await Assert.That(options.Validate).ThrowsExactly<ArgumentException>();
@@ -387,8 +387,8 @@ public sealed class FurionOptionsTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                AuthenticationCallbackBaseUrl = "https://app.example.com",
-            },
+                AuthenticationCallbackBaseUrl = "https://app.example.com"
+            }
         };
 
         await Assert.That(options.Validate).ThrowsNothing();
@@ -417,43 +417,43 @@ public sealed class FurionOptionsTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                SignatureReplayWindow = TimeSpan.Zero,
-            },
+                SignatureReplayWindow = TimeSpan.Zero
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>();
         await Assert.That(() => new FurionOptions
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                SignatureNonceCleanupInterval = 0,
-            },
+                SignatureNonceCleanupInterval = 0
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>();
         await Assert.That(() => new FurionOptions
         {
             PluginHost = new FurionPluginHostOptions
             {
-                PendingCleanupSweepInterval = TimeSpan.Zero,
-            },
+                PendingCleanupSweepInterval = TimeSpan.Zero
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>();
         await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientMaxBodyBytes = 0,
-            },
+                EndpointClientMaxBodyBytes = 0
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>();
         await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientMaxResponseBytes = (long)int.MaxValue + 1,
-            },
+                EndpointClientMaxResponseBytes = (long)int.MaxValue + 1
+            }
         }.Validate()).ThrowsExactly<ArgumentOutOfRangeException>();
         await Assert.That(() => new FurionOptions
         {
             PluginCall = new FurionPluginCallOptions
             {
-                EndpointClientBaseUrl = "https://example.com/base?token=secret",
-            },
+                EndpointClientBaseUrl = "https://example.com/base?token=secret"
+            }
         }.Validate()).ThrowsExactly<ArgumentException>();
     }
 
@@ -471,7 +471,7 @@ public sealed class FurionOptionsTests
                 ["Furion:PluginHost:PackageTrustPolicy"] = "Warn",
                 ["Furion:RequestSecurity:RequireSignature"] = "false",
                 ["Furion:PluginCall:MaxDepth"] = "3",
-                ["Furion:Observability:LogBufferMaxSize"] = "128",
+                ["Furion:Observability:LogBufferMaxSize"] = "128"
             })
             .Build();
 
@@ -495,8 +495,8 @@ public sealed class FurionOptionsTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                TrustedAuthors = ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],
-            },
+                TrustedAuthors = ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+            }
         };
 
         options.Validate();
@@ -531,8 +531,8 @@ public sealed class FurionOptionsTests
             PluginHost = new FurionPluginHostOptions
             {
                 TrustedAuthors = ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],
-                DeveloperPaths = ["/tmp/plugin"],
-            },
+                DeveloperPaths = ["/tmp/plugin"]
+            }
         };
 
         var snapshot = options.Snapshot();

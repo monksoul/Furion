@@ -30,8 +30,8 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DataDirectory = "furion-data",
-            },
+                DataDirectory = "furion-data"
+            }
         });
 
         store.Save([new FurionConfigurationStoredEntry("A:B", "v", false)], 1);
@@ -54,8 +54,8 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DataDirectory = "furion-data",
-            },
+                DataDirectory = "furion-data"
+            }
         });
         store.Load();
 
@@ -76,7 +76,7 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
         Directory.CreateDirectory(dataDirectory);
         var store = new CountingStore(new TestHostEnvironment(_root), new FurionOptions
         {
-            PluginHost = new FurionPluginHostOptions { DataDirectory = "furion-data" },
+            PluginHost = new FurionPluginHostOptions { DataDirectory = "furion-data" }
         });
         var lockPath = Path.Combine(dataDirectory, "configuration.lock");
         using var held = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -104,7 +104,7 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
         Directory.CreateDirectory(dataDirectory);
         var store = new CountingStore(new TestHostEnvironment(_root), new FurionOptions
         {
-            PluginHost = new FurionPluginHostOptions { DataDirectory = "furion-data-lockfree" },
+            PluginHost = new FurionPluginHostOptions { DataDirectory = "furion-data-lockfree" }
         });
         var lockPath = Path.Combine(dataDirectory, "configuration.lock");
         using var held = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);

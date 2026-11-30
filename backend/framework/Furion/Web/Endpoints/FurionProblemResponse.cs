@@ -130,7 +130,7 @@ internal static class FurionProblemResponse
             var context = new ProblemDetailsContext
             {
                 HttpContext = httpContext,
-                ProblemDetails = problem,
+                ProblemDetails = problem
             };
             if (await problemDetailsService.TryWriteAsync(context).ConfigureAwait(false))
             {

@@ -40,7 +40,7 @@ public sealed class FurionPluginInvocationGuardTests
         var options = new FurionOptions { PluginCall = new FurionPluginCallOptions { InvocationTimeout = TimeSpan.FromMilliseconds(50) } };
         var invocations = 0;
         var middleware = new FurionPluginInvocationGuardMiddleware(
-            async context =>
+            async _ =>
             {
                 Interlocked.Increment(ref invocations);
                 await Task.Delay(TimeSpan.FromMilliseconds(60), CancellationToken.None);

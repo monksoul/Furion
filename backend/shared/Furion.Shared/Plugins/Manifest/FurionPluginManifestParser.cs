@@ -37,7 +37,7 @@ internal static partial class FurionPluginManifestParser
     /// 简单名与带命名空间的全名都合法。
     /// </remarks>
     /// <returns>匹配事件名的正则</returns>
-    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_.]*$")]
+    [GeneratedRegex("^[A-Za-z_][A-Za-z0-9_.]*$")]
     private static partial Regex EventNameSyntax();
 
     /// <summary>
@@ -47,7 +47,7 @@ internal static partial class FurionPluginManifestParser
     /// 与 NuGet 包标识一致，允许字母、数字、点、下划线与连字符。
     /// </remarks>
     /// <returns>匹配包标识的正则</returns>
-    [GeneratedRegex(@"^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")]
+    [GeneratedRegex("^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$")]
     private static partial Regex NugetPackageIdSyntax();
 
     /// <summary>
@@ -57,7 +57,7 @@ internal static partial class FurionPluginManifestParser
     /// 精确版本，允许语义化版本后缀与构建元数据。
     /// </remarks>
     /// <returns>匹配版本的正则</returns>
-    [GeneratedRegex(@"^[A-Za-z0-9]([A-Za-z0-9.+_-]*[A-Za-z0-9])?$")]
+    [GeneratedRegex("^[A-Za-z0-9]([A-Za-z0-9.+_-]*[A-Za-z0-9])?$")]
     private static partial Regex NugetPackageVersionSyntax();
 
     /// <summary>
@@ -310,7 +310,7 @@ internal static partial class FurionPluginManifestParser
                     Integrity = endpoint.Integrity,
                     InteropOnly = endpoint.InteropOnly,
                     Tags = endpoint.Tags,
-                    InteropCallers = endpoint.InteropCallers,
+                    InteropCallers = endpoint.InteropCallers
                 })
             ],
             Frontend = manifest.Frontend,
@@ -321,7 +321,7 @@ internal static partial class FurionPluginManifestParser
             AdministrationContracts = manifest.AdministrationContracts,
             TargetFrameworks = manifest.TargetFrameworks,
             Process = manifest.Process,
-            Extensions = manifest.Extensions,
+            Extensions = manifest.Extensions
         };
     }
 

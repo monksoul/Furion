@@ -34,8 +34,8 @@ public sealed class FurionRequestSignatureTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                RequireSignature = false,
-            },
+                RequireSignature = false
+            }
         });
 
         await Assert.That(invoked).IsTrue();
@@ -54,7 +54,7 @@ public sealed class FurionRequestSignatureTests
         var builder = WebApplication.CreateBuilder();
         var options = new FurionOptions
         {
-            RequestSecurity = new FurionRequestSecurityOptions { RequireSignature = false },
+            RequestSecurity = new FurionRequestSecurityOptions { RequireSignature = false }
         };
         var context = new FurionModuleBuilderContext(null,
             builder.Services,
@@ -163,7 +163,7 @@ public sealed class FurionRequestSignatureTests
             ("abc", "nonce-12345678", "hmac-sha256=ab"),
             ("1700000000", "1234567", "hmac-sha256=ab"),
             ("1700000000", new string('n', 65), "hmac-sha256=ab"),
-            ("1700000000", "nonce-12345678", "sha256=ab"),
+            ("1700000000", "nonce-12345678", "sha256=ab")
         };
         foreach (var (timestamp, nonce, signature) in cases)
         {
@@ -458,7 +458,7 @@ public sealed class FurionRequestSignatureTests
     {
         var context = new DefaultHttpContext
         {
-            RequestServices = FurionTestAuthentication.CreateServices(),
+            RequestServices = FurionTestAuthentication.CreateServices()
         };
         context.Response.Body = new MemoryStream();
         return context;

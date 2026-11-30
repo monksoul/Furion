@@ -109,7 +109,7 @@ internal sealed class FurionIdentityModule : IFurionModule
             sp.GetService<ILogger<FurionIdentityTokenIssuer>>(),
             sp.GetService<IFurionTenantMembershipStore>(),
             grantAccessor: ResolveGrantAccessor(sp)));
-        services.TryAddSingleton<FurionUserDirectory>(static sp =>
+        services.TryAddSingleton(static sp =>
             new FurionUserDirectory(
                 sp.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>(),
                 sp.GetService<TimeProvider>(),

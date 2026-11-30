@@ -69,8 +69,8 @@ public class PluginLifecycleBenchmarks
             PluginHost = new FurionPluginHostOptions
             {
                 BundledDirectory = null,
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         };
         var environment = new BenchEnvironment(_root);
         _registry = new FurionPluginRegistry(

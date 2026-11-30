@@ -5,18 +5,19 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 测试读取的版本信息
+/// 供测试读取的框架版本信息
 /// </summary>
 /// <remarks>
-/// 版本取自框架程序集的说明版本，不读仓库文件，不另写版本字面量。
+/// 版本取自 Furion 程序集的信息版本，去掉加号后的构建元数据。
+/// 测试不要另写版本字面量。
 /// </remarks>
 internal static class FurionTestVersions
 {
     /// <summary>
     /// 读取当前框架版本
     /// </summary>
-    /// <returns>框架版本号</returns>
-    /// <exception cref="InvalidOperationException">程序集未声明说明版本时抛出</exception>
+    /// <returns>框架版本，不含构建元数据</returns>
+    /// <exception cref="InvalidOperationException">程序集未声明信息版本或值为空时抛出</exception>
     internal static string CurrentFrameworkVersion()
     {
         var informational = typeof(FurionApp).Assembly

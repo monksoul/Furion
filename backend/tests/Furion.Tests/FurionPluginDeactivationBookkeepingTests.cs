@@ -90,7 +90,7 @@ internal sealed class FurionPluginDeactivationBookkeepingTests
         Manifest = new FurionPluginManifest { Id = pluginId, Name = "簿记探针", Version = "1.0.0" },
         State = FurionPluginState.Enabled,
         InstallPath = AppContext.BaseDirectory,
-        InstalledAt = DateTimeOffset.UtcNow,
+        InstalledAt = DateTimeOffset.UtcNow
     };
 }
 

@@ -33,7 +33,7 @@ internal static class FurionWatchdogObservationChannel
         {
             FullMode = BoundedChannelFullMode.Wait,
             SingleReader = true,
-            SingleWriter = false,
+            SingleWriter = false
         });
 
     /// <summary>

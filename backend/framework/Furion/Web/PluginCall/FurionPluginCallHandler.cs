@@ -83,7 +83,7 @@ internal sealed class FurionPluginCallHandler(
         {
             Content = request.Content,
             Version = request.Version,
-            VersionPolicy = request.VersionPolicy,
+            VersionPolicy = request.VersionPolicy
         };
 
         foreach (var header in request.Headers)

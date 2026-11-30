@@ -155,7 +155,7 @@ public sealed class FurionPagesPluginTests
             using var featureForm = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["Name"] = "from-form",
-                ["__RequestVerificationToken"] = featuresToken,
+                ["__RequestVerificationToken"] = featuresToken
             });
             using var featurePost = await client.PostAsync("/furion/pages-plugin/Features/12", featureForm, cancellationToken);
             await Assert.That(featurePost.StatusCode).IsEqualTo(HttpStatusCode.OK);
@@ -229,7 +229,7 @@ public sealed class FurionPagesPluginTests
             using var postContent = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["Message"] = "hello",
-                ["__RequestVerificationToken"] = token,
+                ["__RequestVerificationToken"] = token
             });
             using var post = await client.PostAsync("/furion/pages-plugin/CodeBehind", postContent, cancellationToken);
             await Assert.That(post.StatusCode).IsEqualTo(HttpStatusCode.OK);
@@ -266,7 +266,7 @@ public sealed class FurionPagesPluginTests
 
             using var client = new HttpClient
             {
-                BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(app.App)),
+                BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(app.App))
             };
 
             var routeTemplates = app.App.Services.GetServices<EndpointDataSource>()
@@ -552,7 +552,7 @@ public sealed class FurionPagesPluginTests
     /// <returns>HTTP 客户端</returns>
     private static HttpClient CreateClient(WebApplication app) => new(new HttpClientHandler { UseCookies = true, CookieContainer = new CookieContainer() })
     {
-        BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(app)),
+        BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(app))
     };
 
     /// <summary>

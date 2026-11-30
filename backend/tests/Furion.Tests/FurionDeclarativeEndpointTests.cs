@@ -738,7 +738,7 @@ public sealed class FurionDeclarativeEndpointTests
         builder.AddFurion();
         if (auth is not null)
         {
-            builder.Services.AddSingleton<IFurionAuthenticationGate>(auth);
+            builder.Services.AddSingleton(auth);
         }
 
         var app = builder.Build();
@@ -751,7 +751,7 @@ public sealed class FurionDeclarativeEndpointTests
 
         if (auth is not null)
         {
-            app.Services.GetRequiredService<FurionDynamicServiceRegistry>().Register("demo", ServiceDescriptor.Singleton<IFurionAuthenticationGate>(auth));
+            app.Services.GetRequiredService<FurionDynamicServiceRegistry>().Register("demo", ServiceDescriptor.Singleton(auth));
         }
 
         await app.StartBoundedAsync(cancellationToken: cancellationToken).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);

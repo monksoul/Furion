@@ -380,7 +380,7 @@ internal sealed class FurionPluginHealthCheckExecutor
                 string text => Truncate(text),
                 bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal
                     or DateTime or DateTimeOffset or TimeSpan or Guid or Uri => pair.Value,
-                _ => pair.Value.GetType().FullName ?? pair.Value.GetType().Name,
+                _ => pair.Value.GetType().FullName ?? pair.Value.GetType().Name
             };
         }
 

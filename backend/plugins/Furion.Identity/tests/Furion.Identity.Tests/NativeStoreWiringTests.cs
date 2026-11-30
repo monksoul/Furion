@@ -45,7 +45,7 @@ public sealed class NativeStoreWiringTests
         typeof(SignInManager<FurionIdentityUser>),
         typeof(ISecurityStampValidator),
         typeof(ITwoFactorSecurityStampValidator),
-        typeof(IPasskeyHandler<FurionIdentityUser>),
+        typeof(IPasskeyHandler<FurionIdentityUser>)
     ];
 
     /// <summary>
@@ -53,7 +53,7 @@ public sealed class NativeStoreWiringTests
     /// </summary>
     private static readonly HashSet<Type> s_externalExtensionPoints =
     [
-        typeof(IFurionExternalLoginStore),
+        typeof(IFurionExternalLoginStore)
     ];
 
     /// <summary>

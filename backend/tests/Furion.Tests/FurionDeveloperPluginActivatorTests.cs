@@ -34,8 +34,8 @@ public sealed class FurionDeveloperPluginActivatorTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             };
             var activator = CreateActivator(options, "Development", host, view);
 
@@ -69,8 +69,8 @@ public sealed class FurionDeveloperPluginActivatorTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             };
             var activator = CreateActivator(options, "Production", host, view);
 
@@ -104,8 +104,8 @@ public sealed class FurionDeveloperPluginActivatorTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [invalid, valid],
-                },
+                    DeveloperPaths = [invalid, valid]
+                }
             };
             var activator = CreateActivator(options, "Development", host, view);
 
@@ -138,8 +138,8 @@ public sealed class FurionDeveloperPluginActivatorTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             };
             var activator = CreateActivator(options, "Development", host, view);
 
@@ -171,8 +171,8 @@ public sealed class FurionDeveloperPluginActivatorTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             };
             var activator = CreateActivator(options, "Development", host, view);
 
@@ -227,8 +227,8 @@ public sealed class FurionDeveloperPluginActivatorTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [directory],
-                },
+                    DeveloperPaths = [directory]
+                }
             };
             var activator = CreateActivator(options, "Development", host, view, externalHost);
 
@@ -312,7 +312,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     {
         var environment = new TestHelpers.FakeEnvironment(Path.GetTempPath())
         {
-            EnvironmentName = environmentName,
+            EnvironmentName = environmentName
         };
         return new FurionDeveloperPluginActivator(
             options,

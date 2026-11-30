@@ -379,7 +379,7 @@ internal sealed partial class FurionDynamicServiceRegistry
             {
                 var subject = keyedType.FullName ?? descriptor.ServiceType.Name;
                 services.Add(ServiceDescriptor.DescribeKeyed(descriptor.ServiceType, descriptor.ServiceKey,
-                    (current, key) => GuardImplementationActivation(() => ActivateInstance(pluginId, descriptor.ServiceType, keyedType, current, descriptor.Lifetime), pluginId, FurionDefaults.WatchdogActivationPhase, subject),
+                    (current, _) => GuardImplementationActivation(() => ActivateInstance(pluginId, descriptor.ServiceType, keyedType, current, descriptor.Lifetime), pluginId, FurionDefaults.WatchdogActivationPhase, subject),
                     descriptor.Lifetime));
             }
         }

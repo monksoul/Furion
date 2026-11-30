@@ -54,8 +54,8 @@ public sealed class FurionPackageTrustFailClosedTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                },
+                    PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+                }
             },
             environmentName: environmentName,
             withTrustStore: false);
@@ -79,8 +79,8 @@ public sealed class FurionPackageTrustFailClosedTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                },
+                    PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+                }
             },
             environmentName: "Production",
             withTrustStore: false);
@@ -104,8 +104,8 @@ public sealed class FurionPackageTrustFailClosedTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-                },
+                    PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+                }
             },
             environmentName: "Production",
             withTrustStore: false);
@@ -130,8 +130,8 @@ public sealed class FurionPackageTrustFailClosedTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-                },
+                    PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+                }
             },
             environmentName: "Production",
             withTrustStore: false);
@@ -161,8 +161,8 @@ public sealed class FurionPackageTrustFailClosedTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-                },
+                    PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+                }
             },
             environmentName: environmentName,
             withTrustStore: false);

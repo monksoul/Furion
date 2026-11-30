@@ -81,6 +81,6 @@ internal static class CliExitCodes
         $"  {IOError} file or network IO error",
         $"  {DiagnosticsFound} diagnostics found problems that need attention",
         $"  {HostRejected} the host rejected the management request (unauthorized, refused, conflicting or unprocessable)",
-        $"  {Canceled} canceled by the user",
+        $"  {Canceled} canceled by the user"
     ];
 }

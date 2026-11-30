@@ -212,8 +212,8 @@ public sealed class FurionPluginDeclarationBinderTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                StartupTimeout = TimeSpan.FromMilliseconds(150),
-            },
+                StartupTimeout = TimeSpan.FromMilliseconds(150)
+            }
         };
         var hub = new FurionDiscoveryHub(bus, null, NullLogger<FurionDiscoveryHub>.Instance, TimeProvider.System, options);
         var entered = new ManualResetEventSlim(false);

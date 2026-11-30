@@ -28,7 +28,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     public async Task Authenticate_NoAuthorizationHeader_ReturnsNoResult()
     {
         var gate = new RecordingGate(_ => null);
-        var result = await InvokeAsync(gate, http => { });
+        var result = await InvokeAsync(gate, _ => { });
 
         await Assert.That(result.Succeeded).IsFalse();
         await Assert.That(result.None).IsTrue();
@@ -212,8 +212,8 @@ public sealed class FurionBearerAuthenticationHandlerTests
         {
             PluginCall = new FurionPluginCallOptions
             {
-                InvocationTimeout = invocationTimeout ?? TimeSpan.FromSeconds(30),
-            },
+                InvocationTimeout = invocationTimeout ?? TimeSpan.FromSeconds(30)
+            }
         });
         if (gate is not null)
         {

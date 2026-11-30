@@ -205,7 +205,7 @@ internal sealed class HostGraph : IDisposable
 
         if (withDiscoveryStore)
         {
-            services.TryAddSingleton(static sp => new FurionDiscoveryStore(new FurionDiscoveryOptions()));
+            services.TryAddSingleton(static _ => new FurionDiscoveryStore(new FurionDiscoveryOptions()));
             services.TryAddSingleton<IFurionDiscoveryStore>(static sp => sp.GetRequiredService<FurionDiscoveryStore>());
         }
 

@@ -79,7 +79,7 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
             Evict(pluginId);
             return Task.CompletedTask;
         });
-        FurionOwnedEventSubscription.Subscribe<FurionPluginUninstalledEvent>(eventBus, (e, cancellationToken) =>
+        FurionOwnedEventSubscription.Subscribe<FurionPluginUninstalledEvent>(eventBus, (e, _) =>
         {
             _uninstalled[e.PluginId] = 0;
             return Task.CompletedTask;

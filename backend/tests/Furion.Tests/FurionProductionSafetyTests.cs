@@ -37,7 +37,7 @@ public sealed class FurionProductionSafetyTests
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
                 ContentRootPath = contentRoot,
-                EnvironmentName = "Production",
+                EnvironmentName = "Production"
             });
             builder.AddFurion();
             using var app = builder.Build();

@@ -80,7 +80,7 @@ internal sealed class FurionProviderLoginDescriptionProvider(FurionProviderLogin
             HttpMethod = "POST",
             RelativePath = FurionDefaults.AuthenticationPath(_routePrefix, "/" + providerId + "/login").TrimStart('/'),
             GroupName = fallback.GroupName,
-            ActionDescriptor = fallback.ActionDescriptor,
+            ActionDescriptor = fallback.ActionDescriptor
         };
 
         description.SupportedRequestFormats.Add(new ApiRequestFormat { MediaType = "application/json" });
@@ -90,12 +90,12 @@ internal sealed class FurionProviderLoginDescriptionProvider(FurionProviderLogin
             Type = requestType,
             Source = BindingSource.Body,
             IsRequired = true,
-            ModelMetadata = modelMetadataProvider.GetMetadataForType(requestType),
+            ModelMetadata = modelMetadataProvider.GetMetadataForType(requestType)
         });
         description.SupportedResponseTypes.Add(new ApiResponseType
         {
             StatusCode = StatusCodes.Status200OK,
-            Type = typeof(FurionLoginResponse),
+            Type = typeof(FurionLoginResponse)
         });
 
         return description;

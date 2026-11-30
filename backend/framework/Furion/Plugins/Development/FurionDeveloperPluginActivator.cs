@@ -151,7 +151,7 @@ internal sealed class FurionDeveloperPluginActivator
                 State = FurionPluginState.Enabled,
                 InstallPath = fullDirectory,
                 InstalledAt = _timeProvider.GetUtcNow(),
-                Entry = manifest.Entry,
+                Entry = manifest.Entry
             };
 
             if (manifest.Shape is FurionPluginShape.Frontend)

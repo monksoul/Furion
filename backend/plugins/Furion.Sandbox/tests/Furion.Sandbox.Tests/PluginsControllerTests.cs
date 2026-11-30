@@ -362,7 +362,7 @@ public sealed class PluginsControllerTests
         accessor.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "alice"),
-            new Claim(FurionDefaults.PermissionClaimType, "furion-sandbox.plugins.install"),
+            new Claim(FurionDefaults.PermissionClaimType, "furion-sandbox.plugins.install")
         ], "test"));
         accessor.HttpContext.Request.Body = new MemoryStream(new byte[11]);
         var administration = new StubPluginAdministration { RunningRecords = [], DenyNextInstallWithTrust = true };
@@ -386,7 +386,7 @@ public sealed class PluginsControllerTests
         accessor.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "alice"),
-            new Claim(FurionDefaults.PermissionClaimType, "furion-sandbox.plugins.trust"),
+            new Claim(FurionDefaults.PermissionClaimType, "furion-sandbox.plugins.trust")
         ], "test"));
         accessor.HttpContext.Request.Body = new MemoryStream(new byte[11]);
         var record = MakeRecord("demo-plugin", new FurionPluginManifest { Id = "demo-plugin", Name = "Demo", Version = "1.0.0" }, FurionPluginState.Enabled);
@@ -394,7 +394,7 @@ public sealed class PluginsControllerTests
         {
             RunningRecords = [],
             DenyNextInstallWithTrust = true,
-            InstallResult = [record],
+            InstallResult = [record]
         };
         var controller = new PluginsController(administration, new StubManifestLocalizer(), accessor, new FurionOptions { PluginHost = new FurionPluginHostOptions { MaxPackageSizeBytes = 1024 } }, identity: new StubPluginIdentity("furion-sandbox"));
 
@@ -443,8 +443,8 @@ public sealed class PluginsControllerTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    MaxPackageSizeBytes = 10,
-                },
+                    MaxPackageSizeBytes = 10
+                }
             });
 
         var result = await controller.Install(false, false, false, false, cancellationToken);
@@ -472,8 +472,8 @@ public sealed class PluginsControllerTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    MaxPackageSizeBytes = 10,
-                },
+                    MaxPackageSizeBytes = 10
+                }
             });
 
         var result = await controller.Install(false, false, false, false, cancellationToken);

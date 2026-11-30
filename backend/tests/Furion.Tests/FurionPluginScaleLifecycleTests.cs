@@ -257,8 +257,8 @@ public sealed class FurionPluginScaleLifecycleTests
                     BundledDirectory = null,
                     PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
                     StartupTimeout = TimeSpan.FromSeconds(10),
-                    ShutdownTimeout = TimeSpan.FromSeconds(10),
-                },
+                    ShutdownTimeout = TimeSpan.FromSeconds(10)
+                }
             };
             HostEnvironment = new TestHelpers.FakeEnvironment(Root);
             Services = new ServiceCollection()
@@ -841,8 +841,8 @@ public sealed class FurionPluginScaleLifecycleTests
                 BundledDirectory = null,
                 StartupTimeout = TimeSpan.FromSeconds(10),
                 ShutdownTimeout = TimeSpan.FromSeconds(10),
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         };
         using var graph = await HostGraph.Build(options);
         var registry = graph.Registry;

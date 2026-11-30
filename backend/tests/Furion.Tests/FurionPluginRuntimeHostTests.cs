@@ -1088,8 +1088,8 @@ public sealed class StartupHangPlugin : IFurionPlugin
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    StartupTimeout = TimeSpan.FromSeconds(1),
-                },
+                    StartupTimeout = TimeSpan.FromSeconds(1)
+                }
             };
             using var graph = await HostGraph.Build(options);
             var record = CreateRecord(directory, entry);
@@ -1157,8 +1157,8 @@ public sealed class ConstructorHangPlugin : IFurionPlugin
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    StartupTimeout = TimeSpan.FromSeconds(1),
-                },
+                    StartupTimeout = TimeSpan.FromSeconds(1)
+                }
             };
             using var graph = await HostGraph.Build(options);
             var record = CreateRecord(directory, entry);
@@ -1219,8 +1219,8 @@ public sealed class QuarantinedHangPlugin : IFurionPlugin
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    StartupTimeout = TimeSpan.FromSeconds(1),
-                },
+                    StartupTimeout = TimeSpan.FromSeconds(1)
+                }
             };
             using var graph = await HostGraph.Build(options);
             var record = CreateRecord(directory, entry);
@@ -1292,8 +1292,8 @@ public sealed class HangingStartupNoticeProvider : IFurionStartupNoticeProvider
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    StartupTimeout = TimeSpan.FromSeconds(1),
-                },
+                    StartupTimeout = TimeSpan.FromSeconds(1)
+                }
             };
             using var graph = await HostGraph.Build(options, configure: static services => services.AddSingleton<FurionStartupNoticeCollector>());
             var record = CreateRecord(directory, entry);

@@ -182,8 +182,8 @@ public sealed class FurionPluginCallTests
         {
             PluginCall = new FurionPluginCallOptions
             {
-                MaxDepth = 2,
-            },
+                MaxDepth = 2
+            }
         }, depth: depth, onNext: _ => observed = depth.Current);
 
         await Assert.That(invoked).IsTrue();

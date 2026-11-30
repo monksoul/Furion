@@ -47,7 +47,7 @@ public sealed class FurionDeveloperPluginResolverFaultTests : IDisposable
         var resolver = new FurionDeveloperPluginResolver(
             new FurionOptions
             {
-                PluginHost = new FurionPluginHostOptions { DeveloperDirectory = "plugins", DeveloperScanEnabled = false },
+                PluginHost = new FurionPluginHostOptions { DeveloperDirectory = "plugins", DeveloperScanEnabled = false }
             },
             new ThrowingEnvironment(() => new IOException("The content root is not readable.")),
             logger);
@@ -68,7 +68,7 @@ public sealed class FurionDeveloperPluginResolverFaultTests : IDisposable
         var resolver = new FurionDeveloperPluginResolver(
             new FurionOptions
             {
-                PluginHost = new FurionPluginHostOptions { DeveloperPaths = ["plugin-a"], DeveloperScanEnabled = false },
+                PluginHost = new FurionPluginHostOptions { DeveloperPaths = ["plugin-a"], DeveloperScanEnabled = false }
             },
             new ThrowingEnvironment(() => new IOException("The content root is not readable.")),
             logger);
@@ -89,7 +89,7 @@ public sealed class FurionDeveloperPluginResolverFaultTests : IDisposable
         var resolver = new FurionDeveloperPluginResolver(
             new FurionOptions
             {
-                PluginHost = new FurionPluginHostOptions { DeveloperDirectory = "plugins", DeveloperScanEnabled = false },
+                PluginHost = new FurionPluginHostOptions { DeveloperDirectory = "plugins", DeveloperScanEnabled = false }
             },
             new ThrowingEnvironment(() => new InvalidOperationException("The content root failed unexpectedly.")),
             logger);
@@ -113,7 +113,7 @@ public sealed class FurionDeveloperPluginResolverFaultTests : IDisposable
             var resolver = new FurionDeveloperPluginResolver(
                 new FurionOptions
                 {
-                    PluginHost = new FurionPluginHostOptions { DeveloperPaths = [directory], DeveloperScanEnabled = false },
+                    PluginHost = new FurionPluginHostOptions { DeveloperPaths = [directory], DeveloperScanEnabled = false }
                 },
                 new TestHelpers.FakeEnvironment(TestHelpers.CreateTempDirectory()),
                 new RecordingLogger());

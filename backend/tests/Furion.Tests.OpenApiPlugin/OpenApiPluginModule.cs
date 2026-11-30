@@ -34,7 +34,7 @@ internal sealed class OpenApiPluginModule : IFurionModule
 
         if (applicationSurface)
         {
-            context.Services.AddSingleton<IApiDescriptionGroupCollectionProvider>(static provider => provider.GetRequiredService<IFurionApiSurface>().Application);
+            context.Services.AddSingleton(static provider => provider.GetRequiredService<IFurionApiSurface>().Application);
         }
 
         context.Services.AddSingleton<OpenApiProbeService>();
@@ -48,11 +48,11 @@ internal sealed class OpenApiPluginModule : IFurionModule
                 Scheme = "bearer",
                 BearerFormat = "JWT",
                 In = ParameterLocation.Header,
-                Description = "Enter the token only; the Authorize dialog adds the Bearer prefix.",
+                Description = "Enter the token only; the Authorize dialog adds the Bearer prefix."
             });
             options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
-                [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+                [new OpenApiSecuritySchemeReference("Bearer", document)] = []
             });
 
             if (applicationSurface)

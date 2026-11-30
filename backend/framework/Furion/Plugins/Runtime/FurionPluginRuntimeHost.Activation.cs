@@ -78,7 +78,7 @@ internal sealed partial class FurionPluginRuntimeHost
                 var prefixBody = mount.GetPrefixBody(pluginId, _options.RoutePrefix);
                 var apiSurface = new FurionPluginApiSurface(string.IsNullOrEmpty(prefixBody) ? string.Empty : "/" + prefixBody, assembly, applicationApiSurface);
                 buffer.TryAdd(ServiceDescriptor.Singleton<IFurionApiSurface>(apiSurface));
-                buffer.TryAdd(ServiceDescriptor.Singleton<IApiDescriptionGroupCollectionProvider>(apiSurface.Own));
+                buffer.TryAdd(ServiceDescriptor.Singleton(apiSurface.Own));
             }
 
             var pluginRegistrationStart = buffer.Count;
@@ -395,7 +395,7 @@ internal sealed partial class FurionPluginRuntimeHost
     [
         typeof(IFurionAuthenticationGate),
         typeof(IFurionTokenIssuer),
-        typeof(IFurionTokenRevoker),
+        typeof(IFurionTokenRevoker)
     ];
 
     /// <summary>

@@ -72,7 +72,7 @@ internal static class FurionPluginEndpointMountExtensions
             FurionPluginMountSlot.Root => string.Empty,
             FurionPluginMountSlot.Admin => routePrefix.TrimStart('/'),
             FurionPluginMountSlot.Fixed => routePrefix.TrimStart('/') + "/" + FurionDefaults.FixedProcessMountSegment + "/" + pluginId,
-            _ => routePrefix.TrimStart('/') + "/" + pluginId,
+            _ => routePrefix.TrimStart('/') + "/" + pluginId
         };
     }
 }

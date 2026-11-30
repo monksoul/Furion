@@ -108,7 +108,7 @@ internal sealed class FurionPackageTrustEvaluator
         var packageFiles = archive.Entries
             .Where(static entry => !string.IsNullOrEmpty(entry.Name) && !string.Equals(entry.FullName, FurionDefaults.ManifestFileName, StringComparison.OrdinalIgnoreCase))
             .Select(entry => new KeyValuePair<string, Func<CancellationToken, Task<Stream>>>(entry.FullName,
-                _ => Task.FromResult<Stream>(entry.Open())))
+                _ => Task.FromResult(entry.Open())))
             .ToArray();
         var packageSha256 = await FurionPackageEntryDigest.ComputePackageAsync(packageFiles, cancellationToken).ConfigureAwait(false);
         if (!string.Equals(packageSha256, manifest.PackageSha256, StringComparison.OrdinalIgnoreCase))
@@ -128,7 +128,7 @@ internal sealed class FurionPackageTrustEvaluator
 
             var files = physicalPaths.Select(path =>
                 new KeyValuePair<string, Func<CancellationToken, Task<Stream>>>(path,
-                    token => Task.FromResult<Stream>(archive.Entries.First(entry => string.Equals(entry.FullName, path, StringComparison.Ordinal)).Open()))).ToArray();
+                    _ => Task.FromResult(archive.Entries.First(entry => string.Equals(entry.FullName, path, StringComparison.Ordinal)).Open()))).ToArray();
             entrySha256 = await FurionPackageEntryDigest.ComputeAsync(files, cancellationToken);
         }
 

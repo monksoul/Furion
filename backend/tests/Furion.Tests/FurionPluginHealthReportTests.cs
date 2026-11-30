@@ -26,7 +26,7 @@ public sealed class FurionPluginHealthReportTests
         var data = new Dictionary<string, object> { ["key"] = "value" };
         var checks = new Dictionary<string, HealthReportEntry>(StringComparer.Ordinal)
         {
-            ["probe"] = new(HealthStatus.Healthy, description: null, TimeSpan.Zero, exception: null, data),
+            ["probe"] = new(HealthStatus.Healthy, description: null, TimeSpan.Zero, exception: null, data)
         };
         var native = new HealthReport(checks, TimeSpan.Zero);
 
@@ -48,7 +48,7 @@ public sealed class FurionPluginHealthReportTests
         var entries = new Dictionary<string, HealthReportEntry>(StringComparer.Ordinal)
         {
             ["kernel-watchdog"] = new(HealthStatus.Healthy, null, TimeSpan.Zero, null, null, [FurionPluginHealthReport.KernelTag]),
-            ["demo/Self"] = new(HealthStatus.Degraded, "slow", TimeSpan.FromMilliseconds(5), null, null),
+            ["demo/Self"] = new(HealthStatus.Degraded, "slow", TimeSpan.FromMilliseconds(5), null, null)
         };
 
         var report = new FurionPluginHealthReport("demo", DateTimeOffset.UnixEpoch, new HealthReport(entries, TimeSpan.FromMilliseconds(5)));

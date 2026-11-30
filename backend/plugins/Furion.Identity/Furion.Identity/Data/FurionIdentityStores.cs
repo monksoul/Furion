@@ -173,7 +173,7 @@ internal sealed class EntityFrameworkAuthAuditStore(FurionIdentityDbContext db) 
             UserId = entry.UserId,
             TenantId = entry.TenantId,
             Outcome = entry.Outcome,
-            ClientAddress = entry.ClientAddress,
+            ClientAddress = entry.ClientAddress
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }

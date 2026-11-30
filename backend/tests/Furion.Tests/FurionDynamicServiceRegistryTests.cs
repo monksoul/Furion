@@ -148,7 +148,7 @@ public sealed class FurionDynamicServiceRegistryTests
     {
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
         var probe = new DisposableProbe();
-        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => probe));
+        registry.Register("demo", ServiceDescriptor.Singleton(_ => probe));
         await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(probe);
 
         await Assert.That(registry.Quarantine("demo")).IsTrue();
@@ -158,7 +158,7 @@ public sealed class FurionDynamicServiceRegistryTests
         await Assert.That(probe.IsDisposed).IsFalse();
 
         var secondProbe = new DisposableProbe();
-        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => secondProbe));
+        registry.Register("demo", ServiceDescriptor.Singleton(_ => secondProbe));
         await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(secondProbe);
         await Assert.That(registry.Quarantine("demo")).IsTrue();
         await Assert.That(probe.IsDisposed).IsTrue();
@@ -176,14 +176,14 @@ public sealed class FurionDynamicServiceRegistryTests
     {
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
         var oldProbe = new DisposableProbe();
-        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => oldProbe));
+        registry.Register("demo", ServiceDescriptor.Singleton(_ => oldProbe));
         _ = registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>();
 
         var quarantined = registry.QuarantineAndCapture("demo");
         await Assert.That(quarantined).IsNotNull();
 
         var newProbe = new DisposableProbe();
-        registry.Register("demo", ServiceDescriptor.Singleton<DisposableProbe>(_ => newProbe));
+        registry.Register("demo", ServiceDescriptor.Singleton(_ => newProbe));
         await Assert.That(registry.GetPluginProvider("demo").GetRequiredService<DisposableProbe>()).IsSameReferenceAs(newProbe);
         await Assert.That(oldProbe.IsDisposed).IsFalse();
 
@@ -822,8 +822,8 @@ public sealed class FurionDynamicServiceRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider(), options: options);
         var plugin = NewView("hang", registry);
@@ -857,8 +857,8 @@ public sealed class FurionDynamicServiceRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider(), options: options);
         NewView("hang", registry).AddScoped<HangingDisposable, HangingDisposable>();
@@ -889,8 +889,8 @@ public sealed class FurionDynamicServiceRegistryTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                ShutdownTimeout = TimeSpan.FromMilliseconds(120),
-            },
+                ShutdownTimeout = TimeSpan.FromMilliseconds(120)
+            }
         };
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider(), options: options);
         NewView("bad", registry).AddScoped<ThrowingDisposeMarker, ThrowingDisposeMarker>();
@@ -1239,7 +1239,7 @@ public sealed class FurionDynamicServiceRegistryTests
     public async Task SelfResolvingFactory_ThrowsActivationFailure()
     {
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
-        registry.Register("demo", ServiceDescriptor.Singleton<ICycleAlpha>(services => services.GetRequiredService<ICycleAlpha>()));
+        registry.Register("demo", ServiceDescriptor.Singleton(services => services.GetRequiredService<ICycleAlpha>()));
 
         var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<ICycleAlpha>()).ThrowsExactly<FurionPluginOperationException>())!;
 

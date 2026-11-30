@@ -422,8 +422,8 @@ internal static class FurionHostSurfaceLedger
         "Furion.Hosting.Mvc.FurionControllerAuthorizationPolicyCollector",
         "Furion.Web.Endpoints.FurionRootRouteTable",
         "Microsoft.AspNetCore.Http.IProblemDetailsService",
-        "Microsoft.AspNetCore.Http.Timeouts.ICancellationTokenLinker",
-        ];
+        "Microsoft.AspNetCore.Http.Timeouts.ICancellationTokenLinker"
+    ];
 
     /// <summary>
     /// 配置读取面

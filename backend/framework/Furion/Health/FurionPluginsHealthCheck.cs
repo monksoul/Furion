@@ -104,7 +104,7 @@ internal sealed class FurionPluginsHealthCheck(FurionPluginHealthCheckExecutor e
             ["healthy"] = healthy,
             ["degraded"] = degraded,
             ["unhealthy"] = unhealthy,
-            ["total"] = statuses.Count,
+            ["total"] = statuses.Count
         };
 
         return new HealthCheckResult(worst, description, data: data);

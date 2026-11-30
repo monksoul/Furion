@@ -27,5 +27,5 @@ public enum FurionModuleSource
     /// <summary>
     /// 插件贡献的模块
     /// </summary>
-    Plugin = 3,
+    Plugin = 3
 }

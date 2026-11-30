@@ -258,7 +258,7 @@ public sealed class UserAdministrationNativeTests
             services.AddSingleton<IFurionTenant, NullTenant>();
             var revoker = new RecordingRevoker();
             services.AddSingleton<IFurionTokenRevoker>(revoker);
-            services.AddScoped<FurionUserDirectory>(static provider => new FurionUserDirectory(
+            services.AddScoped(static provider => new FurionUserDirectory(
                 provider.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>(),
                 TimeProvider.System,
                 provider.GetRequiredService<IFurionTenant>(),

@@ -24,12 +24,8 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 全仓测试共用的工具方法与假实现集合
+/// 测试共用的工具方法与假实现集合
 /// </summary>
-/// <remarks>
-/// 提供临时目录、空闲端口、插件包构造、GC 回收等待等公共帮手。
-/// 数据全部落在临时目录，不依赖真实环境。
-/// </remarks>
 internal static class TestHelpers
 {
     /// <summary>
@@ -64,15 +60,15 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 挂载监听指定整数计数器的监听者
+    /// 创建指定计数器的指标监听者
     /// </summary>
     /// <param name="instrumentName">计数器指标名</param>
     /// <param name="values">收集每次记录的数值</param>
     /// <param name="tagValues">收集指定标签的取值，为空表示不收集标签</param>
-    /// <param name="tagKey">要收集的标签名，默认 reason</param>
+    /// <param name="tagKey">要收集的标签名，默认 <c>reason</c></param>
     /// <returns>指标监听者，用完释放</returns>
-    /// <exception cref="ArgumentNullException">instrumentName 或 values 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">instrumentName 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">指标名或收集清单为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">指标名为空或只含空白时抛出</exception>
     internal static MeterListener AttachCounterListener(string instrumentName, List<int> values, List<string>? tagValues = null, string tagKey = "reason")
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(instrumentName);
@@ -86,7 +82,7 @@ internal static class TestHelpers
             }
         };
 
-        listener.SetMeasurementEventCallback<int>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<int>((instrument, value, tags, _) =>
         {
             if (instrument.Name != instrumentName)
             {
@@ -120,10 +116,10 @@ internal static class TestHelpers
     /// 限时等到目标被回收
     /// </summary>
     /// <remarks>
-    /// 退避重试至多五秒，到点即返回。
+    /// 退避重试至多 5 秒，到点即返回。
     /// </remarks>
     /// <param name="contextReference">目标弱引用，可为普通对象或装载上下文</param>
-    /// <exception cref="ArgumentNullException">contextReference 为 null 时抛出</exception>
+    /// <exception cref="ArgumentNullException">目标弱引用为空时抛出</exception>
     internal static void WaitForCollection(WeakReference contextReference)
     {
         ArgumentNullException.ThrowIfNull(contextReference);
@@ -147,7 +143,7 @@ internal static class TestHelpers
     /// 强制一次压缩大对象堆的完整阻塞回收
     /// </summary>
     /// <remarks>
-    /// 阻塞当前线程，直到可回收对象真正释放。
+    /// 阻塞当前线程，等回收与终结器处理完。
     /// </remarks>
     internal static void ForceFullCollection()
     {
@@ -166,7 +162,8 @@ internal static class TestHelpers
     /// <param name="reference">指向装载上下文或其对象的弱引用</param>
     /// <param name="timeout">总等待上限，默认 30 秒</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="ArgumentNullException">reference 为 null 时抛出</exception>
+    /// <exception cref="ArgumentNullException">目标弱引用为空时抛出</exception>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     internal static async Task WaitForUnloadAsync(WeakReference reference, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reference);
@@ -246,10 +243,9 @@ internal static class TestHelpers
     /// 监听可回收装载上下文卸载事件的挂接件
     /// </summary>
     /// <remarks>
-    /// 可回收装载上下文是装载插件 dll 的独立容器，卸载时整容器连同程序集释放内存。
-    /// 以弱引用持有上下文，不阻止回收。
-    /// 上下文触发卸载时把 Unloaded 任务置为完成。
-    /// 用 Unhook 退订事件，上下文已回收时取不到目标直接跳过。
+    /// 可回收装载上下文是装载插件 DLL 的独立容器，卸载时连同程序集释放内存。
+    /// 以弱引用持有上下文，上下文卸载时把 <see cref="Unloaded" /> 任务置为完成。
+    /// 用 <see cref="Unhook" /> 退订事件，上下文已回收时取不到目标直接跳过。
     /// </remarks>
     private sealed class UnloadingHook
     {
@@ -303,7 +299,7 @@ internal static class TestHelpers
     /// 列出静态字段中仍引用目标装载上下文的条目
     /// </summary>
     /// <remarks>
-    /// 只在卸载超时后调用，遍历有限条目并吞掉反射异常。
+    /// 只在卸载超时后调用，反射失败时跳过。
     /// </remarks>
     /// <param name="reference">装载上下文弱引用</param>
     /// <returns>按声明类型与字段名排序的引用描述</returns>
@@ -373,7 +369,7 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 判断值是否直接或经集合元素引用目标对象
+    /// 判断值是否直接或经装载上下文引用目标
     /// </summary>
     /// <param name="value">待检查值</param>
     /// <param name="target">目标对象</param>
@@ -418,18 +414,20 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 内容根到仍在使用它的测试宿主
+    /// 内容根到存活测试宿主的映射
     /// </summary>
     /// <remarks>
-    /// 删除临时内容根前必须先释放宿主，否则配置 reload 的 FileSystemWatcher 会在目录消失后回调抛异常。
+    /// 删除临时内容根前必须先释放登记的宿主。
+    /// 否则配置重载的文件监听会在目录消失后报错。
     /// </remarks>
     internal static readonly ConcurrentDictionary<string, FurionTestApp> s_rootHosts = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 内容根到仍在使用它的 Web 宿主
+    /// 内容根到存活 Web 宿主的映射
     /// </summary>
     /// <remarks>
-    /// 直接经 CreateBuilder 建立的宿主不在 FurionTestApp 里，同样要保证删除临时根前先释放。
+    /// 直接经 <c>CreateBuilder</c> 建立的宿主不在测试夹具里。
+    /// 删除临时根前同样要先释放。
     /// </remarks>
     internal static readonly ConcurrentDictionary<string, WebApplication> s_rootApps = new(StringComparer.Ordinal);
 
@@ -437,11 +435,12 @@ internal static class TestHelpers
     /// 限时重试删除目录
     /// </summary>
     /// <remarks>
-    /// 删除失败时触发完整回收后退避重试，最多约两秒，不抛异常。
-    /// 句柄长时间不释放时放弃本次清理。
+    /// 先释放登记宿主再删除目录，删不掉时放弃。
+    /// 目录删除本身不抛异常。
     /// </remarks>
     /// <param name="directory">目录路径</param>
-    /// <param name="wait">是否同步等待删除完成，默认否</param>
+    /// <param name="wait">是否同步等待删除完成，默认假</param>
+    /// <exception cref="TimeoutException">释放登记宿主超时未完成时抛出</exception>
     internal static void TryDeleteDirectory(string directory, bool wait = false)
     {
         if (s_rootHosts.TryRemove(directory, out var liveHost))
@@ -513,13 +512,13 @@ internal static class TestHelpers
     /// 创建已装配大脑但未联网启动的真实宿主应用
     /// </summary>
     /// <remarks>
-    /// 注册中心、运行宿主、动态注册表全部按真实产品装配。
-    /// 不启动网络监听，插件经注册中心在进程内安装。
+    /// 全部服务按真实产品装配，不启动网络监听。
+    /// 插件经注册中心在进程内安装。
     /// </remarks>
     /// <param name="contentRoot">内容根目录，空时新建临时目录并在释放时删除</param>
     /// <param name="configure">大脑配置回调，空时不额外配置</param>
     /// <param name="environmentName">宿主环境名，空时取进程环境</param>
-    /// <param name="configureServices">服务注册回调，空时不额外注册，可换入可观测的假锚点等测试替身</param>
+    /// <param name="configureServices">服务注册回调，空时不额外注册</param>
     /// <returns>可释放的测试宿主</returns>
     internal static FurionTestApp CreateApp(string? contentRoot = null, Action<FurionOptions>? configure = null, string? environmentName = null, Action<IServiceCollection>? configureServices = null)
     {
@@ -559,7 +558,7 @@ internal static class TestHelpers
     internal static string HostFingerprint() => new FurionLicenseVerifier().ComputeHostFingerprint();
 
     /// <summary>
-    /// 创建无租户的租户上下文
+    /// 创建宿主域租户上下文
     /// </summary>
     /// <returns>租户上下文</returns>
     internal static FurionTenant Tenant() => new();
@@ -568,10 +567,10 @@ internal static class TestHelpers
     /// 构建插件清单
     /// </summary>
     /// <param name="id">插件标识</param>
-    /// <param name="dependencies">依赖声明</param>
+    /// <param name="dependencies">依赖声明，默认空</param>
     /// <param name="version">版本，默认 1.0.0</param>
     /// <param name="entry">入口程序集名，空表示按插件标识推导</param>
-    /// <param name="system">是否系统级插件，默认 false</param>
+    /// <param name="system">是否系统级插件，默认假</param>
     /// <returns>插件清单</returns>
     internal static FurionPluginManifest Manifest(string id, string[]? dependencies = null, string version = "1.0.0", string? entry = null, bool system = false) => new()
     {
@@ -640,8 +639,7 @@ internal static class TestHelpers
     /// 计算包内容签名摘要
     /// </summary>
     /// <remarks>
-    /// 清单文件不参与摘要，由规范化清单单独签名。
-    /// 条目按路径排序后逐项拼接摘要。
+    /// 清单文件不参与摘要，条目按路径排序保证结果稳定。
     /// </remarks>
     /// <param name="entries">包内容条目，路径与文本内容</param>
     /// <returns>包内容摘要十六进制字符串</returns>
@@ -657,8 +655,7 @@ internal static class TestHelpers
     /// 计算包内容签名摘要
     /// </summary>
     /// <remarks>
-    /// 清单文件不参与摘要，由规范化清单单独签名。
-    /// 条目按路径排序后逐项拼接摘要。
+    /// 清单文件不参与摘要，条目按路径排序保证结果稳定。
     /// </remarks>
     /// <param name="entries">包内容条目，路径与文本内容</param>
     /// <returns>包内容摘要十六进制字符串</returns>
@@ -700,10 +697,10 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 判断承载测试程序集是否为 Debug 构建
+    /// 判断测试程序集是否为 Debug 构建
     /// </summary>
     /// <remarks>
-    /// 以测试程序集的 JIT 优化开关判定，Debug 构建下相对耗时断言不稳定。
+    /// JIT 优化被禁用即视为 Debug 构建。
     /// </remarks>
     /// <returns>Debug 构建返回真</returns>
     internal static bool IsDebugBuild()
@@ -716,8 +713,7 @@ internal static class TestHelpers
     /// 按构建配置缩放规模
     /// </summary>
     /// <remarks>
-    /// Release 用全量规模，Debug 用缩小档。
-    /// 行为断言在两种配置下都执行，Debug 只是规模更小、跑得更快。
+    /// 行为断言在两种配置下都执行。
     /// </remarks>
     /// <param name="full">Release 下的规模</param>
     /// <param name="reduced">Debug 下的规模</param>
@@ -728,8 +724,7 @@ internal static class TestHelpers
     /// 断言耗时在预算内
     /// </summary>
     /// <remarks>
-    /// 绝对时间预算只拦数量级退化，任何构建配置都打印实际耗时。
-    /// Debug 构建只打印不断言，未优化代码的绝对耗时没有判定意义。
+    /// Debug 构建只打印不断言，任何配置都打印实际耗时。
     /// </remarks>
     /// <param name="actual">实际耗时</param>
     /// <param name="budget">时间预算</param>
@@ -759,7 +754,7 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 本进程创建的临时目录，进程退出时兜底清理
+    /// 本进程创建的临时目录登记表
     /// </summary>
     private static readonly ConcurrentDictionary<string, byte> s_tempDirectories = new(StringComparer.Ordinal);
 
@@ -767,7 +762,7 @@ internal static class TestHelpers
     /// 进程退出兜底清理尚未删除的临时目录
     /// </summary>
     /// <remarks>
-    /// 用例自己的 finally 是首选清理路径。进程退出兜底只覆盖文件仍被占用、首次删除失败的残留。
+    /// 进程退出兜底只清理用例没有删掉的残留目录。
     /// </remarks>
     /// <param name="directory">临时目录绝对路径</param>
     private static void RegisterTempDirectory(string directory)
@@ -802,11 +797,11 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 进程退出时仍被文件句柄锁住的目录交给独立进程稍后删除
+    /// 把仍被锁住的临时目录交给独立进程删除
     /// </summary>
     /// <remarks>
-    /// 进程退出阶段运行时尚未关闭装载上下文里的文件映射，本进程删不掉。
-    /// 独立清理进程等父进程退出、句柄释放后再删，删除目标只接受本进程登记过的临时目录。
+    /// 进程退出时装载上下文里的文件映射还没关闭，本进程删不掉。
+    /// 交给独立进程在父进程退出后删除，只删本进程登记过的目录。
     /// </remarks>
     /// <param name="directories">本进程登记且退出时仍存在的临时目录</param>
     private static void SpawnDeferredCleanup(IReadOnlyList<string> directories)
@@ -838,20 +833,22 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 用真实打包器把测试输出下的插件暂存目录打成插件包
+    /// 用真实打包器打包测试暂存目录
     /// </summary>
     /// <remarks>
     /// 暂存目录由构建期复制产生，运行期只读。
-    /// 外部构建节点、实时扫描或索引进程可能瞬时独占其中的文件。
-    /// 打包读取遇到文件占用时按短退避有限重试并记录，重试耗尽仍抛出原异常。
-    /// 打包产出的临时包文件同样按有限重试删除，删不掉时放弃删除。
+    /// 打包和临时包删除都按有限重试处理文件被独占的情况。
+    /// 重试耗尽仍抛出原异常，临时包删不掉时放弃删除。
     /// </remarks>
     /// <param name="stagingFolder">暂存目录名</param>
-    /// <param name="includeXmlDocs">是否随包携带 XML 文档，默认 false</param>
+    /// <param name="includeXmlDocs">是否随包携带 XML 文档，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>插件包内存流</returns>
-    /// <exception cref="ArgumentNullException">stagingFolder 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">stagingFolder 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">暂存目录名为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">暂存目录名为空或只含空白时抛出</exception>
+    /// <exception cref="IOException">文件被占用且重试用尽时抛出</exception>
+    /// <exception cref="UnauthorizedAccessException">文件无权限且重试用尽时抛出</exception>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     internal static async Task<MemoryStream> PackStagingAsync(string stagingFolder, bool includeXmlDocs = false, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(stagingFolder);
@@ -936,8 +933,8 @@ internal static class TestHelpers
     /// 把普通流包装成不可寻址的只读流
     /// </summary>
     /// <remarks>
-    /// 寻址指随意移动读写位置，包装后 CanSeek 恒为 false。
-    /// 只转发读操作，写、定位、取长度、刷新全部抛 NotSupportedException。
+    /// 寻址指随意移动读写位置，包装后 <see cref="Stream.CanSeek" /> 恒为假。
+    /// 只转发读操作，写、定位、取长度、刷新全部抛 <see cref="NotSupportedException" />。
     /// </remarks>
     internal sealed class NonSeekableStream : Stream
     {
@@ -988,8 +985,7 @@ internal static class TestHelpers
     /// </summary>
     /// <remarks>
     /// 内容根由调用方传入。
-    /// 环境名默认 Development，可以改。
-    /// 文件提供器用空实现。
+    /// 环境名默认 <c>Development</c>，文件提供器用空实现。
     /// </remarks>
     internal sealed class FakeEnvironment : IHostEnvironment
     {
@@ -1017,7 +1013,7 @@ internal static class TestHelpers
     /// </summary>
     /// <remarks>
     /// 只把激活与停用的插件标识记进清单，不真装载程序集。
-    /// 给 ActivateError 或 DeactivateError 赋值可模拟失败。
+    /// 给激活异常或停用异常属性赋值可模拟失败。
     /// 程序集与插件实例经注入的委托返回。
     /// </remarks>
     internal sealed class FakePluginHost : IFurionPluginHost
@@ -1135,7 +1131,7 @@ internal static class TestHelpers
     /// </summary>
     /// <remarks>
     /// 重启与停止都不真重启进程，只累计调用次数。
-    /// 返回值由 Result 属性预设，默认成功。
+    /// 返回值由结果属性预设，默认成功。
     /// </remarks>
     internal sealed class FakeHostLifecycle : IFurionHostLifecycle
     {
@@ -1169,7 +1165,7 @@ internal static class TestHelpers
     /// </summary>
     /// <remarks>
     /// 插件标识到包流工厂的映射。
-    /// 用 Add 登记插件，OpenPackageAsync 按标识取包。
+    /// 用 <c>Add</c> 登记插件，<c>OpenPackageAsync</c> 按标识取包。
     /// 未登记的标识返回空。
     /// </remarks>
     internal sealed class FakeCatalog : IFurionPluginCatalog
@@ -1194,7 +1190,7 @@ internal static class TestHelpers
         public void Add(string pluginId, Func<Stream> factory) => _packages[pluginId] = factory;
 
         /// <inheritdoc />
-        public Task<Stream?> OpenPackageAsync(string pluginId, CancellationToken cancellationToken = default) => Task.FromResult<Stream?>(_packages.TryGetValue(pluginId, out var factory) ? factory() : null);
+        public Task<Stream?> OpenPackageAsync(string pluginId, CancellationToken cancellationToken = default) => Task.FromResult(_packages.TryGetValue(pluginId, out var factory) ? factory() : null);
     }
 
     /// <summary>
@@ -1202,7 +1198,7 @@ internal static class TestHelpers
     /// </summary>
     /// <remarks>
     /// 只读接口从内存记录清单取值，是否激活由委托决定。
-    /// 安装卸载启用停用一律抛 NotSupportedException。
+    /// 安装卸载启用停用一律抛 <see cref="NotSupportedException" />。
     /// 生命周期方法全是空操作，不真卸任何插件。
     /// </remarks>
     internal sealed class FakeRouteRegistry : IFurionPluginRegistry, IFurionPluginRegistryLifecycle
@@ -1307,8 +1303,7 @@ internal static class TestHelpers
     /// 装配好大脑的真实宿主测试夹具
     /// </summary>
     /// <remarks>
-    /// 暴露注册中心、运行宿主、动态服务注册表等关键服务。
-    /// 释放时先停应用再释放容器。
+    /// 暴露注册中心、运行宿主等关键服务。
     /// 自建临时目录随释放删除，调用方传入的目录不删。
     /// </remarks>
     /// <param name="app">已装配大脑的宿主应用</param>
@@ -1351,6 +1346,8 @@ internal static class TestHelpers
         /// </summary>
         /// <param name="url">监听地址，默认本机随机端口</param>
         /// <param name="cancellationToken">取消令牌</param>
+        /// <exception cref="TimeoutException">超过启动上限仍未完成时抛出</exception>
+        /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
         public async Task StartAsync(string url = "http://127.0.0.1:0", CancellationToken cancellationToken = default)
         {
             App.Urls.Clear();
@@ -1361,7 +1358,7 @@ internal static class TestHelpers
         /// <summary>
         /// 停止并释放应用，删除自建目录
         /// </summary>
-        /// <exception cref="TimeoutException">释放超过 90 秒仍未完成时抛出</exception>
+        /// <exception cref="TimeoutException">应用释放超过 60 秒或整体超过 90 秒时抛出</exception>
         public void Dispose()
         {
             DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(90)).GetAwaiter().GetResult();
@@ -1370,7 +1367,6 @@ internal static class TestHelpers
         /// <summary>
         /// 异步停止并释放应用，删除自建目录
         /// </summary>
-        /// <returns>释放完成任务</returns>
         /// <exception cref="TimeoutException">应用释放超过 60 秒仍未完成时抛出</exception>
         public async ValueTask DisposeAsync()
         {
@@ -1413,7 +1409,7 @@ internal static class TestHelpers
 internal static class TestHostLifecycleExtensions
 {
     /// <summary>
-    /// 启停默认上限
+    /// 启停默认上限，30 秒
     /// </summary>
     private static readonly TimeSpan s_defaultTimeout = TimeSpan.FromSeconds(30);
 
@@ -1421,11 +1417,11 @@ internal static class TestHostLifecycleExtensions
     /// 限时启动宿主
     /// </summary>
     /// <param name="app">宿主应用</param>
-    /// <param name="timeout">启动上限，空时用默认值</param>
+    /// <param name="timeout">启动上限，空时默认 30 秒</param>
     /// <param name="cancellationToken">取消令牌，默认不取消</param>
-    /// <returns>启动完成的任务</returns>
     /// <exception cref="ArgumentNullException">宿主应用为空时抛出</exception>
     /// <exception cref="TimeoutException">超过上限仍未启动完成时抛出</exception>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public static async Task StartBoundedAsync(this WebApplication app, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -1437,11 +1433,11 @@ internal static class TestHostLifecycleExtensions
     /// 限时停止宿主
     /// </summary>
     /// <param name="app">宿主应用</param>
-    /// <param name="timeout">停止上限，空时用默认值</param>
+    /// <param name="timeout">停止上限，空时默认 30 秒</param>
     /// <param name="cancellationToken">取消令牌，默认不取消</param>
-    /// <returns>停止完成的任务</returns>
     /// <exception cref="ArgumentNullException">宿主应用为空时抛出</exception>
     /// <exception cref="TimeoutException">超过上限仍未停止完成时抛出</exception>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public static async Task StopBoundedAsync(this WebApplication app, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -1459,8 +1455,8 @@ internal static class TestHostLifecycleExtensions
     /// <param name="stage">阶段名，写进超时消息</param>
     /// <param name="timeout">上限</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>操作完成的任务</returns>
     /// <exception cref="TimeoutException">超过上限仍未完成时抛出</exception>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     private static async Task AwaitBoundedAsync(Task operation, string stage, TimeSpan timeout, CancellationToken cancellationToken)
     {
         try

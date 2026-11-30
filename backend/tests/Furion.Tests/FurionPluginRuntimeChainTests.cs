@@ -69,8 +69,8 @@ public sealed class FurionPluginRuntimeChainTests
                 BundledDirectory = null,
                 StartupTimeout = TimeSpan.FromSeconds(30),
                 ShutdownTimeout = TimeSpan.FromSeconds(30),
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         };
         ReportMemory("baseline-process");
         using var graph = await HostGraph.Build(options);
@@ -174,8 +174,8 @@ public sealed class FurionPluginRuntimeChainTests
                 BundledDirectory = null,
                 StartupTimeout = TimeSpan.FromMinutes(5),
                 ShutdownTimeout = TimeSpan.FromMinutes(5),
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         };
 
         ReportMemory("baseline-process");
@@ -261,8 +261,8 @@ public sealed class FurionPluginRuntimeChainTests
                 BundledDirectory = null,
                 StartupTimeout = TimeSpan.FromMinutes(5),
                 ShutdownTimeout = TimeSpan.FromMinutes(5),
-                PackageTrustPolicy = FurionPackageTrustPolicy.Warn,
-            },
+                PackageTrustPolicy = FurionPackageTrustPolicy.Warn
+            }
         };
 
         ReportMemory("loop-baseline-process");

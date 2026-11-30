@@ -281,7 +281,7 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.Id.ToString(CultureInfo.InvariantCulture)),
-            new(ClaimTypes.Name, user.Username),
+            new(ClaimTypes.Name, user.Username)
         };
         if (!string.IsNullOrWhiteSpace(user.DisplayName))
         {

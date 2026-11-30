@@ -27,5 +27,5 @@ internal enum FurionReclamationOutcome
     /// <summary>
     /// 没有要删除的目录，装载上下文已回收
     /// </summary>
-    NothingToRemove,
+    NothingToRemove
 }

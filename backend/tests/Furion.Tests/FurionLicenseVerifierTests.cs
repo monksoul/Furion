@@ -147,8 +147,8 @@ public sealed class FurionLicenseVerifierTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                DataDirectory = "furion-data",
-            },
+                DataDirectory = "furion-data"
+            }
         };
 
         var path = FurionLicenseVerifier.GetLicensePath(options, environment, "paid");

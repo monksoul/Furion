@@ -268,7 +268,7 @@ public sealed class FurionBufferEvictionTests
         /// </summary>
         public EvictionProbe()
         {
-            _listener.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
+            _listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
             {
                 string? stream = null;
                 string? ring = null;

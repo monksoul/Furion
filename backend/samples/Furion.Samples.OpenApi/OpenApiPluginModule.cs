@@ -5,7 +5,6 @@
 using Furion.Modules;
 using Furion.Plugins.Scope;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
@@ -19,7 +18,7 @@ internal sealed class OpenApiPluginModule : IFurionModule
     /// <inheritdoc />
     public void ConfigureBuilder(FurionModuleBuilderContext context)
     {
-        context.Services.AddSingleton<IApiDescriptionGroupCollectionProvider>(static provider => provider.GetRequiredService<IFurionApiSurface>().Application);
+        context.Services.AddSingleton(static provider => provider.GetRequiredService<IFurionApiSurface>().Application);
 
         context.Services.AddSwaggerGen(options =>
         {
@@ -27,7 +26,7 @@ internal sealed class OpenApiPluginModule : IFurionModule
             {
                 Title = "Furion application API",
                 Version = "v1",
-                Description = "Hosted by the OpenAPI plugin. It documents the whole application surface.",
+                Description = "Hosted by the OpenAPI plugin. It documents the whole application surface."
             });
 
             options.AddSecurityDefinition(FurionDefaults.BearerPrefix.Trim(), new OpenApiSecurityScheme
@@ -37,11 +36,11 @@ internal sealed class OpenApiPluginModule : IFurionModule
                 Scheme = "bearer",
                 BearerFormat = "JWT",
                 In = ParameterLocation.Header,
-                Description = "Enter the token only; the Authorize dialog adds the Bearer prefix. Get the token from POST /furion/auth/{provider}/login.",
+                Description = "Enter the token only; the Authorize dialog adds the Bearer prefix. Get the token from POST /furion/auth/{provider}/login."
             });
             options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
             {
-                [new OpenApiSecuritySchemeReference(FurionDefaults.BearerPrefix.Trim(), document)] = [],
+                [new OpenApiSecuritySchemeReference(FurionDefaults.BearerPrefix.Trim(), document)] = []
             });
 
             options.IncludeXmlComments(context.PluginDocumentation!.CreateApplicationDocumentSnapshot, includeControllerXmlComments: true);

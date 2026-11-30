@@ -89,7 +89,7 @@ internal sealed partial class FurionPacker
             {
                 var entryFiles = physicalEntries.Select(path =>
                     new KeyValuePair<string, Func<CancellationToken, Task<Stream>>>(path,
-                        token =>
+                        _ =>
                         {
                             var fullPath = Path.GetFullPath(Path.Combine(sourceFull, path.Replace('/', Path.DirectorySeparatorChar)));
                             if (!FurionPluginPaths.IsWithin(sourceFull, fullPath) || !File.Exists(fullPath))

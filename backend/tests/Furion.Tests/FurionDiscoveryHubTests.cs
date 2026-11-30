@@ -150,8 +150,8 @@ public sealed class FurionDiscoveryHubTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    StartupTimeout = TimeSpan.FromMilliseconds(200),
-                },
+                    StartupTimeout = TimeSpan.FromMilliseconds(200)
+                }
             };
             var hub = new FurionDiscoveryHub(bus, null, NullLogger<FurionDiscoveryHub>.Instance, TimeProvider.System, options);
             await hub.DeclareAsync(FurionPluginDeclarationBinder.CreateEventHandlerDeclaration(services, bus, NullLogger.Instance));

@@ -31,5 +31,5 @@ internal enum FurionEventHandlerOutcome
     /// <summary>
     /// 超过限时上限被放弃
     /// </summary>
-    TimedOut,
+    TimedOut
 }

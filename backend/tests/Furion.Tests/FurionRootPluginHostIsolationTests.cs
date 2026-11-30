@@ -85,7 +85,7 @@ public sealed class FurionRootPluginHostIsolationTests
     /// <returns>锚点中间件</returns>
     private static FurionPluginPipelineAnchorMiddleware CreateAnchor(FurionPluginPipelineTable table, Action mark)
         => new(
-            context =>
+            _ =>
             {
                 mark();
                 return Task.CompletedTask;

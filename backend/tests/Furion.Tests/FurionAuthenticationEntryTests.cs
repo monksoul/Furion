@@ -71,8 +71,8 @@ public sealed class FurionAuthenticationEntryTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                AuthenticationCallbackBaseUrl = "https://app.example.com",
-            },
+                AuthenticationCallbackBaseUrl = "https://app.example.com"
+            }
         };
         var context = CreateContext(options);
         context.Request.Host = new HostString("internal.example.com");

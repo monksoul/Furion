@@ -64,7 +64,7 @@ internal sealed class FurionTenantMiddleware(RequestDelegate next, IFurionTenant
             try
             {
                 var call = FurionPluginBoundaryCall.Create(context.RequestServices, context, typeof(IFurionTenantResolver), logger, FurionDefaults.WatchdogInvocationPhase);
-                var (outcome, resolvedByHost) = await FurionPluginWatchdog.GuardResultAsync<FurionTenantIdentity?>(
+                var (outcome, resolvedByHost) = await FurionPluginWatchdog.GuardResultAsync(
                     cancellationToken => resolver.ResolveAsync(new FurionTenantResolveContext(context, context.RequestServices), cancellationToken).AsTask(),
                     call).ConfigureAwait(false);
 

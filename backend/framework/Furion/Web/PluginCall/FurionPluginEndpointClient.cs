@@ -202,7 +202,7 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         return new HttpClient(handler, disposeHandler: false)
         {
             BaseAddress = scope,
-            Timeout = Timeout.InfiniteTimeSpan,
+            Timeout = Timeout.InfiniteTimeSpan
         };
     }
 

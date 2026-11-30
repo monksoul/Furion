@@ -191,7 +191,7 @@ internal sealed class FurionPluginActivationPipeline : IFurionModulePipeline
     {
         var builder = new RouteEndpointBuilder(original.RequestDelegate, original.RoutePattern, original.Order)
         {
-            DisplayName = original.DisplayName,
+            DisplayName = original.DisplayName
         };
         foreach (var metadata in original.Metadata)
         {

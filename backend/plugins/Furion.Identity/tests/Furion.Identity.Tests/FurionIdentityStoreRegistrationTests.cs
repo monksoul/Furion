@@ -79,7 +79,7 @@ public sealed class FurionIdentityStoreRegistrationTests
             {
                 Username = "furion",
                 DisplayName = "Admin",
-                PasswordHash = "hash",
+                PasswordHash = "hash"
             });
             await db.SaveChangesAsync(cancellationToken);
         }

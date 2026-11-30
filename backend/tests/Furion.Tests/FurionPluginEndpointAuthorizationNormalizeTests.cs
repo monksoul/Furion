@@ -63,7 +63,7 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
         /// <summary>
         /// AllowAnonymous 与权限声明同时存在
         /// </summary>
-        AllowAnonymousWithPermission,
+        AllowAnonymousWithPermission
     }
 
     /// <summary>
@@ -141,6 +141,6 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
         AuthorizationNormalizeCase.PermissionWithEmptyAuthorize => [new AuthorizeAttribute(), new FurionPermissionAttribute("probe.read")],
         AuthorizationNormalizeCase.AllowAnonymous => [new AllowAnonymousAttribute()],
         AuthorizationNormalizeCase.AllowAnonymousWithPermission => [new AllowAnonymousAttribute(), new FurionPermissionAttribute("probe.read")],
-        _ => throw new ArgumentOutOfRangeException(nameof(authorizationCase), authorizationCase, "Unsupported authorization normalize case."),
+        _ => throw new ArgumentOutOfRangeException(nameof(authorizationCase), authorizationCase, "Unsupported authorization normalize case.")
     };
 }

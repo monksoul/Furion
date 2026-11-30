@@ -131,8 +131,8 @@ public sealed class FurionDiscoveryRetirementTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                ShutdownTimeout = TimeSpan.FromSeconds(1),
-            },
+                ShutdownTimeout = TimeSpan.FromSeconds(1)
+            }
         }, logger: logger);
         await hub.DeclareAsync(new FurionDiscoveryDeclaration("retire.hang", _ => new HangingHandle(gate), manifestTypeNames: [typeof(RetireFirstType).FullName!]));
         var registration = await hub.RegisterSourceAsync(FurionDiscoverySource.FromPluginAssembly("hang-plugin", typeof(FurionDiscoveryRetirementTests).Assembly));
@@ -162,8 +162,8 @@ public sealed class FurionDiscoveryRetirementTests
         {
             PluginHost = new FurionPluginHostOptions
             {
-                ShutdownTimeout = TimeSpan.FromSeconds(1),
-            },
+                ShutdownTimeout = TimeSpan.FromSeconds(1)
+            }
         });
         await hub.DeclareAsync(new FurionDiscoveryDeclaration("retire.nonblocking", _ => new HangingHandle(gate), manifestTypeNames: [typeof(RetireFirstType).FullName!]));
         var registration = await hub.RegisterSourceAsync(FurionDiscoverySource.FromPluginAssembly("nonblocking-plugin", typeof(FurionDiscoveryRetirementTests).Assembly));

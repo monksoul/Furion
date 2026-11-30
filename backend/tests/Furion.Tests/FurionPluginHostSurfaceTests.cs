@@ -333,12 +333,12 @@ public sealed class FurionPluginHostSurfaceTests
     public async Task PluginServiceView_BlocksFurionOptionsWrapper()
     {
         using var host = new ServiceCollection()
-            .AddSingleton<IOptions<FurionOptions>>(Options.Create(new FurionOptions
+            .AddSingleton(Options.Create(new FurionOptions
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DataDirectory = "host-only-directory",
-                },
+                    DataDirectory = "host-only-directory"
+                }
             }))
             .BuildServiceProvider();
         var registry = new FurionDynamicServiceRegistry(host);

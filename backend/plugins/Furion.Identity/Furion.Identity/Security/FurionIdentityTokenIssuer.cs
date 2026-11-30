@@ -323,7 +323,7 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
             TokenHash = Hash(refresh),
             TenantId = tenantId,
             ExpiresAt = refreshExpiresAt.UtcDateTime,
-            AbsoluteExpiresAt = absoluteExpiresAt ?? now.AddDays(_options.RefreshTokenAbsoluteLifetimeDays).UtcDateTime,
+            AbsoluteExpiresAt = absoluteExpiresAt ?? now.AddDays(_options.RefreshTokenAbsoluteLifetimeDays).UtcDateTime
         });
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

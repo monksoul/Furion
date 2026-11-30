@@ -98,7 +98,7 @@ public sealed class FurionPluginSignatureVersionTests
             Signer = "a <a@example.com>",
             SignedAtUtc = DateTimeOffset.UnixEpoch,
             PublicKey = "AA==",
-            Value = "AA==",
+            Value = "AA=="
         }.Version).IsEqualTo(IFurionPackageSignature.CurrentVersion);
 
     /// <summary>

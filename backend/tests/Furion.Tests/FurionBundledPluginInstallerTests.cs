@@ -119,8 +119,8 @@ public sealed class FurionBundledPluginInstallerTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    DeveloperPaths = [devDirectory],
-                },
+                    DeveloperPaths = [devDirectory]
+                }
             });
             var lifecycle = (IFurionPluginRegistryLifecycle)testContext.Registry;
             await lifecycle.ActivatePendingAsync(cancellationToken);
@@ -158,8 +158,8 @@ public sealed class FurionBundledPluginInstallerTests
             {
                 PluginHost = new FurionPluginHostOptions
                 {
-                    PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                },
+                    PackageTrustPolicy = FurionPackageTrustPolicy.Strict
+                }
             }, withTrustStore: true, environmentName: "Production");
             var installer = new FurionBundledPluginInstaller(directory, testContext.Registry, NullLogger<FurionBundledPluginInstaller>.Instance);
 
@@ -192,8 +192,8 @@ public sealed class FurionBundledPluginInstallerTests
                 PluginHost = new FurionPluginHostOptions
                 {
                     PackageTrustPolicy = FurionPackageTrustPolicy.Strict,
-                    TrustedAuthors = [fingerprint],
-                },
+                    TrustedAuthors = [fingerprint]
+                }
             }, withTrustStore: true);
             var installer = new FurionBundledPluginInstaller(directory, testContext.Registry, NullLogger<FurionBundledPluginInstaller>.Instance);
 

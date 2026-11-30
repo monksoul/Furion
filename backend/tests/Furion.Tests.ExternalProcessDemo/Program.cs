@@ -84,7 +84,7 @@ app.MapGet("/stall", () => Results.Stream(async stream =>
     await Task.Delay(5000);
 }));
 // 健康回执必须用通道令牌对本次挑战计算 HMAC，端口上的占位进程答不出这个回执
-app.MapGet("/furion/-/{id}/{**path}", (string id, string? path) => Results.Text($"fixed:{path ?? string.Empty}"));
+app.MapGet("/furion/-/{id}/{**path}", (string _, string? path) => Results.Text($"fixed:{path ?? string.Empty}"));
 app.MapGet("/furion/prefix/{**path}", (string? path) => Results.Text($"preserved:{path ?? string.Empty}"));
 app.MapGet("/furion/{**path}", (string? path) => Results.Text($"admin:{path ?? string.Empty}"));
 IResult Health(HttpRequest request, HttpResponse response)

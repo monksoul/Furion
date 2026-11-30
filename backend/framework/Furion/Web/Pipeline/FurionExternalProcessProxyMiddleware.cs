@@ -216,7 +216,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
         var mayHaveBody = HttpMethods.IsPost(request.Method) || HttpMethods.IsPut(request.Method) ||
                           HttpMethods.IsPatch(request.Method);
         outgoing.Content = request.Body.CanRead &&
-                           (request.ContentLength is > 0 || (mayHaveBody && request.ContentLength is (null or >= 0)))
+                           (request.ContentLength is > 0 || (mayHaveBody && request.ContentLength is null or >= 0))
             ? new StreamContent(new FurionProxyRequestBodyStream(request.Body))
             : null;
         if (outgoing.Content is not null && request.ContentLength is >= 0)

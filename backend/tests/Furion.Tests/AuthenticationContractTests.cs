@@ -228,7 +228,7 @@ public sealed class AuthenticationContractTests
     private static HttpClient CreateClient(TestHelpers.FurionTestApp host)
         => new(new HttpClientHandler { AllowAutoRedirect = false })
         {
-            BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(host.App)),
+            BaseAddress = new Uri(FurionViewsPluginTestHost.GetServerAddress(host.App))
         };
 
     /// <summary>

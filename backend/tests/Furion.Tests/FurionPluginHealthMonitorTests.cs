@@ -78,7 +78,7 @@ public sealed class FurionPluginHealthMonitorTests
                 l.EnableMeasurementEvents(instrument);
             }
         };
-        listener.SetMeasurementEventCallback<int>((instrument, value, tags, state) =>
+        listener.SetMeasurementEventCallback<int>((_, value, tags, _) =>
         {
             var status = string.Empty;
             foreach (var tag in tags)

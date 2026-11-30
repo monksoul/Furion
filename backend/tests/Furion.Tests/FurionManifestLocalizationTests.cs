@@ -286,7 +286,7 @@ public sealed class FurionManifestLocalizationTests
                         Integrity = new string('B', 64),
                         InteropOnly = true,
                         Tags = ["tag-1"],
-                        InteropCallers = ["other"],
+                        InteropCallers = ["other"]
                     }
                 ],
                 Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" },
@@ -294,7 +294,7 @@ public sealed class FurionManifestLocalizationTests
                 Licensing = new FurionPluginLicensing { Required = true },
                 SharedContracts = ["Furion.Abstractions"],
                 TargetFrameworks = ["net11.0"],
-                Extensions = new Dictionary<string, JsonElement> { ["custom"] = JsonSerializer.SerializeToElement(true) },
+                Extensions = new Dictionary<string, JsonElement> { ["custom"] = JsonSerializer.SerializeToElement(true) }
             };
 
             var resolved = CreateLocalizer().Resolve(directory, manifest, "fr-FR");

@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Registry;
+
 namespace Furion.Plugins.Packaging;
 
 /// <summary>
@@ -9,7 +11,7 @@ namespace Furion.Plugins.Packaging;
 /// </summary>
 /// <remarks>
 /// 大脑内部实现，不是公开契约。
-/// 公开面只有管理契约 <see cref="Furion.Plugins.Registry.IFurionPluginTrustAdministration" />。
+/// 公开面只有管理契约 <see cref="IFurionPluginTrustAdministration" />。
 /// 配置里的受信指纹不能被管理面删除，卸载插件也不会删除受信作者。
 /// </remarks>
 internal interface IFurionPackageTrustStore

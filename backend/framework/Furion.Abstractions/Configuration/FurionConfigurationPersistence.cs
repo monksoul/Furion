@@ -32,5 +32,5 @@ public enum FurionConfigurationPersistence
     /// 写入只放在进程内存里，进程退出就没了。
     /// 适合配置以外部来源为准、重启后不必保留写入的部署和一次性环境。
     /// </remarks>
-    Memory = 2,
+    Memory = 2
 }

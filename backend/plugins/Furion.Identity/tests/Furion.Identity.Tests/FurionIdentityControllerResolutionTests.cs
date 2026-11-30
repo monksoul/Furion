@@ -38,7 +38,7 @@ public sealed class FurionIdentityControllerResolutionTests
         FurionIdentityModule.AddStores(services);
         services.AddSingleton<IFurionTenant, NullTenant>();
         services.AddSingleton<IFurionTokenRevoker, NoopRevoker>();
-        services.AddScoped<FurionUserDirectory>(static provider => new FurionUserDirectory(
+        services.AddScoped(static provider => new FurionUserDirectory(
             provider.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>(),
             TimeProvider.System,
             provider.GetRequiredService<IFurionTenant>(),

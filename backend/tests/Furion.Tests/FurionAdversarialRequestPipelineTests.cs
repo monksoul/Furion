@@ -102,8 +102,8 @@ public sealed class FurionAdversarialRequestPipelineTests
         {
             RequestSecurity = new FurionRequestSecurityOptions
             {
-                SignatureReplayWindow = TimeSpan.FromSeconds(60),
-            },
+                SignatureReplayWindow = TimeSpan.FromSeconds(60)
+            }
         };
         var nonces = new FurionRequestNonceStore(provider, options);
 
@@ -283,7 +283,7 @@ public sealed class FurionAdversarialRequestPipelineTests
     {
         var context = new DefaultHttpContext
         {
-            RequestServices = FurionTestAuthentication.CreateServices(),
+            RequestServices = FurionTestAuthentication.CreateServices()
         };
         context.Response.Body = new MemoryStream();
         return context;

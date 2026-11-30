@@ -302,7 +302,7 @@ internal static class FurionModuleAssembler
         {
             FurionModuleSource.Platform => shortName,
             FurionModuleSource.Plugin => "plugin/" + step.PluginId + "/" + shortName,
-            _ => "host/" + shortName,
+            _ => "host/" + shortName
         };
     }
 

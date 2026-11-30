@@ -26,7 +26,7 @@ internal sealed class FurionRateLimiterModule : IFurionModule
             return;
         }
 
-        context.Services.AddKeyedSingleton<FurionIpRateLimiter>(FurionDefaults.IpRateLimitPolicy, static (serviceProvider, _) =>
+        context.Services.AddKeyedSingleton(FurionDefaults.IpRateLimitPolicy, static (serviceProvider, _) =>
         {
             var security = serviceProvider.GetRequiredService<FurionOptions>().RequestSecurity;
             return new FurionIpRateLimiter(
@@ -37,7 +37,7 @@ internal sealed class FurionRateLimiterModule : IFurionModule
                 security.IpRateLimitMaxTrackedClients,
                 security.IpRateLimitSweepBudget);
         });
-        context.Services.AddKeyedSingleton<FurionIpRateLimiter>(FurionDefaults.RefreshRateLimitPolicy, static (serviceProvider, _) =>
+        context.Services.AddKeyedSingleton(FurionDefaults.RefreshRateLimitPolicy, static (serviceProvider, _) =>
         {
             var security = serviceProvider.GetRequiredService<FurionOptions>().RequestSecurity;
             return new FurionIpRateLimiter(
@@ -52,11 +52,11 @@ internal sealed class FurionRateLimiterModule : IFurionModule
         context.Services.AddRateLimiter(limiter =>
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            limiter.AddPolicy<string>(FurionDefaults.IpRateLimitPolicy, httpContext =>
+            limiter.AddPolicy(FurionDefaults.IpRateLimitPolicy, httpContext =>
                 RateLimitPartition.Get(
                     "ip",
                     _ => httpContext.RequestServices.GetRequiredKeyedService<FurionIpRateLimiter>(FurionDefaults.IpRateLimitPolicy)));
-            limiter.AddPolicy<string>(FurionDefaults.RefreshRateLimitPolicy, httpContext =>
+            limiter.AddPolicy(FurionDefaults.RefreshRateLimitPolicy, httpContext =>
                 RateLimitPartition.Get(
                     "ip",
                     _ => httpContext.RequestServices.GetRequiredKeyedService<FurionIpRateLimiter>(FurionDefaults.RefreshRateLimitPolicy)));
