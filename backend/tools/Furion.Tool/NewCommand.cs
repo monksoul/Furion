@@ -441,12 +441,15 @@ internal static class NewCommand
     /// <exception cref="OperationCanceledException">用户取消时抛出</exception>
     internal static async Task<int> RunProcessAsync(string fileName, IReadOnlyList<string> arguments, bool capture)
     {
+        using var nullInput = File.OpenNullHandle();
         var startInfo = new ProcessStartInfo
         {
             FileName = fileName,
             RedirectStandardOutput = capture,
             RedirectStandardError = capture,
-            UseShellExecute = false
+            UseShellExecute = false,
+            StandardInputHandle = nullInput,
+            InheritedHandles = []
         };
 
         foreach (var argument in arguments)
