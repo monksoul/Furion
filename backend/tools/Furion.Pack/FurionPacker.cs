@@ -73,20 +73,18 @@ internal sealed partial class FurionPacker
         var signingSources = (options.AuthorPrivateKey is not null ? 1 : 0)
             + (string.IsNullOrWhiteSpace(options.AuthorPrivateKeyPem) ? 0 : 1)
             + (string.IsNullOrWhiteSpace(options.AuthorKeyPath) ? 0 : 1);
-        if (signingSources > 1)
+        switch (signingSources)
         {
-            throw new FurionPackException(
-                "More than one author signing key source was provided. " +
-                "Fix: set exactly one of AuthorPrivateKey, AuthorPrivateKeyPem or AuthorKeyPath.",
-                FurionPackCodes.SigningKeyConflict);
-        }
-
-        if (signingSources == 0 && !string.IsNullOrWhiteSpace(options.Signer))
-        {
-            throw new FurionPackException(
-                "A signer name was provided without author signing key material. " +
-                "Fix: pass a signing key together with the signer name, or remove the signer name to produce an unsigned package.",
-                FurionPackCodes.SigningKeyMissing);
+            case > 1:
+                throw new FurionPackException(
+                    "More than one author signing key source was provided. " +
+                    "Fix: set exactly one of AuthorPrivateKey, AuthorPrivateKeyPem or AuthorKeyPath.",
+                    FurionPackCodes.SigningKeyConflict);
+            case 0 when !string.IsNullOrWhiteSpace(options.Signer):
+                throw new FurionPackException(
+                    "A signer name was provided without author signing key material. " +
+                    "Fix: pass a signing key together with the signer name, or remove the signer name to produce an unsigned package.",
+                    FurionPackCodes.SigningKeyMissing);
         }
 
         var manifestPath = Path.Combine(source, FurionDefaults.ManifestFileName);

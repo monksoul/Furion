@@ -173,9 +173,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     {
         if (OperatingSystem.IsWindows())
         {
-            return FileSystemAclExtensions.Create(
-                new FileInfo(path),
-                FileMode.CreateNew,
+            return new FileInfo(path).Create(FileMode.CreateNew,
                 FileSystemRights.FullControl,
                 FileShare.None,
                 81920,
@@ -310,7 +308,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
         var installed = installedRecords.Select(static record => record.PluginId).ToHashSet(StringComparer.Ordinal);
         var running = runningRecords.ToDictionary(static record => record.PluginId, StringComparer.Ordinal);
         var rows = installedRecords
-            .Select(record => running.TryGetValue(record.PluginId, out var live) ? live : record)
+            .Select(record => running.GetValueOrDefault(record.PluginId, record))
             .Concat(running.Values.Where(record => !installed.Contains(record.PluginId)))
             .OrderBy(static record => record.PluginId, StringComparer.Ordinal)
             .Select(record => ToRow(record, Localize(record), installed.Contains(record.PluginId)))
@@ -537,11 +535,11 @@ public sealed class PluginsController(IFurionPluginAdministration administration
                 approved = true;
                 await administration.ApproveAuthorAsync(denial.Fingerprint, denial.Signer, OperatorName, cancellationToken).ConfigureAwait(false);
             }
-            catch (FurionPluginOperationException exception) when (exception.Details is FurionReservedIdentityDenial identity)
+            catch (FurionPluginOperationException exception) when (exception.Details is FurionReservedIdentityDenial identityDenial)
             {
                 if (!overrideReservedIdentity || identityOverridden)
                 {
-                    return new ConflictObjectResult(new FurionSandboxIdentityDenial(identity.PluginId, identity.Reason, exception.Code, exception.Message));
+                    return new ConflictObjectResult(new FurionSandboxIdentityDenial(identityDenial.PluginId, identityDenial.Reason, exception.Code, exception.Message));
                 }
 
                 identityOverridden = true;
@@ -587,7 +585,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
                 OverrideReservedIdentity = identityOverridden,
                 AuditOperator = OperatorName
             },
-            (upload, options, token) => administration.InstallAsync(upload, options, token),
+            administration.InstallAsync,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -683,7 +681,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
                 OverrideReservedIdentity = identityOverridden,
                 AuditOperator = OperatorName
             },
-            (upload, options, token) => administration.UpgradeAsync(upload, options, token),
+            administration.UpgradeAsync,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -817,12 +815,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     private string? BuildIconUrl(string pluginId, FurionPluginManifest manifest)
     {
         var icon = manifest.Frontend?.Icon;
-        if (string.IsNullOrWhiteSpace(icon))
-        {
-            return null;
-        }
-
-        return CombineIconUrl(administration.GetFrontendPrefix(pluginId), icon);
+        return string.IsNullOrWhiteSpace(icon) ? null : CombineIconUrl(administration.GetFrontendPrefix(pluginId), icon);
     }
 
     /// <summary>
@@ -855,7 +848,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     /// <returns>插件详情</returns>
     private FurionSandboxPluginDetail ToDetail(FurionPluginRecord record, FurionPluginManifest manifest, bool installed)
     {
-        var identity = new FurionSandboxPluginIdentity(
+        var pluginIdentity = new FurionSandboxPluginIdentity(
             record.PluginId,
             manifest.Name,
             manifest.Version,
@@ -892,7 +885,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
             ? new FurionSandboxPluginSignature(false, null, null, null)
             : new FurionSandboxPluginSignature(true, manifest.Signature.Signer, manifest.Signature.Fingerprint, manifest.Signature.SignedAtUtc);
         var licensing = manifest.Licensing is null ? null : new FurionSandboxPluginLicensing(manifest.Licensing.Required);
-        return new FurionSandboxPluginDetail(identity, about, deployment, dependencies, manifest.NuGetPackages, endpoints, signature, licensing, ReadRootDocuments(record.InstallPath));
+        return new FurionSandboxPluginDetail(pluginIdentity, about, deployment, dependencies, manifest.NuGetPackages, endpoints, signature, licensing, ReadRootDocuments(record.InstallPath));
     }
 
     /// <summary>

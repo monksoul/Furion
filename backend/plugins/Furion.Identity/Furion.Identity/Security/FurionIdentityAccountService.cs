@@ -51,12 +51,7 @@ public sealed class FurionIdentityAccountService(
         };
 
         var result = await userManager.CreateAsync(user, password).ConfigureAwait(false);
-        if (!result.Succeeded)
-        {
-            throw MapFailure(result, username);
-        }
-
-        return user.Id;
+        return !result.Succeeded ? throw MapFailure(result, username) : user.Id;
     }
 
     /// <summary>
@@ -113,12 +108,7 @@ public sealed class FurionIdentityAccountService(
         }
 
         var result = await userManager.DeleteAsync(user).ConfigureAwait(false);
-        if (!result.Succeeded)
-        {
-            throw MapFailure(result, user.Username);
-        }
-
-        return true;
+        return !result.Succeeded ? throw MapFailure(result, user.Username) : true;
     }
 
     /// <summary>
@@ -225,12 +215,7 @@ public sealed class FurionIdentityAccountService(
             return FurionIdentityException.ConcurrentUpdate();
         }
 
-        if (codes.Contains("user.store_write_failed", StringComparer.Ordinal))
-        {
-            return FurionIdentityException.StoreWriteFailed(descriptions);
-        }
-
-        return FurionIdentityException.UserValidationFailed(descriptions);
+        return codes.Contains("user.store_write_failed", StringComparer.Ordinal) ? FurionIdentityException.StoreWriteFailed(descriptions) : FurionIdentityException.UserValidationFailed(descriptions);
     }
 
     /// <summary>
@@ -250,11 +235,6 @@ public sealed class FurionIdentityAccountService(
             return FurionIdentityException.ConcurrentUpdate();
         }
 
-        if (codes.Contains("user.store_write_failed", StringComparer.Ordinal))
-        {
-            return FurionIdentityException.StoreWriteFailed(descriptions);
-        }
-
-        return FurionIdentityException.PasswordPolicyViolated(descriptions);
+        return codes.Contains("user.store_write_failed", StringComparer.Ordinal) ? FurionIdentityException.StoreWriteFailed(descriptions) : FurionIdentityException.PasswordPolicyViolated(descriptions);
     }
 }

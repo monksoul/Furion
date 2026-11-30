@@ -565,7 +565,7 @@ internal sealed class FurionIdentityBootstrapper(
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var wildcard = FurionIdentityAuthenticationGate.WildcardPermission;
+        const string wildcard = FurionIdentityAuthenticationGate.WildcardPermission;
         var existingPermissions = await db.RolePermissions
             .Where(link => link.RoleId == adminRole.Id)
             .ToListAsync(cancellationToken)
@@ -576,7 +576,7 @@ internal sealed class FurionIdentityBootstrapper(
             db.RolePermissions.RemoveRange(stalePermissions);
         }
 
-        if (!existingPermissions.Any(link => link.Permission == wildcard))
+        if (existingPermissions.All(link => link.Permission != wildcard))
         {
             db.RolePermissions.Add(new FurionIdentityRolePermission { RoleId = adminRole.Id, Permission = wildcard });
         }

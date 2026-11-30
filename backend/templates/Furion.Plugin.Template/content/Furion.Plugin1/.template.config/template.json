@@ -294,7 +294,7 @@
     "TUnitVersion": {
       "type": "parameter",
       "description": "TUnit package version used by the bundled test project",
-      "defaultValue": "1.88.2",
+      "defaultValue": "1.90.0",
       "replaces": "TUnitVersion"
     },
     "SdkRazor": {

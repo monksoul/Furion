@@ -121,16 +121,6 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
     public Task<bool> CheckPermissionAsync(ClaimsPrincipal principal, string permission, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(principal);
-        if (principal.Identity?.IsAuthenticated != true)
-        {
-            return Task.FromResult(false);
-        }
-
-        if (string.IsNullOrEmpty(permission))
-        {
-            return Task.FromResult(true);
-        }
-
-        return Task.FromResult(FurionPermissionMatcher.Grants(principal, permission, PermissionClaimType));
+        return principal.Identity?.IsAuthenticated != true ? Task.FromResult(false) : Task.FromResult(string.IsNullOrEmpty(permission) || FurionPermissionMatcher.Grants(principal, permission, PermissionClaimType));
     }
 }

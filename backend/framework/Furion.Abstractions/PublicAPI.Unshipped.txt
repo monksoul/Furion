@@ -995,8 +995,7 @@ Furion.Plugins.Registry.Events.FurionPluginEvent.TenantId.get -> string?
 Furion.Plugins.Registry.Events.FurionPluginFailedEvent
 Furion.Plugins.Registry.Events.FurionPluginFailedEvent.Error.get -> string!
 Furion.Plugins.Registry.Events.FurionPluginFailedEvent.Error.init -> void
-Furion.Plugins.Registry.Events.FurionPluginFailedEvent.FurionPluginFailedEvent(string! pluginId, string! error) -> void
-Furion.Plugins.Registry.Events.FurionPluginFailedEvent.FurionPluginFailedEvent(string! pluginId, string! error, string! errorCode) -> void
+Furion.Plugins.Registry.Events.FurionPluginFailedEvent.FurionPluginFailedEvent(string! pluginId, string! error, string! errorCode = "plugin.activation_failed") -> void
 Furion.Plugins.Registry.Events.FurionPluginInstalledEvent
 Furion.Plugins.Registry.Events.FurionPluginInstalledEvent.FurionPluginInstalledEvent(string! pluginId, string! version) -> void
 Furion.Plugins.Registry.Events.FurionPluginInstalledEvent.Version.get -> string!

@@ -18,23 +18,13 @@ namespace Furion.Plugins.Registry.Events;
 public sealed class FurionPluginFailedEvent : FurionPluginEvent
 {
     /// <summary>
-    /// 初始化插件启动失败事件
-    /// </summary>
-    /// <param name="pluginId">插件标识</param>
-    /// <param name="error">失败摘要</param>
-    public FurionPluginFailedEvent(string pluginId, string error)
-        : this(pluginId, error, FurionDefaults.PluginActivationFailedCode)
-    {
-    }
-
-    /// <summary>
     /// 以指定错误码初始化插件失败事件
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="error">失败摘要</param>
-    /// <param name="errorCode">失败错误码</param>
+    /// <param name="errorCode">失败错误码，默认 plugin.activation_failed</param>
     /// <exception cref="ArgumentException">失败错误码为空或只含空白时抛出</exception>
-    public FurionPluginFailedEvent(string pluginId, string error, string errorCode) : base(pluginId)
+    public FurionPluginFailedEvent(string pluginId, string error, string errorCode = FurionDefaults.PluginActivationFailedCode) : base(pluginId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(errorCode);
 

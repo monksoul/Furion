@@ -95,12 +95,7 @@ public sealed class RolesController(
 
         var role = new FurionIdentityRole { Name = request.Name, Description = request.Description };
         var result = await roleManager.CreateAsync(role).ConfigureAwait(false);
-        if (!result.Succeeded)
-        {
-            throw MapRoleFailure(result, request.Name);
-        }
-
-        return new OkObjectResult(role.Id);
+        return !result.Succeeded ? throw MapRoleFailure(result, request.Name) : new OkObjectResult(role.Id);
     }
 
     /// <summary>
@@ -125,12 +120,7 @@ public sealed class RolesController(
             return new NotFoundResult();
         }
 
-        if (string.Equals(existing.Name, FurionIdentityBootstrapper.BuiltInAdminRoleName, StringComparison.OrdinalIgnoreCase))
-        {
-            throw FurionIdentityException.RoleProtected();
-        }
-
-        if (string.Equals(request.Name, FurionIdentityBootstrapper.BuiltInAdminRoleName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(existing.Name, FurionIdentityBootstrapper.BuiltInAdminRoleName, StringComparison.OrdinalIgnoreCase) || string.Equals(request.Name, FurionIdentityBootstrapper.BuiltInAdminRoleName, StringComparison.OrdinalIgnoreCase))
         {
             throw FurionIdentityException.RoleProtected();
         }
@@ -292,12 +282,7 @@ public sealed class RolesController(
     /// <returns>身份域业务异常</returns>
     private static FurionIdentityException MapRoleFailure(IdentityResult result, string roleName)
     {
-        if (result.Errors.Any(static error => error.Code == "role.store_write_failed"))
-        {
-            return FurionIdentityException.RoleStoreWriteFailed(string.Join("; ", result.Errors.Select(static error => error.Description)));
-        }
-
-        return FurionIdentityException.RoleNameConflict(roleName);
+        return result.Errors.Any(static error => error.Code == "role.store_write_failed") ? FurionIdentityException.RoleStoreWriteFailed(string.Join("; ", result.Errors.Select(static error => error.Description))) : FurionIdentityException.RoleNameConflict(roleName);
     }
 
     /// <summary>

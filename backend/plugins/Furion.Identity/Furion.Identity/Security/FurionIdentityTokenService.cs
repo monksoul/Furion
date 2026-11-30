@@ -201,7 +201,7 @@ internal sealed class FurionIdentityTokenService
         var expiresAt = issuedAt.AddHours(_lifetimeHours);
         var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, userId.ToString(CultureInfo.InvariantCulture)),
+            new(JwtRegisteredClaimNames.Sub, userId.ToString(CultureInfo.InvariantCulture)),
             new("name", username),
             new(FurionIdentityAuthenticationGate.TokenVersionClaimType, tokenVersion.ToString(CultureInfo.InvariantCulture)),
             new("jti", Guid.NewGuid().ToString("N")),

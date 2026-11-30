@@ -422,14 +422,12 @@ internal static class DiagnoseCommand
     private static int ResolveExitCode(FurionResidueFinding finding)
     {
         var hasWarning = finding.Findings.Any(static item => item.Severity >= FurionDiagnosticSeverity.Warning);
-        if (!hasWarning && finding.Verdict is FurionResidueVerdict.Clean or FurionResidueVerdict.Skipped)
+        switch (hasWarning)
         {
-            return CliExitCodes.Success;
-        }
-
-        if (!hasWarning && finding.Verdict is FurionResidueVerdict.Inconclusive)
-        {
-            return CliExitCodes.InternalError;
+            case false when finding.Verdict is FurionResidueVerdict.Clean or FurionResidueVerdict.Skipped:
+                return CliExitCodes.Success;
+            case false when finding.Verdict is FurionResidueVerdict.Inconclusive:
+                return CliExitCodes.InternalError;
         }
 
         var gaps = finding.Findings
@@ -703,7 +701,7 @@ internal static class DiagnoseCommand
             return false;
         }
 
-        if (settings is { HttpOnly: true } && settings.Connection.HttpBase is null)
+        if (settings is { HttpOnly: true, Connection.HttpBase: null })
         {
             error = "--http-only needs --http <base-url> to read the management API.";
             return false;

@@ -164,7 +164,7 @@ internal static class PluginCommand
             uploadBytes = packageStream.Length;
             if (uploadBytes > MaxUploadBytes)
             {
-                packageStream.Dispose();
+                await packageStream.DisposeAsync();
                 CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.PackageTooLarge, $"Package file exceeds the client upload ceiling of {MaxUploadBytes / (1024 * 1024)} MiB (accident guard, not the host limit).", "The host default limit is 100 MiB (Furion:PluginHost:MaxPackageSizeBytes); raise it for large packages such as Next.js standalone. The client ceiling is independent of the host limit."));
                 return CliExitCodes.UsageError;
             }
@@ -234,7 +234,10 @@ internal static class PluginCommand
         finally
         {
             streamContent?.Dispose();
-            packageStream?.Dispose();
+            if (packageStream is not null)
+            {
+                await packageStream.DisposeAsync();
+            }
         }
     }
 

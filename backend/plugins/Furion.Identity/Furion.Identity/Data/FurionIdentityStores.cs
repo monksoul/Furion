@@ -32,12 +32,7 @@ internal sealed class EntityFrameworkExternalLoginStore(FurionIdentityDbContext 
         var user = await db.Users.AsNoTracking()
             .Where(candidate => candidate.Id == userId)
             .Select(candidate => new { candidate.TenantId })
-            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        if (user is null)
-        {
-            throw new ArgumentException("The user does not exist.", nameof(userId));
-        }
-
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? throw new ArgumentException("The user does not exist.", nameof(userId));
         if (user.TenantId is not null && !string.Equals(user.TenantId, tenantId, StringComparison.Ordinal))
         {
             throw FurionIdentityException.TenantForbidden();
@@ -120,12 +115,7 @@ internal sealed class EntityFrameworkRoleStore(FurionIdentityDbContext db, TimeP
         var roleIds = new List<int>(requested.Length);
         foreach (var name in requested)
         {
-            var role = await _roles.FindByNameAsync(name.ToUpperInvariant(), cancellationToken).ConfigureAwait(false);
-            if (role is null)
-            {
-                throw FurionIdentityException.UserRolesInvalid();
-            }
-
+            var role = await _roles.FindByNameAsync(name.ToUpperInvariant(), cancellationToken).ConfigureAwait(false) ?? throw FurionIdentityException.UserRolesInvalid();
             if (!roleIds.Contains(role.Id))
             {
                 roleIds.Add(role.Id);
@@ -153,12 +143,7 @@ internal sealed class EntityFrameworkRoleStore(FurionIdentityDbContext db, TimeP
         var target = await db.Users.AsNoTracking()
             .Where(user => user.Id == userId)
             .Select(user => new { user.TenantId })
-            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        if (target is null)
-        {
-            throw new ArgumentException("The user does not exist.", nameof(userId));
-        }
-
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? throw new ArgumentException("The user does not exist.", nameof(userId));
         if (target.TenantId is not null && !string.Equals(target.TenantId, tenantId, StringComparison.Ordinal))
         {
             throw FurionIdentityException.TenantForbidden();
@@ -251,31 +236,4 @@ internal sealed class EntityFrameworkTenantMembershipStore(FurionIdentityDbConte
     public async Task<bool> IsMemberAsync(int userId, string tenantId, CancellationToken cancellationToken = default)
         => await db.Users.AnyAsync(user => user.Id == userId && user.TenantId == tenantId, cancellationToken).ConfigureAwait(false)
             || await db.UserRoles.AnyAsync(link => link.UserId == userId && link.TenantId == (tenantId ?? string.Empty), cancellationToken).ConfigureAwait(false);
-}
-
-/// <summary>
-/// 用户写入的保存入口，并发冲突抛身份域异常
-/// </summary>
-/// <remarks>
-/// 并发改同一用户时只有一个成功，另一个按 409 报冲突。
-/// </remarks>
-internal static class FurionIdentitySave
-{
-    /// <summary>
-    /// 保存改动，并发冲突转身份域异常
-    /// </summary>
-    /// <param name="db">数据库上下文</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="FurionIdentityException">写入与别的操作冲突时抛出</exception>
-    public static async Task SaveAsync(FurionIdentityDbContext db, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw FurionIdentityException.ConcurrentUpdate();
-        }
-    }
 }

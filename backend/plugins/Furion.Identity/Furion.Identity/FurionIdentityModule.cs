@@ -63,19 +63,19 @@ internal sealed class FurionIdentityModule : IFurionModule
 
         services.TryAddSingleton(sp =>
         {
-            var identityOptions = sp.GetRequiredService<IOptions<FurionIdentityOptions>>().Value;
+            var furionIdentityOptions = sp.GetRequiredService<IOptions<FurionIdentityOptions>>().Value;
             var signingSecret = FurionIdentitySigningSecretStore.Resolve(
                 pluginId,
                 dataPath,
-                identityOptions.TokenSigningSecret,
+                furionIdentityOptions.TokenSigningSecret,
                 sp.GetService<ILogger<FurionIdentityModule>>());
             return new FurionIdentityTokenService(
                 signingSecret,
                 sp.GetRequiredService<ILogger<FurionIdentityTokenService>>(),
-                string.IsNullOrWhiteSpace(identityOptions.TokenIssuer) ? pluginId : identityOptions.TokenIssuer,
-                identityOptions.TokenLifetimeHours,
+                string.IsNullOrWhiteSpace(furionIdentityOptions.TokenIssuer) ? pluginId : furionIdentityOptions.TokenIssuer,
+                furionIdentityOptions.TokenLifetimeHours,
                 sp.GetService<TimeProvider>(),
-                identityOptions.TokenAudience);
+                furionIdentityOptions.TokenAudience);
         });
 
         services.TryAddScoped<IFurionAuthenticationGate>(static sp =>
