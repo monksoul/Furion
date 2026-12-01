@@ -8,8 +8,7 @@ namespace Furion.Tests;
 /// 日志按插件归属的测试
 /// </summary>
 /// <remarks>
-/// 验证插件专属类别和环境插件上下文都能把日志归属到对应插件，
-/// 让观测面在卸载后仍可按插件过滤回放。
+/// 插件专属类别与环境插件上下文都能把日志归属到对应插件。
 /// </remarks>
 public sealed class FurionLogAttributionTests
 {
@@ -75,6 +74,7 @@ public sealed class FurionLogAttributionTests
     /// <param name="buffer">日志缓冲</param>
     /// <param name="search">要查找的消息片段</param>
     /// <returns>匹配的日志记录</returns>
+    /// <exception cref="TimeoutException">5 秒内没有匹配的日志进入缓冲时抛出</exception>
     private static async Task<FurionLogRecord> WaitForRecordAsync(FurionLogBuffer buffer, string search)
     {
         var deadline = DateTime.UtcNow.AddSeconds(5);

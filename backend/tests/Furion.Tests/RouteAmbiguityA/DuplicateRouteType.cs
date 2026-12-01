@@ -8,7 +8,6 @@ namespace Furion.Tests.RouteAmbiguityA;
 /// 路由歧义测试的同名类型甲
 /// </summary>
 /// <remarks>
-/// 与 RouteAmbiguityB 命名空间下的同名类型构成歧义。
-/// 测试用同名类型，验证同名类型无法按名称解析。
+/// 与 <c>RouteAmbiguityB</c> 下的同名类型构成歧义。
 /// </remarks>
 public static class DuplicateRouteType;

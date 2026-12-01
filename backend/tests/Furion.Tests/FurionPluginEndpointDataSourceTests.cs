@@ -27,7 +27,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginEndpointDataSourceTests
 {
     /// <summary>
-    /// 验证路由模板归一折叠重复斜杠与尾斜杠
+    /// 验证路由模板归一折叠斜杠、去尾斜杠并转小写
     /// </summary>
     [Test]
     public async Task RouteTemplateNormalizer_CollapsesDuplicateSlashes()
@@ -51,11 +51,10 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
-    /// 验证根槽唯一性按规范化模板判定，同义写法不能各占一个键
+    /// 验证根槽唯一性按规范化模板判定
     /// </summary>
     /// <remarks>
-    /// `about`、`/about` 与 `/about/` 是同一条路由。
-    /// 只按原文比对时会陆续登记进去，命中哪一条取决于端点顺序。
+    /// <c>about</c>、<c>/about</c> 与 <c>/about/</c> 是同一条路由。
     /// </remarks>
     [Test]
     public async Task Add_RootSlotEquivalentRoutes_Throws()
@@ -71,7 +70,7 @@ public sealed class FurionPluginEndpointDataSourceTests
     /// 验证端点声明宿主侧不存在的授权策略时在登记期失败
     /// </summary>
     /// <remarks>
-    /// 插件自有策略在宿主授权中间件里取不到，运行期只会变成「策略不存在」的 500。
+    /// 插件自有策略在宿主授权中间件里取不到，运行期返回 500。
     /// </remarks>
     [Test]
     public async Task Add_UnknownAuthorizationPolicy_Throws()
@@ -208,7 +207,7 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
-    /// 验证根槽插件注册不同模板时通过
+    /// 验证根槽插件注册不同模板时成功
     /// </summary>
     [Test]
     public async Task Add_RootSlotDistinctRoutes_Succeeds()
@@ -315,7 +314,7 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
-    /// 验证根槽位插件端点与宿主端点不冲突时允许登记
+    /// 验证根槽插件端点与宿主端点不冲突时允许登记
     /// </summary>
     /// <param name="template">插件端点模板</param>
     /// <param name="method">插件端点方法</param>
@@ -333,7 +332,7 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
-    /// 验证匿名声明与权限声明同时出现时权限优先，不静默放行
+    /// 验证匿名与权限同时声明时匿名优先并保留两条声明
     /// </summary>
     [Test]
     public async Task Normalize_AllowAnonymousWithPermission_AnonymousWinsAndKeepsDeclarations()
@@ -455,7 +454,7 @@ public sealed class FurionPluginEndpointDataSourceTests
     /// 验证替换后的端点仍能按插件标识整批移除
     /// </summary>
     /// <remarks>
-    /// 替换只更新端点列表而不同步插件索引时，移除会落空并把端点永久留在管线里。
+    /// 替换必须同步插件索引，否则按插件移除会落空。
     /// </remarks>
     [Test]
     public async Task Replace_ThenRemovePlugin_RemovesEndpoint()

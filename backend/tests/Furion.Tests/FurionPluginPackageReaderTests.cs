@@ -15,7 +15,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 从可寻址流、不可寻址流与归档都能读取清单。
 /// 解包拒绝路径穿越条目并限制总量上限。
-/// 包根出现多份清单或清单不在包根都拒绝。
+/// 包根多份清单与嵌套清单都拒绝。
 /// </remarks>
 public sealed class FurionPluginPackageReaderTests : IDisposable
 {
@@ -252,7 +252,7 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
-    /// 验证空目标目录抛出参数异常
+    /// 验证空白目标目录抛出参数异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -383,7 +383,7 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
-    /// 验证静态内容文件声明命中包内文件时通过
+    /// 验证静态内容文件声明命中包内文件时不抛异常
     /// </summary>
     [Test]
     public void ValidateContentFiles_Hit_Passes()
@@ -419,7 +419,7 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
-    /// 验证前端图标命中包内文件时通过
+    /// 验证前端图标命中包内文件时不抛异常
     /// </summary>
     [Test]
     public void ValidateContentFiles_IconPresent_Passes()
@@ -439,7 +439,7 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
-    /// 验证前端图标未随包携带时拒绝安装
+    /// 验证前端图标未随包携带时判包无效
     /// </summary>
     [Test]
     public async Task ValidateContentFiles_MissingIcon_ThrowsInvalidPackage()
@@ -499,7 +499,7 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
-    /// 验证只有嵌套清单时同样拒绝
+    /// 验证只有嵌套清单时判包无效
     /// </summary>
     [Test]
     public async Task ReadManifest_NestedManifestOnly_ThrowsInvalidPackage()

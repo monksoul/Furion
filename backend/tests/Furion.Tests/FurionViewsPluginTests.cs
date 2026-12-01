@@ -18,10 +18,9 @@ namespace Furion.Tests;
 /// 插件 MVC 预编译视图的端到端测试
 /// </summary>
 /// <remarks>
-/// 视图插件经真实宿主打包安装。
-/// 特性路由与约定路由都要能渲染预编译视图。
+/// 视图插件经真实宿主打包安装，特性路由与约定路由都渲染预编译视图。
 /// 卸载后视图部件与视图项消失，端点失效。
-/// 装载插件的容器要能回收，回收不了就登记待清理由清扫器处理。
+/// 装载上下文必须被回收，安装目录未删除就登记待清理。
 /// </remarks>
 public sealed class FurionViewsPluginTests
 {
@@ -31,7 +30,7 @@ public sealed class FurionViewsPluginTests
     private const string PluginAssembly = "Furion.Tests.ViewsPlugin";
 
     /// <summary>
-    /// 验证视图插件安装后特性路由与约定路由都渲染预编译视图，卸载后部件与端点失效，装载上下文回收或登记待清理
+    /// 验证视图插件渲染预编译视图，卸载后部件与端点消失
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

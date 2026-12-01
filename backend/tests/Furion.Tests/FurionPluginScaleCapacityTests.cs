@@ -5,20 +5,18 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 万级容量矩阵，覆盖安装、卸载、升级、事件与通讯链路的可复跑证据
+/// 万级容量矩阵，覆盖安装、卸载、升级、事件与通讯链路
 /// </summary>
 /// <remarks>
-/// 正式版把"万级"定义为容量目标，不承诺 1 万个真实 ALC 同时激活。
-/// 本类把四条万级链路的权威用例串成容量矩阵，统一挂规模分类、统一超时与耗时预算，
-/// 分别覆盖安装与卸载、升级、事件扇出、插件互调。容量类只保留耗时预算断言，归零断言在执行主体内。
-/// 每个用例抽出的 internal 执行主体，供容量矩阵共用。
-/// Release 规模一万，Debug 按各权威用例自身的缩小档执行。绝对耗时只在 Release 判定。
+/// 万级是容量目标，不承诺 1 万个真实 ALC 同时激活。
+/// 四条万级链路的权威用例串成容量矩阵，只保留耗时预算断言，归零断言在执行主体内。
+/// Release 规模一万、Debug 跑缩小档，耗时只在 Release 判定。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
 public sealed class FurionPluginScaleCapacityTests
 {
     /// <summary>
-    /// 安装与卸载万级链路在容量预算内完成并归零
+    /// 验证万级安装与卸载链路在预算内完成并归零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -36,7 +34,7 @@ public sealed class FurionPluginScaleCapacityTests
     }
 
     /// <summary>
-    /// 升级万级链路在容量预算内完成并归零
+    /// 验证万级升级链路在预算内完成并归零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -53,7 +51,7 @@ public sealed class FurionPluginScaleCapacityTests
     }
 
     /// <summary>
-    /// 万级事件订阅与广播链路在容量预算内完成并逐插件清理
+    /// 验证万级事件广播链路在预算内完成并逐插件清理
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -70,7 +68,7 @@ public sealed class FurionPluginScaleCapacityTests
     }
 
     /// <summary>
-    /// 万次插件互调链路在容量预算内完成且无丢失
+    /// 验证万次插件互调链路在预算内完成且无丢失
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

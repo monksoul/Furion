@@ -13,13 +13,12 @@ namespace Furion.Identity.Tests;
 /// </summary>
 /// <remarks>
 /// 连续登录失败达到阈值后锁定账号。
-/// 锁定用可拨动的时钟计时，不等待真实时间。
 /// 状态表写满时仍保留已生效的锁定，新账号的失败仍照常累计。
 /// </remarks>
 public sealed class FurionIdentityLoginThrottleTests
 {
     /// <summary>
-    /// 状态表条目上限，与被测实现保持一致
+    /// 状态表条目上限，必须与被测实现一致
     /// </summary>
     private const int MaxTrackedAccounts = 10_000;
 
@@ -29,7 +28,7 @@ public sealed class FurionIdentityLoginThrottleTests
     private const string Address = "203.0.113.7";
 
     /// <summary>
-    /// 账号锁过期后不得清掉仍有效的地址锁
+    /// 验证账号锁过期后仍保留有效的地址锁
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -75,10 +74,10 @@ public sealed class FurionIdentityLoginThrottleTests
     }
 
     /// <summary>
-    /// 验证大小写与首尾空白不能绕过同一账号的锁定计数
+    /// 验证用户名大小写与空白共用锁定计数
     /// </summary>
     /// <remarks>
-    /// 身份库按大小写不敏感匹配账号，限流键必须同口径，否则换个写法就是新账号。
+    /// 限流键忽略大小写与首尾空白。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -166,7 +165,7 @@ public sealed class FurionIdentityLoginThrottleTests
     }
 
     /// <summary>
-    /// 验证状态表满时新增账号不会挤掉生效中的锁定
+    /// 验证状态表满时不挤掉已生效的锁定
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -188,7 +187,7 @@ public sealed class FurionIdentityLoginThrottleTests
     }
 
     /// <summary>
-    /// 验证状态表写满后新账号的失败仍照常累计并最终锁定
+    /// 验证状态表满后新账号失败仍累计并锁定
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -252,11 +251,8 @@ public sealed class FurionIdentityLoginThrottleTests
     }
 
     /// <summary>
-    /// 验证锁定只落在失败来源地址上，其他地址仍可尝试
+    /// 验证锁定只对失败来源地址生效
     /// </summary>
-    /// <remarks>
-    /// 单个攻击者连续失败不能把账号对其他地址一并锁死。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task RecordFailure_ReachesLimit_LocksOnlyThatAddress(CancellationToken cancellationToken)
@@ -275,9 +271,6 @@ public sealed class FurionIdentityLoginThrottleTests
     /// <summary>
     /// 验证跨地址的大量失败只短暂锁定账号
     /// </summary>
-    /// <remarks>
-    /// 阈值高于成对锁定，锁定时长短于成对锁定，账号仍能在短时后恢复。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task RecordFailure_ManyAddresses_LocksAccountBriefly(CancellationToken cancellationToken)

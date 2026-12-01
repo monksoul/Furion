@@ -16,11 +16,8 @@ namespace Furion.Tests;
 public sealed class FurionPackageTrustStoreSourceForgeryTests
 {
     /// <summary>
-    /// 落盘文件伪造 config 来源时按 admin 降级，管理面可删除
+    /// 验证落盘文件伪造 config 来源时降级为 admin 且可删除
     /// </summary>
-    /// <remarks>
-    /// 落盘文件声明 config 来源的条目按 admin 来源装载，管理面可以撤销。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task PersistedConfigSource_IsDowngradedToAdmin(CancellationToken cancellationToken)
@@ -64,11 +61,8 @@ public sealed class FurionPackageTrustStoreSourceForgeryTests
     }
 
     /// <summary>
-    /// 落盘文件伪造 config 来源时不会被判定为静态受信作者
+    /// 验证伪造 config 来源的条目不算静态受信作者
     /// </summary>
-    /// <remarks>
-    /// 按 admin 来源装载的条目不是静态受信作者，不占特权槽位。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task PersistedConfigSource_IsNotConfigTrustedAuthor(CancellationToken cancellationToken)

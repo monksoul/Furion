@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// 插件运行时宿主停用路径的测试
 /// </summary>
 /// <remarks>
-/// 覆盖缓存锚点未清完时的装载上下文卸载。
+/// 覆盖缓存锚点未清完时保留装载上下文并登记待重启。
 /// 覆盖生命周期门等待超时的错误码。
 /// 覆盖卸载后门闩表不残留条目。
 /// </remarks>
@@ -23,8 +23,8 @@ public sealed class FurionPluginDeactivationTests
     /// 验证缓存锚点未在预算内清完时不卸载装载上下文并登记待重启
     /// </summary>
     /// <remarks>
-    /// 锚点超时仍持有装载上下文时强行卸载会让回收注定失败，日志与真实状态矛盾。
-    /// 保留装载上下文并登记待重启，由下一次宿主启动清空进程级缓存。
+    /// 锚点超时仍持有装载上下文时不得强行卸载。
+    /// 必须保留装载上下文并登记待重启。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -53,7 +53,7 @@ public sealed class FurionPluginDeactivationTests
     }
 
     /// <summary>
-    /// 验证等待生命周期门超时时抛带看门狗错误码的领域异常
+    /// 验证等待生命周期门超时时抛带看门狗错误码的插件操作异常
     /// </summary>
     /// <remarks>
     /// 管理面只能拿到登记在册的错误码，不能泄漏基础类库超时异常。
@@ -191,10 +191,10 @@ public sealed class FurionPluginDeactivationTests
     }
 
     /// <summary>
-    /// 永不完成清理的缓存锚点
+    /// 清理超时的缓存锚点
     /// </summary>
     /// <remarks>
-    /// 在锚点预算内挂住，用来触发未清完标记。
+    /// 挂住超过锚点预算，触发未清完标记。
     /// </remarks>
     private sealed class SlowCacheAnchor : IFurionCacheAnchor
     {
@@ -207,7 +207,7 @@ public sealed class FurionPluginDeactivationTests
     }
 
     /// <summary>
-    /// 立即完成的缓存锚点
+    /// 立即返回的缓存锚点
     /// </summary>
     /// <remarks>
     /// 把锚点总数抬到让每个锚点的预算小于 1 秒。

@@ -16,7 +16,7 @@ namespace Furion.Identity.Tests;
 public sealed class FurionIdentityPasswordPolicyStatusTests
 {
     /// <summary>
-    /// 验证口令策略失败映射为 400 并带字段名
+    /// 验证口令策略失败返回 400 与字段名
     /// </summary>
     [Test]
     public async Task PasswordPolicyViolation_Returns400WithField()
@@ -32,7 +32,7 @@ public sealed class FurionIdentityPasswordPolicyStatusTests
     }
 
     /// <summary>
-    /// 验证用户校验失败映射为 400 并带字段名
+    /// 验证用户校验失败返回 400 与字段名
     /// </summary>
     [Test]
     public async Task UserValidationFailed_Returns400WithField()

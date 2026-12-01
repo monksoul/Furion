@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace Furion.Tests.SignalRPlugin;
 
 /// <summary>
-/// 带插件权限声明标注的 SignalR 探针 hub
+/// 带权限声明标注的探针 hub
 /// </summary>
 /// <remarks>
 /// 类型权限在协商期校验，方法权限在调用前由 hub 过滤器校验。

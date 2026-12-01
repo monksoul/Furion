@@ -10,7 +10,7 @@ namespace Furion.Tests.ProviderPlugin;
 /// 提供方插件入口
 /// </summary>
 /// <remarks>
-/// 入口只负责生命周期，共享契约的实现由模块注册。
+/// 入口只处理生命周期，共享契约的实现由模块注册。
 /// </remarks>
 public sealed class ProviderPlugin : IFurionPlugin
 {

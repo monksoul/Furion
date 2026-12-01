@@ -10,7 +10,8 @@ namespace Furion.Tests;
 /// 残留诊断转储入口的失败闭合测试
 /// </summary>
 /// <remarks>
-/// 非转储文件或损坏转储不能被当成零残留，诊断必须抛出失败而不是返回 Clean。
+/// 非转储文件或损坏转储不能被当成零残留。
+/// 诊断必须抛出失败而不是返回干净结果。
 /// </remarks>
 public sealed class FurionResidueDumperTests
 {
@@ -41,7 +42,7 @@ public sealed class FurionResidueDumperTests
     }
 
     /// <summary>
-    /// 验证堆栈符号缓存根因要求重启，修复建议不引用 runtime 锚点
+    /// 验证堆栈符号缓存根因给出重启建议且不引用运行时锚点
     /// </summary>
     [Test]
     public async Task ClassifyPath_StackTraceSymbolsCache_ReportsRestartAdvice()
@@ -54,11 +55,11 @@ public sealed class FurionResidueDumperTests
     }
 
     /// <summary>
-    /// 验证已知静态根因报告对应原因与修复建议
+    /// 验证已知静态根因报告对应原因与建议
     /// </summary>
     /// <param name="stack">堆栈描述</param>
     /// <param name="causeText">期望的根因片段</param>
-    /// <param name="fixText">期望的修复建议片段</param>
+    /// <param name="fixText">期望的建议片段</param>
     [Test]
     [Arguments("System.Diagnostics.Tracing.EventListener s_Listeners static", "event listener or event source table", "event-listeners anchor")]
     [Arguments("MeterListener s_allStartedListeners InstrumentPublished", "diagnostics listener list", "diagnostics-listeners anchor")]

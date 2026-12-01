@@ -42,7 +42,7 @@ public sealed class FurionIdentityStoreFailureCodeTests
     }
 
     /// <summary>
-    /// 角色表写入冲突不回写数据库驱动的原始消息
+    /// 验证角色表写入冲突不泄露数据库驱动原始消息
     /// </summary>
     /// <remarks>
     /// 客户端只看到固定文案。

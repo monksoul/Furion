@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 在小尺度上真实跑后台服务的工作循环。
-/// 验证有界工作全部完成、停用令牌取消在途工作、停用被响应。
+/// 有界工作全部完成、停用令牌取消在途工作、停用被响应。
 /// </remarks>
 public sealed class FurionBackgroundExecutionTests
 {

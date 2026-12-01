@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 卸载选项默认值与数据保留的测试
 /// </summary>
 /// <remarks>
-/// 卸载默认保留插件数据，只有显式 RemoveData 才级联删除数据目录。
+/// 卸载默认保留插件数据，只有显式设置 <see cref="FurionUninstallOptions.RemoveData" /> 才级联删除数据目录。
 /// </remarks>
 public sealed class FurionUninstallOptionsTests
 {

@@ -13,11 +13,9 @@ namespace Furion.TestPlugin;
 /// 运行时验收用的测试插件入口
 /// </summary>
 /// <remarks>
-/// 启动时订阅生命周期事件，并在插件目录写 started.txt 标记文件。
-/// 插件目录里存在 fail-marker 时启动失败，存在 stop-fail-marker 时停止失败。
-/// 存在 dispose-fail-marker 时释放失败。
-/// 环境变量 FURION_TESTPLUGIN_STOP_GATE 指向门目录时，停止先写 entered-stop.txt 再等到 release-stop 出现。
-/// 端点与后台服务在 <see cref="FurionTestPluginModule"/> 里注册。
+/// 启动时订阅生命周期事件并写 <c>started.txt</c>。
+/// 插件目录存在 <c>fail-marker</c>、<c>stop-fail-marker</c> 或 <c>dispose-fail-marker</c> 时对应阶段失败。
+/// 环境变量 <c>FURION_TESTPLUGIN_STOP_GATE</c> 指向门目录时，停止先写 <c>entered-stop.txt</c> 再等 <c>release-stop</c>。
 /// </remarks>
 public sealed class FurionTestPlugin : IFurionPlugin, IAsyncDisposable
 {
@@ -27,8 +25,8 @@ public sealed class FurionTestPlugin : IFurionPlugin, IAsyncDisposable
     private int _eventCount;
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">context 为 null 时抛出</exception>
-    /// <exception cref="InvalidOperationException">插件目录存在 fail-marker 时抛出</exception>
+    /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
+    /// <exception cref="InvalidOperationException">插件目录存在 <c>fail-marker</c> 时抛出</exception>
     public Task StartAsync(IFurionPluginContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -58,8 +56,8 @@ public sealed class FurionTestPlugin : IFurionPlugin, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">context 为 null 时抛出</exception>
-    /// <exception cref="InvalidOperationException">插件目录存在 stop-fail-marker 时抛出</exception>
+    /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
+    /// <exception cref="InvalidOperationException">插件目录存在 <c>stop-fail-marker</c> 时抛出</exception>
     public Task StopAsync(IFurionPluginContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -87,7 +85,7 @@ public sealed class FurionTestPlugin : IFurionPlugin, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    /// <exception cref="InvalidOperationException">插件目录存在 dispose-fail-marker 时抛出</exception>
+    /// <exception cref="InvalidOperationException">插件目录存在 <c>dispose-fail-marker</c> 时抛出</exception>
     public ValueTask DisposeAsync()
     {
         var directory = PluginDirectory();
@@ -105,14 +103,14 @@ public sealed class FurionTestPlugin : IFurionPlugin, IAsyncDisposable
     /// 验证卸载释放顺序的可释放资源
     /// </summary>
     /// <remarks>
-    /// Dispose 时向插件目录的 sequence-marker.txt 追加 resource 段。
+    /// <c>Dispose</c> 时向插件目录的 <c>sequence-marker.txt</c> 追加 resource 段。
     /// 宿主按写入顺序检查各资源的释放次序。
-    /// 存在 resource-cancel-marker 时 Dispose 抛出取消异常。
+    /// 存在 <c>resource-cancel-marker</c> 时抛出取消异常。
     /// </remarks>
     private sealed class SequenceResource : IDisposable
     {
         /// <inheritdoc />
-        /// <exception cref="OperationCanceledException">插件目录存在 resource-cancel-marker 时抛出</exception>
+        /// <exception cref="OperationCanceledException">插件目录存在 <c>resource-cancel-marker</c> 时抛出</exception>
         public void Dispose()
         {
             if (File.Exists(Path.Combine(PluginDirectory(), "resource-cancel-marker")))
@@ -177,7 +175,7 @@ public sealed class FurionTestPlugin : IFurionPlugin, IAsyncDisposable
     public static int Add(int left, int right) => left + right;
 
     /// <summary>
-    /// 获取插件安装目录
+    /// 取插件安装目录
     /// </summary>
     /// <returns>安装目录</returns>
     private static string PluginDirectory() => Path.GetDirectoryName(typeof(FurionTestPlugin).Assembly.Location)!;

@@ -19,8 +19,8 @@ public sealed class TokenContractTests
     /// 验证令牌对无法被构造成非法态
     /// </summary>
     /// <remarks>
-    /// 无无参构造，无公开校验方法，属性全部只读。
-    /// 空令牌在唯一构造入口即被拒绝。
+    /// 没有无参构造，也没有公开校验方法，属性全部只读。
+    /// 空白令牌在唯一构造入口即被拒绝。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -50,7 +50,7 @@ public sealed class TokenContractTests
     /// </summary>
     /// <remarks>
     /// 授权实例按请求作用域登记，一个请求开启授权时另一个请求读到未激活。
-    /// 请求作用域释放后，先前捕获的实例立即失效。
+    /// 请求作用域释放后，已捕获的实例立即失效。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Primitives;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证响应位置头按插件作用域改写
+/// 插件作用域响应位置头改写测试
 /// </summary>
 /// <remarks>
 /// 插件按根视角写本地地址，边界补插件前缀。
@@ -115,11 +115,10 @@ public sealed class FurionPluginScopedLocationTests
     }
 
     /// <summary>
-    /// 前缀匹配不切出临时字符串
+    /// 验证前缀匹配稳态不产生分配
     /// </summary>
     /// <remarks>
-    /// 稳态下重复匹配同一批路径的分配字节数必须保持为 0。
-    /// 测量前先预热以排除字典扩容与 JIT 的一次性分配。
+    /// 稳态下重复匹配同一批路径的分配字节数为 0。
     /// </remarks>
     [Test]
     public async Task TryResolve_SteadyState_DoesNotAllocate()
@@ -172,7 +171,7 @@ public sealed class FurionPluginScopedLocationTests
     }
 
     /// <summary>
-    /// 创建空请求上下文
+    /// 创建默认请求上下文
     /// </summary>
     /// <returns>HTTP 上下文</returns>
     private static DefaultHttpContext CreateContext() => new();

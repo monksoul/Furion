@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// 插件装载上下文的程序集解析测试
 /// </summary>
 /// <remarks>
-/// 框架接口程序集与共享框架程序集始终共享默认上下文。
+/// 契约程序集与共享框架程序集始终共享默认上下文。
 /// 插件自带同名依赖各自装载，互不可见。
 /// 未自带依赖回退默认上下文。
 /// </remarks>
@@ -21,7 +21,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginLoadContextResolutionTests
 {
     /// <summary>
-    /// 验证缺失卫星程序集返回空，交由运行库做原生卫星回退
+    /// 验证缺失卫星程序集返回空，由运行库回退
     /// </summary>
     [Test]
     public async Task Load_MissingSatellite_ReturnsNullForRuntimeFallback()
@@ -75,7 +75,7 @@ public sealed class FurionPluginLoadContextResolutionTests
     }
 
     /// <summary>
-    /// 验证契约程序集按名恒共享自默认上下文
+    /// 验证契约程序集始终共享默认上下文
     /// </summary>
     [Test]
     public async Task Load_ContractAssembly_SharesDefaultContext()
@@ -97,7 +97,7 @@ public sealed class FurionPluginLoadContextResolutionTests
     }
 
     /// <summary>
-    /// 验证已注册共享契约按名恒共享自默认上下文
+    /// 验证已注册共享契约始终共享默认上下文
     /// </summary>
     [Test]
     public async Task Load_RegisteredSharedContract_SharesDefaultContext()
@@ -181,7 +181,7 @@ public sealed class FurionPluginLoadContextResolutionTests
     }
 
     /// <summary>
-    /// 验证插件自带依赖优先本目录副本且无视宿主已装版本
+    /// 验证自带依赖优先本目录副本而非宿主版本
     /// </summary>
     [Test]
     public async Task Load_OwnBundledCopy_PreferredOverHostLoaded()
@@ -310,7 +310,7 @@ public sealed class FurionPluginLoadContextResolutionTests
     }
 
     /// <summary>
-    /// 验证空运行时目录抛出参数异常
+    /// 验证空白运行时目录抛出参数异常
     /// </summary>
     [Test]
     public async Task ResolveSharedFrameworkRoot_Blank_ThrowsArgumentException()
@@ -338,7 +338,7 @@ public sealed class FurionPluginLoadContextResolutionTests
     }
 
     /// <summary>
-    /// 验证只收集当前加载的两个共享框架版本
+    /// 验证只收集当前加载的共享框架程序集
     /// </summary>
     [Test]
     public async Task CollectCurrentSharedFrameworkAssemblies_ContainsLoadedFrameworkAssemblies()
@@ -413,7 +413,7 @@ public sealed class FurionPluginLoadContextResolutionTests
     }
 
     /// <summary>
-    /// 验证文化子目录未命中时交回运行库，异常不再是插件级失败
+    /// 验证文化子目录未命中时交回运行库
     /// </summary>
     [Test]
     public async Task Load_SatelliteMissing_FallsBackToRuntimeResolution()

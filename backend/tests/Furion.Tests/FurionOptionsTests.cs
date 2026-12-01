@@ -51,7 +51,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证 IP 限流参数非法被拒绝
+    /// 验证 IP 限流参数非正数被拒绝且停用时不校验
     /// </summary>
     [Test]
     public async Task Validate_InvalidIpRateLimit_ThrowsArgumentOutOfRangeException()
@@ -179,7 +179,7 @@ public sealed class FurionOptionsTests
     /// 验证选项校验入口只对程序集内部可见
     /// </summary>
     /// <remarks>
-    /// Validate 会执行冻结副作用且只由大脑调用，不属于插件作者可调用的公开面。
+    /// Validate 执行冻结副作用，只对程序集内部可见。
     /// </remarks>
     [Test]
     public async Task Validate_IsInternalOnly()
@@ -207,9 +207,6 @@ public sealed class FurionOptionsTests
     /// <summary>
     /// 验证签名重放窗口必须是整秒且至少一秒
     /// </summary>
-    /// <remarks>
-    /// 中间件按整秒比较，亚秒窗口会被截断成零秒而语义失真。
-    /// </remarks>
     [Test]
     public async Task SignatureReplayWindow_SubSecondOrFractional_Rejected()
     {
@@ -227,7 +224,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证路由前缀去掉末尾斜杠并拒绝根路径、API 前缀与不安全路径段
+    /// 验证路由前缀归一化并拒绝根路径、API 前缀与非法段
     /// </summary>
     [Test]
     public async Task Validate_RoutePrefix_NormalizesAndRejectsReservedRoots()
@@ -285,9 +282,9 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证非正数看门狗限时被拒绝
+    /// 验证非正数插件限时与调用深度被拒绝
     /// </summary>
-    /// <param name="seconds">超时秒数</param>
+    /// <param name="seconds">非正数用例取值</param>
     [Test]
     [Arguments(0)]
     [Arguments(-1)]
@@ -328,7 +325,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证合法配置通过校验
+    /// 验证默认配置校验后保留默认值且允许空分发目录
     /// </summary>
     [Test]
     public async Task Validate_ValidOptions_DoesNotThrow()
@@ -356,7 +353,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证外部登录回调基地址只接受不带路径的绝对 HTTP 或 HTTPS 地址
+    /// 验证外部登录回调基地址拒绝带路径、查询、片段与非 HTTP 地址
     /// </summary>
     /// <param name="value">待校验地址</param>
     [Test]
@@ -378,7 +375,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证不带路径的外部登录回调基地址通过校验
+    /// 验证不带路径的外部登录回调基地址被接受
     /// </summary>
     [Test]
     public async Task Validate_AuthenticationCallbackBaseUrlWithoutPath_DoesNotThrow()
@@ -395,7 +392,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证策略成员默认值合法
+    /// 验证策略成员默认值符合声明
     /// </summary>
     [Test]
     public async Task PolicyDefaults_AreSane()
@@ -408,7 +405,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证策略成员非法值校验
+    /// 验证策略成员非法值被拒绝
     /// </summary>
     [Test]
     public async Task PolicyInvalidValues_Throw()
@@ -486,7 +483,7 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
-    /// 验证受信作者指纹统一转大写
+    /// 验证受信作者指纹校验后转为大写
     /// </summary>
     [Test]
     public async Task Validate_TrustedAuthorsLowercase_Normalized()

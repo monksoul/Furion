@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginFrontendAssetSurfaceTests
 {
     /// <summary>
-    /// 构建残留、符号、文档与部署配置一律不外发
+    /// 验证构建残留、符号、文档与部署配置一律不外发
     /// </summary>
     /// <param name="assetPath">逻辑资源路径</param>
     [Test]
@@ -38,7 +38,7 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
         await Assert.That(FurionFrontendAssetPolicy.IsDeniedAsset(assetPath)).IsTrue().Because($"'{assetPath}' must not be downloadable anonymously.");
 
     /// <summary>
-    /// 站点资源照常放行
+    /// 验证站点资源照常放行
     /// </summary>
     /// <param name="assetPath">逻辑资源路径</param>
     [Test]
@@ -57,8 +57,7 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
     /// 验证插件槽提供器直接拒绝部署配置
     /// </summary>
     /// <remarks>
-    /// 中间件之外还有直接向提供器取文件的路径，如文件版本提供器，
-    /// 拒绝名单必须在提供器层同样生效，不能只有中间件一层。
+    /// 拒绝名单在提供器层同样生效，不能只靠中间件。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -86,7 +85,7 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
     }
 
     /// <summary>
-    /// 预压缩副本按去掉压缩后缀后的名字判定
+    /// 验证预压缩副本按去掉压缩后缀后的名字判定
     /// </summary>
     [Test]
     public async Task StripPrecompressedSuffix_RemovesCompressionSuffix()
@@ -97,7 +96,7 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
     }
 
     /// <summary>
-    /// 预压缩副本按去掉压缩后缀后的逻辑资源名判定
+    /// 验证预压缩副本按逻辑资源名做拒绝判定
     /// </summary>
     [Test]
     public async Task IsDeniedAssetPath_StripsPrecompressedSuffix()

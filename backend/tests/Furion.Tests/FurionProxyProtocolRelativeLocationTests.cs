@@ -7,7 +7,7 @@ using Furion.Web.Pipeline;
 namespace Furion.Tests;
 
 /// <summary>
-/// 外部进程反代协议相对 Location 改写测试
+/// 外部进程反代协议相对地址改写测试
 /// </summary>
 /// <remarks>
 /// 覆盖协议相对地址补前缀、单斜杠本地路径补前缀与 http 或 https 出站地址透传。
@@ -64,7 +64,7 @@ public sealed class FurionProxyProtocolRelativeLocationTests
     }
 
     /// <summary>
-    /// 验证明确 http 或 https 绝对出站地址原样透传
+    /// 验证绝对 http 或 https 出站地址原样透传
     /// </summary>
     /// <param name="location">子进程返回的地址</param>
     [Test]

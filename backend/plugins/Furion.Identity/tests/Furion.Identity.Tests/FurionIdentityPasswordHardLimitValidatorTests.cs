@@ -13,7 +13,7 @@ namespace Furion.Identity.Tests;
 /// 口令硬性上限与最低熵校验器测试
 /// </summary>
 /// <remarks>
-/// 硬性判定只有 FurionIdentityPasswordHardLimitValidator 一处实现，随 UserManager 全路径生效。
+/// 硬性判定只在 <see cref="FurionIdentityPasswordHardLimitValidator" /> 一处实现。
 /// </remarks>
 public sealed class FurionIdentityPasswordHardLimitValidatorTests
 {
@@ -52,7 +52,7 @@ public sealed class FurionIdentityPasswordHardLimitValidatorTests
     }
 
     /// <summary>
-    /// 验证恰好等于登录上限的口令通过
+    /// 验证恰好等于登录上限的口令被接受
     /// </summary>
     [Test]
     public async Task ValidateAsync_LoginLimitExactly_Accepts()
@@ -65,7 +65,7 @@ public sealed class FurionIdentityPasswordHardLimitValidatorTests
     }
 
     /// <summary>
-    /// 验证不同字符数不足的口令被拒绝
+    /// 验证不同字符少于 4 个的口令被拒绝
     /// </summary>
     [Test]
     public async Task ValidateAsync_LowEntropyPassword_Rejects()
@@ -77,7 +77,7 @@ public sealed class FurionIdentityPasswordHardLimitValidatorTests
     }
 
     /// <summary>
-    /// 验证强口令通过硬性限制
+    /// 验证强口令满足硬性限制
     /// </summary>
     [Test]
     public async Task ValidateAsync_StrongPassword_Accepts()
@@ -88,7 +88,7 @@ public sealed class FurionIdentityPasswordHardLimitValidatorTests
     }
 
     /// <summary>
-    /// 用真实校验器校验口令
+    /// 用硬性上限校验器校验口令
     /// </summary>
     /// <param name="password">明文口令</param>
     /// <returns>Identity 校验结果</returns>

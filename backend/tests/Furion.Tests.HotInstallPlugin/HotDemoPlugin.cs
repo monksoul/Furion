@@ -10,7 +10,7 @@ namespace Furion.Tests.HotInstallPlugin;
 /// 热安装演示插件入口
 /// </summary>
 /// <remarks>
-/// 入口只负责生命周期，服务、中间件、端点都由模块装配。
+/// 入口只处理生命周期，服务、中间件、端点都由模块装配。
 /// </remarks>
 public sealed class HotDemoPlugin : IFurionPlugin
 {

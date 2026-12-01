@@ -17,10 +17,11 @@ namespace Furion.Tests;
 public sealed class FurionRegistryRaceTests
 {
     /// <summary>
-    /// 重新登记触发的容器重建不得处置在途请求作用域仍在用的旧容器
+    /// 验证重建容器不处置在途请求作用域在用的旧容器
     /// </summary>
     /// <remarks>
-    /// 请求作用域持有的是旧代际容器，重建时立即处置会让后续解析抛 ObjectDisposedException，并被上层静默降级成"无服务"。
+    /// 请求作用域持有的是旧代际容器。
+    /// 重建时立即处置会让后续解析抛 <see cref="ObjectDisposedException" />，并被上层静默降级成无服务。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -43,12 +44,12 @@ public sealed class FurionRegistryRaceTests
     }
 
     /// <summary>
-    /// 重建前已被请求作用域解析过的插件作用域服务
+    /// 重建前已被请求作用域解析的插件作用域服务
     /// </summary>
     private sealed class StableScopedService;
 
     /// <summary>
-    /// 并发重装同一插件只保留一条记录与一次安装事件
+    /// 验证并发重装同一插件只保留一条记录与一次安装事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -94,7 +95,7 @@ public sealed class FurionRegistryRaceTests
     }
 
     /// <summary>
-    /// 安装与卸载并发时最终状态一致且不留残留
+    /// 验证安装与卸载并发后状态一致且无残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

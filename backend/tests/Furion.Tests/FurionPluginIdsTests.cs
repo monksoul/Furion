@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 标识只允许小写字母、数字与连字符，且不能以连字符开头或结尾。
-/// 长度上限见 FurionPluginIds.MaxLength。
+/// 长度上限见 <see cref="FurionPluginIds.MaxLength" />。
 /// </remarks>
 public sealed class FurionPluginIdsTests
 {
@@ -48,7 +48,7 @@ public sealed class FurionPluginIdsTests
     public async Task IsValid_InvalidIds_ReturnsFalse(string pluginId) => await Assert.That(FurionPluginIds.IsValid(pluginId)).IsFalse();
 
     /// <summary>
-    /// 验证 Windows 保留设备名不能作为插件标识
+    /// 验证 Windows 保留设备名不被接受
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     [Test]
@@ -63,7 +63,7 @@ public sealed class FurionPluginIdsTests
         await Assert.That(FurionPluginIds.IsValid(pluginId)).IsFalse().Because("a Windows reserved device name cannot be used as an install directory name");
 
     /// <summary>
-    /// 验证恰为最大长度的标识合法，超出一个字符非法
+    /// 验证最大长度标识合法，超长一个字符非法
     /// </summary>
     [Test]
     public async Task IsValid_LengthBoundary_Enforced()

@@ -15,7 +15,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginOptionsVisibilityTests
 {
     /// <summary>
-    /// 模块选项与宿主大脑配置一致
+    /// 验证模块选项与宿主配置一致
     /// </summary>
     [Test]
     public async Task ModuleOptions_ReflectHostConfiguration()
@@ -33,7 +33,7 @@ public sealed class FurionPluginOptionsVisibilityTests
     }
 
     /// <summary>
-    /// 运行时配置选项与宿主生效的保存方式一致
+    /// 验证配置选项反映生效的保存方式
     /// </summary>
     [Test]
     public async Task ConfigurationOptions_ReflectEffectivePersistence()
@@ -46,7 +46,7 @@ public sealed class FurionPluginOptionsVisibilityTests
     }
 
     /// <summary>
-    /// 宿主把保存方式设为只留内存时插件解析到内存档
+    /// 验证保存方式设为内存时解析到内存档
     /// </summary>
     [Test]
     public async Task ConfigurationOptions_MemoryPersistence_IsVisible()

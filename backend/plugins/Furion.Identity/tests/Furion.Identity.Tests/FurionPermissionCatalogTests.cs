@@ -63,7 +63,7 @@ public sealed class FurionPermissionCatalogTests
     }
 
     /// <summary>
-    /// 假插件扫描面，按下发的载荷回入口程序集里的权限声明
+    /// 假插件扫描面，回放入口程序集权限声明
     /// </summary>
     /// <remarks>
     /// 扫描数据由测试从身份插件入口程序集反射得到，模拟大脑下发的形状。
@@ -98,7 +98,7 @@ public sealed class FurionPermissionCatalogTests
     private static FurionActivePluginInfo InfoFor(string pluginId) => new(pluginId, "1.0.0", "Furion.Identity.Tests");
 
     /// <summary>
-    /// 权限短码应拼上插件标识
+    /// 验证权限短码拼上插件标识
     /// </summary>
     [Test]
     public async Task Build_PrefixesPermissionWithPluginId()
@@ -109,7 +109,7 @@ public sealed class FurionPermissionCatalogTests
     }
 
     /// <summary>
-    /// 签名不变时应复用同一缓存实例
+    /// 验证签名不变时复用同一缓存实例
     /// </summary>
     [Test]
     public async Task Build_SameSignatureReturnsCachedInstance()
@@ -120,7 +120,7 @@ public sealed class FurionPermissionCatalogTests
     }
 
     /// <summary>
-    /// 激活插件集合变化时应重建目录
+    /// 验证激活插件集合变化时重建目录
     /// </summary>
     [Test]
     public async Task Build_ChangedPluginSetRebuildsCatalog()
@@ -132,10 +132,11 @@ public sealed class FurionPermissionCatalogTests
     }
 
     /// <summary>
-    /// 验证权限目录按内核扫描结果生成且不需要程序集句柄
+    /// 验证目录由大脑扫描结果生成且不用程序集句柄
     /// </summary>
     /// <remarks>
-    /// 扫描面只给标识、版本、程序集简名与特性数据，目录必须据此得到与入口程序集一致的权限。
+    /// 扫描面只给标识、版本、程序集简名与特性数据。
+    /// 目录必须仅凭扫描数据得到与入口程序集一致的权限。
     /// </remarks>
     [Test]
     public async Task Build_ReceivesPermissionsFromKernelScanner_WithoutAssemblyHandle()
@@ -180,7 +181,7 @@ public sealed class FurionPermissionCatalogTests
     }
 
     /// <summary>
-    /// 按大脑扫描面的形状读取入口程序集里的权限声明
+    /// 按扫描面形状读取入口程序集权限声明
     /// </summary>
     /// <param name="pluginId">归属插件标识</param>
     /// <returns>权限声明发现结果</returns>

@@ -15,16 +15,16 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件控制器裸重定向由边界收编到插件作用域
+/// 插件控制器裸重定向的作用域改写测试
 /// </summary>
 /// <remarks>
-/// 插件控制器按根视角书写 Redirect、RedirectPermanent 与 LocalRedirect。
+/// 插件控制器按根视角书写 <c>Redirect</c>、<c>RedirectPermanent</c> 与 <c>LocalRedirect</c>。
 /// 本地相对地址一律补插件槽前缀，外部绝对地址原样保留，已就位地址不重复前置。
 /// </remarks>
 public sealed class FurionPluginScopedRedirectTests
 {
     /// <summary>
-    /// 验证裸 Redirect 与 RedirectPermanent 的本地相对地址被前置插件槽前缀
+    /// 验证裸重定向本地相对地址被前置插件槽前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -74,7 +74,7 @@ public sealed class FurionPluginScopedRedirectTests
     }
 
     /// <summary>
-    /// 验证斜杠变体的本地重定向仍落在同源插件槽内，不形成外部跳转
+    /// 验证斜杠变体的本地重定向仍落在同源插件槽内
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -99,11 +99,11 @@ public sealed class FurionPluginScopedRedirectTests
     }
 
     /// <summary>
-    /// 读取并断言重定向响应的 Location 与状态码
+    /// 断言重定向响应的位置头与状态码
     /// </summary>
     /// <param name="client">不跟随重定向的客户端</param>
     /// <param name="url">请求地址</param>
-    /// <param name="expectedLocation">期望的 Location</param>
+    /// <param name="expectedLocation">期望的位置头</param>
     /// <param name="expectedStatus">期望状态码</param>
     /// <param name="cancellationToken">取消令牌</param>
     private static async Task AssertLocationAsync(HttpClient client, string url, string expectedLocation, HttpStatusCode expectedStatus, CancellationToken cancellationToken)
@@ -223,7 +223,7 @@ public sealed class RedirectController : Controller
     }
 
     /// <summary>
-    /// 验证未声明边界的 Cookie 保持原样，内核不替插件决定 Cookie 范围
+    /// 验证未声明边界的 Cookie 保持原样
     /// </summary>
     [Test]
     public async Task Cookie_WithoutBoundaryMarker_IsLeftUnchanged()

@@ -9,10 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Furion.Identity.Tests;
 
 /// <summary>
-/// 口令策略测试用的最小 Identity 容器
+/// 口令策略测试用的最小服务容器
 /// </summary>
 /// <remarks>
-/// 只装口令策略所需的服务，用户管理器与口令校验器。
+/// 只装口令策略测试所需的用户管理器与口令校验器。
 /// 用户存储是桩实现，口令校验器不访问存储。
 /// </remarks>
 internal static class IdentityTestPasswordServices
@@ -23,12 +23,12 @@ internal static class IdentityTestPasswordServices
     private static readonly Lazy<ServiceProvider> s_provider = new(Create);
 
     /// <summary>
-    /// 取用户管理器
+    /// 用户管理器
     /// </summary>
     public static UserManager<FurionIdentityUser> UserManager => s_provider.Value.GetRequiredService<UserManager<FurionIdentityUser>>();
 
     /// <summary>
-    /// 取口令校验器集合
+    /// 口令校验器集合
     /// </summary>
     public static IEnumerable<IPasswordValidator<FurionIdentityUser>> PasswordValidators => s_provider.Value.GetServices<IPasswordValidator<FurionIdentityUser>>();
 
@@ -46,10 +46,11 @@ internal static class IdentityTestPasswordServices
     }
 
     /// <summary>
-    /// 只为构造用户管理器而存在的用户存储桩
+    /// 构造用户管理器用的用户存储桩
     /// </summary>
     /// <remarks>
-    /// 所有成员都按未实现处理，口令校验不触达存储。
+    /// 除按名查用户、取用户名与释放外，其余成员抛未实现异常。
+    /// 口令校验不访问存储。
     /// </remarks>
     private sealed class StubUserStore : IUserStore<FurionIdentityUser>
     {

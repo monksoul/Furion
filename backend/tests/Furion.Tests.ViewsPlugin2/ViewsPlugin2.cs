@@ -7,7 +7,7 @@ using Furion.Plugins.Registry;
 namespace Furion.Tests.ViewsPlugin2;
 
 /// <summary>
-/// 用来检查视图隔离的第二个插件入口
+/// 视图隔离验收的第二个插件入口
 /// </summary>
 /// <remarks>
 /// 启动与停止都不做任何事，控制器与视图随插件装载。

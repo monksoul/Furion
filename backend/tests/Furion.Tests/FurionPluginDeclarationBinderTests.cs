@@ -12,8 +12,9 @@ namespace Furion.Tests;
 /// 插件声明自动装配的测试集合
 /// </summary>
 /// <remarks>
-/// 覆盖事件处理自动订阅、一个实例订阅多种事件、实例化失败隔离、释放登记与静态计数复位。
-/// 处理器假实现位于本测试程序集，新增处理器会改变订阅数。
+/// 覆盖事件处理自动订阅、一个实例订阅多种事件与实例化失败隔离。
+/// 还覆盖释放登记与静态计数复位，处理器假实现位于本测试程序集。
+/// 新增处理器会改变订阅数。
 /// </remarks>
 public sealed class FurionPluginDeclarationBinderTests
 {
@@ -37,7 +38,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 处理器实例化失败时跳过这个处理器，不影响其他处理器订阅
+    /// 验证处理器实例化失败时跳过且不影响其他处理器订阅
     /// </summary>
     [Test]
     public async Task Wire_HandlerInstantiationFailure_SkipsAndContinues()
@@ -107,7 +108,6 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 可异步释放的处理器登记后，随插件资源一起释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Load_AsyncDisposableHandler_RegisteredIntoPluginResources(CancellationToken cancellationToken)
     {
@@ -136,7 +136,6 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 仅同步释放的处理器随插件资源一起释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Load_DisposableHandler_ReleasedWithResources(CancellationToken cancellationToken)
     {
@@ -159,7 +158,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 声明工厂参数为空时抛出
+    /// 验证声明工厂参数为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Wire_InvalidArguments_Throw()
@@ -177,7 +176,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 声明登记完成后才登记来源，来源内事件处理器被订阅
+    /// 验证声明先登记再登记来源时来源内处理器被订阅
     /// </summary>
     [Test]
     public async Task Declaration_RegisteredBeforeAnySource_SubscribesHandlers()
@@ -260,8 +259,8 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 插件安装事件的空处理器假实现
     /// </summary>
     /// <remarks>
-    /// HandleAsync 直接返回完成任务，不做任何事。
-    /// 测试用它验证插件程序集里的事件处理器被自动发现并订阅到事件总线。
+    /// 处理直接返回，不做任何事。
+    /// 测试用它验证插件程序集里的事件处理器被自动发现并订阅。
     /// </remarks>
     private sealed class WiringInstalledHandler : IFurionEventHandler<FurionPluginInstalledEvent>
     {
@@ -289,7 +288,7 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 构造函数直接抛异常的故障处理器假实现
     /// </summary>
     /// <remarks>
-    /// 构造函数固定抛 InvalidOperationException，模拟处理器实例化失败。
+    /// 构造函数固定抛 <see cref="InvalidOperationException" />，模拟处理器实例化失败。
     /// 测试用它验证装配时跳过这个坏处理器，其他处理器照常订阅。
     /// </remarks>
     private sealed class WiringBrokenHandler : IFurionEventHandler<FurionPluginInstalledEvent>
@@ -315,8 +314,8 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 实现异步释放的事件处理器假实现
     /// </summary>
     /// <remarks>
-    /// DisposeAsync 把静态计数 DisposeCount 加一。
-    /// 测试用它验证处理器被登记进插件资源台账，随插件资源一并异步释放。
+    /// 释放时把静态释放次数加一。
+    /// 测试用它验证处理器登记进插件资源台账并随资源异步释放。
     /// </remarks>
     private sealed class WiringAsyncDisposableHandler : IFurionEventHandler<WiringDisposableEvent>, IAsyncDisposable
     {
@@ -340,8 +339,8 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 只实现同步释放的事件处理器假实现
     /// </summary>
     /// <remarks>
-    /// Dispose 把静态计数 DisposeCount 加一。
-    /// 测试用它验证只支持同步释放的处理器同样随插件资源一并释放。
+    /// 释放时把静态释放次数加一。
+    /// 测试用它验证只支持同步释放的处理器同样随插件资源释放。
     /// </remarks>
     private sealed class WiringDisposableHandler : IFurionEventHandler<WiringDisposableEvent>, IDisposable
     {
@@ -372,8 +371,8 @@ public sealed class FurionPluginDeclarationBinderTests
     /// 只收集警告日志的假日志记录器
     /// </summary>
     /// <remarks>
-    /// IsEnabled 永远返回真，只把 Warning 级消息存进 Warnings 列表。
-    /// 测试用它观察装配时记录了哪些警告，比如坏处理器被跳过。
+    /// 始终判定为启用，只记录警告级消息。
+    /// 测试用它观察装配时记录了哪些警告。
     /// </remarks>
     private sealed class RecordingLogger : ILogger
     {

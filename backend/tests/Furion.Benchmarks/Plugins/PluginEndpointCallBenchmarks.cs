@@ -14,9 +14,7 @@ namespace Furion.Benchmarks.Plugins;
 /// </summary>
 /// <remarks>
 /// 互调指一个插件按路由调用另一个插件对外提供的端点。
-/// 基准用假消息处理器代替真实网络，只测拼路由、加签名与解析响应。
-/// 签名指给请求加上调用方标识与校验信息，供接收方验证来源。
-/// 测量结果不含网络往返，网络真实耗时不能看这个数。
+/// 结果不含网络往返，网络真实耗时不能看这个数。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
@@ -59,7 +57,7 @@ public class PluginEndpointCallBenchmarks
     }
 
     /// <summary>
-    /// 发一次带 JSON 体的 POST 互调并读尽响应
+    /// 发一次带 JSON 体互调并读尽响应
     /// </summary>
     /// <returns>响应消息</returns>
     [Benchmark]
@@ -75,7 +73,7 @@ public class PluginEndpointCallBenchmarks
     }
 
     /// <summary>
-    /// 用命名客户端发一次 GET 互调，并由原生 JSON 扩展反序列化为 T
+    /// 命名客户端 GET 互调并反序列化
     /// </summary>
     /// <returns>反序列化得到的样例对象</returns>
     [Benchmark]
@@ -93,11 +91,10 @@ public class PluginEndpointCallBenchmarks
     public sealed record Pong(bool Ok, int Value);
 
     /// <summary>
-    /// 不联网的假 HTTP 消息处理器，代替真实网络
+    /// 不联网的假 HTTP 消息处理器
     /// </summary>
     /// <remarks>
-    /// 不联网，收到请求就回一段固定 JSON。
-    /// 只覆盖客户端拼路由、加签名、读响应，不包含网络往返。
+    /// 收到请求就回一段固定 JSON。
     /// </remarks>
     private sealed class StubHandler : HttpMessageHandler
     {

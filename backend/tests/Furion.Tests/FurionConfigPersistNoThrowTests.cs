@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionConfigPersistNoThrowTests
 {
     /// <summary>
-    /// 验证落盘抛异常不反噬写入且节级令牌照常触发
+    /// 验证落盘抛异常时写入仍生效且节级令牌触发
     /// </summary>
     [Test]
     public async Task Set_WhenStoreThrows_DoesNotThrowAndNotifiesSection()
@@ -43,12 +43,12 @@ public sealed class FurionConfigPersistNoThrowTests
     /// 保存恒抛异常的配置存储假实现
     /// </summary>
     /// <remarks>
-    /// Save 每次递增计数并抛 IO 异常，模拟磁盘满或权限失败。
+    /// <c>Save</c> 每次递增计数并抛 IO 异常，模拟磁盘满或权限失败。
     /// </remarks>
     private sealed class ThrowingConfigurationStore : IFurionConfigurationStore
     {
         /// <summary>
-        /// Save 调用次数
+        /// <c>Save</c> 调用次数
         /// </summary>
         public int SaveCalls;
 

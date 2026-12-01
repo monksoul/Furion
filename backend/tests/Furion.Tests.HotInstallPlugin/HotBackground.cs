@@ -8,8 +8,8 @@ namespace Furion.Tests.HotInstallPlugin;
 /// 插件激活时启动的后台服务
 /// </summary>
 /// <remarks>
-/// 启动后把静态标记 Ran 置为真，停止时复位。
-/// 测试通过这个标记判断插件激活有没有带起后台服务。
+/// 启动后把静态标记 <c>Ran</c> 置为真，停止时复位。
+/// 测试读这个标记判断激活有没有带起后台服务。
 /// </remarks>
 public sealed class HotBackground : IHostedService
 {

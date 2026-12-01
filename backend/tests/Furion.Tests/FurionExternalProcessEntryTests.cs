@@ -10,7 +10,7 @@ namespace Furion.Tests;
 /// 进程型插件条目所有权测试
 /// </summary>
 /// <remarks>
-/// 条目释放是事件桥与事件泵的唯一收口，崩溃路径也必须经过它。
+/// 条目释放同时收口事件桥与事件泵。
 /// </remarks>
 public sealed class FurionExternalProcessEntryTests
 {

@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 验证插件公开前缀拼接的单元测试
 /// </summary>
 /// <remarks>
-/// 槽位决定公开前缀，前端 basePath 不参与后端路由。
+/// 槽位决定公开前缀，前端静态资源子路径不参与后端路由。
 /// 根前端槽占据宿主根地址。
 /// </remarks>
 public sealed class FurionPluginEndpointMountExtensionsTests
@@ -55,7 +55,7 @@ public sealed class FurionPluginEndpointMountExtensionsTests
         => await Assert.That(Manifest(basePath: "console").GetPublicPrefixBody(FurionDefaults.RoutePrefix)).IsEqualTo("furion/demo");
 
     /// <summary>
-    /// 验证前端前缀独立追加 basePath
+    /// 验证前端前缀独立追加静态资源子路径
     /// </summary>
     [Test]
     public async Task PluginMountWithBasePath_FrontendPrefixAppendsBasePath()
@@ -89,7 +89,7 @@ public sealed class FurionPluginEndpointMountExtensionsTests
     }
 
     /// <summary>
-    /// 验证前端静态资源地址带 basePath，后端作用域地址不带
+    /// 验证前端静态资源地址带子路径，后端作用域地址不带
     /// </summary>
     [Test]
     public async Task ScopeAssetPath_PluginMount_AppendsFrontendBasePath()
@@ -112,8 +112,8 @@ public sealed class FurionPluginEndpointMountExtensionsTests
     /// <summary>
     /// 构造清单
     /// </summary>
-    /// <param name="mountAt">路由挂载位置</param>
-    /// <param name="basePath">前端静态资源子路径</param>
+    /// <param name="mountAt">路由挂载位置，默认插件自有前缀</param>
+    /// <param name="basePath">前端静态资源子路径，默认空</param>
     /// <returns>插件清单</returns>
     private static FurionPluginManifest Manifest(FurionPluginMountSlot mountAt = FurionPluginMountSlot.Plugin, string? basePath = null) => new()
     {

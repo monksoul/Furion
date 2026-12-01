@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// 升级过程中进程崩溃窗口的恢复测试
 /// </summary>
 /// <remarks>
-/// 升级顺序包含"备份旧目录、落地新目录、替换记录"多次目录与文件操作。
+/// 升级过程包含备份旧目录、写入新目录与替换记录等多步操作。
 /// 进程在中间被强杀时启动清扫不能把唯一的旧版本备份当残留删掉。
 /// </remarks>
 public sealed class FurionPluginInstallCrashWindowTests
@@ -69,10 +69,11 @@ public sealed class FurionPluginInstallCrashWindowTests
     }
 
     /// <summary>
-    /// 验证启动时发现的崩溃意图保留对应备份
+    /// 验证升级意图保留版本匹配的备份
     /// </summary>
     /// <remarks>
-    /// 备份版本与记录一致时本应清理，只有操作意图能证明它属于未完成的升级。
+    /// 备份版本与记录一致时默认按残留清理。
+    /// 只有升级意图能证明升级未完成。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -90,7 +91,7 @@ public sealed class FurionPluginInstallCrashWindowTests
     }
 
     /// <summary>
-    /// 验证周期清扫对同一份保留备份只记录一次告警
+    /// 验证周期清扫对保留备份只告警一次
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -134,7 +135,7 @@ public sealed class FurionPluginInstallCrashWindowTests
     }
 
     /// <summary>
-    /// 验证备份清单存在但读不出来时仍按恢复材料保留
+    /// 验证清单读不出时仍按恢复材料保留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -160,7 +161,7 @@ public sealed class FurionPluginInstallCrashWindowTests
     /// <summary>
     /// 创建崩溃窗口测试上下文
     /// </summary>
-    /// <param name="logger">注册中心日志记录器，空时不记录</param>
+    /// <param name="logger">注册中心日志记录器，默认空表示不记录</param>
     /// <returns>测试上下文</returns>
     private static RegistryTestContext CreateContext(ILogger<FurionPluginRegistry>? logger = null)
     {

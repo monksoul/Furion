@@ -13,13 +13,13 @@ namespace Furion.Identity.Tests;
 /// 身份选项的数据注解校验测试
 /// </summary>
 /// <remarks>
-/// 令牌有效期、刷新令牌有效期与审计保留天数必须在允许区间内。
-/// 校验在读取选项值时触发。
+/// 令牌、刷新令牌、审计保留与口令长度都必须落在允许区间内。
+/// 令牌签名密钥必须是随机字节的 base64，校验在读取选项值时触发。
 /// </remarks>
 public sealed class FurionIdentityOptionsValidationTests
 {
     /// <summary>
-    /// 验证插件选项映射到原生口令策略、锁定与散列迭代数
+    /// 验证插件选项映射到口令、锁定与散列选项
     /// </summary>
     [Test]
     public async Task AddStores_MapsNativeIdentityOptions()
@@ -68,7 +68,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证零熵 base64 密钥被选项校验拒绝
+    /// 验证零熵 base64 密钥被拒绝
     /// </summary>
     [Test]
     public async Task TokenSigningSecret_LowEntropyBase64_IsRejected()
@@ -79,7 +79,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证随机字节的 base64 密钥被选项校验接受
+    /// 验证随机字节的 base64 密钥被接受
     /// </summary>
     [Test]
     public async Task TokenSigningSecret_RandomBase64_IsAccepted()
@@ -90,7 +90,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证非正刷新令牌有效期被特性校验拒绝
+    /// 验证非正刷新令牌有效期被拒绝
     /// </summary>
     [Test]
     public async Task Options_NonPositiveRefreshLifetime_FailValidation()
@@ -101,7 +101,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证超出上限的刷新令牌有效期被特性校验拒绝
+    /// 验证刷新令牌有效期超上限被拒绝
     /// </summary>
     [Test]
     public async Task Options_RefreshLifetimeAboveUpperBound_FailValidation()
@@ -112,7 +112,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证超出上限的审计保留天数被特性校验拒绝
+    /// 验证审计保留天数超上限被拒绝
     /// </summary>
     [Test]
     public async Task Options_AuditRetentionAboveUpperBound_FailValidation()
@@ -123,7 +123,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证绝对有效期短于刷新有效期时跨属性校验拒绝
+    /// 验证绝对有效期短于刷新有效期被拒绝
     /// </summary>
     [Test]
     public async Task Options_AbsoluteLifetimeShorterThanRefresh_FailValidation()
@@ -138,7 +138,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证口令最小长度超过硬性上限时跨属性校验拒绝
+    /// 验证口令最小长度超过硬性上限被拒绝
     /// </summary>
     [Test]
     public async Task Options_PasswordRequiredLengthAboveHardLimit_FailValidation()
@@ -149,7 +149,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 验证口令最小长度等于硬性上限时通过校验
+    /// 验证口令最小长度等于硬性上限被接受
     /// </summary>
     [Test]
     public async Task Options_PasswordRequiredLengthAtHardLimit_IsAccepted()
@@ -160,7 +160,7 @@ public sealed class FurionIdentityOptionsValidationTests
     }
 
     /// <summary>
-    /// 构建带官方数据注解验证的选项提供器
+    /// 构建带数据注解校验的选项提供器
     /// </summary>
     /// <param name="configure">选项配置</param>
     /// <returns>服务提供器</returns>

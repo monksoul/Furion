@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginDependencyContractTests
 {
     /// <summary>
-    /// 依赖缺失时拒绝安装，依赖就绪后消费方可解析提供方服务，卸载按反向顺序归零
+    /// 验证依赖缺失拒绝安装、依赖就绪可解析且反向卸载归零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

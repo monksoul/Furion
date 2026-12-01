@@ -14,8 +14,7 @@ namespace Furion.Tests;
 /// 插件激活顺序测试
 /// </summary>
 /// <remarks>
-/// 入口 StartAsync 必须先于插件托管服务启动。
-/// 夹具后台服务在启动时检查入口的 started.txt 标记，先于入口启动就写 before-entry。
+/// 入口 <see cref="IFurionPlugin.StartAsync" /> 必须先于插件托管服务启动。
 /// </remarks>
 public sealed class FurionPluginStartOrderTests
 {
@@ -25,7 +24,7 @@ public sealed class FurionPluginStartOrderTests
     private const string EntryAssembly = "Furion.TestPlugin.dll";
 
     /// <summary>
-    /// 插件包内随入口程序集一起装载的依赖程序集名
+    /// 插件包内随入口程序集一起打包的文件名
     /// </summary>
     private static readonly string[] s_bundleFiles =
     [
@@ -35,10 +34,9 @@ public sealed class FurionPluginStartOrderTests
     ];
 
     /// <summary>
-    /// 验证入口 StartAsync 先于托管服务启动
+    /// 验证入口 <see cref="IFurionPlugin.StartAsync" /> 先于托管服务启动
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Install_HostedServicesStartAfterEntryStart(CancellationToken cancellationToken)
     {
@@ -59,7 +57,6 @@ public sealed class FurionPluginStartOrderTests
     /// 验证激活失败时回滚释放抛异常不掩盖原始启动失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task FailedActivation_StopThrows_OriginalFailureSurvives(CancellationToken cancellationToken)
     {

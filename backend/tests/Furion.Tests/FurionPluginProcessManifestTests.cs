@@ -11,15 +11,14 @@ namespace Furion.Tests;
 /// 进程型插件清单校验规则测试
 /// </summary>
 /// <remarks>
-/// 进程型插件的进程段、事件、端口与健康检查各有拒绝条件，逐条断言各自被拒。
-/// 合法进程清单必须整份通过，拒绝规则不得误伤合法输入。
-/// 同一批用例覆盖保留标识、匿名与完整性冲突、管理槽位与前端搭配、扩展字段总量与空集合字段。
-/// 用例都走 JSON 解析入口，与真实包内清单同一条路径。
+/// 进程段、事件、端口与健康检查的拒绝条件逐条断言。
+/// 合法进程清单必须整体接受，拒绝规则不得误伤合法输入。
+/// 用例都走 JSON 解析入口，与真实包内清单同路径。
 /// </remarks>
 public sealed class FurionPluginProcessManifestTests
 {
     /// <summary>
-    /// 合法进程清单整份通过
+    /// 验证合法进程清单可整份解析
     /// </summary>
     [Test]
     public async Task Parse_CompleteProcessManifest_Passes()
@@ -38,7 +37,7 @@ public sealed class FurionPluginProcessManifestTests
     }
 
     /// <summary>
-    /// 进程型插件可使用 plugin、root、admin、fixed 四种挂载位置
+    /// 验证进程型插件接受四种挂载位置
     /// </summary>
     /// <param name="mountAt">挂载位置</param>
     [Test]
@@ -58,7 +57,7 @@ public sealed class FurionPluginProcessManifestTests
     }
 
     /// <summary>
-    /// preservePath 只允许 plugin 挂载
+    /// 验证 <c>preservePath</c> 仅适用于插件挂载
     /// </summary>
     [Test]
     public async Task Parse_PreservePath_IsLimitedToPluginMount()
@@ -77,7 +76,7 @@ public sealed class FurionPluginProcessManifestTests
     }
 
     /// <summary>
-    /// fixed 仅允许进程型插件
+    /// 验证 <c>fixed</c> 挂载仅限进程型插件
     /// </summary>
     [Test]
     public async Task Parse_FixedMount_RequiresProcessShape()
@@ -87,7 +86,7 @@ public sealed class FurionPluginProcessManifestTests
             """, "Only external-process plugins can declare mountAt 'fixed'");
 
     /// <summary>
-    /// 进程段各字段的非法取值各自被拒
+    /// 验证进程段各字段的非法取值被拒
     /// </summary>
     /// <param name="fragment">期望命中的错误片段</param>
     /// <param name="mutation">改写标记</param>
@@ -115,7 +114,7 @@ public sealed class FurionPluginProcessManifestTests
         => await AssertManifestRejected(BuildInvalidProcess(mutation), fragment);
 
     /// <summary>
-    /// 进程段之外与形状相关的规则各自被拒
+    /// 验证形状与槽位组合的非法清单被拒
     /// </summary>
     /// <param name="fragment">期望命中的错误片段</param>
     /// <param name="mutation">改写标记</param>
@@ -135,6 +134,7 @@ public sealed class FurionPluginProcessManifestTests
     /// </summary>
     /// <param name="mutation">改写标记</param>
     /// <returns>清单 JSON 文本</returns>
+    /// <exception cref="ArgumentOutOfRangeException">标记未知时抛出</exception>
     private static string BuildInvalidShape(string mutation) => mutation switch
     {
         "process-without-shape" => """
@@ -169,7 +169,7 @@ public sealed class FurionPluginProcessManifestTests
     };
 
     /// <summary>
-    /// 扩展字段总量超限被拒
+    /// 验证扩展字段总量超限被拒
     /// </summary>
     [Test]
     public async Task Parse_OversizedExtensions_IsRejected()
@@ -182,7 +182,7 @@ public sealed class FurionPluginProcessManifestTests
     }
 
     /// <summary>
-    /// 顶层集合字段显式写成空引用时按字段路径逐个被拒
+    /// 验证顶层集合字段为空时按字段路径被拒
     /// </summary>
     /// <param name="field">字段名</param>
     [Test]
@@ -196,10 +196,10 @@ public sealed class FurionPluginProcessManifestTests
             """, field);
 
     /// <summary>
-    /// 依赖清单由代码构造成空引用时按字段路径被拒
+    /// 验证代码构造的依赖清单为空时按字段路径被拒
     /// </summary>
     /// <remarks>
-    /// 依赖的 JSON 转换器把显式 null 归一为空列表。
+    /// 依赖的 JSON 转换器把显式空值归一为空列表。
     /// 本条用例只覆盖代码构造的清单。
     /// </remarks>
     [Test]
@@ -213,7 +213,7 @@ public sealed class FurionPluginProcessManifestTests
     }
 
     /// <summary>
-    /// 依赖清单在 JSON 里写成空引用时归一为空列表，不作为非法输入
+    /// 验证依赖清单为空时归一为空列表
     /// </summary>
     [Test]
     public async Task Parse_NullDependencies_IsNormalizedToEmptyList()
@@ -226,7 +226,7 @@ public sealed class FurionPluginProcessManifestTests
     }
 
     /// <summary>
-    /// 进程段里的集合字段写成空引用时按字段路径被拒
+    /// 验证进程段集合字段为空时按字段路径被拒
     /// </summary>
     /// <param name="field">进程段内的字段名</param>
     [Test]
@@ -241,7 +241,7 @@ public sealed class FurionPluginProcessManifestTests
             """, "process." + field);
 
     /// <summary>
-    /// 端点的允许调用方清单写成空引用时按字段路径被拒
+    /// 验证端点允许调用方清单为空时按字段路径被拒
     /// </summary>
     [Test]
     public async Task Parse_NullInteropCallers_IsRejectedWithFieldPath()
@@ -251,7 +251,7 @@ public sealed class FurionPluginProcessManifestTests
             """, "endpoints[0].interopCallers");
 
     /// <summary>
-    /// UTF-8 字节重载与文本重载同一套规则，非法字节序列同样被拒
+    /// 验证 UTF-8 字节重载与文本重载同一套校验
     /// </summary>
     [Test]
     public async Task Parse_Utf8Overload_UsesTheSameRules()
@@ -295,6 +295,7 @@ public sealed class FurionPluginProcessManifestTests
     /// </summary>
     /// <param name="mutation">改写标记</param>
     /// <returns>清单 JSON 文本</returns>
+    /// <exception cref="ArgumentOutOfRangeException">标记未知时抛出</exception>
     private static string BuildInvalidProcess(string mutation) => mutation switch
     {
         "shape-without-process" => """

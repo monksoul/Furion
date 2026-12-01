@@ -10,7 +10,7 @@ using Furion.Plugins.Registry;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件各种形态的安装与卸载测试
+/// 插件各形态与安装卸载边界测试
 /// </summary>
 /// <remarks>
 /// 逐形态验证清单解析、安装、激活与卸载结果。
@@ -199,10 +199,10 @@ public sealed class FurionPluginShapeMatrixTests
     }
 
     /// <summary>
-    /// 验证清单没有 menus 字段，声明即按根级未知字段拒绝
+    /// 验证清单声明 <c>menus</c> 字段时按根级未知字段拒绝
     /// </summary>
     /// <remarks>
-    /// 菜单只由插件前端经 context.nav.registerMenu 注册，不是清单字段，没有可声明的菜单形态。
+    /// 菜单只由插件前端经 <c>context.nav.registerMenu</c> 注册，不是清单字段。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

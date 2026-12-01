@@ -25,7 +25,7 @@ namespace Furion.Tests;
 public sealed class FurionMountControllersIntegrationTests
 {
     /// <summary>
-    /// 验证管理槽端点挂管理前缀不带插件标识，根槽端点挂宿主根，移除部件后消失
+    /// 验证管理槽与根槽端点路径正确且移除部件后消失
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -71,8 +71,11 @@ public sealed class FurionMountControllersIntegrationTests
     }
 
     /// <summary>
-    /// 启动仅经 AddFurion 与 UseFurion 装配的真实宿主
+    /// 启动测试宿主
     /// </summary>
+    /// <remarks>
+    /// 宿主只经 <c>AddFurion</c> 与 <c>UseFurion</c> 装配。
+    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>应用与基地址</returns>
     private static async Task<(WebApplication App, string BaseUrl)> StartAppAsync(CancellationToken cancellationToken)

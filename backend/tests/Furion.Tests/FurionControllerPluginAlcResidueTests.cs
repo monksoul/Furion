@@ -9,18 +9,17 @@ using System.Net;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查带控制器插件卸载后可回收 ALC 立即释放且存活插件仍可路由
+/// 带控制器插件卸载后的 ALC 回收测试
 /// </summary>
 /// <remarks>
 /// ALC 指程序集加载上下文，是 .NET 装载程序集并支持整体卸载的容器。
 /// 卸载后即使没有后续请求，ALC 也必须在限时内回收，否则算残留。
-/// 回收后同一宿主的其他插件仍要能被路由命中。
-/// 用例等待回收最多 30 秒，超时即失败。
+/// 回收后其他插件仍可路由，用例等待回收最多 30 秒。
 /// </remarks>
 public sealed class FurionControllerPluginAlcResidueTests
 {
     /// <summary>
-    /// 验证卸载带控制器插件后装载上下文立即回收、端点移除且存活插件仍可路由
+    /// 验证卸载后装载上下文回收、端点移除且存活插件可路由
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

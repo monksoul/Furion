@@ -14,7 +14,8 @@ namespace Furion.Tests;
 /// 根槽端点冲突测试
 /// </summary>
 /// <remarks>
-/// 根前端端点直接挂宿主根，必须与宿主控制器、页面和其他根槽端点的同方法同模板冲突时启动失败。
+/// 根前端端点直接挂宿主根。
+/// 与宿主控制器、页面或其他根槽端点的同方法同模板冲突时启动失败。
 /// </remarks>
 public sealed class FurionRootRouteConflictTests
 {
@@ -92,7 +93,7 @@ public sealed class FurionRootRouteConflictTests
     /// 构造路由端点
     /// </summary>
     /// <param name="pattern">路由模板</param>
-    /// <param name="metadata">插件端点元数据，空表示宿主端点</param>
+    /// <param name="metadata">插件端点元数据，为空表示宿主端点</param>
     /// <param name="method">HTTP 方法</param>
     /// <returns>路由端点</returns>
     private static RouteEndpoint Endpoint(string pattern, FurionPluginEndpointMetadata? metadata, string method)

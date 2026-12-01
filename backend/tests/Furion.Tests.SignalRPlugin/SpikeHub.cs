@@ -9,11 +9,11 @@ using System.Threading.Channels;
 namespace Furion.Tests.SignalRPlugin;
 
 /// <summary>
-/// 探针用的 hub，验证插件里注入服务和推送消息
+/// 探针用的 hub，验证注入服务与推送消息
 /// </summary>
 /// <remarks>
 /// hub 是 SignalR 里服务端处理客户端调用的类型，客户端按方法名调用它的公开方法。
-/// 推送分两类，一类经插件推送服务，一类经 Hub.Clients 发。
+/// 推送分两类，一类经插件推送服务，一类经 <c>Hub.Clients</c> 发。
 /// 构造依赖插件按请求作用域服务和插件推送服务。
 /// </remarks>
 /// <param name="scoped">插件按请求作用域服务</param>
@@ -30,16 +30,14 @@ public sealed class SpikeHub(ISignalRPluginScopedService scoped, SignalRPushServ
     /// 挂起直到连接中止
     /// </summary>
     /// <remarks>
-    /// 验证单次 hub 调用按调用限时隔离，调用失败后连接仍可用。
+    /// 单次调用限时到点后连接仍可用。
     /// </remarks>
-    /// <returns>连接中止时以取消收场的任务</returns>
     public Task Hang() => Task.Delay(Timeout.InfiniteTimeSpan, Context.ConnectionAborted);
 
     /// <summary>
     /// 经插件推送服务向全部连接广播
     /// </summary>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushAll(string message) => push.PushAllAsync(message);
 
     /// <summary>
@@ -47,7 +45,6 @@ public sealed class SpikeHub(ISignalRPluginScopedService scoped, SignalRPushServ
     /// </summary>
     /// <param name="connectionId">目标连接标识</param>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushClient(string connectionId, string message) => push.PushClientAsync(connectionId, message);
 
     /// <summary>
@@ -55,35 +52,30 @@ public sealed class SpikeHub(ISignalRPluginScopedService scoped, SignalRPushServ
     /// </summary>
     /// <param name="group">目标组名</param>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushGroup(string group, string message) => push.PushGroupAsync(group, message);
 
     /// <summary>
     /// 向本次调用方推送
     /// </summary>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushCaller(string message) => Clients.Caller.SendAsync("Receive", "caller:" + message);
 
     /// <summary>
     /// 向除本次调用方之外的连接推送
     /// </summary>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushOthers(string message) => Clients.Others.SendAsync("Receive", "others:" + message);
 
     /// <summary>
     /// 把本次连接加入组
     /// </summary>
     /// <param name="group">组名</param>
-    /// <returns>加组完成的任务</returns>
     public Task JoinGroup(string group) => Groups.AddToGroupAsync(Context.ConnectionId, group);
 
     /// <summary>
     /// 把本次连接移出组
     /// </summary>
     /// <param name="group">组名</param>
-    /// <returns>移组完成的任务</returns>
     public Task LeaveGroup(string group) => Groups.RemoveFromGroupAsync(Context.ConnectionId, group);
 
     /// <summary>
@@ -112,7 +104,7 @@ public sealed class SpikeHub(ISignalRPluginScopedService scoped, SignalRPushServ
     /// 返回元素之间有较长间隔的服务端流
     /// </summary>
     /// <remarks>
-    /// 验证服务端流的枚举阶段不受单次调用限时约束。
+    /// 枚举阶段不受单次调用限时约束。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>流式返回的字符串序列</returns>
@@ -144,8 +136,8 @@ public sealed class SpikeHub(ISignalRPluginScopedService scoped, SignalRPushServ
 /// 加了原生授权标注的探针 hub
 /// </summary>
 /// <remarks>
-/// 类上的 Authorize 特性要求调用前先通过认证。
-/// 未通过认证的调用会被拒绝。
+/// 类型带 <c>[Authorize]</c> 标注，调用前必须先认证。
+/// 未认证的调用会被拒绝。
 /// </remarks>
 [Authorize]
 public sealed class SecureHub : Hub

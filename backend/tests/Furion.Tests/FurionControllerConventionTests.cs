@@ -53,7 +53,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证标记类注入 ApiController 语义与控制器路由
+    /// 验证标记类注入 API 控制器语义与控制器路由
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_MarkedController_GetsApiControllerAndRoute()
@@ -85,7 +85,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证显式路由与显式 ApiController 均不被覆盖
+    /// 验证显式路由与显式 API 控制器均不被覆盖
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_ExplicitAttributes_Win()
@@ -101,7 +101,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证动作上的空 Authorize 保持原样，认证方案由宿主默认策略决定
+    /// 验证动作上的空授权特性保持原样
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_EmptyAuthorize_IsKeptAsWritten()
@@ -208,7 +208,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证自定义控制器路由模板内的控制器占位由生成路由段替换
+    /// 验证自定义控制器路由模板的占位由路由段替换
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_CustomControllerRouteTemplate_IsUsed()
@@ -266,7 +266,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证根槽控制器动作路由与已登记最小 API 端点同方法同模板时启动期失败
+    /// 验证根槽控制器动作与最小 API 端点同方法同模板时失败
     /// </summary>
     [Test]
     public async Task Apply_RootControllerConflictingWithMinimalEndpoint_Throws()
@@ -310,7 +310,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证非根槽控制器不触发根槽冲突检测，即使模板与根端点相同也照常通过
+    /// 验证非根槽控制器不触发根槽冲突检测
     /// </summary>
     [Test]
     public async Task Apply_PluginMountController_DoesNotRunRootConflictDetection()
@@ -330,7 +330,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证不冲突的根槽控制器动作路由正常通过
+    /// 验证不冲突的根槽控制器动作路由可正常建立
     /// </summary>
     [Test]
     public async Task Apply_RootControllerWithoutConflict_Passes()
@@ -351,7 +351,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 注册最小 API 根端点到数据源，供根槽控制器跨查重
+    /// 注册最小 API 根端点供根槽控制器跨查重
     /// </summary>
     /// <param name="source">插件动态端点数据源</param>
     /// <param name="method">HTTP 谓词</param>
@@ -414,7 +414,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证插件控制器动作的绝对路由收编到插件公开前缀根下，不逃逸到宿主根
+    /// 验证插件控制器动作的绝对路由不逃逸插件公开前缀
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_PluginAbsoluteActionRoute_DoesNotEscapePrefix()
@@ -463,7 +463,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证插件控制器动作端点携带归属元数据，未标注授权时保持原生匿名语义
+    /// 验证动作端点携带归属元数据且未标注授权时不挂策略
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_PluginController_CarriesPluginMetadataWithoutImplicitAuthorization()
@@ -529,7 +529,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证动作上的绝对路由特性同样收编到插件公开前缀根下，不逃逸到宿主根
+    /// 验证动作上的绝对路由特性不逃逸插件公开前缀
     /// </summary>
     [Test]
     public async Task OnProvidersExecuting_PluginAbsoluteRouteAttributeOnAction_DoesNotEscapePrefix()
@@ -768,7 +768,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证插件控制器无特性动作经两阶段后继承公开前缀、归属元数据与推断谓词
+    /// 验证无特性动作经两阶段后带上前缀、元数据与谓词
     /// </summary>
     [Test]
     public async Task TwoPhases_PluginInferredAction_CombinesUnderPrefixAndKeepsMetadata()
@@ -815,7 +815,7 @@ public sealed class FurionControllerConventionTests
     private static FurionControllerConvention CreateConvention(FurionOptions options, IFurionControllerPluginProvider? pluginProvider = null, FurionPluginEndpointDataSource? endpointSource = null, ILogger<FurionControllerConvention>? logger = null, IAuthorizationPolicyProvider? authorizationPolicyProvider = null) => new(Options.Create(options.Controllers), pluginProvider, endpointSource, logger, options, authorizationPolicyProvider);
 
     /// <summary>
-    /// 验证插件控制器引用宿主不存在的授权策略时模型构建只收集待校验项
+    /// 验证引用不存在的授权策略时模型构建只收集待校验项
     /// </summary>
     /// <remarks>
     /// 策略可达性校验在宿主启动阶段异步完成。
@@ -839,7 +839,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证插件控制器引用的宿主授权策略缺失时启动校验给出冻结错误码
+    /// 验证授权策略缺失时启动校验给出冻结错误码
     /// </summary>
     /// <remarks>
     /// 模型构建期只收集待校验项。
@@ -865,7 +865,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 验证插件控制器引用缺失授权策略时宿主启动失败
+    /// 验证引用缺失授权策略时宿主启动失败
     /// </summary>
     /// <remarks>
     /// 启动校验在宿主开始处理请求前完成。
@@ -1008,7 +1008,7 @@ public sealed class FurionControllerConventionTests
     /// 只收集警告的内存日志记录器
     /// </summary>
     /// <remarks>
-    /// 仅把警告级别的消息追加到公开的 Warnings 列表。
+    /// 仅把警告级别的消息追加到公开的 <c>Warnings</c> 列表。
     /// 供断言检查控制器约定输出了哪些警告。
     /// </remarks>
     private sealed class RecordingLogger : ILogger<FurionControllerConvention>
@@ -1074,7 +1074,7 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
-    /// 固定返回归属与挂载槽位的假控制器提供方
+    /// 固定给出插件归属与挂载槽位的假控制器提供方
     /// </summary>
     /// <remarks>
     /// 挂载槽位指插件对外暴露 HTTP 路由的固定位置与 URL 前缀。

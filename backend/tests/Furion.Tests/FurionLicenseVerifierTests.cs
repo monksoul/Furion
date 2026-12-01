@@ -15,7 +15,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 许可由 RSA 私钥签名，验签只用公钥。
 /// 插件标识、版本、宿主指纹与过期时间任一项不符即判无效。
-/// 拒绝时都抛出错误码 plugin.license_invalid。
+/// 拒绝时都抛出错误码 <c>plugin.license_invalid</c>。
 /// </remarks>
 public sealed class FurionLicenseVerifierTests
 {
@@ -185,11 +185,10 @@ public sealed class FurionLicenseVerifierTests
     }
 
     /// <summary>
-    /// 许可证核验测试用的固定时钟
+    /// 许可证验证测试用的固定时钟
     /// </summary>
     /// <remarks>
-    /// 继承 TimeProvider，GetUtcNow 永远返回构造传入的固定时间。
-    /// 让许可证过期判定不随真实挂钟漂移。
+    /// 继承 <see cref="TimeProvider" />，<see cref="TimeProvider.GetUtcNow" /> 永远返回构造传入的固定时间。
     /// </remarks>
     /// <param name="utcNow">固定当前时间</param>
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

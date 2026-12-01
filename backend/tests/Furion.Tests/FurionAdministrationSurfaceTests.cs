@@ -76,7 +76,7 @@ public sealed class FurionAdministrationSurfaceTests
     }
 
     /// <summary>
-    /// 读出契约自己声明的成员名，属性只算一条，默认实现与访问器不算
+    /// 取契约声明的成员名
     /// </summary>
     /// <param name="contract">契约类型</param>
     /// <returns>按序数排序的成员名</returns>

@@ -8,7 +8,7 @@ namespace Furion.Tests.OpenApiPlugin;
 /// 文档插件自有服务
 /// </summary>
 /// <remarks>
-/// 验证插件注册的服务作为端点参数时不会被当作请求体。
+/// 端点参数注入时不作为请求体。
 /// </remarks>
 public sealed class OpenApiProbeService
 {

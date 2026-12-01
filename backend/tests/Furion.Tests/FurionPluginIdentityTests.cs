@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 插件身份对象的基础行为测试
 /// </summary>
 /// <remarks>
-/// 构造参数为空时抛参数异常。
+/// 空白插件标识抛出参数异常，空注册中心抛出参数空异常。
 /// 已安装状态与清单跟随注册记录变化。
 /// </remarks>
 public sealed class FurionPluginIdentityTests
@@ -26,7 +26,7 @@ public sealed class FurionPluginIdentityTests
         => new(pluginId, testContext.Registry);
 
     /// <summary>
-    /// 验证构造参数校验
+    /// 验证空白标识与空注册中心抛异常
     /// </summary>
     [Test]
     public async Task Constructor_NullArguments_ThrowsExceptions()
@@ -40,7 +40,7 @@ public sealed class FurionPluginIdentityTests
     }
 
     /// <summary>
-    /// 验证后端前缀不含 basePath，前端前缀包含 basePath
+    /// 验证前端前缀含基路径而公开前缀不含
     /// </summary>
     [Test]
     public async Task FrontendPrefix_IncludesBasePathWhilePublicPrefixDoesNot()
@@ -92,7 +92,7 @@ public sealed class FurionPluginIdentityTests
     }
 
     /// <summary>
-    /// 验证身份提供器按宿主配置的路由前缀拼公开前缀
+    /// 验证按宿主路由前缀拼公开前缀
     /// </summary>
     [Test]
     public async Task Provider_UsesConfiguredRoutePrefix()

@@ -20,7 +20,7 @@ namespace Furion.Tests;
 public sealed class FurionPackageSignatureCoverageTests
 {
     /// <summary>
-    /// 验证清单字段被签名覆盖面完整分类
+    /// 验证清单字段全部归入被签或不签集合
     /// </summary>
     [Test]
     public async Task ManifestProperties_AreFullyClassified()
@@ -41,7 +41,7 @@ public sealed class FurionPackageSignatureCoverageTests
     }
 
     /// <summary>
-    /// 验证签名展示字段不参与验签，信任只看指纹、公钥与签名值
+    /// 验证签名展示字段不参与验签
     /// </summary>
     [Test]
     public async Task SignatureDisplayFields_AreNotPartOfVerification()
@@ -64,7 +64,7 @@ public sealed class FurionPackageSignatureCoverageTests
     }
 
     /// <summary>
-    /// 读取签名器内的字段名集合
+    /// 读取签名协议内的字段名集合
     /// </summary>
     /// <param name="fieldName">字段名</param>
     /// <returns>字段名集合</returns>

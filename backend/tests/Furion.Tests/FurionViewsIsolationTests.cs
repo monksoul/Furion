@@ -12,27 +12,26 @@ namespace Furion.Tests;
 /// 插件视图与静态资产跨插件隔离的对抗测试
 /// </summary>
 /// <remarks>
-/// 两个结构相同的插件用完全一样的控制器名、动作名、视图路径与资产文件名。
-/// 只有正文内容不同。
+/// 两个插件的控制器名、动作名、视图路径与资产文件名完全相同，只有正文不同。
 /// 加载后各自请求只命中本插件的视图、布局与静态资产。
 /// 卸载其中一个后另一个不受影响。
 /// </remarks>
 public sealed partial class FurionViewsIsolationTests
 {
     /// <summary>
-    /// 匹配一号插件布局中带版本哈希的 app.css 链接，捕获括号内的完整 href
+    /// 匹配一号插件布局里带版本哈希的样式链接并捕获完整地址
     /// </summary>
     [GeneratedRegex(@"href=""(/furion/views-plugin/app\.css\?v=[^""]+)""")]
     private static partial Regex FirstCssVersionedRegex();
 
     /// <summary>
-    /// 匹配二号插件布局中带版本哈希的 app.css 链接，捕获括号内的完整 href
+    /// 匹配二号插件布局里带版本哈希的样式链接并捕获完整地址
     /// </summary>
     [GeneratedRegex(@"href=""(/furion/views-plugin2/app\.css\?v=[^""]+)""")]
     private static partial Regex SecondCssVersionedRegex();
 
     /// <summary>
-    /// 验证同构双插件视图、布局、静态资产各自命中，卸载其一后另一个仍正常
+    /// 验证同构双插件视图与资产隔离，卸载其一后另一个正常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -134,7 +133,7 @@ public sealed partial class FurionViewsIsolationTests
     }
 
     /// <summary>
-    /// 验证插件作用域 URL 组合层，LinkGenerator、LocalRedirect、RedirectToAction 全部带插件前缀且往返命中本插件
+    /// 验证链接生成、本地跳转与动作跳转都带插件前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -189,7 +188,7 @@ public sealed partial class FurionViewsIsolationTests
     }
 
     /// <summary>
-    /// 验证约定控制器视图里的 asp-action 与控制器里的 RedirectToAction 都生成插件前缀
+    /// 验证约定控制器的动作链接与跳转都生成插件前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -271,7 +270,7 @@ public sealed partial class FurionViewsIsolationTests
     }
 
     /// <summary>
-    /// 验证视图里的根视角地址与显式跨插件地址在响应写出前完成拼接
+    /// 验证裸地址与跨插件地址按插件边界与宿主根边界拼接
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

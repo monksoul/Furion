@@ -8,12 +8,14 @@ namespace Furion.Tests;
 /// 进程型插件运行时启动钩子的契约测试
 /// </summary>
 /// <remarks>
-/// DOTNET_STARTUP_HOOKS 只认全局命名空间下的 StartupHook.Initialize，类型名或命名空间变化会让钩子被运行时静默跳过。
+/// <c>DOTNET_STARTUP_HOOKS</c> 只认全局命名空间下的类型。
+/// 入口必须是 <c>StartupHook.Initialize</c> 公开静态无参方法。
+/// 类型名或命名空间变化会让钩子被运行时静默跳过。
 /// </remarks>
 public sealed class StartupHookTests
 {
     /// <summary>
-    /// 验证启动钩子保持全局类型与静态无参入口
+    /// 验证启动钩子保持全局内部类型与公开静态无参入口
     /// </summary>
     [Test]
     public async Task StartupHook_IsGlobalTypeWithStaticInitialize()

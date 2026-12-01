@@ -9,7 +9,7 @@ namespace Furion.Benchmarks.Scale;
 /// </summary>
 /// <remarks>
 /// 场景的失败占位结果与通过结果必须同名，基线比对才认得出是同一个场景。
-/// 名字与 scale-baseline.json 的键一一对应，每个名字只在这里写一次。
+/// 名字与 <c>scale-baseline.json</c> 的键一一对应，每个名字只在这里写一次。
 /// </remarks>
 internal static class ScaleScenarioNames
 {

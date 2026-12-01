@@ -14,9 +14,9 @@ namespace Furion.Tests;
 /// 插件清单多语言文件的解析与本地化测试
 /// </summary>
 /// <remarks>
-/// 覆盖文件与插件清单放在一起，文件名形如 furion-plugin.zh-Hans.json。
-/// 白名单只允许 name、description 与 endpoints 里的 description。
-/// 文化名非法、字段不在白名单或引用不存在的端点都在安装时拒绝。
+/// 覆盖文件与插件清单放在一起，文件名形如 <c>furion-plugin.zh-Hans.json</c>。
+/// 白名单只允许 <c>name</c>、<c>description</c> 与 <c>endpoints</c> 里的 <c>description</c>。
+/// 文化名非法、字段不在白名单或引用不存在的端点都拒绝。
 /// </remarks>
 public sealed class FurionManifestLocalizationTests
 {
@@ -69,6 +69,7 @@ public sealed class FurionManifestLocalizationTests
     /// <remarks>
     /// 插件卸载与本地化读取并发时，覆盖文件可能瞬间不可读。
     /// 读取失败只能回退基清单，不能把 IO 异常穿透到请求线程。
+    /// 只在 Windows 上运行，其他平台允许并发读取。
     /// </remarks>
     [Test]
     public async Task Resolve_OverlayFileLocked_FallsBackToBaseManifest()
@@ -124,8 +125,8 @@ public sealed class FurionManifestLocalizationTests
     /// 验证菜单覆盖字段被拒绝
     /// </summary>
     /// <remarks>
-    /// 菜单只在插件前端用 context.nav.registerMenu 注册。
-    /// 覆盖文件白名单只含 name、description 与 endpoints 里的 description。
+    /// 菜单只在插件前端用 <c>context.nav.registerMenu</c> 注册。
+    /// 覆盖文件白名单只含 <c>name</c>、<c>description</c> 与 <c>endpoints</c> 里的 <c>description</c>。
     /// </remarks>
     [Test]
     public async Task ParseLocalization_MenusField_Rejected()
@@ -139,7 +140,7 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
-    /// 验证文化名语法校验
+    /// 验证合法文化名被接受
     /// </summary>
     /// <param name="culture">区域文化名</param>
     [Test]
@@ -151,7 +152,7 @@ public sealed class FurionManifestLocalizationTests
     public async Task IsValidCultureName_Valid(string culture) => await Assert.That(FurionManifestLocalizationParser.IsValidCultureName(culture)).IsTrue();
 
     /// <summary>
-    /// 验证文化名语法拒绝
+    /// 验证非法文化名被拒绝
     /// </summary>
     /// <param name="culture">区域文化名</param>
     [Test]
@@ -322,7 +323,7 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
-    /// 验证篡改覆盖文件防御式跳过与可用文化枚举
+    /// 验证篡改的覆盖文件被跳过且可用文化可枚举
     /// </summary>
     [Test]
     public async Task Localizer_TamperedFile_SkippedAndCulturesEnumerated()
@@ -346,7 +347,7 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
-    /// 验证安装期覆盖文件校验拒绝非法覆盖
+    /// 验证安装期非法覆盖文件被拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -397,8 +398,8 @@ public sealed class FurionManifestLocalizationTests
     /// <summary>
     /// 验证覆盖文件非法形态逐项拒绝
     /// </summary>
-    /// <param name="json">清单 JSON</param>
-    /// <param name="fragment">片段文本</param>
+    /// <param name="json">覆盖文件 JSON</param>
+    /// <param name="fragment">期望出现在错误详情里的片段</param>
     [Test]
     [Arguments("""{"name":1}""", "must be a string")]
     [Arguments("""{"description":1}""", "must be a string")]
@@ -422,7 +423,7 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
-    /// 验证覆盖文件空值与省略字段合法
+    /// 验证覆盖文件字段为空或省略时合法
     /// </summary>
     [Test]
     public async Task ParseLocalization_NullAndOmittedFields_Allowed()
@@ -437,7 +438,7 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
-    /// 验证本地化缓存命中与空目录可用文化
+    /// 验证重复解析、空目录与空文化的回退
     /// </summary>
     [Test]
     public async Task Localizer_RepeatedResolveAndEmptyDirectory()

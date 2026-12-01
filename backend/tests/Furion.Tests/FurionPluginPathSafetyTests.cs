@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginPathSafetyTests
 {
     /// <summary>
-    /// 相对路径拒绝空值与不安全形态
+    /// 验证相对路径拒绝空值与不安全形态
     /// </summary>
     /// <param name="path">待校验路径</param>
     [Test]
@@ -43,7 +43,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeRelativePath(path!)).IsFalse();
 
     /// <summary>
-    /// 相对路径放行常规包内路径
+    /// 验证相对路径放行常规包内路径
     /// </summary>
     /// <param name="path">待校验路径</param>
     [Test]
@@ -56,7 +56,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeRelativePath(path)).IsTrue();
 
     /// <summary>
-    /// 静态资源路径把空路径按目录请求放行
+    /// 验证静态资源路径把空路径按目录请求放行
     /// </summary>
     [Test]
     public async Task IsSafeAssetPath_EmptyPath_TreatedAsDirectoryRequest()
@@ -67,7 +67,7 @@ public sealed class FurionPluginPathSafetyTests
     }
 
     /// <summary>
-    /// HTTP 相对路径允许查询串但拒绝父级穿越与绝对地址
+    /// 验证 URL 路径放行查询串并拒绝穿越与绝对地址
     /// </summary>
     /// <param name="path">HTTP 相对路径</param>
     /// <param name="expected">是否安全</param>
@@ -81,7 +81,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeUrlPath(path)).IsEqualTo(expected);
 
     /// <summary>
-    /// 命令相对路径放行点段但拒绝父级穿越与盘符段
+    /// 验证命令相对路径放行点段并拒绝穿越与盘符段
     /// </summary>
     /// <param name="path">待校验路径</param>
     /// <param name="expected">是否安全</param>
@@ -98,7 +98,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeCommandPath(path)).IsEqualTo(expected);
 
     /// <summary>
-    /// 运行时宿主命令名按不区分大小写识别
+    /// 验证运行时宿主命令名不区分大小写
     /// </summary>
     [Test]
     public async Task IsRuntimeHostCommand_RecognizesDotnetOnly()
@@ -110,7 +110,7 @@ public sealed class FurionPluginPathSafetyTests
     }
 
     /// <summary>
-    /// 命令含目录分隔符时按包内相对路径识别
+    /// 验证含目录分隔符的命令按包内相对路径识别
     /// </summary>
     [Test]
     public async Task IsPackageRelativeCommand_DetectsSeparators()
@@ -122,7 +122,7 @@ public sealed class FurionPluginPathSafetyTests
     }
 
     /// <summary>
-    /// 子路径只含斜杠时视为资源根
+    /// 验证只含斜杠的子路径视为资源根
     /// </summary>
     [Test]
     public async Task IsRootRequest_RecognizesRootForms()
@@ -134,7 +134,7 @@ public sealed class FurionPluginPathSafetyTests
     }
 
     /// <summary>
-    /// 归档条目名拒绝空值、根路径与空段
+    /// 验证归档条目名拒绝空值、根路径与空段
     /// </summary>
     /// <param name="entryName">条目名</param>
     [Test]
@@ -149,7 +149,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeEntryName(entryName!)).IsFalse();
 
     /// <summary>
-    /// 归档条目名拒绝尾点、尾空格与文件名不可打印字符
+    /// 验证归档条目名拒绝尾点、尾空格与不可打印字符
     /// </summary>
     /// <param name="entryName">条目名</param>
     [Test]
@@ -161,7 +161,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeEntryName(entryName)).IsFalse();
 
     /// <summary>
-    /// 归档条目名拒绝扩充保留设备名
+    /// 验证归档条目名拒绝扩充保留设备名
     /// </summary>
     /// <param name="entryName">条目名</param>
     [Test]
@@ -174,7 +174,7 @@ public sealed class FurionPluginPathSafetyTests
         => await Assert.That(FurionPluginPaths.IsSafeEntryName(entryName)).IsFalse();
 
     /// <summary>
-    /// 目录条目允许以斜杠结尾
+    /// 验证目录条目允许以斜杠结尾
     /// </summary>
     [Test]
     public async Task IsSafeEntryName_DirectoryEntry_Accepted()

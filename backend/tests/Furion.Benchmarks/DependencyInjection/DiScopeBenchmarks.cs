@@ -8,13 +8,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Furion.Benchmarks.DependencyInjection;
 
 /// <summary>
-/// 依赖注入基准，测新建作用域并从容器解析服务要多久、分配多少内存
+/// 依赖注入作用域解析基准
 /// </summary>
 /// <remarks>
 /// 依赖注入指对象不自己创建依赖，改由容器按注册关系装配。
 /// 作用域指一次容器切片，同一个作用域内复用同一个实例。
-/// 单例指整个进程只有一个实例，瞬态指每次解析都新建实例。
-/// 基准只用几个只做字符串拼接的假服务。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
@@ -40,7 +38,7 @@ public class DiScopeBenchmarks
     }
 
     /// <summary>
-    /// 新建作用域并解析一个依赖作用域与瞬态服务的对象
+    /// 新建作用域并解析问候服务
     /// </summary>
     /// <returns>拼接出的问候语</returns>
     [Benchmark]
@@ -68,8 +66,7 @@ public class DiScopeBenchmarks
     /// 单例假问候服务，每次返回固定问候语
     /// </summary>
     /// <remarks>
-    /// 单例指整个进程只创建一次实例，谁解析都拿到同一个对象。
-    /// 作为直接从根容器解析的基线，对比新建作用域再解析的额外开销。
+    /// 单例指整个容器只创建一次实例。
     /// </remarks>
     private sealed class SingletonGreeter
     {
@@ -81,12 +78,8 @@ public class DiScopeBenchmarks
     }
 
     /// <summary>
-    /// 作用域假时间戳服务，记录所在作用域创建的时刻
+    /// 作用域时间戳假服务，记录作用域创建时刻
     /// </summary>
-    /// <remarks>
-    /// 作用域指一次容器切片，同一个作用域内复用同一个实例。
-    /// CreatedTicks 记下作用域创建时刻的毫秒计数，每次新建作用域都会刷新。
-    /// </remarks>
     private sealed class ScopedTimestamp
     {
         /// <summary>
@@ -96,11 +89,10 @@ public class DiScopeBenchmarks
     }
 
     /// <summary>
-    /// 瞬态假后缀服务，每次被解析都新建一个实例
+    /// 瞬态后缀假服务
     /// </summary>
     /// <remarks>
-    /// 瞬态指每次向容器索要时都新建一个实例，不被复用。
-    /// 固定返回后缀 furion，让解析链路多一层依赖。
+    /// 瞬态指每次向容器索要时都新建一个实例。
     /// </remarks>
     private sealed class TransientSuffix
     {
@@ -112,18 +104,14 @@ public class DiScopeBenchmarks
     }
 
     /// <summary>
-    /// 作用域假问候服务，把时间戳与后缀拼成一句话
+    /// 作用域问候假服务，拼接时间戳与后缀
     /// </summary>
-    /// <remarks>
-    /// 构造时由容器注入一个时间戳和一个后缀，Greet 把两者拼成一句话。
-    /// 测的是从新建作用域到解析出本对象并跑一次问候的总开销。
-    /// </remarks>
     /// <param name="timestamp">作用域时间戳服务</param>
     /// <param name="suffix">瞬态后缀服务</param>
     private sealed class ScopedGreeter(ScopedTimestamp timestamp, TransientSuffix suffix)
     {
         /// <summary>
-        /// 组合依赖输出问候语
+        /// 拼接时间戳与后缀输出问候语
         /// </summary>
         /// <returns>问候语</returns>
         public string Greet() => $"{timestamp.CreatedTicks}-{suffix.Suffix()}";

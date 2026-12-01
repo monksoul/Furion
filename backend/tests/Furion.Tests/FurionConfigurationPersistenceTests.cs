@@ -240,7 +240,7 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     /// 验证跨进程锁被占用时写路径不睡眠重试
     /// </summary>
     /// <remarks>
-    /// 写发生在请求线程上，锁竞争只能降级为原子替换，不能阻塞到重试耗尽。
+    /// 锁竞争只能降级为原子替换，不能阻塞到重试耗尽。
     /// </remarks>
     [Test]
     public async Task Save_WhenLockHeld_DoesNotBlockOnRetry()
@@ -304,7 +304,7 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     /// 配置持久化测试的宿主环境假实现
     /// </summary>
     /// <remarks>
-    /// 内容根取构造参数，环境名固定为 Development。
+    /// 内容根取构造参数，环境名固定为开发环境。
     /// 文件提供器用空实现。
     /// </remarks>
     /// <param name="contentRootPath">内容根目录</param>
@@ -327,8 +327,8 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     /// 返回可逆测试保护器的数据保护提供程序假实现
     /// </summary>
     /// <remarks>
-    /// 无论 purpose 取值，返回的保护器行为一致。
-    /// 验证配置加密链路，不做真实加密。
+    /// 无论用途参数取值，返回的保护器行为一致。
+    /// 不做真实加密，只验证加解密往返。
     /// </remarks>
     private sealed class TestProtectionProvider : IDataProtectionProvider
     {
@@ -340,8 +340,8 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     /// 用异或加反转做可逆变换的测试保护器
     /// </summary>
     /// <remarks>
-    /// 不是真实加密，只为验证加解密往返链路。
-    /// Protect 与 Unprotect 互为逆运算。
+    /// 不是真实加密，只保证加解密往返。
+    /// <c>Protect</c> 与 <c>Unprotect</c> 互为逆运算。
     /// </remarks>
     private sealed class TestProtector : IDataProtector
     {
@@ -385,8 +385,7 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     /// 验证并发回写时终态等于最后提交值
     /// </summary>
     /// <remarks>
-    /// 第一个写入方的落盘被挡住，第二个写入方在此期间提交新值。
-    /// 两次回写都在旧代次快照上竞争，终态必须是最后提交的值。
+    /// 第一个写入方的落盘被挡住时，第二个写入方提交新值。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -418,11 +417,11 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     }
 
     /// <summary>
-    /// 第一次落盘被挡住并记录第二次落盘的测试存储
+    /// 挡住第一次落盘并记录后续落盘的测试存储
     /// </summary>
     /// <remarks>
-    /// 第一次落盘停在门上一直接到放行。
-    /// 第二次落盘完成时置信号，供测试决定放行时机。
+    /// 第一次落盘停住直到放行。
+    /// 第二次落盘完成时置信号。
     /// </remarks>
     private sealed class BlockingFirstSaveStore : IFurionConfigurationStore
     {

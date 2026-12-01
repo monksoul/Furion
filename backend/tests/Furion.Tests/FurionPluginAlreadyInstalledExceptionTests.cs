@@ -10,13 +10,13 @@ namespace Furion.Tests;
 /// 插件已安装异常的测试
 /// </summary>
 /// <remarks>
-/// 异常码固定为 plugin.already_installed。
+/// 错误码固定为 <c>plugin.already_installed</c>。
 /// 消息与属性带上插件标识和已安装版本。
 /// </remarks>
 public sealed class FurionPluginAlreadyInstalledExceptionTests
 {
     /// <summary>
-    /// 验证异常码、消息、插件标识与已安装版本
+    /// 验证错误码、消息、插件标识与已安装版本
     /// </summary>
     [Test]
     public async Task Constructor_SetsCodeMessageAndProperties()

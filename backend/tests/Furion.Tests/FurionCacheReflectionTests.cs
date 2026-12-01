@@ -15,7 +15,7 @@ namespace Furion.Tests;
 public sealed class FurionCacheReflectionTests
 {
     /// <summary>
-    /// 并发字典按泛型清空，不能因缺少非泛型字典接口而漏清
+    /// 验证并发字典按泛型路径清空
     /// </summary>
     [Test]
     public async Task TryClearDictionary_ConcurrentDictionary_ClearsEntries()
@@ -29,7 +29,7 @@ public sealed class FurionCacheReflectionTests
     }
 
     /// <summary>
-    /// 并发字典按类型归属精准剔除，不整体清空其他插件的条目
+    /// 验证按类型归属移除默认装载上下文的条目
     /// </summary>
     [Test]
     public async Task RemoveTypeKeyedConcurrentEntries_RemovesOnlyOwnedTypes()
@@ -45,7 +45,7 @@ public sealed class FurionCacheReflectionTests
     }
 
     /// <summary>
-    /// 装载上下文不匹配时按程序集身份仍能识别归属
+    /// 验证上下文不匹配时按程序集身份判定归属
     /// </summary>
     /// <remarks>
     /// 泛型参数与数组按程序集身份判定。
@@ -62,7 +62,7 @@ public sealed class FurionCacheReflectionTests
     }
 
     /// <summary>
-    /// 装载上下文不匹配时按程序集身份移除条目
+    /// 验证上下文不匹配时按程序集身份移除条目
     /// </summary>
     /// <remarks>
     /// 上下文不匹配时按上下文判定返回零，按程序集身份判定移除一条。
@@ -86,7 +86,7 @@ public sealed class FurionCacheReflectionTests
     }
 
     /// <summary>
-    /// 并发字典按程序集身份移除条目
+    /// 验证并发字典按程序集身份移除条目
     /// </summary>
     [Test]
     public async Task RemoveTypeKeyedConcurrentEntries_MatchesByAssemblyWhenContextDiffers()
@@ -103,7 +103,7 @@ public sealed class FurionCacheReflectionTests
     }
 
     /// <summary>
-    /// 不同装载上下文不误删默认上下文的类型条目
+    /// 验证外来上下文不误删宿主类型条目
     /// </summary>
     [Test]
     public async Task RemoveTypeKeyedConcurrentEntries_KeepsForeignTypes()
@@ -119,7 +119,7 @@ public sealed class FurionCacheReflectionTests
     }
 
     /// <summary>
-    /// 非字典对象不误判为可清空
+    /// 验证非字典对象不判为可清空
     /// </summary>
     [Test]
     public async Task TryClearDictionary_NonDictionary_ReturnsFalse()

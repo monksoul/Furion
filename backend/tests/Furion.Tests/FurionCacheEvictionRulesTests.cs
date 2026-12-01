@@ -20,7 +20,7 @@ namespace Furion.Tests;
 public sealed class FurionCacheEvictionRulesTests
 {
     /// <summary>
-    /// 规则表覆盖全部锚点实现，版本区间有效
+    /// 验证规则表覆盖全部锚点且版本区间有效
     /// </summary>
     [Test]
     public async Task Rules_CoverEveryAnchorImplementation()
@@ -42,7 +42,7 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 运行时版本低于区间下限时全部规则停用并给出原因
+    /// 验证版本低于区间下限时全部规则停用并给出原因
     /// </summary>
     [Test]
     public async Task RuleOutsideRuntimeRange_IsDisabledWithReason()
@@ -58,7 +58,7 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 目标类型解析不到时对应规则停用并带上缺失目标名
+    /// 验证目标类型解析不到时规则停用并带上缺失目标名
     /// </summary>
     [Test]
     public async Task RuleWithMissingTarget_IsDisabledWithReason()
@@ -76,7 +76,7 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 规则表不含运行时 BCL 缓存规则
+    /// 验证规则表不含运行时 BCL 缓存规则
     /// </summary>
     [Test]
     public async Task RuntimeRule_IsRemovedFromRuleTable()
@@ -86,7 +86,7 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 配置关闭的规则被跳过，不计为成功也不计为失败
+    /// 验证配置关闭的规则被跳过且不计为失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -116,7 +116,7 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 属性助手缓存由 MVC 规则覆盖
+    /// 验证属性助手缓存由 MVC 规则覆盖
     /// </summary>
     [Test]
     public async Task PropertyHelperTarget_IsCoveredByMvcRule()
@@ -127,11 +127,11 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 验证 EF 规则不因目标类型未装载被整体停用
+    /// 验证 EF 规则在目标类型未装载时仍启用
     /// </summary>
     /// <remarks>
-    /// EF Core 未装载时没有缓存可清，规则应保持启用并由锚点自行判断，
-    /// 否则启动早期会误报 target_missing 并声称插件需要重启。
+    /// EF Core 未装载时必须保持启用并由锚点自行判断。
+    /// 停用会误报 <c>target_missing</c> 并声称插件需要重启。
     /// </remarks>
     [Test]
     public async Task Evaluate_EntityFrameworkRule_StaysEnabledWithoutTarget()
@@ -147,12 +147,10 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 运行时越界时只在启动期汇总告警一次，不随每次卸载重复
+    /// 验证运行时越界只在启动期告警一次
     /// </summary>
     /// <remarks>
-    /// 审计器注入假运行时版本与日志收集器，区间取构建目标派生的规则表区间。
-    /// 启动期校验两次只落一条告警，随后连续两次卸载也不得再写越界告警。
-    /// 变异为恢复每次卸载告警或去掉越界校验时本用例必须变红。
+    /// 启动期校验两次只落一条告警，连续两次卸载也不再写越界告警。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -203,10 +201,9 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
-    /// 断言规则表区间由程序集构建目标框架标注派生
+    /// 验证规则表区间与构建目标框架标注一致
     /// </summary>
     /// <param name="range">规则表运行时区间</param>
-    /// <returns>异步断言任务</returns>
     private static async Task AssertRangeFollowsBuildTargetAsync(FurionCacheEvictionRuntimeRange range)
     {
         const string versionMarker = "Version=v";

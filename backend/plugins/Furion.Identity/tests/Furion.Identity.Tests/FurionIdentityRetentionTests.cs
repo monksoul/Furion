@@ -15,15 +15,13 @@ namespace Furion.Identity.Tests;
 /// 身份数据保留清理与时钟注入的测试
 /// </summary>
 /// <remarks>
-/// 清理删除已吊销和已过期的刷新令牌，以及超过保留期的登录审计。
-/// 两次清理间隔不足时跳过第二次。
-/// 吊销时刻和清理判定都取自注入的时钟，不等待真实时间。
-/// 数据库用内存 SQLite，用完即释放。
+/// 清理删除已过期刷新令牌与超过保留期的登录审计，重放窗口内的已吊销令牌保留。
+/// 两次清理间隔不足一小时时跳过，吊销时刻与清理判定都取自注入的时钟。
 /// </remarks>
 public sealed class FurionIdentityRetentionTests
 {
     /// <summary>
-    /// 验证清理保留一个重放检测窗口内的已吊销刷新令牌，删除已过期令牌与超保留期审计
+    /// 验证清理删除过期令牌与超期审计，保留重放窗口内的吊销令牌
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -45,7 +43,7 @@ public sealed class FurionIdentityRetentionTests
     }
 
     /// <summary>
-    /// 验证最小清理间隔内不再执行第二次清理，间隔过后恢复
+    /// 验证清理间隔不足时跳过，间隔满足后执行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -76,7 +74,7 @@ public sealed class FurionIdentityRetentionTests
     }
 
     /// <summary>
-    /// 验证吊销时刻取自注入的时钟并写一条已吊销审计
+    /// 验证吊销时刻取自注入的时钟并记吊销审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -102,7 +100,7 @@ public sealed class FurionIdentityRetentionTests
     }
 
     /// <summary>
-    /// 预置一条启用刷新令牌、一条已吊销、一条已过期与一条超期审计
+    /// 预置各状态刷新令牌与保留期内外审计
     /// </summary>
     /// <param name="db">数据库上下文</param>
     /// <param name="now">当前时刻</param>

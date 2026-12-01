@@ -53,7 +53,7 @@ public sealed class FurionPluginDependencyTests
     /// <summary>
     /// 验证空白声明抛出参数异常
     /// </summary>
-    /// <param name="spec">依赖规格</param>
+    /// <param name="spec">依赖声明文本</param>
     [Test]
     [Arguments("")]
     [Arguments("   ")]
@@ -66,7 +66,7 @@ public sealed class FurionPluginDependencyTests
     /// <summary>
     /// 验证非法标识抛出参数异常
     /// </summary>
-    /// <param name="spec">依赖规格</param>
+    /// <param name="spec">依赖声明文本</param>
     [Test]
     [Arguments("Furion")]
     [Arguments("furion_data")]
@@ -79,7 +79,7 @@ public sealed class FurionPluginDependencyTests
     /// <summary>
     /// 验证非法版本抛出参数异常
     /// </summary>
-    /// <param name="spec">依赖规格</param>
+    /// <param name="spec">依赖声明文本</param>
     [Test]
     [Arguments("furion-sqlite>=")]
     [Arguments("furion-sqlite>=abc")]
@@ -103,7 +103,7 @@ public sealed class FurionPluginDependencyTests
     }
 
     /// <summary>
-    /// 验证版本比较分支
+    /// 验证最低版本约束的版本比较
     /// </summary>
     [Test]
     public async Task IsSatisfiedBy_WithMinimum_ComparesVersions()
@@ -144,7 +144,7 @@ public sealed class FurionPluginDependencyTests
     /// <summary>
     /// 验证非法区间抛出参数异常
     /// </summary>
-    /// <param name="spec">依赖规格</param>
+    /// <param name="spec">依赖声明文本</param>
     [Test]
     [Arguments("furion-sqlite<abc")]
     [Arguments("furion-sqlite<")]
@@ -158,7 +158,7 @@ public sealed class FurionPluginDependencyTests
     }
 
     /// <summary>
-    /// 验证预发布版本约束官方契约锁形态
+    /// 验证预发布版本约束按语义版本比较
     /// </summary>
     [Test]
     public async Task Parse_PrereleaseRange_ComparesWithSemanticPrecedence()
@@ -174,7 +174,7 @@ public sealed class FurionPluginDependencyTests
     }
 
     /// <summary>
-    /// 验证最高版本约束比较分支
+    /// 验证最高版本与区间的版本比较
     /// </summary>
     [Test]
     public async Task IsSatisfiedBy_WithMaximum_ComparesUpperBound()
@@ -208,7 +208,7 @@ public sealed class FurionPluginDependencyTests
     }
 
     /// <summary>
-    /// 验证 options 属性顺序不同的两条依赖语义相等且哈希一致
+    /// 验证参数属性顺序不同的依赖相等且哈希一致
     /// </summary>
     [Test]
     public async Task EqualOptionsWithDifferentPropertyOrder_HaveSameHashCode()

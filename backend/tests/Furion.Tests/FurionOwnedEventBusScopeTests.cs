@@ -7,7 +7,7 @@ using Furion.Events.Records;
 namespace Furion.Tests;
 
 /// <summary>
-/// 归属事件总线视图作用域收敛的测试
+/// 归属事件总线视图的作用域隔离测试
 /// </summary>
 /// <remarks>
 /// 归属视图不传插件标识时只暴露本插件的投递统计与订阅清单。
@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionOwnedEventBusScopeTests
 {
     /// <summary>
-    /// 验证统计缺省只返回归属插件自身，自报别的插件被拒
+    /// 验证统计缺省只统计归属插件自身，自报别的插件被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -65,7 +65,7 @@ public sealed class FurionOwnedEventBusScopeTests
     }
 
     /// <summary>
-    /// 验证释放归属视图后不再接收事件
+    /// 验证释放归属视图后移除订阅并拒绝再订阅
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -122,7 +122,7 @@ public sealed class FurionOwnedEventBusScopeTests
     }
 
     /// <summary>
-    /// 验证租户内定向发布不能伪造其他租户收件人
+    /// 验证租户内定向发布拒绝伪造其他租户且允许本租户
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -193,7 +193,7 @@ public sealed class FurionOwnedEventBusScopeTests
     }
 
     /// <summary>
-    /// 验证归属视图把归属传给非具体总线的接口重载
+    /// 验证归属视图经接口重载把归属传给自定义总线
     /// </summary>
     [Test]
     public async Task Subscribe_CustomBus_PassesOwnerThroughInterface()

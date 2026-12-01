@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 插件身份状态查询测试
 /// </summary>
 /// <remarks>
-/// 插件上下文直接暴露 EventBus，不另开 Events 属性。
+/// 插件上下文直接暴露事件总线，不另开事件属性。
 /// 已安装状态对宿主自身恒为真，其他插件按注册记录判断。
 /// </remarks>
 public sealed class FurionPluginIdentityStateTests
@@ -27,7 +27,7 @@ public sealed class FurionPluginIdentityStateTests
     }
 
     /// <summary>
-    /// 验证 IsInstalled 自身恒为真且他方按真实状态
+    /// 验证已安装标识为真，未安装标识为假
     /// </summary>
     [Test]
     public async Task IsInstalled_SelfIsTrue_OthersFollowRecord()
@@ -44,7 +44,7 @@ public sealed class FurionPluginIdentityStateTests
     }
 
     /// <summary>
-    /// 验证卸载后 IsInstalled 为假
+    /// 验证卸载后已安装状态为假
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

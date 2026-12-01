@@ -15,7 +15,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 覆盖 JSON 解析、必填字段、集合字段与大小写兼容。
-/// 带注释、尾随逗号与 UTF-8 BOM 的文本也能解析。
+/// 带 UTF-8 BOM 的清单字节也能解析。
 /// 校验失败时抛出带明细的清单校验异常。
 /// </remarks>
 public sealed class FurionPluginManifestParserTests
@@ -43,7 +43,7 @@ public sealed class FurionPluginManifestParserTests
         """;
 
     /// <summary>
-    /// 验证本地结构地址被接受，安装期不消费该值
+    /// 验证本地结构地址被接受
     /// </summary>
     [Test]
     public async Task Parse_LocalSchemaPath_IsAccepted()
@@ -56,7 +56,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证清单可声明结构地址，未声明成员仍被拒绝
+    /// 验证清单可声明结构地址且未知成员被拒绝
     /// </summary>
     [Test]
     public async Task Parse_SchemaDeclaration_IsAcceptedWhileUnknownMemberIsRejected()
@@ -154,7 +154,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证缺省标识字段时抛出清单校验异常且消息点名缺失字段
+    /// 验证缺少标识时抛出异常并点名缺失字段
     /// </summary>
     [Test]
     public async Task Parse_MissingRequiredId_ThrowsInvalidManifest()
@@ -182,7 +182,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证合法插件契约程序集名通过清单校验
+    /// 验证合法插件契约程序集名被接受
     /// </summary>
     [Test]
     public async Task Parse_LegitSharedContract_AcceptsManifest()
@@ -195,7 +195,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证空清单对象时校验为空
+    /// 验证空清单对象抛出参数空异常
     /// </summary>
     [Test]
     public async Task Validate_NullManifest_ThrowsArgumentNullException()
@@ -234,7 +234,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证手写挂载前缀由激活期裁决，清单解析不因宿主前缀变化误拒
+    /// 验证手写挂载前缀交由激活期裁决
     /// </summary>
     [Test]
     public async Task Validate_EndpointPathAlreadyCarriesMountPrefix_IsDeferredToActivation()
@@ -254,7 +254,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证根前端插件把 /furion 开头的路径当作自身根视角路径，不算携带挂载前缀
+    /// 验证根挂载插件的 /furion 路径不算挂载前缀
     /// </summary>
     [Test]
     public async Task Validate_RootMountedEndpointUnderFurionPath_IsAccepted()
@@ -309,7 +309,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证清单里固定的包摘要原样保留，供安装期完整性核对
+    /// 验证包摘要原样保留供完整性核对
     /// </summary>
     [Test]
     public async Task Parse_PackageSha256_IsPreserved()
@@ -329,7 +329,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证端点路径缺失时收集校验错误而不是空引用
+    /// 验证端点路径缺失时收集校验错误
     /// </summary>
     [Test]
     public async Task Validate_NullEndpointPath_CollectsError()
@@ -349,7 +349,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证集合字段显式 null 被归一为契约异常而非空引用
+    /// 验证集合字段显式为空时判清单无效
     /// </summary>
     [Test]
     public async Task Parse_NullCollection_ThrowsInvalidManifestWithCollectionDetail()
@@ -361,17 +361,18 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证带注释与尾随逗号的 JSON 可解析
+    /// 验证清单 JSON 支持注释与尾随逗号
     /// </summary>
     [Test]
     public async Task Parse_WithCommentsAndTrailingCommas_Succeeds()
     {
         var manifest = FurionPluginManifestParser.Parse("""
             {
+              // 允许行注释
               "id": "demo",
               "name": "演示",
               "version": "1.0.0",
-              "entry": "demo.dll"
+              "entry": "demo.dll",
             }
             """);
 
@@ -441,7 +442,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证端口名不能占用框架保留的鉴别变量名或 FURION_ 前缀
+    /// 验证端口名不能占用宿主保留变量名或 <c>FURION_</c> 前缀
     /// </summary>
     [Test]
     public async Task Validate_ProcessPortChannelVariable_Rejected()
@@ -552,7 +553,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证入口路径穿越被拒绝且合法入口通过
+    /// 验证入口路径穿越被拒绝且合法入口被接受
     /// </summary>
     [Test]
     public async Task Validate_EntryPath_CollectsError()
@@ -584,9 +585,9 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证仓库地址校验矩阵
+    /// 验证仓库地址的合法性判定
     /// </summary>
-    /// <param name="repository">仓储</param>
+    /// <param name="repository">仓库地址</param>
     /// <param name="shouldFail">是否预期失败</param>
     [Test]
     [Arguments(null, false)]
@@ -624,7 +625,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证路由缺失声明时收集校验错误
+    /// 验证端点缺少处理声明时收集错误
     /// </summary>
     [Test]
     public async Task Validate_RouteWithoutHandler_CollectsError()
@@ -657,7 +658,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证静态内容端点合法声明通过校验
+    /// 验证静态内容端点合法声明被接受
     /// </summary>
     [Test]
     public async Task Validate_StaticContentDeclarations_AcceptFileAndText()
@@ -681,7 +682,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证 content 类型仅文本端点可用
+    /// 验证内容类型仅文本端点可用
     /// </summary>
     [Test]
     public async Task Validate_StaticContentTypeOnFile_CollectsError()
@@ -739,7 +740,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证端点互调调用方清单合法声明通过
+    /// 验证端点互调调用方清单合法声明被接受
     /// </summary>
     [Test]
     public async Task Validate_EndpointInteropCallers_AcceptsValidList()
@@ -776,7 +777,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证合法签名对象通过校验
+    /// 验证合法签名对象被接受
     /// </summary>
     [Test]
     public async Task Validate_SignatureValid_Passes()
@@ -837,7 +838,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证联系方式合法时通过校验
+    /// 验证联系方式合法时被接受
     /// </summary>
     /// <param name="email">联系邮箱</param>
     /// <param name="url">联系网址</param>
@@ -884,7 +885,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证管理面契约声明往返解析并通过校验
+    /// 验证管理面契约声明往返解析后被接受
     /// </summary>
     [Test]
     public async Task Parse_AdministrationContractsField_RoundTripsAndValidates()
@@ -918,7 +919,7 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
-    /// 验证共享契约合法简单名通过校验
+    /// 验证共享契约合法简单名被接受
     /// </summary>
     /// <param name="contract">契约程序集简单名</param>
     [Test]

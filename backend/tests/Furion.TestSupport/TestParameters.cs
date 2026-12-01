@@ -10,8 +10,7 @@ namespace Furion.TestSupport;
 /// 测试运行参数
 /// </summary>
 /// <remarks>
-/// 运行期通过 --test-parameter 键=值 传入，优先于历史环境变量。
-/// 环境变量只作为回退，保证旧脚本与本地习惯仍能工作。
+/// 运行期用 <c>--test-parameter</c> 键=值 传入，优先于环境变量。
 /// 都未提供时由调用方给默认值。
 /// </remarks>
 public static class TestParameters
@@ -21,7 +20,7 @@ public static class TestParameters
     /// </summary>
     /// <param name="name">参数名</param>
     /// <param name="environmentVariable">回退用的环境变量名</param>
-    /// <returns>参数值，未提供时返回空</returns>
+    /// <returns>参数值，未提供时为空</returns>
     public static string? GetString(string name, string environmentVariable)
     {
         if (TestContext.Parameters.TryGetValue(name, out var values) && values.Count > 0)

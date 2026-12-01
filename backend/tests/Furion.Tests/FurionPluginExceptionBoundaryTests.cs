@@ -11,7 +11,7 @@ using Furion.Web.Responses;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件边界业务异常写成统一问题响应
+/// 插件边界业务异常的问题响应测试
 /// </summary>
 /// <remarks>
 /// 插件异常按端点归属插件拼接完整错误码。
@@ -46,7 +46,7 @@ public sealed class FurionPluginExceptionBoundaryTests
     /// 验证宿主请求的业务异常不被本边界吞掉
     /// </summary>
     /// <remarks>
-    /// 宿主端点的 FurionException 必须交给宿主自己的异常处理，不能按插件问题信封改写。
+    /// 宿主端点的 <see cref="FurionException" /> 交给宿主异常处理，不按插件响应改写。
     /// </remarks>
     [Test]
     public async Task FurionException_OnHostRequest_IsNotHandled()

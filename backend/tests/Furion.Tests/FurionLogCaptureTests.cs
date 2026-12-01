@@ -7,22 +7,19 @@ using Furion.Hosting.PlatformModules;
 namespace Furion.Tests;
 
 /// <summary>
-/// 缓冲日志采集停机释放的测试
+/// 缓冲日志采集的停机测试
 /// </summary>
 /// <remarks>
-/// 宿主停止阶段先释放缓冲日志提供者，队列里的末段日志写进缓冲。
-/// 释放后新日志不再进入缓冲。
+/// 停机前的日志留在缓冲。
+/// 停机后写入的日志不再进入缓冲。
 /// </remarks>
 public sealed class FurionLogCaptureTests
 {
     /// <summary>
-    /// 验证停机时缓冲保留停机前最后一条日志并释放日志提供者
+    /// 验证停机保留末条日志且之后的日志不进缓冲
     /// </summary>
-    /// <remarks>
-    /// ApplicationStopping 的注销回调在 Stop 返回前同步执行并释放提供者，通道写端随之中止。
-    /// </remarks>
     [Test]
-    public async Task Stop_KeepsLastLogBeforeStopAndReleasesProvider()
+    public async Task Stop_KeepsLastLogBeforeStopAndDropsAfterStop()
     {
         var buffer = new FurionLogBuffer();
         using var factory = LoggerFactory.Create(static builder => builder.SetMinimumLevel(LogLevel.Information));
@@ -54,6 +51,11 @@ public sealed class FurionLogCaptureTests
         /// </summary>
         private readonly CancellationTokenSource _stopping = new();
 
+        /// <summary>
+        /// 已停止阶段取消源
+        /// </summary>
+        private readonly CancellationTokenSource _stopped = new();
+
         /// <inheritdoc />
         public CancellationToken ApplicationStarted => CancellationToken.None;
 
@@ -61,7 +63,7 @@ public sealed class FurionLogCaptureTests
         public CancellationToken ApplicationStopping => _stopping.Token;
 
         /// <inheritdoc />
-        public CancellationToken ApplicationStopped => CancellationToken.None;
+        public CancellationToken ApplicationStopped => _stopped.Token;
 
         /// <inheritdoc />
         public void StopApplication()
@@ -69,6 +71,11 @@ public sealed class FurionLogCaptureTests
             if (!_stopping.IsCancellationRequested)
             {
                 _stopping.Cancel();
+            }
+
+            if (!_stopped.IsCancellationRequested)
+            {
+                _stopped.Cancel();
             }
         }
 

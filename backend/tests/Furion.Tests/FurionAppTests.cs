@@ -5,10 +5,11 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 公开 API 形状测试，检查入口重载数量与取消令牌参数命名
+/// 公开 API 形状测试
 /// </summary>
 /// <remarks>
-/// 入口重载只保留三种形状，参数名属公开契约。多一个重载或少一个标准参数名都是契约漂移。
+/// 入口重载只保留三种形状，参数名属公开契约。
+/// 多一个重载或少一个标准参数名都是契约漂移。
 /// </remarks>
 public sealed class FurionAppTests
 {
@@ -27,7 +28,7 @@ public sealed class FurionAppTests
     }
 
     /// <summary>
-    /// 验证公开方法的取消令牌参数统一命名为 cancellationToken
+    /// 验证公开方法的取消令牌参数统一命名为 <c>cancellationToken</c>
     /// </summary>
     [Test]
     public async Task CancellationTokenParameters_UseStandardName()

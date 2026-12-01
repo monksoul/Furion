@@ -11,7 +11,8 @@ namespace Furion.Tests;
 /// 请求边界加固测试
 /// </summary>
 /// <remarks>
-/// 覆盖转发头还原客户端地址、受浏览器约束的 Cookie 不被改写、以及插件调用路径逃逸被拒绝。
+/// 转发头按可信回环代理还原客户端地址，浏览器前缀 Cookie 不被改写。
+/// 插件调用路径中的编码点段逃逸被拒绝。
 /// </remarks>
 public sealed class FurionSecurityHardeningTests
 {
@@ -89,7 +90,7 @@ public sealed class FurionSecurityHardeningTests
     }
 
     /// <summary>
-    /// 只记录请求的处理器
+    /// 恒返回成功响应的处理器
     /// </summary>
     private sealed class StubHandler : HttpMessageHandler
     {

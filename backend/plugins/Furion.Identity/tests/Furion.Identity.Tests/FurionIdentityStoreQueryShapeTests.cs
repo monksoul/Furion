@@ -16,12 +16,12 @@ namespace Furion.Identity.Tests;
 /// 身份域存储查询形状测试
 /// </summary>
 /// <remarks>
-/// 用户名登录查询必须走规范化列的唯一索引，不能再对 Username 套 lower/upper 函数。
+/// 用户名登录查询必须走规范化列的唯一索引，不得套大小写函数。
 /// </remarks>
 public sealed class FurionIdentityStoreQueryShapeTests
 {
     /// <summary>
-    /// 规范化用户名列有唯一索引
+    /// 验证规范化用户名列建有唯一索引
     /// </summary>
     [Test]
     public async Task NormalizedUsername_HasUniqueIndex()
@@ -42,7 +42,7 @@ public sealed class FurionIdentityStoreQueryShapeTests
     }
 
     /// <summary>
-    /// 大小写不同的用户名经规范化列命中同一账号，且查询不套大小写函数
+    /// 验证大小写不同的用户名命中同一账号且查询不套大小写函数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

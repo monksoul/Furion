@@ -13,7 +13,6 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 用只实现身份契约的最小插件走完挑战、回调、令牌签发与当前用户读取。
-/// 验证大脑的外部登录链路不绑定具体提供方，第三方插件按契约即可接入。
 /// </remarks>
 public sealed class FurionExternalLoginEndToEndTests
 {
@@ -23,7 +22,7 @@ public sealed class FurionExternalLoginEndToEndTests
     private const string PluginId = "acme-minimal-identity";
 
     /// <summary>
-    /// 挑战、回调、令牌与当前用户的完整链路
+    /// 验证挑战、回调、令牌与当前用户完整链路
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

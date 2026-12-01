@@ -12,13 +12,11 @@ using System.Text.Json;
 namespace Furion.Benchmarks.Plugins;
 
 /// <summary>
-/// 插件包读取基准，测从内存包读清单与解包要多久、分配多少内存
+/// 插件包读取基准
 /// </summary>
 /// <remarks>
 /// 插件包是一个 zip 文件，里面装着清单、程序集和依赖描述。
 /// 安全解包指解压时检查条目路径与大小，超出范围或超限的条目会被拒绝。
-/// 基准只用内存里的包，不含磁盘读取。
-/// 解包目标在收尾时整个删除。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]

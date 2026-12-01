@@ -135,7 +135,7 @@ public sealed class FurionPluginUpgradeTests
     }
 
     /// <summary>
-    /// 验证升级破坏反向依赖者版本约束时被拒绝，现装版本与运行状态不变
+    /// 验证升级破坏反向依赖约束时被拒且版本状态不变
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

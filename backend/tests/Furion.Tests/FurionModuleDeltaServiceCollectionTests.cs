@@ -56,7 +56,6 @@ public sealed class FurionModuleDeltaServiceCollectionTests
     /// </summary>
     /// <remarks>
     /// 增量视图只缓冲新增，删除与替换直接改宿主集合，装配失败时无法恢复。
-    /// 这是类的公开承诺，行为变化时本用例会失败。
     /// </remarks>
     [Test]
     public async Task Detach_DoesNotRestoreHostRemoval()

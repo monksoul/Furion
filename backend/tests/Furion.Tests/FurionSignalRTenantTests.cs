@@ -25,7 +25,7 @@ public sealed class FurionSignalRTenantTests
         => await Assert.That(() => FurionHubInvocationAuthorizationFilter.VerifyTenant(Principal("acme"), "globex")).ThrowsExactly<HubException>();
 
     /// <summary>
-    /// 验证同租户令牌通过
+    /// 验证同租户令牌放行
     /// </summary>
     [Test]
     public async Task VerifyTenant_SameTenant_Passes()

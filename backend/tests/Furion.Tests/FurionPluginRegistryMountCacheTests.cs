@@ -50,7 +50,7 @@ public sealed class FurionPluginRegistryMountCacheTests
     }
 
     /// <summary>
-    /// 验证安装回滚后不再把已回滚插件当作根槽占位者
+    /// 验证安装回滚后不留下根槽占位者
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -91,7 +91,7 @@ public sealed class FurionPluginRegistryMountCacheTests
     }
 
     /// <summary>
-    /// 验证进程意外退出转 Failed 后不再作为活跃根槽占位者
+    /// 验证进程意外退出后不占活跃根槽
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -130,7 +130,7 @@ public sealed class FurionPluginRegistryMountCacheTests
     }
 
     /// <summary>
-    /// 首次保存抛错、之后正常的插件记录存储
+    /// 首次保存抛错、后续正常的插件记录存储
     /// </summary>
     private sealed class FailNextSaveStore : IFurionPluginStore
     {
@@ -168,7 +168,7 @@ public sealed class FurionPluginRegistryMountCacheTests
     /// 写入指定版本的待重启升级副本
     /// </summary>
     /// <remarks>
-    /// 副本清单切换到根挂载槽位，用于验证挂载槽缓存刷新。
+    /// 副本清单切换到根挂载槽位。
     /// </remarks>
     /// <param name="testContext">测试上下文</param>
     /// <param name="pluginId">插件标识</param>

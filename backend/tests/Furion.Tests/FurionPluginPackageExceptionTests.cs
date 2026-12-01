@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginPackageExceptionTests
 {
     /// <summary>
-    /// 验证清单校验失败工厂
+    /// 验证清单校验失败的错误码与明细
     /// </summary>
     [Test]
     public async Task InvalidManifest_SetsCodeAndDetails()
@@ -25,7 +25,7 @@ public sealed class FurionPluginPackageExceptionTests
     }
 
     /// <summary>
-    /// 验证校验明细为空时抛出参数空异常
+    /// 验证明细为空时抛出参数空异常
     /// </summary>
     [Test]
     public async Task InvalidManifest_Null_ThrowsArgumentNullException()
@@ -35,7 +35,7 @@ public sealed class FurionPluginPackageExceptionTests
     }
 
     /// <summary>
-    /// 验证缺少清单工厂
+    /// 验证缺少清单的错误码与消息
     /// </summary>
     [Test]
     public async Task ManifestNotFound_SetsCodeAndMessage()
@@ -48,7 +48,7 @@ public sealed class FurionPluginPackageExceptionTests
     }
 
     /// <summary>
-    /// 验证包非法工厂
+    /// 验证包非法的错误码、消息与空明细
     /// </summary>
     [Test]
     public async Task InvalidPackage_SetsCodeMessageAndEmptyDetails()
@@ -61,7 +61,7 @@ public sealed class FurionPluginPackageExceptionTests
     }
 
     /// <summary>
-    /// 验证签名失败工厂
+    /// 验证签名失败的错误码与消息
     /// </summary>
     [Test]
     public async Task SignatureInvalid_SetsCodeAndMessage()

@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionPendingCleanupSweeperTests
 {
     /// <summary>
-    /// 验证参数校验
+    /// 验证构造参数为空或间隔为零时抛出参数异常
     /// </summary>
     [Test]
     public async Task Constructor_InvalidArguments_Throw()
@@ -75,7 +75,7 @@ public sealed class FurionPendingCleanupSweeperTests
     }
 
     /// <summary>
-    /// 验证停机取消按正常收敛返回且不再抛未处理取消异常
+    /// 验证停机取消后任务正常收敛且不抛取消异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -96,7 +96,7 @@ public sealed class FurionPendingCleanupSweeperTests
     }
 
     /// <summary>
-    /// 验证清扫内部触发的取消异常在停机令牌未请求取消时正常传播
+    /// 验证清扫内部取消在停机令牌未取消时正常传播
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -118,9 +118,9 @@ public sealed class FurionPendingCleanupSweeperTests
     /// 可编程清扫行为的插件注册中心假件
     /// </summary>
     /// <remarks>
-    /// 实现注册中心与生命周期契约，清扫调用次数累加在 Sweeps。
-    /// 设置 Error 时清扫抛这个异常，验证后台清扫任务的失败处理。
-    /// 其余接口返回空列表或抛 NotSupportedException。
+    /// 实现注册中心与生命周期契约，清扫调用次数记在清扫次数属性上。
+    /// 设置异常属性时清扫抛这个异常。
+    /// 其余接口返回空列表或抛 <see cref="NotSupportedException" />。
     /// </remarks>
     private sealed class FakeSweepRegistry : IFurionPluginRegistry, IFurionPluginRegistryLifecycle
     {

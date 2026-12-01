@@ -13,10 +13,9 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 业务异常到 problem+json 响应的映射过滤器测试
+/// 业务异常到问题详情响应的过滤器测试
 /// </summary>
 /// <remarks>
-/// problem+json 是出错响应的标准 JSON 格式。
 /// 业务异常带资源冲突细节时回写 409，带受保护细节时回写 403，其余回写 400。
 /// 错误码前面拼上归属插件标识，异常没带归属时按端点元数据补齐。
 /// 不是业务异常的不接管，留给后续中间件处理。
@@ -24,7 +23,7 @@ namespace Furion.Tests;
 public sealed class FurionExceptionFilterTests
 {
     /// <summary>
-    /// 验证资源冲突细节回写 409，且错误码按归属插件标识拼接
+    /// 验证资源冲突细节回写 409 并拼接插件错误码
     /// </summary>
     [Test]
     public async Task OnExceptionAsync_ConflictDetails_WritesConflictWithNamespacedCode()
@@ -103,7 +102,7 @@ public sealed class FurionExceptionFilterTests
     }
 
     /// <summary>
-    /// 验证非业务异常原样放行走默认 500
+    /// 验证非业务异常不被接管
     /// </summary>
     [Test]
     public async Task OnExceptionAsync_ForeignException_PassesThrough()
@@ -117,11 +116,11 @@ public sealed class FurionExceptionFilterTests
     }
 
     /// <summary>
-    /// 验证身份插件冻结错误码映射到约定状态码并写出问题详情
+    /// 验证身份插件冻结错误码映射到约定状态码
     /// </summary>
     /// <param name="code">身份插件业务短码</param>
     /// <param name="status">约定 HTTP 状态码</param>
-    /// <param name="field">冲突或受限字段，空表示没有字段细节</param>
+    /// <param name="field">冲突或受限字段，为空表示没有字段细节</param>
     [Test]
     [Arguments("user.username_conflict", StatusCodes.Status409Conflict, "username")]
     [Arguments("user.cannot_disable_self", StatusCodes.Status403Forbidden, "isEnabled")]
@@ -160,7 +159,7 @@ public sealed class FurionExceptionFilterTests
     }
 
     /// <summary>
-    /// 验证宿主 CustomizeProblemDetails 对过滤器输出生效
+    /// 验证宿主问题详情定制对过滤器输出生效
     /// </summary>
     [Test]
     public async Task OnExceptionAsync_CustomizeProblemDetails_AppliesExtensions()
@@ -200,8 +199,7 @@ public sealed class FurionExceptionFilterTests
     /// 异常过滤器测试用的业务异常
     /// </summary>
     /// <remarks>
-    /// 继承 FurionException，携带短码、细节与来源插件标识。
-    /// 过滤器把短码拼上来源插件标识后写进响应。
+    /// 继承 <see cref="FurionException" />，携带短码、细节与来源插件标识。
     /// </remarks>
     /// <param name="shortCode">业务短码</param>
     /// <param name="details">结构化细节</param>

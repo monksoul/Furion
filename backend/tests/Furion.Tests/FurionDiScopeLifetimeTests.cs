@@ -8,17 +8,17 @@ using Furion.Plugins.Registry;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查插件依赖注入环境的 provider 三态模型与键控对称回落
+/// 插件依赖注入环境的三态与键控回落测试
 /// </summary>
 /// <remarks>
-/// 三态指根 provider、请求 provider 与激活现场 provider。
+/// 三态指根容器、请求容器与激活现场容器。
 /// 按消费方隔离的单例只锚消费方根，不捕获请求作用域。
-/// 请求作用域激活时宿主回退取当前请求宿主 provider，根激活硬拒绝宿主作用域捕获。
+/// 请求作用域激活时回退取当前请求的宿主容器，根激活遇到宿主作用域依赖直接拒绝。
 /// </remarks>
 public sealed class FurionDiScopeLifetimeTests
 {
     /// <summary>
-    /// 按消费方隔离工厂只收到插件服务视图，视图可解析框架生态服务且不等于消费方根容器
+    /// 验证隔离工厂收到插件视图，视图可解析框架服务且不等同根容器
     /// </summary>
     [Test]
     public async Task PerConsumer_ConsumerView_IsPluginView_DistinctFromRoot()
@@ -47,7 +47,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 并发首次解析同一按消费方单例，未被采纳的副本被释放
+    /// 验证按消费方单例并发首次解析时未采纳副本被释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -91,7 +91,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 请求内插件作用域服务依赖宿主作用域服务，每请求拿到不同实例
+    /// 验证请求内插件作用域依赖宿主作用域且每请求实例不同
     /// </summary>
     [Test]
     public async Task RequestPluginScoped_DependsOnHostScoped_GetsPerRequestInstance()
@@ -120,7 +120,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 根激活捕获宿主作用域服务硬失败
+    /// 验证根激活捕获宿主作用域服务时失败
     /// </summary>
     [Test]
     public async Task RootActivation_HostScopedDependency_IsBlocked()
@@ -136,7 +136,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 真实 AddFurion 装配下，晚注册的宿主作用域服务同样被根激活拦下
+    /// 验证真实装配下晚注册的宿主作用域服务同样被拦下
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -151,7 +151,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 插件键控服务经请求 provider 可达，与非键控一致
+    /// 验证插件键控服务经请求容器可达
     /// </summary>
     [Test]
     public async Task RequestKeyedPluginService_IsReachable()
@@ -169,10 +169,10 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 懒加载插件单例即使在请求作用域首次构造，也不得捕获宿主作用域服务
+    /// 验证请求作用域首构的懒加载单例不捕获宿主作用域服务
     /// </summary>
     /// <remarks>
-    /// 宿主作用域依赖取自非 Furion 命名程序集，模拟宿主应用登记的请求级服务。
+    /// 宿主作用域依赖取自非 Furion 命名程序集。
     /// </remarks>
     [Test]
     public async Task LazySingleton_FirstResolvedInRequest_DoesNotCaptureHostScoped()
@@ -196,7 +196,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 请求桥按键解析复数服务时，宿主实例在前、插件实例在后，插件键控实例必须并入
+    /// 验证按键解析复数服务时宿主实例在前、插件实例并入
     /// </summary>
     [Test]
     public async Task RequestKeyedPluginServices_PluralEnumerable_MergesHostAndPlugin()
@@ -300,7 +300,7 @@ public sealed class FurionDiScopeLifetimeTests
     }
 
     /// <summary>
-    /// 开放泛型作用域注册按关闭类型判为作用域
+    /// 验证开放泛型作用域注册按关闭类型判为作用域
     /// </summary>
     [Test]
     public async Task HostServiceLifetimes_OpenGenericScoped_IsScoped()

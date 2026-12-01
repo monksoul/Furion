@@ -10,7 +10,7 @@ namespace Furion.Tests.PagesPlugin.Pages;
 /// 插件视图组件
 /// </summary>
 /// <remarks>
-/// 视图位于 Pages/Shared/Components/Plugin/Default.cshtml。
+/// 视图位于 <c>Pages/Shared/Components/Plugin/Default.cshtml</c>。
 /// </remarks>
 public sealed class PluginViewComponent : ViewComponent
 {

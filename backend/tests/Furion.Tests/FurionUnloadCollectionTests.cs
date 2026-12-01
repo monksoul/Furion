@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionUnloadCollectionTests
 {
     /// <summary>
-    /// 验证最小间隔内的重复探测复用上次结论且计入节流次数
+    /// 验证最小间隔内重复探测复用上次结论并计数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -38,9 +38,6 @@ public sealed class FurionUnloadCollectionTests
     /// <summary>
     /// 验证强制探测忽略最小间隔立即重新回收
     /// </summary>
-    /// <remarks>
-    /// 升级回滚决策每次都重新探测旧副本。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task CollectForProbe_BypassThrottle_CollectsAgain(CancellationToken cancellationToken)
@@ -57,7 +54,7 @@ public sealed class FurionUnloadCollectionTests
     }
 
     /// <summary>
-    /// 验证间隔过后的探测重新执行回收而不复用旧结论
+    /// 验证间隔过后的探测重新执行回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

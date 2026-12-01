@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionRootPluginHostIsolationTests
 {
     /// <summary>
-    /// 宿主端点不被根槽插件中间件包裹
+    /// 验证宿主端点不被根槽插件中间件包裹
     /// </summary>
     [Test]
     public async Task HostEndpoint_IsNotWrappedByRootPluginMiddleware()
@@ -38,7 +38,7 @@ public sealed class FurionRootPluginHostIsolationTests
     }
 
     /// <summary>
-    /// 根槽插件自己的端点仍被该插件中间件包裹
+    /// 验证根槽插件端点仍被自身中间件包裹
     /// </summary>
     [Test]
     public async Task RootPluginOwnEndpoint_IsWrappedByRootPluginMiddleware()

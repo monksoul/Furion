@@ -10,7 +10,7 @@ namespace Furion.Tests.SignalRPlugin;
 /// SignalR 探针插件的入口类型
 /// </summary>
 /// <remarks>
-/// 启动与停止都不做任何事，服务注册与 hub 映射放在同项目的模块里。
+/// 启动与停止都不做任何事，服务注册与 hub 映射在同项目的模块里。
 /// </remarks>
 public sealed class SignalRPlugin : IFurionPlugin
 {

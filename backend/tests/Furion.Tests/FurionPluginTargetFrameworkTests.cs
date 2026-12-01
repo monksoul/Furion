@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginTargetFrameworkTests
 {
     /// <summary>
-    /// 运行时框架名映射为目录名
+    /// 验证运行时框架名映射为目录名
     /// </summary>
     /// <param name="frameworkName">运行时框架名</param>
     /// <param name="expected">期望目录名</param>
@@ -29,7 +29,7 @@ public sealed class FurionPluginTargetFrameworkTests
         => await Assert.That(FurionPluginTargetFramework.ParseFrameworkName(frameworkName)).IsEqualTo(expected);
 
     /// <summary>
-    /// 无法解析的运行时框架名返回空
+    /// 验证无法解析的运行时框架名返回空
     /// </summary>
     /// <param name="frameworkName">运行时框架名</param>
     [Test]
@@ -42,7 +42,7 @@ public sealed class FurionPluginTargetFrameworkTests
         => await Assert.That(FurionPluginTargetFramework.ParseFrameworkName(frameworkName)).IsNull();
 
     /// <summary>
-    /// 目录名判定接受三种目标框架形态
+    /// 验证目录名判定接受合法目标框架形态
     /// </summary>
     /// <param name="directoryName">目录名</param>
     [Test]
@@ -58,7 +58,7 @@ public sealed class FurionPluginTargetFrameworkTests
     }
 
     /// <summary>
-    /// 目录名判定拒绝非目标框架目录
+    /// 验证目录名判定拒绝非目标框架目录
     /// </summary>
     /// <param name="directoryName">目录名</param>
     [Test]
@@ -79,7 +79,7 @@ public sealed class FurionPluginTargetFrameworkTests
     }
 
     /// <summary>
-    /// 兼容判定按主版本不高于宿主放行
+    /// 验证兼容判定按主版本不高于宿主放行
     /// </summary>
     /// <param name="targetFramework">候选目标框架</param>
     /// <param name="hostTargetFramework">宿主目标框架</param>
@@ -95,7 +95,7 @@ public sealed class FurionPluginTargetFrameworkTests
         => await Assert.That(FurionPluginTargetFramework.IsCompatible(targetFramework, hostTargetFramework)).IsEqualTo(expected);
 
     /// <summary>
-    /// 选择优先级为宿主同版本最优先，其次 netstandard
+    /// 验证选择优先级为宿主同版本、netstandard 与其他
     /// </summary>
     /// <param name="targetFramework">候选目标框架</param>
     /// <param name="expected">期望优先级</param>
@@ -108,7 +108,7 @@ public sealed class FurionPluginTargetFrameworkTests
         => await Assert.That(FurionPluginTargetFramework.GetPriority(targetFramework, "net11.0")).IsEqualTo(expected);
 
     /// <summary>
-    /// 宿主目标框架未知时按常规目标框架给优先级
+    /// 验证宿主目标框架未知时按常规框架给优先级
     /// </summary>
     [Test]
     public async Task GetPriority_UnknownHostTargetFramework_ReturnsFallback()
@@ -118,7 +118,7 @@ public sealed class FurionPluginTargetFrameworkTests
     }
 
     /// <summary>
-    /// 主版本号解析覆盖多位数与无数字两种情形
+    /// 验证主版本号解析覆盖多位数与无数字
     /// </summary>
     /// <param name="targetFramework">目录名</param>
     /// <param name="expected">期望主版本号</param>
@@ -133,7 +133,7 @@ public sealed class FurionPluginTargetFrameworkTests
         => await Assert.That(FurionPluginTargetFramework.GetMajorVersion(targetFramework)).IsEqualTo(expected);
 
     /// <summary>
-    /// 宿主目标框架按当前运行时解析且形态可被识别
+    /// 验证宿主目标框架名按当前运行时解析且可识别
     /// </summary>
     [Test]
     public async Task ResolveHostTargetFramework_ReturnsParsableName()
@@ -145,7 +145,7 @@ public sealed class FurionPluginTargetFrameworkTests
     }
 
     /// <summary>
-    /// 目录名判定拒绝带非法平台后缀或空后缀的形态
+    /// 验证目录名判定拒绝非法平台后缀
     /// </summary>
     /// <param name="directoryName">目录名</param>
     [Test]
@@ -158,14 +158,14 @@ public sealed class FurionPluginTargetFrameworkTests
         => await Assert.That(FurionPluginTargetFramework.TryParse(directoryName, out _)).IsFalse();
 
     /// <summary>
-    /// 不含平台后缀的目标框架在任何宿主都兼容
+    /// 验证不含平台后缀的目标框架兼容
     /// </summary>
     [Test]
     public async Task IsCompatible_PlatformNeutralLayer_AlwaysCompatible()
         => await Assert.That(FurionPluginTargetFramework.IsCompatible("net11.0", "net11.0")).IsTrue();
 
     /// <summary>
-    /// 当前操作系统的平台层兼容
+    /// 验证当前操作系统的平台层兼容
     /// </summary>
     [Test]
     public async Task IsCompatible_CurrentPlatformLayer_Compatible()
@@ -186,7 +186,7 @@ public sealed class FurionPluginTargetFrameworkTests
     }
 
     /// <summary>
-    /// 其他操作系统的平台层不兼容
+    /// 验证其他操作系统的平台层不兼容
     /// </summary>
     /// <param name="candidate">候选目标框架</param>
     [Test]
@@ -206,7 +206,7 @@ public sealed class FurionPluginTargetFrameworkTests
     }
 
     /// <summary>
-    /// 未实现的浏览器平台层在任何宿主都不兼容
+    /// 验证浏览器平台层不兼容
     /// </summary>
     [Test]
     public async Task IsCompatible_BrowserLayer_RejectedEverywhere()

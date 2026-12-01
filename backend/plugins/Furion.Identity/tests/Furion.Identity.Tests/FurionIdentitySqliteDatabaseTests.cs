@@ -11,13 +11,10 @@ namespace Furion.Identity.Tests;
 /// <summary>
 /// 身份域 SQLite 数据库连接测试
 /// </summary>
-/// <remarks>
-/// 验证默认建库位置与带附加参数的连接串解析。
-/// </remarks>
 public sealed class FurionIdentitySqliteDatabaseTests
 {
     /// <summary>
-    /// 连接串带口令等尾部参数时，按数据源正确建目录
+    /// 验证带附加参数的连接串按数据源建目录
     /// </summary>
     [Test]
     public async Task Configure_ConnectionWithTrailingParameters_UsesDataSourceOnly()
@@ -36,7 +33,7 @@ public sealed class FurionIdentitySqliteDatabaseTests
     }
 
     /// <summary>
-    /// 连接串为空时在默认目录按插件标识建库
+    /// 验证连接串为空时使用默认位置建库
     /// </summary>
     [Test]
     public async Task Configure_NullConnection_UsesDefaultLocation()
@@ -51,10 +48,10 @@ public sealed class FurionIdentitySqliteDatabaseTests
     }
 
     /// <summary>
-    /// 宿主自带连接串开启池化时也收敛为关闭
+    /// 验证宿主连接串的池化被强制关闭
     /// </summary>
     /// <remarks>
-    /// 插件卸载要能删掉库文件，池化连接会一直占着文件句柄。
+    /// 库文件必须能在卸载时删除，池化连接不得保留。
     /// </remarks>
     [Test]
     public async Task BuildConnectionString_CustomPooling_IsForcedOff()
@@ -72,14 +69,11 @@ public sealed class FurionIdentitySqliteDatabaseTests
     }
 
     /// <summary>
-    /// 停机路径的 checkpoint 把 WAL 截断，主库文件自身即完整备份
+    /// 验证检查点成功并截断 WAL
     /// </summary>
-    /// <remarks>
-    /// WAL 模式下未 checkpoint 的数据在 -wal 文件里，checkpoint 把 WAL 合并回主库并截断 -wal。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Checkpoint_ShutdownPath_TruncatesWalForSelfContainedBackup(CancellationToken cancellationToken)
+    public async Task Checkpoint_TruncatesWalForSelfContainedBackup(CancellationToken cancellationToken)
     {
         var directory = Path.Combine(Path.GetTempPath(), "furion-id-checkpoint-" + Guid.NewGuid().ToString("N"));
         _ = Directory.CreateDirectory(directory);
@@ -130,7 +124,7 @@ public sealed class FurionIdentitySqliteDatabaseTests
     }
 
     /// <summary>
-    /// 关闭池化后库文件可被删除
+    /// 验证关闭池化后库文件可被删除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

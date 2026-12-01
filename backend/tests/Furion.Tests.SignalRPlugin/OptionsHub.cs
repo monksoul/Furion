@@ -9,10 +9,10 @@ using System.Globalization;
 namespace Furion.Tests.SignalRPlugin;
 
 /// <summary>
-/// 暴露插件可见 hub 选项的 SignalR 探针 hub
+/// 暴露插件可见 hub 选项的探针 hub
 /// </summary>
 /// <remarks>
-/// 按调用解析插件容器内的全局 hub 选项，供宿主原生配置兼容用例逐项断言。
+/// 按调用解析插件容器内的全局 hub 选项。
 /// </remarks>
 /// <param name="options">插件容器内的全局 hub 选项</param>
 public sealed class OptionsHub(IOptions<HubOptions> options) : Hub

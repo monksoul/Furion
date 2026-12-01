@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 运行时配置错误码公开常量的测试
 /// </summary>
 /// <remarks>
-/// 插件按错误码判断原因，所以配置域错误码必须是公开常量。
+/// 插件按错误码判断原因，配置域错误码必须是公开常量。
 /// 工厂方法产出的异常码必须等于对应常量。
 /// </remarks>
 public sealed class FurionConfigurationContractTests

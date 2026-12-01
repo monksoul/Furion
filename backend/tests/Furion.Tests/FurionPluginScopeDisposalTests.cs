@@ -14,7 +14,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginScopeDisposalTests
 {
     /// <summary>
-    /// 注销插件容器按创建逆序释放，异步释放优先
+    /// 验证注销插件容器按创建逆序释放，异步释放优先
     /// </summary>
     [Test]
     public async Task RemovePlugin_ReleasesInstancesInReverseCreationOrder_PreferringAsyncDisposal()
@@ -37,7 +37,7 @@ public sealed class FurionPluginScopeDisposalTests
     }
 
     /// <summary>
-    /// 隔离插件容器保留实例不释放
+    /// 验证隔离插件容器保留实例不释放
     /// </summary>
     [Test]
     public async Task QuarantinePlugin_KeepsInstancesUndisposed()
@@ -53,7 +53,7 @@ public sealed class FurionPluginScopeDisposalTests
     }
 
     /// <summary>
-    /// 隔离后的容器在最末次注销时统一释放，不因隔离而泄漏
+    /// 验证隔离容器在最末次注销时释放且不泄漏
     /// </summary>
     /// <remarks>
     /// 隔离时不能当场释放，插件代码可能仍在运行。
@@ -77,7 +77,7 @@ public sealed class FurionPluginScopeDisposalTests
     }
 
     /// <summary>
-    /// 已释放的插件容器解析服务时必须暴露异常，不能静默回退宿主
+    /// 验证已释放容器解析服务时抛出异常而非回退宿主
     /// </summary>
     [Test]
     public async Task DisposedContainer_GetService_Throws()
@@ -91,7 +91,7 @@ public sealed class FurionPluginScopeDisposalTests
     }
 
     /// <summary>
-    /// 插件视图新建的作用域按创建逆序释放
+    /// 验证插件视图新建作用域按创建逆序释放
     /// </summary>
     [Test]
     public async Task PluginViewCreateScope_ReleasesScopedInstancesInReverseCreationOrder()
@@ -118,7 +118,8 @@ public sealed class FurionPluginScopeDisposalTests
     /// 验证请求级释放限时独立于停止限时，并按该限时放弃挂死的释放
     /// </summary>
     /// <remarks>
-    /// 本用例覆盖两件可观测事实，一是默认值必须比停止限时更紧，二是机制按传入限时放弃挂死释放。
+    /// 请求级释放限时默认比停止限时更紧。
+    /// 挂死的释放按该限时放弃。
     /// </remarks>
     [Test]
     public async Task RequestDisposeTimeout_IsTighterThanShutdown_AndBoundsDisposal()
@@ -141,7 +142,7 @@ public sealed class FurionPluginScopeDisposalTests
     }
 
     /// <summary>
-    /// 释放永不结束的异步资源
+    /// 释放一直不返回的异步资源
     /// </summary>
     private sealed class HangingAsyncResource : IAsyncDisposable
     {

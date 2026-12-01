@@ -11,8 +11,7 @@ namespace Furion.Tests;
 /// 入口程序集静态校验测试
 /// </summary>
 /// <remarks>
-/// 覆盖契约接口经同程序集派生接口间接实现的入口类型。
-/// 校验器是打包工具内部类型，测试经反射调用。
+/// 覆盖同程序集与跨程序集的接口与基类实现入口识别。
 /// </remarks>
 public sealed class FurionEntryAssemblyInspectorTests
 {

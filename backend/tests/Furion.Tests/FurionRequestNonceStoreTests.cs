@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 请求随机串重放记录测试
 /// </summary>
 /// <remarks>
-/// 分区计数随过期回收，长期运行不会持续增长。
+/// 分区计数随过期回收。
 /// </remarks>
 public sealed class FurionRequestNonceStoreTests
 {

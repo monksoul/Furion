@@ -12,11 +12,9 @@ namespace Furion.Tests;
 /// 插件端点授权归一的测试集合
 /// </summary>
 /// <remarks>
-/// 空 Authorize 保持原样，交给宿主的默认策略与默认认证方案，裸 Authorize 另绑 FurionBearer。
-/// 声明权限时另补一条 Furion 策略，两条授权要求同时生效。
-/// AllowAnonymous 一律优先，权限与授权要求都被忽略。
-/// 六个等价类由数据驱动覆盖，分别是无元数据、作者写的 Authorize 含裸与显式命名方案两个数据变体、权限、
-/// 权限与空 Authorize、AllowAnonymous、AllowAnonymous 与权限。
+/// 无授权元数据时不加授权要求，由宿主后备策略决定是否匿名。
+/// 裸授权特性补 FurionBearer 认证方案，声明权限时另补一条 Furion 策略。
+/// 显式匿名一律优先，权限与授权要求都被忽略。
 /// </remarks>
 public sealed class FurionPluginEndpointAuthorizationNormalizeTests
 {
@@ -36,12 +34,12 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
         NoMetadata,
 
         /// <summary>
-        /// 插件写了空的 Authorize
+        /// 插件声明空的 <see cref="AuthorizeAttribute" />
         /// </summary>
         BareAuthorize,
 
         /// <summary>
-        /// 插件写了带显式命名方案的 Authorize
+        /// 插件声明指定认证方案的 <see cref="AuthorizeAttribute" />
         /// </summary>
         ExplicitSchemeAuthorize,
 
@@ -51,17 +49,17 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
         Permission,
 
         /// <summary>
-        /// 空的 Authorize 与权限声明同时存在
+        /// 空 <see cref="AuthorizeAttribute" /> 与权限声明同时存在
         /// </summary>
         PermissionWithEmptyAuthorize,
 
         /// <summary>
-        /// 只标 AllowAnonymous
+        /// 只标 <see cref="AllowAnonymousAttribute" />
         /// </summary>
         AllowAnonymous,
 
         /// <summary>
-        /// AllowAnonymous 与权限声明同时存在
+        /// <see cref="AllowAnonymousAttribute" /> 与权限声明同时存在
         /// </summary>
         AllowAnonymousWithPermission
     }

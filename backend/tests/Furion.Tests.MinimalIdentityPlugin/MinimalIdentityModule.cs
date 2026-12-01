@@ -10,7 +10,7 @@ namespace Furion.Tests.MinimalIdentityPlugin;
 /// 最小身份插件模块
 /// </summary>
 /// <remarks>
-/// 只注册认证方式与认证守门两个服务，没有数据库和用户体系。
+/// 只注册自签令牌服务、认证方式与认证守门，没有数据库和用户体系。
 /// 认证方式按请求作用域注册。
 /// </remarks>
 public sealed class MinimalIdentityModule : IFurionModule

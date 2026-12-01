@@ -14,13 +14,13 @@ namespace Furion.Tests;
 /// 进程型插件激活临界区收尾的测试
 /// </summary>
 /// <remarks>
-/// 子进程已 Start 但健康提交前抛错时，finally 终止整树并从登记表摘除。
+/// 子进程已启动但健康检查通过前取消时，激活收尾终止整树并从登记表摘除。
 /// 用例归入串行集合，同一时间只有一个用例占用宿主资源。
 /// </remarks>
 public sealed class FurionExternalProcessActivationTests
 {
     /// <summary>
-    /// 子进程已起、健康探测被取消时激活收尾终止子进程并摘除登记
+    /// 验证健康探测取消时激活收尾终止子进程并摘除登记
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -40,7 +40,7 @@ public sealed class FurionExternalProcessActivationTests
     }
 
     /// <summary>
-    /// 清单试图覆盖通道令牌时子进程仍以宿主随机令牌鉴权
+    /// 验证清单覆盖通道令牌时子进程仍用宿主令牌鉴权
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -92,7 +92,7 @@ public sealed class FurionExternalProcessActivationTests
     /// </summary>
     /// <param name="initialDelay">初始延迟，默认 0 秒</param>
     /// <param name="startupTimeout">启动超时，默认 15 秒</param>
-    /// <param name="env">环境变量</param>
+    /// <param name="env">环境变量，默认空</param>
     private static FurionPluginProcess Process(int initialDelay = 0, int startupTimeout = 15, IReadOnlyDictionary<string, string>? env = null) => new()
     {
         Command = ["dotnet", "Furion.ExternalProcessDemo.dll"],

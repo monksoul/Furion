@@ -32,7 +32,7 @@ public enum FurionRouteFixtureKind
 /// 路由测试用的请求体数据
 /// </summary>
 /// <remarks>
-/// 两个属性都可缺省，缺省时 Name 为 null、Count 为 0。
+/// 两个属性都可缺省，缺省时名称为空，数量为 0。
 /// 请求体按 JSON 属性名绑定。
 /// </remarks>
 public sealed class FurionRoutePayload
@@ -278,7 +278,6 @@ public static class RouteFixtures
     /// 异步任务写入标记
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
-    /// <returns>完成写入的任务</returns>
     public static Task WriteTask(HttpContext context)
     {
         context.Items["fired"] = true;
@@ -289,7 +288,6 @@ public static class RouteFixtures
     /// 异步值任务写入标记
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
-    /// <returns>完成写入的值任务</returns>
     public static ValueTask WriteValueTask(HttpContext context)
     {
         context.Items["fired"] = true;
@@ -300,14 +298,14 @@ public static class RouteFixtures
     /// 回显任务字符串
     /// </summary>
     /// <param name="value">值</param>
-    /// <returns>值任务</returns>
+    /// <returns>异步返回的字符串</returns>
     public static Task<string> EchoTask(string value) => Task.FromResult(value);
 
     /// <summary>
     /// 回显值任务字符串
     /// </summary>
     /// <param name="value">值</param>
-    /// <returns>值任务</returns>
+    /// <returns>异步返回的字符串</returns>
     public static ValueTask<string> EchoValueTask(string value) => ValueTask.FromResult(value);
 
     /// <summary>
@@ -461,10 +459,10 @@ public static class RouteFixtures
     public static string ProbeDynamic(HttpContext context) => context.RequestServices.GetRequiredService<FurionRequestScopeMarker>().Value;
 
     /// <summary>
-    /// 注册响应完成回调以探测宿主服务面
+    /// 注册响应结束回调以探测宿主服务面
     /// </summary>
     /// <remarks>
-    /// 响应完成后回调里取宿主服务提供器必须为空。
+    /// 响应结束后回调里取宿主服务提供器必须为空。
     /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <returns>文本</returns>
@@ -482,18 +480,18 @@ public static class RouteFixtures
     /// 返回读取宿主服务的自定义结果
     /// </summary>
     /// <remarks>
-    /// 自定义 IResult 在端点过滤管线之外执行，取宿主服务提供器必须为空。
+    /// 自定义结果在端点过滤管线之外执行，取宿主服务提供器必须为空。
     /// </remarks>
     /// <returns>端点结果</returns>
     public static IResult ProbeResultEscape() => new FurionResultEscapeProbe();
 }
 
 /// <summary>
-/// 响应完成回调探测记录器
+/// 响应结束回调探测记录器
 /// </summary>
 /// <remarks>
-/// 跨请求单次使用，测试必须在使用前调用 Reset。
-/// 回调写入后由 WaitAsync 读取观测结果。
+/// 跨请求单次使用，测试必须在使用前调用 <see cref="Reset" />。
+/// 回调写入后由 <see cref="WaitAsync" /> 读取观测结果。
 /// </remarks>
 public static class FurionOnCompletedProbe
 {
@@ -521,15 +519,15 @@ public static class FurionOnCompletedProbe
 }
 
 /// <summary>
-/// 结果执行窗口探测结果
+/// 结果执行窗口探测
 /// </summary>
 /// <remarks>
-/// ExecuteAsync 内读宿主服务面，可达回写 leaked，不可达回写 blocked。
+/// 执行结果时读宿主服务面，可达写 <c>leaked</c>，不可达写 <c>blocked</c>。
 /// </remarks>
 public sealed class FurionResultEscapeProbe : IResult
 {
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">httpContext 为 null 时抛出</exception>
+    /// <exception cref="ArgumentNullException">HTTP 上下文为空时抛出</exception>
     public async Task ExecuteAsync(HttpContext httpContext)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
@@ -579,7 +577,7 @@ public static class RouteInvalidFixtures
 /// 重载歧义路由处理器测试夹具
 /// </summary>
 /// <remarks>
-/// 两个同名方法参数不同，用来验证重载导致的路由歧义。
+/// 两个同名方法参数不同。
 /// 分发器遇到重载时必须拒绝注册。
 /// </remarks>
 public static class RouteOverloadedFixtures
@@ -604,7 +602,7 @@ public static class RouteOverloadedFixtures
 /// 入口类型路由处理器测试夹具
 /// </summary>
 /// <remarks>
-/// 用来验证按入口类型解析静态处理器方法。
+/// 按入口类型解析静态处理器方法。
 /// </remarks>
 public sealed class RouteEntryFixtures
 {
@@ -640,7 +638,6 @@ public static class WatchdogRouteFixtures
     /// 验证已开始响应后的断开连接。
     /// </remarks>
     /// <param name="context">HTTP 上下文</param>
-    /// <returns>完成挂起的任务</returns>
     public static async Task HangAfterWriteAsync(HttpContext context)
     {
         await context.Response.WriteAsync("partial");
@@ -651,9 +648,9 @@ public static class WatchdogRouteFixtures
     /// 快速异步处理器
     /// </summary>
     /// <remarks>
-    /// 验证限时内正常完成的异步路径。
+    /// 限时内正常返回。
     /// </remarks>
-    /// <returns>完成值</returns>
+    /// <returns>异步返回的字符串</returns>
     public static async Task<string> QuickAsync()
     {
         await Task.Delay(TimeSpan.FromMilliseconds(30));

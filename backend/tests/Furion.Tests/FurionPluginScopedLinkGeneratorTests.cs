@@ -13,7 +13,8 @@ namespace Furion.Tests;
 /// 插件作用域链接生成器测试
 /// </summary>
 /// <remarks>
-/// 命名路由由宿主声明，不得被注入插件标识形成查询串污染。
+/// 命名路由不注入插件标识，动作地址注入插件标识。
+/// 非 HTTP 上下文按环境插件标识注入。
 /// </remarks>
 public sealed class FurionPluginScopedLinkGeneratorTests
 {
@@ -52,7 +53,7 @@ public sealed class FurionPluginScopedLinkGeneratorTests
     }
 
     /// <summary>
-    /// 验证非 HTTP 上下文按环境插件标识注入前缀
+    /// 验证非 HTTP 上下文按环境插件标识注入
     /// </summary>
     [Test]
     public async Task LinkGeneration_OutsideHttpContext_UsesAmbientPluginId()

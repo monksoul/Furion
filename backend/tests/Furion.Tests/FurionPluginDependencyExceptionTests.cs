@@ -7,16 +7,16 @@ using Furion.Plugins.Dependency;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件依赖异常工厂方法的单元测试
+/// 插件依赖异常工厂方法的单元测试
 /// </summary>
 /// <remarks>
-/// 逐个检查异常码、依赖链条和提示文本是否符合预期。
+/// 逐个检查错误码、依赖链和消息是否符合预期。
 /// 依赖清单为空或环路少于两个节点时要求抛出参数异常。
 /// </remarks>
 public sealed class FurionPluginDependencyExceptionTests
 {
     /// <summary>
-    /// 验证依赖缺失工厂
+    /// 验证依赖缺失异常的错误码、依赖链与消息
     /// </summary>
     [Test]
     public async Task Missing_SetsCodeChainAndMessage()
@@ -30,7 +30,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证依赖缺失清单为空时抛出参数空异常
+    /// 验证依赖缺失清单为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Missing_NullList_ThrowsArgumentNullException()
@@ -40,7 +40,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证依赖被禁用工厂
+    /// 验证依赖被禁用异常的错误码、依赖链与消息
     /// </summary>
     [Test]
     public async Task Disabled_SetsCodeChainAndMessage()
@@ -53,7 +53,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证被禁用清单为空时抛出参数空异常
+    /// 验证被禁用清单为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Disabled_NullList_ThrowsArgumentNullException()
@@ -63,7 +63,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证循环依赖工厂
+    /// 验证循环依赖异常的错误码、依赖链与消息
     /// </summary>
     [Test]
     public async Task Cycle_SetsCodeChainAndMessage()
@@ -87,7 +87,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证环路为空时抛出参数空异常
+    /// 验证环路为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Cycle_Null_ThrowsArgumentNullException()
@@ -97,7 +97,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证依赖自身工厂
+    /// 验证依赖自身异常的错误码、依赖链与消息
     /// </summary>
     [Test]
     public async Task Self_SetsCodeChainAndMessage()
@@ -110,7 +110,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证版本冲突工厂
+    /// 验证版本冲突异常的错误码、依赖链与消息
     /// </summary>
     [Test]
     public async Task VersionMismatch_SetsCodeChainAndMessage()
@@ -124,7 +124,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证反向依赖阻止工厂
+    /// 验证反向依赖阻止异常的错误码、依赖链与消息
     /// </summary>
     [Test]
     public async Task BlockedBy_SetsCodeChainAndMessage()
@@ -138,7 +138,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证反向依赖清单为空时抛出参数空异常
+    /// 验证反向依赖清单为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task BlockedBy_Null_ThrowsArgumentNullException()

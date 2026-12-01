@@ -62,7 +62,7 @@ public sealed class FurionPluginEndpointClientTests
     /// </summary>
     /// <remarks>
     /// 同一目标插件反复取客户端只缓存一个处理器。
-    /// 目标插件数量超过上限时缓存整体清空，不会无限增长。
+    /// 缓存处理器数不超过上限。
     /// </remarks>
     [Test]
     public async Task GetClient_ReusesHandler_AndCapsTheCache()
@@ -283,7 +283,7 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证 GET 把成功响应体直接反序列化为 T
+    /// 验证 GET 直接反序列化成功响应体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -369,10 +369,10 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证 SendAsync 在缓冲响应模式下把非 2xx 转成调用异常
+    /// 验证缓冲模式下发送遇非 2xx 转成调用异常
     /// </summary>
     /// <remarks>
-    /// 契约承诺非 2xx 抛 FurionPluginCallException，缓冲模式下响应体已读入内存，可以直接判状态码。
+    /// 缓冲模式下响应体已读入内存，非 2xx 必须抛调用异常。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -398,10 +398,10 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证 SendAsync 在流式响应模式下把非 2xx 原样交给调用方
+    /// 验证流式模式下非 2xx 原样交给调用方
     /// </summary>
     /// <remarks>
-    /// 流式模式下响应体还没读，框架不能替调用方吞掉状态码或内容。
+    /// 响应体未读时不替调用方判断状态码。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -423,7 +423,7 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证选项的基地址校验
+    /// 验证调用选项的地址、超时与重试校验
     /// </summary>
     [Test]
     public async Task Options_BaseUrlValidation()
@@ -565,7 +565,7 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证完成选项重载于响应头就绪即返回
+    /// 验证按响应头就绪返回时不缓冲响应体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -594,7 +594,7 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证基地址解析在无地址特征或空地址时回退配置值
+    /// 验证无地址特征或空地址时回退配置值
     /// </summary>
     [Test]
     public async Task ResolvePluginHttpClientBaseUrl_NoAddresses_FallsBackToConfigured()
@@ -771,7 +771,7 @@ public sealed class FurionPluginEndpointClientTests
     /// </summary>
     /// <param name="handler">消息处理器</param>
     /// <param name="key">互调密钥</param>
-    /// <param name="tenant">租户上下文</param>
+    /// <param name="tenant">租户上下文，默认空</param>
     /// <param name="maxBodyBytes">请求体字节上限，默认 1MB</param>
     /// <param name="maxResponseBytes">响应体字节上限，默认 1MB</param>
     /// <returns>端点调用客户端</returns>
@@ -785,7 +785,7 @@ public sealed class FurionPluginEndpointClientTests
     /// 测试用固定时钟
     /// </summary>
     /// <remarks>
-    /// GetUtcNow 恒返回 Unix 时刻 1700000000，测试据此断言互调签名里的时间头。
+    /// 时钟恒返回 Unix 时刻 1700000000，测试据此断言签名里的时间头。
     /// </remarks>
     private sealed class FixedTimeProvider : TimeProvider
     {
@@ -797,8 +797,8 @@ public sealed class FurionPluginEndpointClientTests
     /// 测试用 ASP.NET Core 服务器替身
     /// </summary>
     /// <remarks>
-    /// StartAsync 与 StopAsync 直接返回完成任务。
-    /// 保存地址特征集合，基地址解析测试从这里读监听地址。
+    /// 启动与停止方法直接返回已完成的任务。
+    /// 保存地址特征集合，供基地址解析测试读取监听地址。
     /// </remarks>
     private sealed class FakeServer : IServer
     {
@@ -827,17 +827,17 @@ public sealed class FurionPluginEndpointClientTests
     /// 测试用演示数据载体
     /// </summary>
     /// <remarks>
-    /// 只含一个名称属性，供 GET 反序列化与 POST 序列化往返断言。
+    /// 只含一个名称属性，供响应反序列化断言。
     /// </remarks>
     /// <param name="Name">名称</param>
     private sealed record DemoData(string Name);
 
     /// <summary>
-    /// 测试用消息处理器，响应体内容流永不完成
+    /// 测试用消息处理器，响应体内容流永不结束
     /// </summary>
     /// <remarks>
-    /// 返回 200 响应，内容由阻塞流供给，同步信号不释放就读不完。
-    /// 验证 ResponseHeadersRead 完成选项在响应头就绪即返回，不等内容体。
+    /// 返回 200 响应，内容由阻塞流供给，放行信号不释放就读不完。
+    /// 响应头就绪即可返回，不必等内容体。
     /// </remarks>
     /// <param name="gate">内容放行信号</param>
     private sealed class BlockingContentHandler(TaskCompletionSource gate) : HttpMessageHandler
@@ -847,11 +847,11 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 测试用流，异步读取挂在同步信号上
+    /// 测试用流，异步读取挂在放行信号上
     /// </summary>
     /// <remarks>
-    /// ReadAsync 等同步信号完成才返回 0 字节，同步读取与定位写方法都不实现。
-    /// 与阻塞内容处理器配合，模拟响应体一直不发完。
+    /// 异步读取等放行信号后才返回 0 字节，同步读取与定位写方法不实现。
+    /// 与阻塞内容处理器配合，模拟响应体一直不结束。
     /// </remarks>
     /// <param name="gate">读取放行信号</param>
     private sealed class BlockingReadStream(TaskCompletionSource gate) : Stream
@@ -900,8 +900,8 @@ public sealed class FurionPluginEndpointClientTests
     /// 测试用响应内容，不声明内容长度
     /// </summary>
     /// <remarks>
-    /// TryComputeLength 返回 false 且长度为 0，写出指定字节数。
-    /// 验证响应体无长度声明时按实际读取量计数封顶。
+    /// 长度探测返回假且长度为 0，写出指定字节数。
+    /// 响应体无长度声明时按读取量计数封顶。
     /// </remarks>
     /// <param name="size">字节数</param>
     private sealed class UnknownLengthContent(int size) : HttpContent
@@ -943,8 +943,8 @@ public sealed class FurionPluginEndpointClientTests
     /// 测试用消息处理器，记录发出去的请求
     /// </summary>
     /// <remarks>
-    /// 替换真实传输，SendAsync 把请求、方法、内容类型与请求体文本存到公开属性。
-    /// 随后调用 Respond 工厂返回预设响应，测试读这些属性断言客户端行为。
+    /// 替换真实传输，把请求、方法、内容类型与请求体文本存到公开属性。
+    /// 响应由可替换的响应工厂提供。
     /// </remarks>
     private sealed class CapturingHandler : HttpMessageHandler
     {

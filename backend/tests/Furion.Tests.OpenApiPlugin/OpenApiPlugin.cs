@@ -11,7 +11,7 @@ namespace Furion.Tests.OpenApiPlugin;
 /// OpenAPI 文档插件入口
 /// </summary>
 /// <remarks>
-/// 入口不做事，服务与端点都由模块装配。
+/// 入口只处理生命周期，服务与端点由模块装配。
 /// </remarks>
 public sealed class OpenApiPlugin : IFurionPlugin
 {

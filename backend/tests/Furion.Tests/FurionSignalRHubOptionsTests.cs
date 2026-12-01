@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件 hub 选项来源与宿主原生配置兼容的测试
+/// 插件 hub 选项与宿主原生配置兼容
 /// </summary>
 /// <remarks>
 /// 宿主原生的 hub 配置要并入插件能看到的选项。
@@ -19,7 +19,7 @@ namespace Furion.Tests;
 public sealed class FurionSignalRHubOptionsTests
 {
     /// <summary>
-    /// 宿主全局 AddSignalR 配置并入插件可见全局选项
+    /// 验证宿主全局配置并入插件可见全局选项
     /// </summary>
     [Test]
     public async Task HostGlobalOptions_AreMergedIntoPluginVisibleOptions()
@@ -44,7 +44,7 @@ public sealed class FurionSignalRHubOptionsTests
     }
 
     /// <summary>
-    /// 宿主全局 IHubFilter 并入插件可见全局选项，插件授权过滤器仍在列
+    /// 验证宿主全局过滤器并入插件选项且授权过滤器仍在列
     /// </summary>
     [Test]
     public async Task HostGlobalFilter_IsMergedAlongsidePluginAuthorizationFilter()
@@ -63,10 +63,10 @@ public sealed class FurionSignalRHubOptionsTests
     }
 
     /// <summary>
-    /// 插件逐 hub 选项按原生语义继承已并入宿主全局配置的全局选项
+    /// 验证插件逐 hub 选项继承并入后的宿主全局选项
     /// </summary>
     /// <remarks>
-    /// 逐 hub 选项在插件容器内构建，宿主逐 hub 配置不跨容器并入，插件逐 hub 配置共用宿主全局档。
+    /// 逐 hub 选项里仍带授权过滤器。
     /// </remarks>
     [Test]
     public async Task PluginPerHubOptions_InheritMergedHostGlobalOptions()
@@ -91,11 +91,11 @@ public sealed class FurionSignalRHubOptionsTests
     }
 
     /// <summary>
-    /// 按生产登记构建插件容器并提供器
+    /// 按生产登记构建插件容器与提供器
     /// </summary>
     /// <param name="host">宿主根提供器</param>
     /// <param name="pluginId">插件标识</param>
-    /// <returns>插件容器提供器，用完释放</returns>
+    /// <returns>插件容器提供器，由调用方释放</returns>
     private static ServiceProvider BuildPluginProvider(IServiceProvider host, string pluginId)
     {
         var services = new ServiceCollection();
@@ -123,8 +123,8 @@ public sealed class FurionSignalRHubOptionsTests
     /// 选项探针 hub
     /// </summary>
     /// <remarks>
-    /// 只在选项合并用例里充当探测用的 hub。
-    /// 不带任何权限声明，注册后即可调用。
+    /// 只在选项合并用例里使用。
+    /// 不带权限声明，注册后即可调用。
     /// </remarks>
     public sealed class OptionsProbeHub : Hub
     {
@@ -138,8 +138,5 @@ public sealed class FurionSignalRHubOptionsTests
     /// <summary>
     /// 宿主注册的 hub 过滤器探针
     /// </summary>
-    /// <remarks>
-    /// 实现体留空，只验证宿主注册的过滤器进了选项清单。
-    /// </remarks>
     private sealed class HostProbeFilter : IHubFilter;
 }

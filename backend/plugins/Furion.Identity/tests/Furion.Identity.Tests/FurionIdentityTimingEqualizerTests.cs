@@ -16,7 +16,7 @@ namespace Furion.Identity.Tests;
 public sealed class FurionIdentityTimingEqualizerTests
 {
     /// <summary>
-    /// 启动期用真实哈希器预热，校验路径不做任何哈希计算
+    /// 验证预热只哈希一次且校验路径不做哈希
     /// </summary>
     [Test]
     public async Task ConsumeVerificationTime_DoesNotHashOnRequestPath()

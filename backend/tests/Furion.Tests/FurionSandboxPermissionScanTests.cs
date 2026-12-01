@@ -15,8 +15,8 @@ namespace Furion.Tests;
 /// 管理控制台权限声明的生产扫描测试
 /// </summary>
 /// <remarks>
-/// 权限目录由大脑扫描面按 [FurionPermission] 声明生成，测试必须走同一扫描规则而不是自行反射重实现。
-/// 生产扫描跳过抽象类型，plugins.manage 的承载类型必须是非抽象普通类型且不是控制器。
+/// 权限目录由大脑扫描面按 <see cref="FurionPermissionAttribute" /> 声明生成。
+/// <c>plugins.manage</c> 的承载类型必须是非抽象普通类型，且不是控制器。
 /// </remarks>
 public sealed class FurionSandboxPermissionScanTests
 {
@@ -26,7 +26,7 @@ public sealed class FurionSandboxPermissionScanTests
     private const string PluginId = "furion-sandbox";
 
     /// <summary>
-    /// 验证 plugins.manage 经生产扫描面进入权限声明清单
+    /// 验证 <c>plugins.manage</c> 经生产扫描进入权限声明清单
     /// </summary>
     [Test]
     public async Task ManagePlugins_IsDeclaredInProductionCatalog()
@@ -53,7 +53,7 @@ public sealed class FurionSandboxPermissionScanTests
     }
 
     /// <summary>
-    /// 最小插件宿主桩，只为生产扫描器提供程序集与活动插件清单
+    /// 生产扫描用插件宿主桩
     /// </summary>
     private sealed class ProbePluginHost : IFurionPluginHost
     {

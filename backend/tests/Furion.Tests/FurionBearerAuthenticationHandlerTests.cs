@@ -13,7 +13,7 @@ using System.Text.Encodings.Web;
 namespace Furion.Tests;
 
 /// <summary>
-/// Furion Bearer 认证处理器与授权策略测试
+/// Bearer 认证处理器与授权策略测试
 /// </summary>
 /// <remarks>
 /// 认证侧覆盖无授权头、令牌有效、令牌无效、守门缺失与守门挂死。
@@ -22,7 +22,7 @@ namespace Furion.Tests;
 public sealed class FurionBearerAuthenticationHandlerTests
 {
     /// <summary>
-    /// 无授权头时返回无结果，不调用守门
+    /// 验证无授权头时返回无结果且不调用守门
     /// </summary>
     [Test]
     public async Task Authenticate_NoAuthorizationHeader_ReturnsNoResult()
@@ -36,7 +36,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 令牌校验通过时产出原生主体
+    /// 验证令牌校验通过时产出原生主体
     /// </summary>
     [Test]
     public async Task Authenticate_ValidToken_SucceedsWithPrincipal()
@@ -49,7 +49,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 令牌无效时失败
+    /// 验证令牌无效时认证失败
     /// </summary>
     [Test]
     public async Task Authenticate_InvalidToken_Fails()
@@ -60,7 +60,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 未注册守门时失败关闭
+    /// 验证未注册守门时认证失败关闭
     /// </summary>
     [Test]
     public async Task Authenticate_GateMissing_Fails()
@@ -71,7 +71,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 解析守门抛异常时失败关闭为 401，不把异常抛给调用方
+    /// 验证解析守门抛异常时认证失败关闭且不抛出
     /// </summary>
     /// <remarks>
     /// 多个认证插件同时提供守门时，动态服务解析异常必须收敛成认证失败而不是 500。
@@ -94,7 +94,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 已认证用户满足 Furion 策略
+    /// 验证已认证用户满足 Furion 策略
     /// </summary>
     [Test]
     public async Task Authorization_AuthenticatedUser_Succeeds()
@@ -108,7 +108,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 已验签互调调用方访问普通插件端点时拒绝
+    /// 验证已验签互调调用方访问普通插件端点时拒绝
     /// </summary>
     [Test]
     public async Task Authorization_VerifiedInteropCaller_PlainPluginEndpoint_Denied()
@@ -122,7 +122,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 已验签互调调用方访问声明互调的插件端点时放行
+    /// 验证已验签互调调用方访问声明互调的插件端点时放行
     /// </summary>
     [Test]
     public async Task Authorization_VerifiedInteropCaller_InteropEndpoint_Succeeds()
@@ -136,7 +136,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 互调端点声明的调用方名单不含当前调用方时拒绝
+    /// 验证互调端点声明的调用方名单不含当前调用方时拒绝
     /// </summary>
     [Test]
     public async Task Authorization_VerifiedInteropCaller_NotInCallerList_Denied()
@@ -150,7 +150,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 已验签互调调用方不构成大脑端点的用户授权面
+    /// 验证已验签互调调用方不构成大脑端点的用户授权面
     /// </summary>
     [Test]
     public async Task Authorization_VerifiedInteropCaller_BrainEndpoint_Denied()
@@ -164,7 +164,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 无用户且无互调调用方时拒绝
+    /// 验证无用户且无互调调用方时拒绝
     /// </summary>
     [Test]
     public async Task Authorization_Anonymous_Denied()
@@ -175,7 +175,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 同一请求内重复认证复用结果，守门只调用一次
+    /// 验证同一请求内重复认证复用结果且守门只调用一次
     /// </summary>
     [Test]
     public async Task Authenticate_Twice_ReusesResult()
@@ -233,8 +233,8 @@ public sealed class FurionBearerAuthenticationHandlerTests
     /// </summary>
     /// <param name="http">HTTP 上下文</param>
     /// <param name="endpointPluginId">端点归属插件标识</param>
-    /// <param name="interopOnly">端点是否只接受已验签互调调用方，默认 false</param>
-    /// <param name="interopCallers">端点允许的互调调用方名单</param>
+    /// <param name="interopOnly">端点是否只接受已验签互调调用方，默认假</param>
+    /// <param name="interopCallers">端点允许的互调调用方名单，默认空</param>
     /// <returns>授权上下文</returns>
     private static async Task<AuthorizationHandlerContext> AuthorizeAsync(HttpContext http, string endpointPluginId, bool interopOnly = false, IReadOnlyList<string>? interopCallers = null)
     {
@@ -246,7 +246,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     }
 
     /// <summary>
-    /// 守门挂死时看门狗限时处理，认证失败关闭且不抛异常
+    /// 验证守门挂死时看门狗限时处理，认证失败关闭且不抛异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -266,12 +266,12 @@ public sealed class FurionBearerAuthenticationHandlerTests
     /// </summary>
     /// <remarks>
     /// 实现认证守门契约，校验结果由构造传入的委托决定。
-    /// 每次校验累加 ValidateCalls，供断言确认处理器是否调用了守门。
+    /// 每次校验累加调用次数。
     /// </remarks>
     private sealed class RecordingGate : IFurionAuthenticationGate
     {
         /// <summary>
-        /// 主体签发委托
+        /// 按令牌返回主体的委托
         /// </summary>
         private readonly Func<string, ClaimsPrincipal?> validator;
 
@@ -305,7 +305,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     /// </summary>
     /// <remarks>
     /// 两次校验都挂起直到取消令牌触发。
-    /// 验证看门狗限时处理，看门狗指宿主侧监控卡死并限时介入的机制，超时后认证失败关闭。
+    /// 看门狗超时后认证失败关闭。
     /// </remarks>
     private sealed class HangingGate : IFurionAuthenticationGate
     {
@@ -322,7 +322,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     /// 解析认证守门时抛异常的请求服务提供器
     /// </summary>
     /// <remarks>
-    /// 其余服务回退到内层提供器，只有守门类型抛出，用来复现守门解析故障。
+    /// 其余服务回退到内层提供器，只有守门类型解析抛出。
     /// </remarks>
     /// <param name="inner">内层服务提供器</param>
     private sealed class ThrowingGateProvider(IServiceProvider inner) : IServiceProvider
@@ -342,7 +342,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
     /// 返回固定选项值的选项监控假件
     /// </summary>
     /// <remarks>
-    /// 实现 IOptionsMonitor，CurrentValue 固定为构造传入的选项。
+    /// 实现选项监控契约，当前值固定为构造传入的选项。
     /// OnChange 不注册监听，直接返回空释放器。
     /// </remarks>
     private sealed class TestOptionsMonitor : IOptionsMonitor<FurionBearerOptions>
@@ -366,7 +366,7 @@ public sealed class FurionBearerAuthenticationHandlerTests
         /// 什么都不做的空释放器单例
         /// </summary>
         /// <remarks>
-        /// Dispose 为空实现，OnChange 不真注册监听时返回它。
+        /// 释放不做任何事。
         /// </remarks>
         private sealed class NullDisposable : IDisposable
         {

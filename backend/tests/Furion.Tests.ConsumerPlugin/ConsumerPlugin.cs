@@ -10,7 +10,7 @@ namespace Furion.Tests.ConsumerPlugin;
 /// 消费方插件入口
 /// </summary>
 /// <remarks>
-/// 入口只负责生命周期，端点由模块装配。
+/// 入口只处理生命周期，端点由模块装配。
 /// </remarks>
 public sealed class ConsumerPlugin : IFurionPlugin
 {

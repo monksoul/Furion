@@ -10,13 +10,13 @@ namespace Furion.Tests;
 /// 插件端点授权默认策略的测试
 /// </summary>
 /// <remarks>
-/// 清单声明式端点必须显式声明授权意图，不再有隐式默认。
+/// 清单声明式端点必须显式声明授权意图。
 /// 控制器与最小 API 保持原生匿名默认，不在本类覆盖。
 /// </remarks>
 public sealed class FurionPluginEndpointDefaultPolicyTests
 {
     /// <summary>
-    /// 清单端点没有声明 anonymous、permission 或互调面时被拒绝
+    /// 验证清单端点未声明任何授权意图时被拒绝
     /// </summary>
     [Test]
     public async Task ManifestEndpoint_WithoutAuthorizationChoice_IsRejected()
@@ -29,7 +29,7 @@ public sealed class FurionPluginEndpointDefaultPolicyTests
     }
 
     /// <summary>
-    /// 显式把 anonymous 写成 false 的清单端点被接受
+    /// 验证清单端点显式声明不匿名时被接受
     /// </summary>
     [Test]
     public async Task ManifestEndpoint_AnonymousFalse_IsAccepted()
@@ -40,7 +40,7 @@ public sealed class FurionPluginEndpointDefaultPolicyTests
     }
 
     /// <summary>
-    /// 清单端点同时声明 anonymous 与 permission 时被拒绝
+    /// 验证清单端点同时声明匿名与权限时被拒绝
     /// </summary>
     [Test]
     public async Task ManifestEndpoint_AnonymousAndPermissionTogether_IsRejected()

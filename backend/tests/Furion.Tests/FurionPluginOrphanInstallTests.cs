@@ -9,7 +9,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 卸载先删记录后删目录，进程在中间崩溃会留下没有记录的安装目录。
-/// 启动清理须枚举安装根与记录差集并删除孤儿目录。
+/// 启动清理须删除没有记录的孤儿安装目录。
 /// </remarks>
 public sealed class FurionPluginOrphanInstallTests
 {

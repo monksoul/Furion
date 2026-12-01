@@ -11,15 +11,15 @@ using Furion.Plugins.Runtime.ExternalProcess;
 namespace Furion.Tests;
 
 /// <summary>
-/// 开发模式插件激活器的测试
+/// 开发模式插件激活器测试
 /// </summary>
 /// <remarks>
-/// 用例使用临时目录与内存宿主，不真装载程序集。
+/// 用例使用临时目录与内存宿主，插件程序集不进入测试进程。
 /// </remarks>
 public sealed class FurionDeveloperPluginActivatorTests
 {
     /// <summary>
-    /// 开发环境激活合法开发插件并登记到视图
+    /// 验证开发环境激活插件并登记记录与刷新缓存
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -54,7 +54,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     }
 
     /// <summary>
-    /// 非开发环境忽略显式开发插件目录
+    /// 验证非开发环境忽略显式开发插件目录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -87,7 +87,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     }
 
     /// <summary>
-    /// 非法清单跳过且不阻断后续目录
+    /// 验证非法清单被跳过且不阻断后续目录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -123,7 +123,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     }
 
     /// <summary>
-    /// 已安装插件占用标识时跳过开发插件
+    /// 验证已安装插件占用标识时跳过开发插件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -156,7 +156,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     }
 
     /// <summary>
-    /// 纯前端形态只登记记录，不装载程序集
+    /// 验证纯前端插件只登记记录不装载程序集
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -190,7 +190,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     }
 
     /// <summary>
-    /// 进程形态交给进程型插件宿主拉起
+    /// 验证进程形态插件交给进程宿主拉起
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -301,7 +301,7 @@ public sealed class FurionDeveloperPluginActivatorTests
     /// <param name="environmentName">环境名</param>
     /// <param name="host">插件宿主</param>
     /// <param name="view">注册中心视图</param>
-    /// <param name="externalProcessHost">进程型插件宿主</param>
+    /// <param name="externalProcessHost">进程型插件宿主，默认空</param>
     /// <returns>开发插件激活器</returns>
     private static FurionDeveloperPluginActivator CreateActivator(
         FurionOptions options,
@@ -373,7 +373,7 @@ public sealed class FurionDeveloperPluginActivatorTests
         public List<FurionPluginRecord> Added { get; } = [];
 
         /// <summary>
-        /// 前端缓存刷新次数
+        /// 前端挂载缓存刷新次数
         /// </summary>
         public int Refreshes { get; private set; }
 

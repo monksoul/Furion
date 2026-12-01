@@ -10,16 +10,12 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查开发模式插件解析器按来源优先级挑出候选插件
+/// 开发模式插件解析器与目标框架判定测试
 /// </summary>
 /// <remarks>
-/// 开发模式插件解析器在调试期直接按目录装载插件，不走正式安装包。
-/// 候选来源优先级为显式配置、环境变量、约定根目录、自动探测。
-/// 自动探测指从宿主基目录向上查找约定的插件目录。
-/// 测试运行器通过内部注入点把自动探测起点重定位到临时目录，不读写构建输出目录。
+/// 候选来源优先级为显式配置、环境变量、约定根目录与自动探测。
 /// 同一插件标识或同一目录只保留最先命中的一份。
-/// 非开发环境与关闭开关时不自动探测，没有候选时回退正式生产路径。
-/// 本类会改写 FURION_DEVELOPER_PLUGINS 环境变量，集合内用例必须串行。
+/// 本类会改写 <c>FURION_DEVELOPER_PLUGINS</c> 环境变量，用例必须串行。
 /// </remarks>
 public sealed class FurionDeveloperPluginResolverTests : IDisposable
 {
@@ -508,7 +504,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     }
 
     /// <summary>
-    /// 验证非开发环境绝不自动探测
+    /// 验证非开发环境不自动探测
     /// </summary>
     [Test]
     public async Task Resolve_NonDevelopmentEnvironment_DoesNotAutoDiscover()
@@ -912,7 +908,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     }
 
     /// <summary>
-    /// 验证约定根同时支持 plugins/{group}/{project} 两级布局与一级布局
+    /// 验证约定根支持一级与两级分组布局
     /// </summary>
     [Test]
     public async Task Resolve_DeveloperDirectory_TwoLevelGroupLayout_DiscoversPlugins()
@@ -975,7 +971,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     }
 
     /// <summary>
-    /// 验证非项目目录 Contracts 与已知构建目录不产生 Information 级候选或警告
+    /// 验证非项目目录与已知构建目录不产生信息级日志
     /// </summary>
     [Test]
     public async Task RootScan_NonProjectDirectories_ProduceNoInformation()
@@ -1015,7 +1011,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     }
 
     /// <summary>
-    /// 验证显式配置的相对路径相对宿主 ContentRootPath 解析而非进程工作目录
+    /// 验证显式相对路径按宿主内容根解析而非工作目录
     /// </summary>
     [Test]
     public async Task Resolve_RelativeExplicitPath_AnchoredToContentRoot()
@@ -1115,7 +1111,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     }
 
     /// <summary>
-    /// 在项目目录写入占位项目文件，使其被识别为插件项目候选
+    /// 写入占位项目文件让目录成为插件项目候选
     /// </summary>
     /// <param name="directory">插件项目目录</param>
     private static void WriteProjectFile(string directory)
@@ -1129,7 +1125,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     /// </summary>
     /// <param name="directory">插件目录</param>
     /// <param name="pluginId">插件标识</param>
-    /// <param name="dependencies">依赖声明</param>
+    /// <param name="dependencies">依赖声明，默认空</param>
     private static void WriteManifest(string directory, string pluginId, string[]? dependencies = null) => TestHelpers.WriteManifest(directory, TestHelpers.Manifest(pluginId, dependencies));
 
     /// <summary>
@@ -1224,7 +1220,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     /// <param name="options">大脑配置</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="environmentName">环境名，默认 Test</param>
-    /// <param name="conventionBase">自动探测约定根起点，空时用进程基目录</param>
+    /// <param name="conventionBase">自动探测约定根起点，默认空表示用进程基目录</param>
     /// <returns>开发模式插件解析器</returns>
     private static FurionDeveloperPluginResolver Resolver(FurionOptions options, RecordingLogger logger,
         string environmentName = "Test", string? conventionBase = null)
@@ -1241,8 +1237,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     /// 把日志条目收进列表的内存日志记录器
     /// </summary>
     /// <remarks>
-    /// 每条日志连级别前缀一起追加到公开的 Entries 列表。
-    /// 供断言检查开发模式解析器输出了哪些日志。
+    /// 每条日志连级别前缀一起追加到公开的日志条目列表。
     /// </remarks>
     private sealed class RecordingLogger : ILogger<FurionDeveloperPluginResolver>
     {

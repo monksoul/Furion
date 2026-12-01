@@ -9,7 +9,7 @@ namespace Furion.Tests.PagesPlugin;
 /// </summary>
 /// <remarks>
 /// 每个请求解析一个实例，同一个请求内多次解析得到同一个。
-/// 用来确认插件注册的服务能注入页面模型。
+/// 插件注册的服务能注入页面模型。
 /// </remarks>
 public interface IPagesPluginScopedService
 {

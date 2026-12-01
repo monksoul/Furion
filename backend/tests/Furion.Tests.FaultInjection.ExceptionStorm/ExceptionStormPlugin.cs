@@ -12,7 +12,7 @@ namespace Furion.Tests.FaultInjection.ExceptionStorm;
 /// </summary>
 /// <remarks>
 /// 启动后开后台任务持续抛异常并自己吞掉，停止时取消任务。
-/// 用来验证插件内部异常不扩散到宿主，卸载能干净结束后台任务。
+/// 插件内部异常不扩散到宿主，卸载能干净结束后台任务。
 /// </remarks>
 public sealed class ExceptionStormPlugin : IFurionPlugin, IAsyncDisposable
 {
@@ -30,7 +30,7 @@ public sealed class ExceptionStormPlugin : IFurionPlugin, IAsyncDisposable
     /// 已抛出并被本插件自己吞掉的异常数
     /// </summary>
     /// <remarks>
-    /// 测试读它确认风暴真的发生过，而不是后台任务一次都没跑。
+    /// 测试读它确认风暴真的发生过。
     /// </remarks>
     public static int ExceptionCount { get; private set; }
 
@@ -38,7 +38,7 @@ public sealed class ExceptionStormPlugin : IFurionPlugin, IAsyncDisposable
     /// 事件处理器抛出异常的累计次数
     /// </summary>
     /// <remarks>
-    /// 由大脑的事件总线调用，抛出后由总线隔离并计为投递失败。
+    /// 处理器由总线调用，抛出后由总线隔离。
     /// </remarks>
     public static int EventFaultCount => Volatile.Read(ref s_eventFaultCount);
 

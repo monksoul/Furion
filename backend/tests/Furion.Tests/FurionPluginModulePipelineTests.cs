@@ -85,11 +85,12 @@ public sealed class FurionPluginModulePipelineTests
     }
 
     /// <summary>
-    /// 未命中端点的插件前缀请求同样受限在插件服务面
+    /// 验证未命中端点的前缀请求仍在插件服务面
     /// </summary>
     /// <remarks>
     /// 插件中间件按路径前缀选中，端点元数据只有命中端点时才有。
-    /// 两种请求都必须拿到插件受限视图，否则插件中间件能解析到宿主管理面服务，隔离在边界处断开。
+    /// 两种请求都必须拿到插件受限视图。
+    /// 否则插件中间件能解析到宿主管理面服务，隔离在边界处断开。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -122,7 +123,7 @@ public sealed class FurionPluginModulePipelineTests
     /// 验证根槽插件中间件不包裹宿主端点
     /// </summary>
     /// <remarks>
-    /// 根槽前缀为空串，只包裹归属该插件的端点。
+    /// 根槽前缀为空串，只包裹插件自身的端点。
     /// 宿主端点由宿主自己的管道处理。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -152,7 +153,8 @@ public sealed class FurionPluginModulePipelineTests
     /// 验证根槽中间件不进入平台保留路径
     /// </summary>
     /// <remarks>
-    /// 统一前缀、接口前缀与固定进程前缀属于平台端点，根槽中间件跨过去会遮蔽大脑与管理面。
+    /// 统一前缀、接口前缀与固定进程前缀属于平台端点。
+    /// 根槽中间件在这些路径上执行会遮蔽大脑与管理面。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -197,7 +199,7 @@ public sealed class FurionPluginModulePipelineTests
     }
 
     /// <summary>
-    /// 验证默认端点匿名可达，要求授权的端点在插件缺少认证能力时失败关闭
+    /// 验证默认匿名可达，要求授权的端点失败关闭
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -218,7 +220,7 @@ public sealed class FurionPluginModulePipelineTests
     }
 
     /// <summary>
-    /// 验证未命中终端的前缀请求被挂死中间件阻塞时按时回 504，宿主其他路径继续可用
+    /// 验证挂死中间件阻塞前缀请求时回 504 且宿主可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -244,7 +246,7 @@ public sealed class FurionPluginModulePipelineTests
     }
 
     /// <summary>
-    /// 验证最小 API 的权限声明补 Furion 策略，空 Authorize 保持原样交给宿主默认策略
+    /// 验证最小 API 授权补 Furion 策略且空授权保持原样
     /// </summary>
     [Test]
     public async Task MinimalApi_AuthorizationMetadata_IsNormalized()
@@ -327,7 +329,7 @@ public sealed class FurionPluginModulePipelineTests
     /// <param name="configureOptions">大脑配置调整</param>
     /// <param name="configurePlugins">插件管道装配动作</param>
     /// <param name="slot">插件挂载槽，默认普通插件槽</param>
-    /// <param name="record">插件记录，空表示不登记记录</param>
+    /// <param name="record">插件记录，默认空表示不登记记录</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>已启动宿主与基地址</returns>
     private static async Task<HostHandle> StartHostAsync(Action<FurionOptions>? configureOptions, Action<PluginPipelineFactory> configurePlugins, FurionPluginMountSlot slot = FurionPluginMountSlot.Plugin, FurionPluginRecord? record = null, CancellationToken cancellationToken = default)
@@ -376,7 +378,7 @@ public sealed class FurionPluginModulePipelineTests
     }
 
     /// <summary>
-    /// 验证 UseWhen 的分支中间件只在谓词命中时执行
+    /// 验证分支中间件只在谓词命中时执行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -458,17 +460,16 @@ public sealed class FurionPluginModulePipelineTests
     /// 模块管道集成测试的宿主句柄
     /// </summary>
     /// <remarks>
-    /// 包住已启动的 WebApplication 与监听基地址。
-    /// Dispose 限时停止宿主，测试结束不留下运行进程。
+    /// 包住已启动的宿主与监听基地址。
+    /// 测试结束不留下运行进程。
     /// </remarks>
     /// <param name="App">宿主应用</param>
     /// <param name="BaseUrl">监听基地址</param>
     private sealed record HostHandle(WebApplication App, string BaseUrl) : IAsyncDisposable
     {
         /// <summary>
-        /// 限时停止宿主
+        /// 停止宿主，等待上限 30 秒
         /// </summary>
-        /// <returns>停止完成的任务</returns>
         public async ValueTask DisposeAsync()
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));

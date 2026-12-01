@@ -9,7 +9,7 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// OpenAPI 插件同版本重装升级的回归
+/// OpenAPI 插件同版本重装升级测试
 /// </summary>
 /// <remarks>
 /// 同版本重装升级走缓存释放与旧装载上下文回收路径。
@@ -17,11 +17,8 @@ namespace Furion.Tests;
 public sealed class FurionOpenApiUpgradeTests
 {
     /// <summary>
-    /// 安装、重载、同版本升级后旧上下文回收且不登记待重启
+    /// 验证安装、重载与同版本升级后旧上下文回收且不登记待重启
     /// </summary>
-    /// <remarks>
-    /// 升级前先把重载阶段留下的垃圾清干净，让升级判定不受上一次垃圾回收时机的影响。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task SameVersionUpgrade_ReclaimsOldContext_WithoutPendingRestart(CancellationToken cancellationToken)

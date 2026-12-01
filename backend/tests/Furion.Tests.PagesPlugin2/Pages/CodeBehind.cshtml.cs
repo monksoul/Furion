@@ -11,7 +11,7 @@ namespace Furion.Tests.PagesPlugin2.Pages;
 /// 代码后置页面模型
 /// </summary>
 /// <remarks>
-/// 页面模型继承 PageModel 并注入本插件注册的按请求作用域服务。
+/// 页面模型注入本插件注册的按请求作用域服务。
 /// </remarks>
 public sealed class CodeBehindModel : PageModel
 {
@@ -36,12 +36,12 @@ public sealed class CodeBehindModel : PageModel
     public string? Message { get; set; }
 
     /// <summary>
-    /// 服务插件标识标记
+    /// 服务的插件标识标记
     /// </summary>
     public string Marker => _service.Marker;
 
     /// <summary>
-    /// 服务按请求实例标识
+    /// 服务的按请求实例标识
     /// </summary>
     public string InstanceId => _service.InstanceId;
 

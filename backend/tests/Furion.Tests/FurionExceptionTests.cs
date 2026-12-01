@@ -31,7 +31,7 @@ public sealed class FurionExceptionTests
         => await Assert.That(() => new TestException(code)).ThrowsExactly<ArgumentException>();
 
     /// <summary>
-    /// 验证空错误码按空参数拒绝
+    /// 验证错误码为空时抛出参数空异常
     /// </summary>
     [Test]
     public async Task Constructor_NullCode_ThrowsArgumentNullException()

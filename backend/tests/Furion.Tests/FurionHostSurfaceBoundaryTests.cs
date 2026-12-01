@@ -12,13 +12,13 @@ namespace Furion.Tests;
 /// 宿主面边界的唯一来源测试
 /// </summary>
 /// <remarks>
-/// 宿主独占类型只允许在 <see cref="FurionHostSurfaceBoundary"/> 定义一次。
-/// 类型表用 <see cref="Type"/> 而不是字符串，重命名或移动命名空间时编译期即失败。
+/// 宿主独占类型只允许在 <see cref="FurionHostSurfaceBoundary" /> 定义一次。
+/// 类型表用 <see cref="Type" />，重命名或移动命名空间时编译期即失败。
 /// </remarks>
 public sealed class FurionHostSurfaceBoundaryTests
 {
     /// <summary>
-    /// 宿主独占类型来自唯一表且作用域引用同一份类型表
+    /// 验证宿主独占类型与作用域共用类型表
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -49,7 +49,7 @@ public sealed class FurionHostSurfaceBoundaryTests
     }
 
     /// <summary>
-    /// 插件管理面封锁表包含关键契约
+    /// 验证插件管理面封锁表包含关键契约
     /// </summary>
     [Test]
     public async Task AdministrationSurface_ContainsCriticalContracts()

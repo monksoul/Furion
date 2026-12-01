@@ -10,7 +10,7 @@ namespace Furion.Tests.PagesPlugin.Pages;
 /// 页面过滤器验收标记
 /// </summary>
 /// <remarks>
-/// 在页面处理器执行前写入请求项，页面通过请求项确认过滤器已运行。
+/// 在页面处理器执行前写入请求项，页面读请求项确认过滤器已运行。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class PageAuditAttribute : Attribute, IPageFilter

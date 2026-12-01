@@ -10,19 +10,19 @@ namespace Furion.Tests;
 /// 待重启期间的周期清扫压缩回收预算测试
 /// </summary>
 /// <remarks>
-/// 用例验证待重启期间周期清扫只执行一次压缩回收，且不执行探测回收。
+/// 用例验证待重启期间周期清扫不执行压缩回收，也不执行探测回收。
 /// </remarks>
 public sealed class FurionPluginCleanupCompactionBudgetTests
 {
     /// <summary>
-    /// 验证被钉住的待重启条目在连续清扫中只执行一次压缩回收
+    /// 验证被钉住的待重启条目在连续周期清扫中不触发压缩回收
     /// </summary>
     /// <remarks>
-    /// 连续 5 轮周期清扫后压缩回收调用次数为一，探测回收调用次数为零。
+    /// 连续 5 轮周期清扫后压缩回收与探测回收调用次数都为零。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task PinnedUnload_RepeatedSweeps_DoNotForceCompactionAfterFirstAttempt(CancellationToken cancellationToken)
+    public async Task PinnedUnload_RepeatedSweeps_NeverForceCompactionOrProbe(CancellationToken cancellationToken)
     {
         using var context = new RegistryTestContext();
         FurionPluginUnloadCollection.ResetCompactionAttemptCount();

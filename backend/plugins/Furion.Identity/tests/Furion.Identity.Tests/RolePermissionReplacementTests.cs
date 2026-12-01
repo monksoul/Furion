@@ -13,17 +13,17 @@ using System.Globalization;
 namespace Furion.Identity.Tests;
 
 /// <summary>
-/// 角色权限差分替换与角色删除关联清理的真 EF 测试
+/// 角色权限差分替换与删除清理的 EF 测试
 /// </summary>
 /// <remarks>
-/// 权限码没有原生 Identity 对应物，替换必须按差分写入，不能先删后加撞联合主键。
-/// 角色表与关联表之间没有外键，删除角色必须在同一保存内清掉用户角色与角色权限关联。
+/// 权限码没有原生 Identity 对应物，替换必须按差分写入。
+/// 角色表与关联表之间没有外键，删除角色必须同时清掉两类关联。
 /// 每个用例用独立内存库，用完即释放。
 /// </remarks>
 public sealed class RolePermissionReplacementTests
 {
     /// <summary>
-    /// 重叠权限集合按差分替换，保留行不重建
+    /// 验证重叠权限集合按差分替换且保留行不重建
     /// </summary>
     /// <remarks>
     /// 目标集合与现有集合有交集，也同时有删除与新增。
@@ -58,7 +58,7 @@ public sealed class RolePermissionReplacementTests
     }
 
     /// <summary>
-    /// 空权限集合清空全部权限且角色仍存在
+    /// 验证空权限集合清空权限且角色仍在
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -80,7 +80,7 @@ public sealed class RolePermissionReplacementTests
     }
 
     /// <summary>
-    /// 未知角色拒绝写入且不改动既有权限
+    /// 验证未知角色拒绝写入且不改动既有权限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -102,11 +102,12 @@ public sealed class RolePermissionReplacementTests
     }
 
     /// <summary>
-    /// 经原生 RoleManager 删除角色时同事务清理用户角色与角色权限关联
+    /// 验证删除角色时同事务清理用户角色与权限关联
     /// </summary>
     /// <remarks>
-    /// 角色表没有外键，RoleManager 只删角色行。关联清理必须由角色存储补齐。
-    /// 其它角色的关联行不能受影响。
+    /// 角色表没有外键，原生角色管理器只删角色行。
+    /// 关联清理必须由角色存储补齐。
+    /// 其他角色的关联行不能受影响。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

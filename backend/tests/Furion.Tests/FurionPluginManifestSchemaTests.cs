@@ -41,10 +41,11 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// 清单模型用默认 JSON 选项往返时保持 Schema 的 camelCase 字段名
+    /// 验证默认 JSON 往返保持 camelCase 字段名
     /// </summary>
     /// <remarks>
-    /// 默认序列化不能写出 PascalCase，默认反序列化也不能拒绝标准 camelCase 清单。
+    /// 默认序列化不能写出 PascalCase。
+    /// 默认反序列化也不能拒绝标准 camelCase 清单。
     /// </remarks>
     [Test]
     public async Task Manifest_DefaultJsonSerializer_RoundTripsSchemaFieldNames()
@@ -78,10 +79,10 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// Schema 属性集合与契约类型公共属性一致
+    /// 验证 Schema 属性与契约类型公共属性一致
     /// </summary>
     /// <param name="type">契约类型</param>
-    /// <param name="definition">Schema 定义名，空表示清单根节点</param>
+    /// <param name="definition">Schema 定义名，为空表示清单根节点</param>
     [Test]
     [MethodDataSource(nameof(ShapeCases))]
     public async Task Schema_Properties_MatchContractType(Type type, string? definition)
@@ -107,7 +108,7 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// Schema 是合法的 draft 2020-12 文档
+    /// 验证 Schema 采用 draft 2020-12 标准
     /// </summary>
     [Test]
     public async Task Schema_Is_Valid_Draft202012()
@@ -118,7 +119,7 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// 根节点必填标识名称版本
+    /// 验证根节点必填标识、名称与版本
     /// </summary>
     [Test]
     public async Task Schema_Root_Requires_Id_Name_Version()
@@ -128,7 +129,7 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// 依赖对象形态只含标识版本选项三键
+    /// 验证依赖对象形态只含标识、版本与选项
     /// </summary>
     [Test]
     public async Task Schema_DependencyObjectForm_Has_Id_Version_Options()
@@ -151,7 +152,7 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// 所有必填字段都在属性集合内
+    /// 验证所有必填字段都在属性集合内
     /// </summary>
     [Test]
     public async Task Schema_Required_Fields_Are_Declared_Properties()
@@ -184,7 +185,7 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// 所有本地引用都指向已声明定义
+    /// 验证本地引用都指向已声明定义
     /// </summary>
     [Test]
     public async Task Schema_Refs_Resolve_To_Definitions()
@@ -240,11 +241,11 @@ public sealed class FurionPluginManifestSchemaTests
     }
 
     /// <summary>
-    /// Schema 与运行时校验口径一致，签名版本等于运行时当前版本，依赖版本必须写区间，进程段没有单值重启策略
+    /// 验证 Schema 与运行时校验规则一致
     /// </summary>
     /// <remarks>
-    /// 运行时只接受 <see cref="IFurionPackageSignature.CurrentVersion"/>，也只接受带边界的版本区间。
-    /// Schema 放宽会让编辑器放行必然被安装期拒绝的清单。
+    /// 签名版本等于运行时当前版本，依赖版本必须写区间。
+    /// 进程段没有单值重启策略。
     /// </remarks>
     [Test]
     public async Task Schema_MatchesRuntimeSignatureAndDependencyRules()

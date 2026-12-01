@@ -23,8 +23,7 @@ namespace Furion.Identity.Tests;
 /// </summary>
 /// <remarks>
 /// 签发得到一个访问令牌和一个刷新令牌。
-/// 刷新会轮换刷新令牌并吊销旧的那个。
-/// 刷新令牌只存散列，库里看不到原文。
+/// 刷新会轮换并吊销旧刷新令牌，刷新令牌只存散列。
 /// 停用用户、未知用户和过期刷新令牌都拒绝。
 /// </remarks>
 public sealed class FurionIdentityTokenIssuerTests
@@ -35,7 +34,7 @@ public sealed class FurionIdentityTokenIssuerTests
     private static readonly DateTimeOffset s_start = new(2026, 10, 3, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary>
-    /// 验证不在认证方式调用链内时拒绝签发
+    /// 验证无有效调用授权时拒绝签发
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -55,7 +54,7 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证签发只落库刷新令牌散列并带租户与到期时刻
+    /// 验证只落库刷新令牌散列并带租户与到期时刻
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -132,7 +131,7 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证续期轮换令牌并吊销旧刷新令牌，旧令牌不可再用
+    /// 验证续期轮换令牌且旧刷新令牌失效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -174,12 +173,12 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证轮换不延长会话绝对到期时刻，到点后即使滑动有效期未过也拒绝续期
+    /// 验证轮换不延长绝对上限，滑动有效期未过也拒绝续期
     /// </summary>
     /// <remarks>
     /// 滑动有效期 1 天，绝对有效期 2 天。
-    /// 第 20 小时与第 40 小时各轮换一次，滑动到期时刻顺延到第 64 小时，绝对到期时刻仍是首次签发后的第 48 小时。
-    /// 第 49 小时续期被拒绝，绝对上限覆盖滑动窗口。
+    /// 轮换只顺延滑动到期时刻，绝对到期时刻不变。
+    /// 超过绝对上限后续期被拒绝。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -258,7 +257,7 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证重放已消耗的刷新令牌触发整族吊销，新轮换出的令牌一并失效并落审计
+    /// 验证重放已消耗令牌触发整族吊销并写审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -287,7 +286,7 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证同一已消耗令牌被再次重放时认领已完成，不重复递增令牌版本、不重复落审计
+    /// 验证同一消耗令牌重复重放不重复整族吊销且只落一条审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -377,7 +376,7 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证刷新令牌模型按用户标识建有索引，整族吊销随数据量增长不退化
+    /// 验证刷新令牌模型按用户标识建有索引
     /// </summary>
     [Test]
     public async Task RefreshTokens_ModelHasUserIdIndex()
@@ -413,7 +412,7 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
-    /// 验证轮换宽限期内重提同一刷新令牌按客户端重试处理，不吊销整族
+    /// 验证宽限期内重提刷新令牌被当作重试且不吊销整族
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -439,7 +438,7 @@ public sealed class FurionIdentityTokenIssuerTests
     /// 验证角色声明使用短名而不是长 URI
     /// </summary>
     /// <remarks>
-    /// 长 URI 每个角色多占几十字节，角色多时直接把令牌顶到长度上限。
+    /// 角色声明名必须取短名，否则角色多时令牌会超出长度上限。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -480,7 +479,7 @@ public sealed class FurionIdentityTokenIssuerTests
     /// <param name="db">身份域数据库上下文</param>
     /// <param name="clock">测试时钟</param>
     /// <param name="membership">租户成员关系存储，空表示不允许任何租户</param>
-    /// <param name="requireGrant">是否要求认证方式调用授权，默认 false</param>
+    /// <param name="requireGrant">是否要求认证方式调用授权，默认假</param>
     /// <param name="grantAccessor">签发授权读取面替身，空表示无授权可读</param>
     /// <returns>令牌签发器</returns>
     private static FurionIdentityTokenIssuer CreateIssuer(FurionIdentityDbContext db, TimeProvider clock, IFurionTenantMembershipStore? membership = null, bool requireGrant = false, IFurionAuthenticationGrantAccessor? grantAccessor = null)
@@ -505,7 +504,7 @@ public sealed class FurionIdentityTokenIssuerTests
         => new(Secret("issuer-token-signing"), NullLogger<FurionIdentityTokenService>.Instance, issuer: "furion-identity", timeProvider: clock);
 
     /// <summary>
-    /// 创建已完成迁移的内存库上下文并预置用户
+    /// 创建已应用迁移的内存库上下文并预置用户
     /// </summary>
     /// <param name="seedUserId">预置用户数</param>
     /// <returns>数据库上下文</returns>
@@ -575,7 +574,7 @@ public sealed class FurionIdentityTokenIssuerTests
     /// 由种子生成合法的签名密钥
     /// </summary>
     /// <param name="seed">种子文本</param>
-    /// <returns>随机字节的 base64 密钥</returns>
+    /// <returns>种子摘要的 base64 密钥</returns>
     private static string Secret(string seed) => Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(seed)));
 
     /// <summary>

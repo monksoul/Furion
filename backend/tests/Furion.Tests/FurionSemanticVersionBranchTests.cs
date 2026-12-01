@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionSemanticVersionBranchTests
 {
     /// <summary>
-    /// 与空值比较时本版本更大
+    /// 验证与空值比较时本版本更大
     /// </summary>
     [Test]
     public async Task CompareTo_Null_ReturnsPositive()
@@ -29,7 +29,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 正式版本之间的比较由核心版本号决定
+    /// 验证正式版本的比较由核心版本号决定
     /// </summary>
     /// <param name="left">左版本</param>
     /// <param name="right">右版本</param>
@@ -48,7 +48,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 数字标识符低于非数字标识符
+    /// 验证数字标识符优先级低于非数字标识符
     /// </summary>
     [Test]
     public async Task CompareTo_NumericIdentifier_LowerThanAlphanumeric()
@@ -60,7 +60,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 超出 Int32 上限的纯数字标识符仍按数值比较
+    /// 验证超出 Int32 上限的数字标识符按数值比较
     /// </summary>
     /// <param name="left">左版本</param>
     /// <param name="right">右版本</param>
@@ -77,7 +77,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 标识符数量少的一方优先级更低
+    /// 验证标识符数量少的一方优先级更低
     /// </summary>
     [Test]
     public async Task CompareTo_FewerIdentifiers_IsLower()
@@ -93,7 +93,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 标识符按字符顺序比较
+    /// 验证标识符按字符顺序比较
     /// </summary>
     [Test]
     public async Task CompareTo_AlphanumericIdentifiers_CompareOrdinal()
@@ -105,7 +105,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 构建元数据不参与优先级比较，也不参与相等判断与哈希
+    /// 验证构建元数据不参与优先级比较、相等判断与哈希
     /// </summary>
     [Test]
     public async Task BuildMetadata_IgnoredForPrecedenceAndEquality()
@@ -119,7 +119,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 逐字段相等判断覆盖每一处差异
+    /// 验证核心版本或预发布标识不同时判为不相等
     /// </summary>
     /// <param name="left">左版本</param>
     /// <param name="right">右版本</param>
@@ -132,7 +132,7 @@ public sealed class FurionSemanticVersionBranchTests
         => await Assert.That(FurionSemanticVersion.Parse(right)).IsNotEqualTo(FurionSemanticVersion.Parse(left));
 
     /// <summary>
-    /// 相同字段的两个版本相等且哈希一致
+    /// 验证相同字段的两个版本相等且哈希一致
     /// </summary>
     [Test]
     public async Task Equals_SameFields_AreEqualAndShareHash()
@@ -146,7 +146,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 预发布标识符的前导零被拒，构建元数据的前导零被放行
+    /// 验证预发布标识符前导零被拒而构建元数据前导零放行
     /// </summary>
     /// <param name="text">版本文本</param>
     /// <param name="expected">是否可解析</param>
@@ -161,7 +161,7 @@ public sealed class FurionSemanticVersionBranchTests
         => await Assert.That(FurionSemanticVersion.TryParse(text, out _)).IsEqualTo(expected);
 
     /// <summary>
-    /// 核心版本段不接受前导零与空段
+    /// 验证核心版本段拒绝前导零与空段
     /// </summary>
     /// <param name="text">版本文本</param>
     [Test]
@@ -173,7 +173,7 @@ public sealed class FurionSemanticVersionBranchTests
         => await Assert.That(FurionSemanticVersion.TryParse(text, out var version) || version is not null).IsFalse();
 
     /// <summary>
-    /// 标识符里允许连字符与大小写字母
+    /// 验证标识符允许连字符与大小写字母
     /// </summary>
     [Test]
     public async Task TryParse_IdentifierCharacters_AllowHyphenAndCase()
@@ -186,7 +186,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 空文本解析失败且不产生版本实例
+    /// 验证空文本解析失败且不产生版本实例
     /// </summary>
     [Test]
     public async Task TryParse_BlankText_ReturnsFalseWithoutVersion()
@@ -198,7 +198,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 文本形态解析失败时抛格式异常，空文本抛参数异常
+    /// 验证非法文本抛格式异常、空白文本抛参数异常
     /// </summary>
     [Test]
     public async Task Parse_InvalidText_Throws()
@@ -208,7 +208,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 文本输出可被重新解析为同一版本
+    /// 验证文本输出可重新解析为同一版本
     /// </summary>
     [Test]
     public async Task ToString_RoundTripsThroughParse()
@@ -220,7 +220,7 @@ public sealed class FurionSemanticVersionBranchTests
     }
 
     /// <summary>
-    /// 与其它类型比较时相等判断返回假
+    /// 验证与其它类型比较时相等判断返回假
     /// </summary>
     [Test]
     public async Task Equals_OtherType_ReturnsFalse()

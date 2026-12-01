@@ -16,11 +16,8 @@ namespace Furion.Tests;
 public sealed class PublicApiSurfaceTests
 {
     /// <summary>
-    /// 宿主专用契约全部离开契约程序集并迁入宿主侧扩展程序集
+    /// 验证宿主专用契约只在宿主侧扩展程序集里
     /// </summary>
-    /// <remarks>
-    /// 逐个类型按全名比对程序集公开类型，残留与缺失都要报出来。
-    /// </remarks>
     [Test]
     public async Task Abstractions_ContainsOnlyPluginConsumedContracts()
     {
@@ -77,8 +74,9 @@ public sealed class PublicApiSurfaceTests
     /// 信任面只有一套公开读写契约
     /// </summary>
     /// <remarks>
-    /// 受信作者指纹库只有一种能力。列举、批准与撤销。
-    /// 公开面收敛到管理面组合契约 IFurionPluginTrustAdministration。不得再暴露平行的第二套公开读写契约。
+    /// 受信作者指纹库只提供列举、批准与撤销操作。
+    /// 公开面只有管理面组合契约 <see cref="IFurionPluginTrustAdministration" />。
+    /// 不得暴露平行的第二套公开读写契约。
     /// </remarks>
     [Test]
     public async Task TrustSurface_HasSingleReadWriteContract()

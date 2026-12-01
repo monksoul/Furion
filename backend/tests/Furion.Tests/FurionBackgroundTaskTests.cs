@@ -10,7 +10,6 @@ namespace Furion.Tests;
 /// <remarks>
 /// 失败的后台任务必须留下一条错误日志，成功的任务不留下日志。
 /// 观测本身不抛出，异常写日志失败也不向外传播。
-/// 等待日志用信号完成，不按固定时长睡眠。
 /// </remarks>
 public sealed class FurionBackgroundTaskTests
 {
@@ -36,9 +35,6 @@ public sealed class FurionBackgroundTaskTests
     /// <summary>
     /// 验证成功的后台任务不写日志
     /// </summary>
-    /// <remarks>
-    /// 失败续体只挂在失败的任务上，成功任务不会调度续体，因此这一断言不依赖等待。
-    /// </remarks>
     [Test]
     public async Task Observe_CompletedTask_LogsNothing()
     {

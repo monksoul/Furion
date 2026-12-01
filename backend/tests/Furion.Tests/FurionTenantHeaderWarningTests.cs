@@ -12,8 +12,8 @@ namespace Furion.Tests;
 /// 匿名请求携带租户头告警的测试
 /// </summary>
 /// <remarks>
-/// 请求头来源默认关闭，开启后未认证请求携带租户头时递增告警计数并忽略这个请求头，只有显式允许才采纳。
-/// 已认证请求携带租户头不误报。
+/// 请求头来源默认关闭，开启后未认证请求携带的租户头被忽略并递增告警计数。
+/// 只有显式允许才采纳租户头，已认证请求携带租户头不误报。
 /// </remarks>
 public sealed class FurionTenantHeaderWarningTests
 {

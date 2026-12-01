@@ -31,7 +31,6 @@ namespace Furion.Identity.Tests;
 /// 权限标识必须在权限目录里登记，通配和未知标识都拒绝。
 /// 用户角色数量超过上限时抛出带冻结错误码的异常。
 /// 两个并发停用请求不会把启用用户数变成零。
-/// 并发用例使用临时文件数据库，用完即删。
 /// </remarks>
 [NotInParallel]
 public sealed class FurionIdentityManagementTests
@@ -55,7 +54,7 @@ public sealed class FurionIdentityManagementTests
     private sealed class ChildAttributedType;
 
     /// <summary>
-    /// 假插件扫描面，只把测试程序集当作 acme 插件
+    /// 只把测试程序集当作 acme 插件的扫描面
     /// </summary>
     /// <remarks>
     /// 只把测试程序集当作 acme 插件返回，其余扫描方法返回空清单。
@@ -87,14 +86,14 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 创建用户控制器，用户写入走原生 UserManager 封装的账号服务
+    /// 创建用户控制器，用户写入经账号服务
     /// </summary>
     /// <param name="db">数据库上下文</param>
     /// <param name="directory">目录</param>
     /// <param name="tenant">租户</param>
-    /// <param name="httpContextAccessor">HTTP 上下文访问器</param>
-    /// <param name="tokenRevoker">令牌吊销器</param>
-    /// <param name="userValidator">追加的用户校验器，可空</param>
+    /// <param name="httpContextAccessor">HTTP 上下文访问器，默认空</param>
+    /// <param name="tokenRevoker">令牌吊销器，默认空</param>
+    /// <param name="userValidator">追加的用户校验器，默认空</param>
     private static UsersController CreateUsersController(
         FurionIdentityDbContext db,
         FurionUserDirectory directory,
@@ -114,11 +113,8 @@ public sealed class FurionIdentityManagementTests
     /// <summary>
     /// 创建与插件注册面同口径的用户管理器
     /// </summary>
-    /// <remarks>
-    /// 校验器集合与插件注册面一致，包含默认用户校验器、默认口令校验器与硬性上限校验器。
-    /// </remarks>
     /// <param name="db">数据库上下文</param>
-    /// <param name="userValidator">追加的用户校验器，可空</param>
+    /// <param name="userValidator">追加的用户校验器，默认空</param>
     /// <returns>用户管理器</returns>
     private static UserManager<FurionIdentityUser> CreateUserManager(FurionIdentityDbContext db, IUserValidator<FurionIdentityUser>? userValidator = null)
     {
@@ -144,11 +140,11 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 创建角色控制器，角色实体写入走原生 RoleManager
+    /// 创建角色控制器，角色写入经角色管理器
     /// </summary>
     /// <param name="db">数据库上下文</param>
     /// <param name="tenant">租户</param>
-    /// <param name="httpContextAccessor">HTTP 上下文访问器</param>
+    /// <param name="httpContextAccessor">HTTP 上下文访问器，默认空</param>
     private static RolesController CreateRolesController(FurionIdentityDbContext db, IFurionTenant tenant, IHttpContextAccessor? httpContextAccessor = null)
         => new(
             new RoleManager<FurionIdentityRole>(
@@ -164,6 +160,9 @@ public sealed class FurionIdentityManagementTests
             tenant,
             httpContextAccessor ?? new NullHttpContextAccessor());
 
+    /// <summary>
+    /// 不执行吊销的令牌吊销器
+    /// </summary>
     private sealed class NoopRevoker : IFurionTokenRevoker
     {
         /// <inheritdoc />
@@ -177,7 +176,7 @@ public sealed class FurionIdentityManagementTests
     /// 无请求上下文的访问器
     /// </summary>
     /// <remarks>
-    /// 请求上下文始终为空，适合没有 HTTP 请求的用例。
+    /// 请求上下文始终为空。
     /// </remarks>
     private sealed class NullHttpContextAccessor : IHttpContextAccessor
     {
@@ -246,11 +245,8 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证管理面创建用户时按 Identity 口令策略拒绝弱口令
+    /// 验证创建用户时按口令策略拒绝弱口令
     /// </summary>
-    /// <remarks>
-    /// 创建口令直接写散列，若不跑口令校验器，IdentityOptions 里的口令策略就形同虚设。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task CreateUser_WeakPassword_RejectsWithPasswordPolicy(CancellationToken cancellationToken)
@@ -268,7 +264,7 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证管理面创建用户时套用 Identity 用户校验器
+    /// 验证创建用户时套用用户校验器
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -316,7 +312,7 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证角色权限必须是权限目录登记的标识，通配与未知标识一律按冻结码拒绝
+    /// 验证角色权限只接受权限目录登记的标识
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -366,11 +362,8 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证角色分配与口令重置都要求 users.manage 权限
+    /// 验证角色分配与口令重置都要求 <c>users.manage</c> 权限
     /// </summary>
-    /// <remarks>
-    /// 权限标注是端点唯一的准入声明，丢了它等于把管理操作对外开放。
-    /// </remarks>
     [Test]
     public async Task ManagementEndpoints_RequireUsersManagePermission()
     {
@@ -477,7 +470,7 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证角色分配按当前租户隔离，同一用户可在不同租户拥有同一角色
+    /// 验证同一用户在不同租户可持有同一角色
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -535,7 +528,7 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证目标用户现有权限高于调用者时不能改写其角色
+    /// 验证目标用户权限更高时不能改写其角色
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -571,7 +564,7 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证角色管理员不能给角色授予自己没有的权限
+    /// 验证角色管理员不能授予自己没有的权限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -597,11 +590,10 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 持有父级 manage 权限的调用者可以授予其下子权限
+    /// 验证持有父级权限的调用者可授予子权限
     /// </summary>
     /// <remarks>
-    /// 持有 acme.x.manage 可授予 acme.x.y。
-    /// 没有父级 manage 的调用者不能授予子权限。
+    /// 持有 <c>acme.x.manage</c> 可授予 <c>acme.x.y</c>。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -704,7 +696,7 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证租户管理员看不到其他租户用户的详情、更新、删除与重置口令
+    /// 验证租户管理员访问其他租户用户返回未找到
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -744,11 +736,8 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 验证无租户时把 take 下推到审计存储
+    /// 验证无租户时把最大行数下推到审计存储
     /// </summary>
-    /// <remarks>
-    /// 先取满 200 行再内存截断，会让大表每次都多读几十倍的行。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Audits_WithoutTenant_PushesTakeDownToStore(CancellationToken cancellationToken)

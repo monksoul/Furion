@@ -19,7 +19,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginEndpointRouteConflictTests
 {
     /// <summary>
-    /// 不同插件的同形状路由互不冲突
+    /// 验证不同插件的同形状路由互不冲突
     /// </summary>
     [Test]
     public async Task PluginEndpoint_SameRouteDifferentPlugin_Allowed()
@@ -33,7 +33,7 @@ public sealed class FurionPluginEndpointRouteConflictTests
     }
 
     /// <summary>
-    /// 与同插件控制器端点同方法同模板时拒绝
+    /// 验证与同插件控制器端点同方法同模板时拒绝
     /// </summary>
     [Test]
     public async Task PluginEndpoint_ConflictsWithSamePluginControllerRoute_Rejected()
@@ -48,7 +48,7 @@ public sealed class FurionPluginEndpointRouteConflictTests
     }
 
     /// <summary>
-    /// 与别的插件控制器同形状路由不冲突
+    /// 验证与别的插件控制器同形状路由不冲突
     /// </summary>
     [Test]
     public async Task PluginEndpoint_SameRouteControllerOfOtherPlugin_Allowed()

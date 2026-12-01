@@ -11,13 +11,13 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 与串行宿主资源用例共用一把锁，运行时独占宿主资源。
-/// 用例会主动触发回收并等结果，目标是否被回收决定返回。
-/// 目标一直被强引用时按尝试上限返回，不会无限等待。
+/// 用例主动触发回收并在上限内等待。
+/// 目标一直被强引用时到点返回，不会无限等待。
 /// </remarks>
 public sealed class FurionWaitForCollectionTests
 {
     /// <summary>
-    /// 验证空引用被拒绝
+    /// 验证目标引用为空时被拒绝
     /// </summary>
     [Test]
     public async Task WaitForCollection_Null_Throws()
@@ -42,7 +42,8 @@ public sealed class FurionWaitForCollectionTests
     /// 验证落大对象堆且断根的目标仍被回收
     /// </summary>
     /// <remarks>
-    /// 大数组超过八万千字节落大对象堆，卸载回收不得因大对象堆未压缩而误判存活。
+    /// 数组为 90000 字节，超过大对象堆下限。
+    /// 回收不得因大对象堆未压缩而误判存活。
     /// </remarks>
     [Test]
     public async Task WaitForCollection_UnrootedLargeObject_IsCollected()
@@ -57,7 +58,7 @@ public sealed class FurionWaitForCollectionTests
     /// 创建已不可达目标的弱引用
     /// </summary>
     /// <remarks>
-    /// 目标在独立方法内创建，返回后即不可达，便于回收验证。
+    /// 目标在方法内创建，返回后即不可达。
     /// </remarks>
     /// <returns>弱引用</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -81,9 +82,6 @@ public sealed class FurionWaitForCollectionTests
     /// <summary>
     /// 验证被强引用的目标触发上限后返回
     /// </summary>
-    /// <remarks>
-    /// 防卡死。
-    /// </remarks>
     [Test]
     public async Task WaitForCollection_RootedTarget_ReturnsAfterAttempts()
     {

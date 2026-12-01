@@ -12,12 +12,13 @@ namespace Furion.Tests;
 /// 运行期热安装端到端测试
 /// </summary>
 /// <remarks>
-/// 在已经启动的真实宿主上不重启安装插件，验证服务、中间件、端点、后台服务立即生效，卸载后端点消失。
+/// 在已经启动的真实宿主上不重启安装插件。
+/// 服务、中间件、端点与后台服务立即生效，卸载后端点消失。
 /// </remarks>
 public sealed class FurionHotInstallEndToEndTests
 {
     /// <summary>
-    /// 运行中的宿主不重启安装插件，四类能力立即生效，卸载后立即失效
+    /// 验证运行中宿主热安装后四类能力立即生效且卸载后失效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -102,7 +103,7 @@ public sealed class FurionHotInstallEndToEndTests
     /// 轮询直到端点就绪，返回响应正文
     /// </summary>
     /// <remarks>
-    /// 路由变更令牌可能在安装返回后才完成重建，在限定时间内重试 404。
+    /// 端点就绪可能晚于安装返回，限定时间内重试 404。
     /// </remarks>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">端点地址</param>
@@ -130,7 +131,7 @@ public sealed class FurionHotInstallEndToEndTests
     /// 轮询直到端点就绪，按 JSON 反序列化返回结果
     /// </summary>
     /// <remarks>
-    /// 路由变更令牌可能在安装返回后才完成重建，在限定时间内重试 404。
+    /// 端点就绪可能晚于安装返回，限定时间内重试 404。
     /// </remarks>
     /// <typeparam name="T">JSON 结果类型</typeparam>
     /// <param name="client">HTTP 客户端</param>

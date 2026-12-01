@@ -11,9 +11,9 @@ namespace Furion.Tests;
 /// 插件包签名器的测试
 /// </summary>
 /// <remarks>
-/// 签名前先把清单 JSON 规范化，去掉 signature 字段并按名称排序。
-/// 验签先比算法与指纹，再用公钥校验签名值，任一步不符都返回 false。
-/// 空参数抛 ArgumentNullException。
+/// 待签名内容为去除 signature 字段并按名称排序的 JSON。
+/// 验签比对算法、指纹、公钥与签名值，任一项不符返回假。
+/// 参数为空时抛 ArgumentNullException。
 /// </remarks>
 public sealed class FurionPackageSignerTests
 {
@@ -59,7 +59,7 @@ public sealed class FurionPackageSignerTests
     }
 
     /// <summary>
-    /// 验证载荷拼接规则
+    /// 验证载荷拼接规则与空清单校验
     /// </summary>
     [Test]
     public async Task CreateSignaturePayload_WithAndWithoutEntryHash_Concatenates()
@@ -90,7 +90,7 @@ public sealed class FurionPackageSignerTests
     }
 
     /// <summary>
-    /// 验证签名往返验证通过
+    /// 验证签名往返验签返回真
     /// </summary>
     [Test]
     public async Task Verify_RoundTrip_ReturnsTrue()
@@ -196,7 +196,7 @@ public sealed class FurionPackageSignerTests
     }
 
     /// <summary>
-    /// 验证空参数校验
+    /// 验证空参数抛出参数空异常
     /// </summary>
     [Test]
     public async Task Verify_NullArguments_ThrowsArgumentNullException()

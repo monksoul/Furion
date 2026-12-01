@@ -74,7 +74,7 @@ public sealed class FurionTypeNamesTests
     }
 
     /// <summary>
-    /// 验证引用类型按 C# 习惯渲染
+    /// 验证按引用传递类型渲染为与号后缀
     /// </summary>
     [Test]
     public async Task Format_ByRefType_RendersAmpersand()

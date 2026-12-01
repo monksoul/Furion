@@ -24,7 +24,7 @@ namespace Furion.Identity.Tests;
 public sealed class FurionIdentityTokenServiceTests
 {
     /// <summary>
-    /// 验证签发后原样校验通过并还原主体
+    /// 验证签发的令牌可校验并还原主体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -43,7 +43,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证校验方时钟略慢于签发方时刚签发的令牌仍被接受
+    /// 验证校验方时钟慢于签发方时新令牌被拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -62,7 +62,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证令牌头带 kid，且密钥变更后 kid 随之变化
+    /// 验证令牌头带密钥标识且换密钥后标识不同
     /// </summary>
     [Test]
     public async Task Issue_StampsKeyId()
@@ -77,7 +77,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证角色声明超过上限时以冻结业务码拒绝签发
+    /// 验证角色声明超上限时按冻结码拒绝签发
     /// </summary>
     [Test]
     public async Task Issue_TooManyRoleClaims_ThrowsBusinessCode()
@@ -91,7 +91,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证权限声明超过上限时以冻结业务码拒绝签发
+    /// 验证权限声明超上限时按冻结码拒绝签发
     /// </summary>
     [Test]
     public async Task Issue_TooManyPermissionClaims_ThrowsBusinessCode()
@@ -105,7 +105,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证声明字节数超限时按业务错误码失败
+    /// 验证声明总字节超限时按冻结码拒绝签发
     /// </summary>
     /// <param name="permissionCount">权限条数</param>
     /// <param name="permissionLength">单条权限长度</param>
@@ -123,7 +123,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证默认规模下签发的令牌长度仍在反向代理默认头限制内
+    /// 验证默认规模令牌在反向代理头限制内
     /// </summary>
     [Test]
     public async Task Issue_ReasonableClaimSet_StaysUnderProxyHeaderLimit()
@@ -138,7 +138,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证密钥标识取 16 字节摘要，降低轮换期的 kid 碰撞概率
+    /// 验证密钥标识为 16 字节摘要
     /// </summary>
     [Test]
     public async Task SigningKeyId_UsesSixteenByteDigest()
@@ -159,7 +159,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证签发的令牌为标准三段结构且 alg 为 HS256
+    /// 验证令牌为三段结构且签名算法为 HS256
     /// </summary>
     [Test]
     public async Task Issue_ProducesStandardThreeSegmentJwtWithHS256Header()
@@ -225,7 +225,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证注入假时钟后按推进的时钟判定过期，不依赖真实等待
+    /// 验证注入时钟超过有效期后令牌失效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -283,7 +283,7 @@ public sealed class FurionIdentityTokenServiceTests
     }
 
     /// <summary>
-    /// 验证令牌携带租户、唯一标识与令牌版本
+    /// 验证令牌携带租户、用户标识与令牌版本
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -304,6 +304,6 @@ public sealed class FurionIdentityTokenServiceTests
     /// 由种子生成合法的签名密钥
     /// </summary>
     /// <param name="seed">种子文本</param>
-    /// <returns>随机字节的 base64 密钥</returns>
+    /// <returns>种子摘要的 base64 密钥</returns>
     private static string Secret(string seed) => Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(seed)));
 }

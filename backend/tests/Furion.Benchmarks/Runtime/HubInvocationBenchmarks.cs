@@ -9,26 +9,23 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Furion.Benchmarks.Runtime;
 
 /// <summary>
-/// hub 调用热路径基准，测包装与限时等待本身的开销
+/// hub 调用热路径基准
 /// </summary>
 /// <remarks>
 /// hub 指宿主与插件之间的调用入口，插件方法都从这个口子进来。
-/// 热路径指正常路径，这里只测包装与限时等待本身的开销。
 /// 看门狗指给插件调用加上最长等待时间的守卫，跑太久就判失败。
-/// 被调方法立刻返回，不会触发超时。
-/// 基准还单测 Task.WaitAsync 在未完成任务上的分配，看每次调用会不会新建取消源与定时器。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
 public class HubInvocationBenchmarks
 {
     /// <summary>
-    /// 调用最长等待时间，与生产默认档同量级，测时不会触发超时
+    /// 调用最长等待时间，30 秒
     /// </summary>
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 基准用的调用描述，含插件标识、阶段、限时与日志
+    /// 基准用调用描述
     /// </summary>
     private static readonly FurionPluginGuardCall s_call = new(
         "acme-bench-plugin",
@@ -54,9 +51,8 @@ public class HubInvocationBenchmarks
         await FurionPluginWatchdog.RunHubInvocationAsync(FastInvocation, s_call).ConfigureAwait(false);
 
     /// <summary>
-    /// 对尚未完成的任务做限时等待，单独看这一项的分配
+    /// 对未完成任务做限时等待，单看这一项分配
     /// </summary>
-    /// <returns>完成任务</returns>
     [Benchmark]
     public async Task WaitAsyncOnPendingTask()
     {
@@ -67,9 +63,8 @@ public class HubInvocationBenchmarks
     }
 
     /// <summary>
-    /// 对已完成的任务做限时等待，走不挂超时的快路径
+    /// 对已完成任务做限时等待，不走超时路径
     /// </summary>
-    /// <returns>完成任务</returns>
     [Benchmark]
     public async Task WaitAsyncOnCompletedTask() =>
         await Task.CompletedTask.WaitAsync(s_timeout, TimeProvider.System).ConfigureAwait(false);

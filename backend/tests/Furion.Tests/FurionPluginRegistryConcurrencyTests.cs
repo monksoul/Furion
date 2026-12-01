@@ -11,12 +11,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 变更锁与暂停屏障串行化所有管理操作。
-/// 并发安装必须全部完成，不能死锁或丢记录。
+/// 并发安装必须全部成功，不能死锁或丢记录。
 /// </remarks>
 public sealed class FurionPluginRegistryConcurrencyTests
 {
     /// <summary>
-    /// 验证并发安装全部完成且记录完整
+    /// 验证并发安装全部成功且记录完整
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

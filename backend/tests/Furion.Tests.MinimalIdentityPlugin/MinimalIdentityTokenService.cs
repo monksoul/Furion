@@ -12,7 +12,7 @@ namespace Furion.Tests.MinimalIdentityPlugin;
 /// <remarks>
 /// 用 HMACSHA256 自签令牌，载荷是 Base64Url 的用户名与过期时刻。
 /// 不依赖任何 JWT 库，宿主只经认证接口消费令牌。
-/// 令牌有效期 1 小时，签名比较走定长算法。
+/// 令牌有效期 1 小时，签名比较用定长算法。
 /// </remarks>
 internal sealed class MinimalIdentityTokenService
 {

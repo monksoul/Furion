@@ -24,13 +24,13 @@ namespace Furion.Tests;
 /// 宿主后备策略下的授权极性测试
 /// </summary>
 /// <remarks>
-/// 宿主显式配置原生 AuthorizationOptions.FallbackPolicy 时，未标注的插件端点需登录，显式 AllowAnonymous 的端点放行。
-/// 大脑自有认证入口的匿名端点必须逐项显式标注 AllowAnonymous，样例宿主不设后备策略。
+/// 宿主配置后备策略后，未标注的插件端点需登录，显式匿名端点放行。
+/// 大脑认证入口的匿名端点必须逐项标注 AllowAnonymous。
 /// </remarks>
 public sealed class FurionAuthorizationPolarityTests
 {
     /// <summary>
-    /// 未标注的插件控制器端点未登录返回 401，显式 AllowAnonymous 的端点返回 200
+    /// 验证未标注端点未登录回 401 而匿名端点回 200
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -84,7 +84,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 验证宿主注册的授权拒绝处理器仍负责宿主端点
+    /// 验证宿主授权拒绝处理器仍处理宿主端点且插件端点用问题信封
     /// </summary>
     /// <remarks>
     /// 插件端点用大脑统一问题信封，宿主端点沿用宿主自己的 401/403 处理，互不覆盖。
@@ -149,7 +149,8 @@ public sealed class FurionAuthorizationPolarityTests
     /// 验证大脑自有端点的 403 也写统一问题信封
     /// </summary>
     /// <remarks>
-    /// 请求租户与令牌租户不一致时授权失败，响应必须是带 authentication.forbidden 的问题信封。
+    /// 请求租户与令牌租户不一致时授权失败。
+    /// 响应必须是带 <c>authentication.forbidden</c> 的问题信封。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -230,10 +231,10 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 插件里最自然的裸 [Authorize] 带有效令牌时放行，匿名时回 401
+    /// 验证裸 [Authorize] 端点有效令牌放行，其余回 401
     /// </summary>
     /// <remarks>
-    /// 验证裸 [Authorize] 端点由内核默认的 FurionBearer 方案认证。
+    /// 裸 [Authorize] 端点由 FurionBearer 方案认证。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -300,12 +301,12 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 固定令牌守门替身，只把约定令牌判为通过
+    /// 固定令牌守门替身，只把约定令牌判为有效
     /// </summary>
     private sealed class FixedBearerGate : IFurionAuthenticationGate
     {
         /// <summary>
-        /// 约定可通过的令牌
+        /// 约定的有效令牌
         /// </summary>
         public const string ValidToken = "good";
 
@@ -330,7 +331,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 宿主后备策略下插件与管理台静态资源仍匿名可达，未标注的插件端点仍受保护
+    /// 验证后备策略下静态资源匿名可达而未标注端点仍受保护
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -401,7 +402,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 验证管理控制台前端未声明 no-store 时保持默认缓存行为
+    /// 验证管理台前端未声明 no-store 时保持默认缓存
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -454,7 +455,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 大脑自有认证入口的匿名端点逐项显式标注 AllowAnonymous
+    /// 验证大脑入口匿名端点逐项标注 AllowAnonymous
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -506,7 +507,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 启动装配后备策略的真实宿主并装载授权极性插件
+    /// 启动装配后备策略的宿主并装载极性插件
     /// </summary>
     /// <param name="directory">插件安装目录</param>
     /// <param name="adminMount">活跃管理控制台槽位记录，为空表示无管理控制台</param>

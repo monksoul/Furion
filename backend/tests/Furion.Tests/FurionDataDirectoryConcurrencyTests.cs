@@ -10,16 +10,16 @@ using System.Collections.Concurrent;
 namespace Furion.Tests;
 
 /// <summary>
-/// 数据目录内多处账本并发写测试
+/// 数据目录内两个实例并发写同一记录测试
 /// </summary>
 /// <remarks>
-/// 受管重启期间新旧实例共享同一数据目录，同一记录的写入必须靠唯一临时名与原子替换收敛。
-/// 固定临时名会让两个实例互相截断或发布对方的半截文件。
+/// 受管重启期间新旧实例共享同一数据目录。
+/// 同一记录的写入必须靠唯一临时名与原子替换收敛，固定临时名会互相截断。
 /// </remarks>
 public sealed class FurionDataDirectoryConcurrencyTests
 {
     /// <summary>
-    /// 验证两个实例并发写同一插件记录后仍留下完整最新记录
+    /// 验证两个实例并发写同一插件记录后只留一份完整记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

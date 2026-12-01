@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// SignalR 流式与传输真实连接测试
 /// </summary>
 /// <remarks>
-/// 断言服务端流与客户端流按协议真实收发，逐种传输都在客户端真实收到推送。
+/// 服务端流与客户端流按协议真实收发，逐种传输都真实送达推送。
 /// </remarks>
 public sealed class FurionSignalRStreamingTransportTests
 {
@@ -28,7 +28,7 @@ public sealed class FurionSignalRStreamingTransportTests
     private const string HubPath = "/furion/signalr-plugin/chat";
 
     /// <summary>
-    /// 服务端流按顺序完整送达
+    /// 验证服务端流按顺序完整送达
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -58,7 +58,7 @@ public sealed class FurionSignalRStreamingTransportTests
     }
 
     /// <summary>
-    /// 客户端流被绑定到 ChannelReader 参数并返回调用结果
+    /// 验证客户端流绑定到 <see cref="ChannelReader{T}" /> 并返回调用结果
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -89,7 +89,7 @@ public sealed class FurionSignalRStreamingTransportTests
     }
 
     /// <summary>
-    /// 每种可用传输都能建立连接、调用方法并真实收到推送
+    /// 验证每种传输都能建立连接并真实收到推送
     /// </summary>
     /// <param name="transport">传输类型</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -119,7 +119,7 @@ public sealed class FurionSignalRStreamingTransportTests
     }
 
     /// <summary>
-    /// MessagePack 协议下推送仍真实送达
+    /// 验证 MessagePack 协议下推送仍真实送达
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -145,10 +145,10 @@ public sealed class FurionSignalRStreamingTransportTests
     }
 
     /// <summary>
-    /// 打印单连接与并发连接的最小吞吐基线数字
+    /// 验证单连接与并发调用全部成功并记录吞吐基线
     /// </summary>
     /// <remarks>
-    /// 只记录数字并断言全部调用成功，不用机器速度决定测试通过与否。
+    /// 只记录数字并断言全部调用成功，不以机器速度判定成败。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

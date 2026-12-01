@@ -11,12 +11,12 @@ namespace Furion.Tests;
 /// 插件依赖声明的值语义测试
 /// </summary>
 /// <remarks>
-/// 依赖声明的 options 是 JSON 内容，同内容不同解析结果必须判定为相等。
+/// 依赖声明的 <c>options</c> 按 JSON 内容判等。
 /// </remarks>
 public sealed class FurionDependencyContractTests
 {
     /// <summary>
-    /// 验证 options 参与内容相等而不是引用相等
+    /// 验证依赖声明按选项内容判等而不是引用判等
     /// </summary>
     [Test]
     public async Task OptionsEquality_IsStructural()

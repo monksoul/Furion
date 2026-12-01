@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 插件安装选项的默认值与复制语义测试
 /// </summary>
 /// <remarks>
-/// 选项是不可变记录，调用方用 with 复制局部开关，不共享可变状态。
+/// 选项是不可变记录，调用方用 <c>with</c> 复制局部开关。
 /// </remarks>
 public sealed class FurionInstallOptionsTests
 {
@@ -32,7 +32,7 @@ public sealed class FurionInstallOptionsTests
     }
 
     /// <summary>
-    /// 验证 with 复制只改指定开关且保留其余值
+    /// 验证 <c>with</c> 复制只改指定开关且保留其余值
     /// </summary>
     [Test]
     public async Task With_CopiesOnlyRequestedSwitch()

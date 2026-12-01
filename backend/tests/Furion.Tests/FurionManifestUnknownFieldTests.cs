@@ -7,7 +7,7 @@ using Furion.Plugins.Manifest;
 namespace Furion.Tests;
 
 /// <summary>
-/// 清单未知字段分档测试
+/// 清单未知字段拒绝策略测试
 /// </summary>
 /// <remarks>
 /// 根级未知字段一律拒绝。

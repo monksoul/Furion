@@ -15,8 +15,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 不同客户端 IP 各自计数，互不占用额度。
-/// 跟踪的客户端数量有上界，达上界后新地址共用溢出额度桶，窗口到期后额度恢复。
-/// 过期计数每窗口至多清理一次，单次清理只遍历计数表一遍。
+/// 跟踪客户端数量有上界，达上界后新地址共用溢出额度桶，窗口到期后额度恢复。
 /// </remarks>
 public sealed class FurionRateLimiterBoundsTests
 {
@@ -62,7 +61,7 @@ public sealed class FurionRateLimiterBoundsTests
     /// 验证同一窗口内大量新客户端只触发一次全量清理
     /// </summary>
     /// <remarks>
-    /// 清理是全表扫描，若每次越界请求都清理，攻击者用大量源地址即可放大 CPU 消耗。
+    /// 大量新地址只触发一次全表清扫，清理开销不随越界请求次数放大。
     /// </remarks>
     [Test]
     public async Task AttemptAcquire_ManyNewAddressesSameWindow_SweepsOncePerWindow()
@@ -92,7 +91,8 @@ public sealed class FurionRateLimiterBoundsTests
     /// </summary>
     /// <remarks>
     /// 跟踪数量达到上界后不淘汰仍在窗口内的地址，新地址改用一个共享溢出的计数桶。
-    /// 共享桶只提供一份窗口额度，因此 10 个新地址里前两个各拿到自己的额度，第三个用掉共享额度，其余被拒。
+    /// 共享桶只提供一份窗口额度。
+    /// 10 个新地址里前两个各拿到自己的额度，第三个用掉共享额度，其余被拒。
     /// </remarks>
     [Test]
     public async Task AttemptAcquire_ManyAddresses_StaysWithinTrackedClientLimit()
@@ -157,11 +157,11 @@ public sealed class FurionRateLimiterBoundsTests
     }
 
     /// <summary>
-    /// 验证达上界时清扫只遍历计数表一遍并按目标数量批量删除
+    /// 验证达上界时清扫单遍遍历并按目标数量删除
     /// </summary>
     /// <remarks>
-    /// 旧实现每删一条都整表找最旧项，删除 800 条需要 801 次整表遍历。
-    /// 用例用内部计数断言单遍遍历，不使用计时墙。
+    /// 单次清扫只遍历计数表一遍，按目标数量批量删除。
+    /// 用例断言内部计数，不使用计时墙。
     /// </remarks>
     [Test]
     public async Task Sweep_AtCap_StaysLinearAndBounded()
@@ -217,8 +217,8 @@ public sealed class FurionRateLimiterBoundsTests
     /// 验证达上界时淘汰不重置仍在窗口内的客户端窗口与配额
     /// </summary>
     /// <remarks>
-    /// 旧实现达上界后删除最旧客户端，该地址下一次请求拿到全新窗口，等于换地址刷额度。
-    /// 新实现让新地址走共享溢出桶，已有客户端的窗口与剩余配额不受影响。
+    /// 达上界后新地址走共享溢出桶，不删除已跟踪的客户端。
+    /// 已跟踪客户端的窗口与剩余配额不受影响。
     /// </remarks>
     [Test]
     public async Task EvictingAtCapacity_DoesNotResetAnActiveClientWindow()
@@ -289,7 +289,7 @@ public sealed class FurionRateLimiterBoundsTests
     /// </summary>
     /// <remarks>
     /// 8 个线程持续请求并各自推进窗口时钟触发清理。
-    /// 用例用有界数量的迭代代替计时墙，30 秒看门狗只用于发现死锁。
+    /// 用例以有界迭代代替计时墙，超过 30 秒未结束即判为死锁。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -352,7 +352,7 @@ public sealed class FurionRateLimiterBoundsTests
     }
 
     /// <summary>
-    /// 验证两个新增限流上界选项拒绝非正数
+    /// 验证两个限流上界选项拒绝非正数
     /// </summary>
     [Test]
     public async Task IpRateLimitBoundsOptions_Validate_RejectsNonPositiveValues()

@@ -25,7 +25,7 @@ public sealed class FurionPluginDeactivateOrderTests
     private const string EntryAssembly = "Furion.TestPlugin.dll";
 
     /// <summary>
-    /// 插件包内随入口程序集一起装载的依赖程序集名
+    /// 插件包内与入口程序集一起打包的文件名
     /// </summary>
     private static readonly string[] s_bundleFiles =
     [
@@ -38,7 +38,6 @@ public sealed class FurionPluginDeactivateOrderTests
     /// 停止阶段不得再进入插件端点
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Disable_WhilePluginStopping_RoutesAreAlreadyClosed(CancellationToken cancellationToken)
     {
@@ -76,7 +75,6 @@ public sealed class FurionPluginDeactivateOrderTests
     /// 插件入口与资源必须先于插件容器释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Disable_DisposesEntryBeforePluginContainer(CancellationToken cancellationToken)
     {

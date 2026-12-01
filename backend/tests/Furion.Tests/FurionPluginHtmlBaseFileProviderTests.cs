@@ -12,11 +12,11 @@ using System.Text;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件 HTML base 注入的读取次数测试
+/// 插件 HTML base 注入的缓存测试
 /// </summary>
 /// <remarks>
-/// 注入结果按文件最后修改时间与长度缓存，同一路径的后续请求不再打开文件流。
-/// 缓存总量按字节预算与最近最少使用顺序收敛，插件释放时整插件驱逐。
+/// 同一路径的后续请求复用缓存，不再打开文件流。
+/// 插件卸载时按插件驱逐缓存条目。
 /// </remarks>
 public sealed class FurionPluginHtmlBaseFileProviderTests
 {
@@ -54,7 +54,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
-    /// 不同挂载槽位的入口 HTML 基地址与公开路由前缀一致
+    /// 验证入口 HTML 基地址随挂载槽位变化
     /// </summary>
     /// <param name="mount">挂载槽位</param>
     /// <param name="expected">期望基地址</param>
@@ -76,11 +76,11 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
-    /// 验证注入结果缓存按总字节预算收敛而不是按条数
+    /// 验证注入缓存按字节预算而非条数限制
     /// </summary>
     /// <remarks>
     /// 三个 1 MiB 级入口 HTML 在 2.5 MiB 预算下最多保留两份。
-    /// 读取顺序即最近使用顺序，预算不足时先驱逐最早使用的那份。
+    /// 预算不足时先驱逐最早使用的那份。
     /// </remarks>
     [Test]
     public async Task HtmlCache_IsBoundedByTotalBytes()
@@ -112,7 +112,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
-    /// 验证插件卸载事件驱逐该插件的注入结果缓存
+    /// 验证插件卸载事件驱逐注入结果缓存
     /// </summary>
     /// <remarks>
     /// 卸载后不得继续提供旧插件缓存内容，下一次读取必须回到内层文件提供器。
@@ -140,7 +140,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
-    /// 构造指定填充字符的 1 MiB 级入口 HTML
+    /// 构造 1 MiB 级入口 HTML
     /// </summary>
     /// <param name="fill">填充字符</param>
     /// <returns>HTML 文本</returns>
@@ -236,7 +236,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
-    /// 按路径取内容并统计每路径读取次数的内存文件提供器
+    /// 统计每路径读取次数的内存文件提供器
     /// </summary>
     /// <param name="contents">路径与内容对照表</param>
     private sealed class BoundedCountingFileProvider(Dictionary<string, string> contents) : IFileProvider

@@ -21,9 +21,9 @@ namespace Furion.Tests;
 /// SignalR hub 稳定性加固的验证
 /// </summary>
 /// <remarks>
-/// 已安装 hub 插件的数量不影响过滤器数量与每次调用的耗时。
+/// 已安装 hub 插件的数量不影响过滤器数量。
 /// 权限解析结果按方法缓存，同一个方法只解析一次。
-/// 缓存不会拖住插件，卸载后装载插件的容器仍能回收。
+/// 缓存不会拖住插件，卸载后装载上下文仍能回收。
 /// </remarks>
 public sealed class FurionSignalRHubHardeningTests
 {
@@ -31,7 +31,7 @@ public sealed class FurionSignalRHubHardeningTests
     /// 验证 Hub 调用被标记为插件回调上下文
     /// </summary>
     /// <remarks>
-    /// Hub 与其它入口一致地包裹回调上下文，重入门才能把"插件在 Hub 里驱动管理面"识别成插件代码。
+    /// 重入门按回调上下文识别插件代码。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -47,14 +47,14 @@ public sealed class FurionSignalRHubHardeningTests
     }
 
     /// <summary>
-    /// 验证过滤器数量与调用耗时都不随已安装 hub 插件数增长
+    /// 验证过滤器数量不随已安装 hub 插件数增长且调用仍成功
     /// </summary>
     /// <param name="pluginCount">安装的 hub 插件数</param>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Arguments(2)]
     [Arguments(4)]
-    public async Task HubFilterCount_AndInvocationCost_DoNotGrowWithInstalledHubPlugins(int pluginCount, CancellationToken cancellationToken)
+    public async Task HubFilterCount_DoesNotGrowWithInstalledHubPlugins(int pluginCount, CancellationToken cancellationToken)
     {
         var contentRoot = TestHelpers.CreateTempDirectory();
         using var app = await SignalRTestHost.StartAsync(contentRoot, cancellationToken: cancellationToken);
@@ -80,15 +80,12 @@ public sealed class FurionSignalRHubHardeningTests
 
             var token = await SignalRTestClient.NegotiateAsync(client, "/furion/signalr-hub-1/chat", cancellationToken);
             using var socket = await SignalRTestClient.ConnectAsync(client.BaseAddress!, "/furion/signalr-hub-1/chat", token, cancellationToken);
-            var startTimestamp = Stopwatch.GetTimestamp();
             const int iterations = 20;
             for (var index = 0; index < iterations; index++)
             {
                 await Assert.That(await SignalRTestClient.InvokeAsync(socket, "Ping", cancellationToken)).StartsWith("pong:");
             }
 
-            var elapsed = Stopwatch.GetElapsedTime(startTimestamp);
-            TestContext.Current!.Output.WriteLine($"[signalr.scale] installed={pluginCount} invocations={iterations} averageMilliseconds={elapsed.TotalMilliseconds / iterations:F3}");
             await SignalRTestClient.CloseAsync(socket, cancellationToken);
         }
         finally
@@ -99,7 +96,7 @@ public sealed class FurionSignalRHubHardeningTests
     }
 
     /// <summary>
-    /// 验证权限解析按方法缓存，命中缓存不再走反射且分配显著下降
+    /// 验证权限解析按方法缓存且缓存路径分配更少
     /// </summary>
     [Test]
     public async Task PermissionResolution_CachesPerMethodAndCutsReflectionCost()
@@ -193,7 +190,7 @@ public sealed class FurionSignalRHubHardeningTests
     /// 读取插件容器内授权过滤器已解析的权限数
     /// </summary>
     /// <remarks>
-    /// 只回传计数，测试帧持有插件反射对象会反过来钉住装载上下文。
+    /// 只回传计数，不返回插件反射对象。
     /// </remarks>
     /// <param name="dynamicRegistry">动态服务注册表</param>
     /// <param name="pluginId">插件标识</param>
@@ -221,7 +218,7 @@ public sealed class FurionSignalRHubHardeningTests
     }
 
     /// <summary>
-    /// 用真实打包器把暂存目录按指定插件标识打成插件包
+    /// 按指定插件标识把暂存目录打成插件包
     /// </summary>
     /// <param name="stagingFolder">暂存目录名</param>
     /// <param name="pluginId">目标插件标识</param>
@@ -272,7 +269,7 @@ public sealed class FurionSignalRHubHardeningTests
     /// </summary>
     /// <remarks>
     /// 只在权限解析缓存用例里使用，不参与生产。
-    /// 类级与方法级各挂一条权限，用来统计解析次数。
+    /// 类级与方法级各挂一条权限声明。
     /// </remarks>
     [FurionPermission("probe.read")]
     public sealed class CachedPermissionProbeHub : Hub

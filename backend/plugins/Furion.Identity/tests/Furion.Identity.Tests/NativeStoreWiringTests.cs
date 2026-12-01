@@ -17,15 +17,14 @@ namespace Furion.Identity.Tests;
 /// 原生存储注册与消费关系的反射扫描
 /// </summary>
 /// <remarks>
-/// 插件注册的每个身份服务都必须被本程序集的生产类型构造参数消费，或被原生 Identity 框架消费，
-/// 不允许留下没人消费的平行契约注册。
-/// 同时断言两个平行管理契约与其 EF 实现已从实现程序集和共享契约程序集中消失，
-/// 且用户/角色管理控制器确实消费原生管理器与账号服务。
+/// 每个身份服务都必须被生产代码、原生 Identity 框架或外部扩展点消费。
+/// 两个平行管理契约、两个分页类型与两个 EF 实现都不存在。
+/// 控制器消费原生管理器与账号服务。
 /// </remarks>
 public sealed class NativeStoreWiringTests
 {
     /// <summary>
-    /// 原生 Identity 框架按构造函数或选项读取的服务，来源为 UserManager/RoleManager/SignInManager/PasswordHasher 的构造依赖与 IdentityOptions 配置读取
+    /// 原生 Identity 框架自身消费的服务类型
     /// </summary>
     private static readonly HashSet<Type> s_frameworkConsumed =
     [
@@ -49,7 +48,7 @@ public sealed class NativeStoreWiringTests
     ];
 
     /// <summary>
-    /// 共享契约扩展点，由本插件之外的管理槽或第三方登录插件解析，不能按生产构造参数判断
+    /// 本插件之外解析的共享契约扩展点
     /// </summary>
     private static readonly HashSet<Type> s_externalExtensionPoints =
     [
@@ -57,7 +56,7 @@ public sealed class NativeStoreWiringTests
     ];
 
     /// <summary>
-    /// 插件注册的身份服务不得有未被消费的残留
+    /// 验证插件注册的身份服务没有未消费项
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -103,7 +102,8 @@ public sealed class NativeStoreWiringTests
     /// 按插件注册面组装服务集合
     /// </summary>
     /// <remarks>
-    /// 只登记插件自己的服务描述，不引入测试库上下文工厂，否则框架基础设施登记会干扰死注册扫描。
+    /// 只登记插件自己的服务描述。
+    /// 不引入测试库上下文工厂，否则基础设施登记会干扰死注册扫描。
     /// </remarks>
     /// <returns>服务集合</returns>
     private static IServiceCollection BuildServices()
@@ -124,7 +124,7 @@ public sealed class NativeStoreWiringTests
             : type;
 
     /// <summary>
-    /// 判断是否为选项、日志、容器自身等基础设施注册
+    /// 判断是否为选项、日志与容器等基础设施注册
     /// </summary>
     /// <param name="type">服务类型</param>
     /// <returns>基础设施返回真</returns>

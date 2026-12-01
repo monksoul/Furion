@@ -22,7 +22,8 @@ public sealed class FurionContractDefaultsTests
     /// 验证插件上下文的关键面没有默认实现
     /// </summary>
     /// <remarks>
-    /// 关键能力必须是必实现成员。上下文也不得暴露强程序集句柄。
+    /// 关键能力必须是必实现成员。
+    /// 上下文也不得暴露强程序集句柄。
     /// </remarks>
     [Test]
     public async Task PluginContext_OptionalSurfaces_AreAbstract()
@@ -51,11 +52,12 @@ public sealed class FurionContractDefaultsTests
         => await Assert.That(typeof(IFurionTokenRevoker).GetMethod(nameof(IFurionTokenRevoker.RevokeManyAsync))!.IsAbstract).IsTrue();
 
     /// <summary>
-    /// 公开契约的 ValueTask 例外只有文档登记的三处
+    /// 验证公开契约的 <see cref="ValueTask{TResult}" /> 例外只有登记的三处
     /// </summary>
     /// <remarks>
-    /// 公开契约默认返回 Task。ValueTask 仅 IFurionDiscoveryStore 的两个查询与 IFurionTenantResolver 的解析。
-    /// 新增 ValueTask 公开成员必须同批更新例外口径与契约注释。
+    /// 公开契约默认返回 <see cref="Task" />。
+    /// 三个公开成员返回 <see cref="ValueTask{TResult}" />。
+    /// 新增这类成员必须同批更新例外口径与契约注释。
     /// </remarks>
     [Test]
     public async Task PublicContracts_ValueTaskSurface_IsOnlyDocumentedException()
@@ -112,8 +114,8 @@ public sealed class FurionContractDefaultsTests
     /// 验证可调上限不是编译期常量
     /// </summary>
     /// <remarks>
-    /// 这些取值的语义是"宿主升级后立即生效"。
-    /// 写成 const 会被内联进已编译的插件，宿主调大上限对旧插件无效。
+    /// 这些取值必须在宿主升级后立即生效。
+    /// 写成 <c>const</c> 会被内联进已编译的插件，宿主调大上限对旧插件无效。
     /// </remarks>
     [Test]
     public async Task AdjustableLimits_AreNotCompileTimeConstants()
@@ -156,8 +158,8 @@ public sealed class FurionContractDefaultsTests
     /// 验证按消费方隔离的注册说明是实现细节
     /// </summary>
     /// <remarks>
-    /// 插件作者只需要 AddPerConsumer 与 FurionConsumerContext。
-    /// 注册说明由扩展方法在内部创建，不该出现在公开契约里。
+    /// 插件作者只用 <c>AddPerConsumer</c> 与 <see cref="FurionConsumerContext" />。
+    /// 注册说明不得出现在公开契约里。
     /// </remarks>
     [Test]
     public async Task PerConsumerRegistration_IsInternalImplementationDetail()

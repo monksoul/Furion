@@ -14,13 +14,14 @@ namespace Furion.Tests;
 /// 纯前端插件测试
 /// </summary>
 /// <remarks>
-/// 纯前端插件只有静态产物，静态文件放在 wwwroot 或其他子目录，安装后按插件前缀提供资源并对深链回退到入口页。
+/// 纯前端插件只有静态产物。
+/// 安装后按插件前缀提供资源，深链回退到入口页。
 /// 卸载后目录、路由与待重启台账一并收敛。
 /// </remarks>
 public sealed class FurionPureFrontendPluginTests
 {
     /// <summary>
-    /// 纯前端插件提供静态资源与深链回退，卸载后零残留
+    /// 验证纯前端插件提供静态资源与深链回退，卸载后零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -59,7 +60,7 @@ public sealed class FurionPureFrontendPluginTests
     }
 
     /// <summary>
-    /// 纯前端样例可被真实打包工具打成包并安装后提供页面
+    /// 验证纯前端样例可被打包安装后提供页面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

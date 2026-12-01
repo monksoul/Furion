@@ -13,9 +13,8 @@ namespace Furion.TestPlugin;
 /// 运行时验收用的测试模块
 /// </summary>
 /// <remarks>
-/// 注册一个返回 hello 的 HTTP 端点。
-/// 并注册一个一直空闲的后台服务。
-/// 释放时向插件目录的 sequence-marker.txt 追加 module 段。
+/// 注册一个返回 hello 的 HTTP 端点与一个空闲后台服务。
+/// 释放时向插件目录的 <c>sequence-marker.txt</c> 追加 module 段。
 /// </remarks>
 public sealed class FurionTestPluginModule : IFurionModule, IDisposable
 {
@@ -47,8 +46,7 @@ public sealed class FurionTestPluginModule : IFurionModule, IDisposable
     /// 一直空闲直到停止的后台服务
     /// </summary>
     /// <remarks>
-    /// 继承 BackgroundService，ExecuteAsync 一直等待停止令牌。
-    /// 插件卸载时后台服务会被停止，检查没有残留。
+    /// 一直等待停止令牌，插件卸载时后台服务被停止。
     /// </remarks>
     private sealed class IdleBackgroundService : BackgroundService
     {

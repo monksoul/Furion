@@ -11,17 +11,18 @@ namespace Furion.Tests;
 /// 万级后台任务规模测试
 /// </summary>
 /// <remarks>
-/// 一个模块注册一万个后台服务，验证启动与停止都限时完成、停止令牌全部取消、卸载后不残留。
-/// 规模与构建配置挂钩，Release 跑一万，Debug 跑一千，行为断言两种配置都执行。
+/// 一个模块注册万级后台服务，启动与停止都限时、停止令牌全部取消，宿主释放后不残留。
+/// Release 跑一万，Debug 跑一千，行为断言两种配置都执行。
 /// 绝对耗时断言只在 Release 判定，Debug 只打印实际耗时。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
 public sealed class FurionBackgroundScaleTests
 {
     /// <summary>
-    /// 后台服务注册规模，缺省一万，可用环境变量 FURION_SCALE_BACKGROUND 覆盖
+    /// 后台服务注册规模
     /// </summary>
     /// <remarks>
+    /// 默认一万，可用环境变量 <c>FURION_SCALE_BACKGROUND</c> 覆盖。
     /// Debug 构建用缩小档，行为断言照跑，只是规模更小。
     /// </remarks>
     private static readonly int s_scale = TestHelpers.ScaleSize(ResolveScale(), 1_000);
@@ -32,20 +33,19 @@ public sealed class FurionBackgroundScaleTests
     private static readonly string s_fixtureAssembly = typeof(BackgroundScaleModule).Assembly.GetName().Name!;
 
     /// <summary>
-    /// 启动与停止的耗时上限
+    /// 启动与停止的耗时上限，30 秒
     /// </summary>
     private static readonly TimeSpan s_phaseCeiling = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 整个用例的总时长上限
+    /// 整个用例的总时长上限，5 分钟
     /// </summary>
     private static readonly TimeSpan s_totalCeiling = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// 一万个后台服务都能启动并在停止时全部取消令牌且不残留
+    /// 验证万级后台服务限时启停且令牌全部取消不残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     [Timeout(FurionTestTimeouts.Scale)]
     public async Task TenThousandBackgroundServices_StartAndStopWithinBounds_NoResidue(CancellationToken cancellationToken)
@@ -59,13 +59,12 @@ public sealed class FurionBackgroundScaleTests
     }
 
     /// <summary>
-    /// 启动承载一万个后台服务的宿主并断言启停边界
+    /// 启动承载万级后台服务的宿主并断言启停边界
     /// </summary>
     /// <remarks>
-    /// 必须单独成方法且不内联，宿主与后台服务实例在这个方法返回后离开强引用，残留断言随后才判定。
+    /// 必须单独成方法并禁用内联，否则宿主实例仍被强引用，残留断言无法判定。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成启停断言的任务</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task RunScaleHostAsync(CancellationToken cancellationToken)
     {
@@ -113,7 +112,6 @@ public sealed class FurionBackgroundScaleTests
     /// 回收本身限时 30 秒，弱引用仍在即判定残留。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task AssertNoResidueAsync(CancellationToken cancellationToken = default)
     {
@@ -140,7 +138,6 @@ public sealed class FurionBackgroundScaleTests
     /// </summary>
     /// <param name="body">用例体</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成执行的任务</returns>
     private static Task RunWithinTotalBudgetAsync(Func<CancellationToken, Task> body, CancellationToken cancellationToken = default)
     {
         return body(cancellationToken).WaitAsync(s_totalCeiling, cancellationToken);
@@ -150,7 +147,8 @@ public sealed class FurionBackgroundScaleTests
     /// 解析后台服务规模
     /// </summary>
     /// <remarks>
-    /// 优先读取测试参数 scale-background，未提供时读取环境变量 FURION_SCALE_BACKGROUND。
+    /// 优先读取测试参数 <c>scale-background</c>。
+    /// 未提供时读取环境变量 <c>FURION_SCALE_BACKGROUND</c>。
     /// 两者都没有或非正数时用 10000。
     /// </remarks>
     /// <returns>后台服务规模</returns>

@@ -5,15 +5,15 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查发现装载路径异步化与同步信号限时释放
+/// 发现装载超时与同步信号释放测试
 /// </summary>
 /// <remarks>
-/// 单类型装载超时只跳过这个类型，同步信号不被同步阻塞长期占用。
+/// 单类型装载超时后跳过该类型，同步信号随即释放。
 /// </remarks>
 public sealed class FurionDiscoveryAsyncLoadTests
 {
     /// <summary>
-    /// 单类型装载挂死超时后跳过并释放同步信号，后续来源可登记
+    /// 验证单类型装载超时后跳过并释放同步信号，后续来源可登记
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

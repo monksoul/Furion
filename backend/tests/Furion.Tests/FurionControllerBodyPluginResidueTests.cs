@@ -16,10 +16,9 @@ namespace Furion.Tests;
 /// 带请求体数据传输对象的插件控制器卸载残留测试
 /// </summary>
 /// <remarks>
-/// 在真实监听宿主里现场编译带 <c>[FurionController]</c> 的插件，安装后发一次 <c>[FromBody]</c> 请求再卸载。
 /// 卸载成功的判据是安装目录删除、待重启无记录、装载上下文被回收。
 /// 简单参数与带验证特性的简单参数作为对照，装载上下文同样必须回收。
-/// 回收等待总上限 20 秒，退避间隔从 100 毫秒增到 1 秒，超时即断言失败。
+/// 回收等待上限 20 秒，超时即失败。
 /// </remarks>
 public sealed class FurionControllerBodyPluginResidueTests
 {
@@ -113,7 +112,7 @@ public sealed class FurionControllerBodyPluginResidueTests
         """;
 
     /// <summary>
-    /// 请求体数据传输对象卸载后零残留，同进程连续两轮均成立
+    /// 验证请求体数据传输对象卸载后两轮均零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -137,7 +136,7 @@ public sealed class FurionControllerBodyPluginResidueTests
     }
 
     /// <summary>
-    /// 简单参数卸载后零残留
+    /// 验证简单参数卸载后零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -158,7 +157,7 @@ public sealed class FurionControllerBodyPluginResidueTests
     }
 
     /// <summary>
-    /// 带绑定验证特性的简单参数卸载后零残留
+    /// 验证带绑定验证特性的简单参数卸载后零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -217,7 +216,7 @@ public sealed class FurionControllerBodyPluginResidueTests
     }
 
     /// <summary>
-    /// 限时重发请求直到端点就绪，路由变更令牌可能在安装返回后才完成重建
+    /// 限时重发请求直到端点就绪
     /// </summary>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">端点地址</param>
@@ -244,11 +243,10 @@ public sealed class FurionControllerBodyPluginResidueTests
     }
 
     /// <summary>
-    /// 卸载插件并等待安装目录删除，再断言待重启无记录、装载上下文回收
+    /// 卸载插件后断言安装目录、待重启与上下文均清理
     /// </summary>
     /// <remarks>
-    /// 卸载前先把请求路径留下的临时引用清干净，让回收结论不依赖上一次垃圾回收的时机。
-    /// 目录删除可能延迟到周期清理，留下有界等待窗口。
+    /// 目录删除可能延迟到周期清理，等待窗口有界。
     /// </remarks>
     /// <param name="host">测试宿主</param>
     /// <param name="installPath">安装目录</param>

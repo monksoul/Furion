@@ -11,8 +11,9 @@ namespace Furion.Tests;
 /// 插件 HTTP 重试处理器的测试集合
 /// </summary>
 /// <remarks>
-/// 覆盖空参数校验、成功不重试、瞬态失败重试、非幂等不重试、重试耗尽、请求体重放与取消透传。
-/// 用例用假传输排定响应与异常，断言调用次数与请求体是否重放，不发起真实网络请求。
+/// 覆盖空参数校验、成功不重试、瞬态失败重试与非幂等不重试。
+/// 还覆盖重试耗尽、请求体重放与取消透传。
+/// 用例用假传输排定响应与异常，不发起真实网络请求。
 /// </remarks>
 public sealed class FurionPluginCallRetryHandlerTests : IDisposable
 {
@@ -234,7 +235,7 @@ public sealed class FurionPluginCallRetryHandlerTests : IDisposable
     }
 
     /// <summary>
-    /// 验证正数重试间隔执行等待
+    /// 验证正数重试间隔会先等待再重试
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -305,9 +306,9 @@ public sealed class FurionPluginCallRetryHandlerTests : IDisposable
     /// 测试用消息处理器，统计调用次数并排定响应
     /// </summary>
     /// <remarks>
-    /// 替换真实传输，SendAsync 每次调用把 Calls 加一并记录请求体。
-    /// Failures 队列非空就抛异常，否则从 Responses 队列取响应返回。
-    /// 测试读 Calls 与 Bodies 断言重试次数与请求体是否重放。
+    /// 替换真实传输，每次调用计数并记录请求体。
+    /// 失败队列非空就抛异常，否则从响应队列取响应返回。
+    /// 测试读调用次数与请求体判断重试次数与重放。
     /// </remarks>
     private sealed class CountingHandler : HttpMessageHandler
     {

@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 全部事件订阅指不挑事件类型、任何事件都收的订阅。
-/// 覆盖它与按类型订阅的执行顺序、定向过滤、随插件批量清理与异常隔离。
+/// 覆盖全部事件订阅与按类型订阅的执行顺序、定向过滤、随插件批量清理与异常隔离。
 /// </remarks>
 public sealed class FurionEventBusAllSubscriptionTests
 {
@@ -158,8 +158,5 @@ public sealed class FurionEventBusAllSubscriptionTests
 /// <summary>
 /// 全订阅测试用的事件负载
 /// </summary>
-/// <remarks>
-/// 只带一个事件标识，供测试断言订阅者收到的事件。
-/// </remarks>
 /// <param name="Id">事件标识</param>
 internal sealed record SampleEvent(string Id);

@@ -140,7 +140,7 @@ internal static class TestHelpers
     }
 
     /// <summary>
-    /// 强制一次压缩大对象堆的完整阻塞回收
+    /// 强制完整阻塞回收并压缩大对象堆
     /// </summary>
     /// <remarks>
     /// 阻塞当前线程，等回收与终结器处理完。
@@ -157,7 +157,7 @@ internal static class TestHelpers
     /// 限时等到可回收的装载上下文卸载
     /// </summary>
     /// <remarks>
-    /// 总等待默认 30 秒，超时不抛出，只打印诊断。
+    /// 超时不抛出，只打印诊断。
     /// </remarks>
     /// <param name="reference">指向装载上下文或其对象的弱引用</param>
     /// <param name="timeout">总等待上限，默认 30 秒</param>
@@ -242,11 +242,6 @@ internal static class TestHelpers
     /// <summary>
     /// 监听可回收装载上下文卸载事件的挂接件
     /// </summary>
-    /// <remarks>
-    /// 可回收装载上下文是装载插件 DLL 的独立容器，卸载时连同程序集释放内存。
-    /// 以弱引用持有上下文，上下文卸载时把 <see cref="Unloaded" /> 任务置为完成。
-    /// 用 <see cref="Unhook" /> 退订事件，上下文已回收时取不到目标直接跳过。
-    /// </remarks>
     private sealed class UnloadingHook
     {
         /// <summary>
@@ -276,7 +271,7 @@ internal static class TestHelpers
         }
 
         /// <summary>
-        /// 卸载完成任务
+        /// 卸载完成的任务
         /// </summary>
         public Task Unloaded => _unloaded.Task;
 
@@ -440,7 +435,7 @@ internal static class TestHelpers
     /// </remarks>
     /// <param name="directory">目录路径</param>
     /// <param name="wait">是否同步等待删除完成，默认假</param>
-    /// <exception cref="TimeoutException">释放登记宿主超时未完成时抛出</exception>
+    /// <exception cref="TimeoutException">释放登记宿主或应用超时未结束时抛出</exception>
     internal static void TryDeleteDirectory(string directory, bool wait = false)
     {
         if (s_rootHosts.TryRemove(directory, out var liveHost))
@@ -512,8 +507,8 @@ internal static class TestHelpers
     /// 创建已装配大脑但未联网启动的真实宿主应用
     /// </summary>
     /// <remarks>
-    /// 全部服务按真实产品装配，不启动网络监听。
-    /// 插件经注册中心在进程内安装。
+    /// 服务按真实产品装配，不启动网络监听。
+    /// 插件由注册中心在进程内安装。
     /// </remarks>
     /// <param name="contentRoot">内容根目录，空时新建临时目录并在释放时删除</param>
     /// <param name="configure">大脑配置回调，空时不额外配置</param>
@@ -671,7 +666,7 @@ internal static class TestHelpers
     /// 超时重试执行
     /// </summary>
     /// <remarks>
-    /// 只重试 TimeoutException，不掩盖其他失败。
+    /// 只重试 <see cref="TimeoutException" />，不掩盖其他失败。
     /// </remarks>
     /// <typeparam name="T">结果类型</typeparam>
     /// <param name="action">重试动作</param>
@@ -761,9 +756,6 @@ internal static class TestHelpers
     /// <summary>
     /// 进程退出兜底清理尚未删除的临时目录
     /// </summary>
-    /// <remarks>
-    /// 进程退出兜底只清理用例没有删掉的残留目录。
-    /// </remarks>
     /// <param name="directory">临时目录绝对路径</param>
     private static void RegisterTempDirectory(string directory)
     {
@@ -1102,7 +1094,7 @@ internal static class TestHelpers
         public object? GetPlugin(string pluginId) => PluginResolver(pluginId);
 
         /// <summary>
-        /// 被激活期看门狗隔离的插件标识
+        /// 激活看门狗隔离的插件标识
         /// </summary>
         public HashSet<string> Quarantined { get; } = new(StringComparer.Ordinal);
 
@@ -1130,7 +1122,7 @@ internal static class TestHelpers
     /// 宿主生命周期的内存假实现
     /// </summary>
     /// <remarks>
-    /// 重启与停止都不真重启进程，只累计调用次数。
+    /// 重启与停止都只累计调用次数，不真正重启或停止进程。
     /// 返回值由结果属性预设，默认成功。
     /// </remarks>
     internal sealed class FakeHostLifecycle : IFurionHostLifecycle
@@ -1199,7 +1191,7 @@ internal static class TestHelpers
     /// <remarks>
     /// 只读接口从内存记录清单取值，是否激活由委托决定。
     /// 安装卸载启用停用一律抛 <see cref="NotSupportedException" />。
-    /// 生命周期方法全是空操作，不真卸任何插件。
+    /// 注册中心生命周期方法都是空操作，不真卸任何插件。
     /// </remarks>
     internal sealed class FakeRouteRegistry : IFurionPluginRegistry, IFurionPluginRegistryLifecycle
     {
@@ -1308,7 +1300,7 @@ internal static class TestHelpers
     /// </remarks>
     /// <param name="app">已装配大脑的宿主应用</param>
     /// <param name="contentRoot">内容根目录</param>
-    /// <param name="ownsRoot">是否负责删除内容根目录</param>
+    /// <param name="ownsRoot">是否随释放删除内容根目录</param>
     internal sealed class FurionTestApp(WebApplication app, string contentRoot, bool ownsRoot) : IAsyncDisposable, IDisposable
     {
         /// <summary>
@@ -1346,7 +1338,7 @@ internal static class TestHelpers
         /// </summary>
         /// <param name="url">监听地址，默认本机随机端口</param>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <exception cref="TimeoutException">超过启动上限仍未完成时抛出</exception>
+        /// <exception cref="TimeoutException">启动超过 30 秒时抛出</exception>
         /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
         public async Task StartAsync(string url = "http://127.0.0.1:0", CancellationToken cancellationToken = default)
         {
@@ -1367,7 +1359,7 @@ internal static class TestHelpers
         /// <summary>
         /// 异步停止并释放应用，删除自建目录
         /// </summary>
-        /// <exception cref="TimeoutException">应用释放超过 60 秒仍未完成时抛出</exception>
+        /// <exception cref="TimeoutException">应用释放超过 60 秒时抛出</exception>
         public async ValueTask DisposeAsync()
         {
             using var stopTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -1420,7 +1412,7 @@ internal static class TestHostLifecycleExtensions
     /// <param name="timeout">启动上限，空时默认 30 秒</param>
     /// <param name="cancellationToken">取消令牌，默认不取消</param>
     /// <exception cref="ArgumentNullException">宿主应用为空时抛出</exception>
-    /// <exception cref="TimeoutException">超过上限仍未启动完成时抛出</exception>
+    /// <exception cref="TimeoutException">启动超过上限时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public static async Task StartBoundedAsync(this WebApplication app, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
@@ -1436,7 +1428,7 @@ internal static class TestHostLifecycleExtensions
     /// <param name="timeout">停止上限，空时默认 30 秒</param>
     /// <param name="cancellationToken">取消令牌，默认不取消</param>
     /// <exception cref="ArgumentNullException">宿主应用为空时抛出</exception>
-    /// <exception cref="TimeoutException">超过上限仍未停止完成时抛出</exception>
+    /// <exception cref="TimeoutException">停止或释放超过上限时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public static async Task StopBoundedAsync(this WebApplication app, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
@@ -1449,13 +1441,13 @@ internal static class TestHostLifecycleExtensions
     }
 
     /// <summary>
-    /// 在限时内等待宿主操作完成
+    /// 限时等待宿主操作
     /// </summary>
     /// <param name="operation">宿主操作任务</param>
     /// <param name="stage">阶段名，写进超时消息</param>
-    /// <param name="timeout">上限</param>
+    /// <param name="timeout">等待上限</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="TimeoutException">超过上限仍未完成时抛出</exception>
+    /// <exception cref="TimeoutException">超过上限时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     private static async Task AwaitBoundedAsync(Task operation, string stage, TimeSpan timeout, CancellationToken cancellationToken)
     {

@@ -32,7 +32,7 @@ public sealed class FurionControllerBodyPluginConcurrencyTests
     private const string ProbeUrl = "/furion/body-concurrency/Probe/body";
 
     /// <summary>
-    /// 在飞请求与卸载并发时无服务端错误且装载上下文回收
+    /// 验证在飞请求与卸载并发时无服务端错误且上下文回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -159,7 +159,6 @@ public sealed class FurionControllerBodyPluginConcurrencyTests
     /// </summary>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成等待的任务</returns>
     private static async Task WaitForEndpointAsync(HttpClient client, CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < 50; attempt++)

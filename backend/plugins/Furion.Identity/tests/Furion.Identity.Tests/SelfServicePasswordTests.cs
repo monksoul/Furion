@@ -22,12 +22,13 @@ namespace Furion.Identity.Tests;
 /// 自助改密测试
 /// </summary>
 /// <remarks>
-/// 只作用于令牌对应的本人账号，先验当前口令，再套口令策略，成功后吊销旧令牌。
+/// 只改令牌对应的本人账号，未认证或用户不存在返回 401。
+/// 当前口令错误与新口令不合策略都拒绝，成功后吊销旧令牌。
 /// </remarks>
 public sealed class SelfServicePasswordTests
 {
     /// <summary>
-    /// 当前口令不正确时按冻结业务码拒绝，且不改口令
+    /// 验证当前口令不正确时按冻结码拒绝且不改口令
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -44,7 +45,7 @@ public sealed class SelfServicePasswordTests
     }
 
     /// <summary>
-    /// 新口令不满足策略时按口令策略码拒绝
+    /// 验证新口令不满足策略时按口令策略码拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -59,7 +60,7 @@ public sealed class SelfServicePasswordTests
     }
 
     /// <summary>
-    /// 口令正确且新口令合规时改密并吊销旧令牌
+    /// 验证口令正确且新口令合规时改密并吊销令牌
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -139,7 +140,7 @@ public sealed class SelfServicePasswordTests
     }
 
     /// <summary>
-    /// 令牌里没有用户标识时返回 401
+    /// 验证令牌缺少用户标识时返回 401
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -153,7 +154,7 @@ public sealed class SelfServicePasswordTests
     }
 
     /// <summary>
-    /// 令牌指向的用户已不存在时返回 401
+    /// 验证令牌指向的用户不存在时返回 401
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

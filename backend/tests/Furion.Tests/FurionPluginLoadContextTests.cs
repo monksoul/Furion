@@ -22,7 +22,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginLoadContextTests
 {
     /// <summary>
-    /// 验证空参抛出参数异常并指出参数名
+    /// 验证空白参数抛出参数异常并指出参数名
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="entryPath">入口路径</param>
@@ -47,7 +47,7 @@ public sealed class FurionPluginLoadContextTests
     }
 
     /// <summary>
-    /// 验证三参构造按传入槽位固化端点挂载槽
+    /// 验证三参构造按传入槽位设置挂载槽
     /// </summary>
     [Test]
     public async Task Ctor_WithMount_SetsMount()
@@ -64,7 +64,7 @@ public sealed class FurionPluginLoadContextTests
     }
 
     /// <summary>
-    /// 验证双参构造缺省端点挂载槽为普通插件槽
+    /// 验证双参构造的挂载槽默认为插件槽
     /// </summary>
     [Test]
     public async Task Ctor_DefaultMount_IsPlugin()
@@ -81,7 +81,7 @@ public sealed class FurionPluginLoadContextTests
     }
 
     /// <summary>
-    /// 验证原生库探测路径按插件目录与运行时目录生成
+    /// 验证原生库探测路径覆盖插件目录与运行时目录
     /// </summary>
     [Test]
     public async Task GetUnmanagedProbePaths_PluginAndRuntimeDirectories()
@@ -94,7 +94,7 @@ public sealed class FurionPluginLoadContextTests
     }
 
     /// <summary>
-    /// 验证 runtimes 目录只枚举匹配当前操作系统的运行时标识目录
+    /// 验证 runtimes 目录只枚举当前系统的运行时标识
     /// </summary>
     [Test]
     public async Task GetUnmanagedProbePaths_WithRuntimesDirectory_OnlyEnumeratesCurrentOsRids()
@@ -314,7 +314,7 @@ public sealed class FurionPluginLoadContextTests
     /// 验证契约桶登记宿主程序集名时也不装载插件目录副本
     /// </summary>
     /// <remarks>
-    /// 旧版本登记的数据可能带着框架程序集名，装载时仍须优先共享默认上下文。
+    /// 契约桶可能登记框架程序集名，装载时仍须优先共享默认上下文。
     /// </remarks>
     [Test]
     public async Task Load_SharedContractNameOfHostAssembly_NeverLoadsPluginCopy()
@@ -405,7 +405,7 @@ public sealed class FurionPluginLoadContextTests
                 : "lib" + logicalName + ".so";
 
     /// <summary>
-    /// 定位运行时自带、当前平台可装载的真实原生库
+    /// 定位运行时自带且当前平台可装载的原生库
     /// </summary>
     /// <returns>原生库完整路径</returns>
     private static string LocateRealNativeLibrary()

@@ -11,7 +11,8 @@ namespace Furion.Tests;
 /// 原生请求限时的端到端测试
 /// </summary>
 /// <remarks>
-/// 插件端点的限时由端点自带的 RequestTimeoutPolicy 元数据执行，宿主端点不受插件调用限时约束。
+/// 插件端点的限时由端点自带的 <c>RequestTimeoutPolicy</c> 元数据执行。
+/// 宿主端点不受插件调用限时约束。
 /// </remarks>
 public sealed class FurionPluginEndpointTimeoutTests
 {
@@ -19,8 +20,8 @@ public sealed class FurionPluginEndpointTimeoutTests
     /// 验证超时交接后 <c>RequestAborted</c> 仍可用，不会被已释放的超时取消源污染
     /// </summary>
     /// <remarks>
-    /// 超时分支把 <c>RequestAborted</c> 指向超时取消源，若交接时不还原，放弃流程释放该取消源后
-    /// 任何迟到的读取或注册都会撞上 <see cref="ObjectDisposedException"/>。
+    /// 超时后 <c>RequestAborted</c> 必须指回原令牌。
+    /// 否则迟到的读取会撞上 <see cref="ObjectDisposedException" />。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -45,11 +46,8 @@ public sealed class FurionPluginEndpointTimeoutTests
     }
 
     /// <summary>
-    /// 处理器在首个 await 之前同步阻塞时仍按限时回写 504
+    /// 验证处理器同步阻塞时仍按限时回写 504
     /// </summary>
-    /// <remarks>
-    /// 处理器被放到线程池执行，守卫线程不被同步阻塞卡住，才能按限时回写统一错误码。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task SynchronouslyBlockedHandler_IsBoundedAndReturnsGatewayTimeout(CancellationToken cancellationToken)
@@ -77,11 +75,8 @@ public sealed class FurionPluginEndpointTimeoutTests
     }
 
     /// <summary>
-    /// 宿主端点不受插件调用限时约束
+    /// 验证宿主端点不受插件调用限时约束
     /// </summary>
-    /// <remarks>
-    /// 插件调用限时只挂在插件端点的元数据上，宿主自己的端点跑多久都由宿主决定。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task HostEndpoint_IsNotGovernedByPluginInvocationTimeout(CancellationToken cancellationToken)

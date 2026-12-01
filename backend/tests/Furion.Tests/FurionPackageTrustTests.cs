@@ -18,7 +18,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 覆盖严格与告警策略下的未签名、不受信与受信判定。
-/// 还覆盖批准流、配置受信、重启后仍受信与签名无效直接拒绝。
+/// 还覆盖批准流、配置受信、重新装载后仍受信与签名无效直接拒绝。
 /// </remarks>
 public sealed class FurionPackageTrustTests
 {
@@ -28,7 +28,7 @@ public sealed class FurionPackageTrustTests
     private static readonly FurionPackageSigner s_signer = new();
 
     /// <summary>
-    /// 验证受信库文件损坏时宿主仍可启动并把坏文件留档
+    /// 验证受信库文件损坏时留档并加载为空
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -54,7 +54,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 严格策略下安装未签名包被拒
+    /// 验证严格策略下安装未签名包被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -76,7 +76,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 严格策略下安装不受信签名包被拒且带回指纹
+    /// 验证严格策略下安装不受信签名包被拒且带回指纹
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -102,7 +102,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 批准指纹后严格策略下即可安装并标记受信
+    /// 验证批准指纹后严格策略下安装并标记受信
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -128,7 +128,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 告警策略下未签名包放行并标记未签名
+    /// 验证告警策略下未签名包放行并标记未签名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -150,7 +150,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 告警策略下不受信签名包放行并标记不受信
+    /// 验证告警策略下不受信签名包放行并标记不受信
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -174,7 +174,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 配置静态受信指纹启动即受信
+    /// 验证配置静态受信指纹启动即受信
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -201,7 +201,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// Strict 生产态签名包走完安装、禁用与卸载，目录与待重启台账归零
+    /// 验证 Strict 生产态签名包安装、禁用与卸载后无残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -241,7 +241,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 配置受信指纹不可被管理面撤销
+    /// 验证配置受信指纹不可被管理面撤销
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -265,7 +265,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 运行时批准的指纹持久化后重新装载仍在
+    /// 验证运行时批准的指纹持久化后重新装载仍在
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -289,7 +289,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 签名无效直接拒绝，不进入信任三态
+    /// 验证签名无效直接拒绝且不进入信任三态
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -316,7 +316,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 签名有效且 config 受信时可占用官方命名空间前缀并安装
+    /// 验证 config 受信签名包可占用官方命名空间前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -344,7 +344,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 签名有效且 config 受信时可在线升级官方命名空间前缀包
+    /// 验证 config 受信签名包可升级官方命名空间前缀包
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -374,7 +374,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 运行时批准的来源不升格为配置受信，官方命名空间前缀仍被拒
+    /// 验证运行时批准的来源不能占用官方命名空间前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -399,7 +399,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 告警策略下未签名与不受信的官方命名空间前缀仍被拒
+    /// 验证告警策略下未签名与不受信包占用前缀被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -425,7 +425,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 随宿主分发通道仍可占用官方命名空间前缀
+    /// 验证随宿主分发通道可占用官方命名空间前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -446,7 +446,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 严格策略空受信库、生产环境下，随宿主分发的未签名包按通道信任安装并标 Unsigned
+    /// 验证严格生产空受信库下随包分发未签名包按通道信任安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -470,7 +470,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 同一未签名包经非内置通道的普通安装 API，在严格生产空库下仍被 plugin.trust_unsigned 拒
+    /// 验证非通道未签名包在严格生产空受信库下仍被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -491,7 +491,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 严格策略下随宿主分发的不受信签名包按通道信任安装并标 Untrusted
+    /// 验证严格策略下随包分发的不受信签名包按通道信任安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -517,7 +517,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 签名损坏即便走随宿主分发通道仍在信任判定前按 plugin.package.signature_invalid 拒
+    /// 验证随包分发通道的损坏签名仍按签名无效拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -544,7 +544,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 严格生产空受信库下已认证管理员一次性放行未签名包并安装激活
+    /// 验证严格生产空受信库下管理员一次性放行未签名包并安装激活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -566,7 +566,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 一次性放行未签名不授予官方命名空间前缀
+    /// 验证一次性放行未签名不授予官方命名空间前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -587,7 +587,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 一次性放行未签名不授予特权挂载槽位
+    /// 验证一次性放行未签名不授予特权挂载槽位
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -621,7 +621,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 非通道未签名包占用保留前缀，默认拒绝并携带身份否认细节
+    /// 验证非通道未签名包占用保留前缀时拒绝并带否认细节
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -645,7 +645,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 已认证管理员强制保留前缀后安装激活并发布审计事件
+    /// 验证管理员强制保留前缀后安装并发布审计事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -671,7 +671,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 非通道未签名包声明特权挂载槽，默认拒绝并携带身份否认细节
+    /// 验证非通道未签名包声明特权挂载槽时拒绝并带否认细节
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -696,7 +696,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 已认证管理员强制特权挂载槽后安装激活
+    /// 验证管理员强制特权挂载槽后安装激活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -719,7 +719,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 大脑自身精确标识即便强制保留身份仍无条件拒绝
+    /// 验证强制覆盖保留身份后大脑自身标识仍被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -740,7 +740,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 升级路径透传保留身份强制并把版本升到目标
+    /// 验证升级透传保留身份强制并升到目标版本
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -771,7 +771,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 未定义的信任策略取值按 Strict 判定，未签名包安装失败
+    /// 验证未定义信任策略按 Strict 判定拒绝未签名包
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -815,7 +815,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 不受信包声明特权挂载槽位被拒
+    /// 验证不受信包声明特权挂载槽位被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -840,7 +840,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// config 受信签名包可占用特权挂载槽位
+    /// 验证 config 受信签名包可占用特权挂载槽位
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -867,7 +867,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// config 来源条目为静态受信且不可被管理面删除
+    /// 验证 config 来源条目为静态受信且不可被管理面删除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -892,7 +892,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 运行时批准后条目进入受信列表并可撤销，config 静态来源不受撤销影响
+    /// 验证运行时批准条目可撤销且 config 静态来源不受影响
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -926,7 +926,7 @@ public sealed class FurionPackageTrustTests
     }
 
     /// <summary>
-    /// 未受信包声明系统级仍被拒，特权只随官方命名空间前缀发放
+    /// 验证不受信系统级包占用官方前缀仍被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1004,7 +1004,7 @@ public sealed class FurionPackageTrustTests
     /// <param name="id">插件标识</param>
     /// <param name="version">版本，默认 1.0.0</param>
     /// <param name="entry">入口程序集名，默认空表示纯前端型</param>
-    /// <param name="system">是否系统级插件，默认 false</param>
+    /// <param name="system">是否系统级插件，默认假</param>
     /// <param name="mountAt">路由挂载位置，默认空表示插件自有前缀</param>
     /// <returns>参与签名的声明字段</returns>
     private static Dictionary<string, object?> AuthorFields(string id, string version = "1.0.0", string? entry = null, bool system = false, string? mountAt = null)

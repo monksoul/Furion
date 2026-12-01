@@ -42,7 +42,7 @@ public sealed class FurionPluginStartupHostTests
     }
 
     /// <summary>
-    /// 验证宿主启动激活持久化插件并清空记录、停止时反拓扑停用
+    /// 验证启动激活持久化插件并清空待重启、停止逆序停用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -76,7 +76,7 @@ public sealed class FurionPluginStartupHostTests
     }
 
     /// <summary>
-    /// 验证按注册顺序驱动启动宿主、随宿主分发安装器与横幅宿主时，横幅计数已包含 bundled 插件
+    /// 验证随宿主分发安装的插件并入横幅计数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -114,7 +114,7 @@ public sealed class FurionPluginStartupHostTests
     }
 
     /// <summary>
-    /// 验证随宿主分发安装后再次激活待激活插件不重复激活
+    /// 验证随宿主分发安装后待激活插件不重复激活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -147,8 +147,7 @@ public sealed class FurionPluginStartupHostTests
     /// 验证启动时应用待重启升级后立刻清扫上一次进程留下的升级备份
     /// </summary>
     /// <remarks>
-    /// 第二次清扫在应用待重启升级之后执行。
-    /// 备份清单版本与已安装版本一致时才视为已完成升级的残留并当场删除，不等到周期清扫。
+    /// 备份清单版本与已安装版本一致时当场删除，不等到周期清扫。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -174,8 +173,8 @@ public sealed class FurionPluginStartupHostTests
     /// 验证重启时旧实例退出后补清扫启动阶段被占用的升级备份
     /// </summary>
     /// <remarks>
-    /// 旧实例仍持有文件映射时启动清扫只能跳过。
-    /// 旧实例退出后按进程号补一次清扫，备份当场删除。
+    /// 旧实例仍持有文件映射时启动清扫跳过。
+    /// 旧实例退出后补清扫，备份当场删除。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -218,12 +217,11 @@ public sealed class FurionPluginStartupHostTests
     }
 
     /// <summary>
-    /// 抓启动横幅消息并在横幅时点拍下运行中插件快照的记录器
+    /// 捕获启动横幅消息并记录横幅时点运行中插件的记录器
     /// </summary>
     /// <remarks>
     /// 只收含 activated 的横幅日志。
-    /// 收横幅时顺手拍下注册中心当前运行中的插件。
-    /// 用例断言横幅时点哪些插件已激活。
+    /// 收横幅时记录注册中心当前运行中的插件。
     /// </remarks>
     private sealed class BannerLogger : ILogger<FurionStartupBannerHost>
     {
@@ -274,7 +272,7 @@ public sealed class FurionPluginStartupHostTests
     private sealed class TestLifetime : IHostApplicationLifetime
     {
         /// <summary>
-        /// 应用启动完成的取消源
+        /// 应用启动信号的取消源
         /// </summary>
         private readonly CancellationTokenSource _started = new();
 
@@ -288,7 +286,7 @@ public sealed class FurionPluginStartupHostTests
         public CancellationToken ApplicationStopped => CancellationToken.None;
 
         /// <summary>
-        /// 触发应用启动完成
+        /// 触发应用启动信号
         /// </summary>
         public void Start() => _started.Cancel();
 

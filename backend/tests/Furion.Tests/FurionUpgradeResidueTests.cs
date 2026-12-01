@@ -20,14 +20,12 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件升级与重载后不留下残留的测试
+/// 插件升级与重载后的残留与待重启测试
 /// </summary>
 /// <remarks>
 /// 与串行宿主资源用例共用一把锁，运行时独占宿主资源。
-/// 升级在新副本装载前确证旧副本装载上下文已回收，未回收则中止并回滚旧版。
-/// 重载后锚定旧装载上下文时，残留探针只统计旧上下文归属的制品，新副本注册不算泄漏。
-/// 周期清扫在旧上下文回收后撤销同会话的待重启登记。
-/// 部分用例人工锚定装载上下文模拟自升级请求钉住旧副本的场面。
+/// 升级与重载必须等旧副本装载上下文回收，未回收就登记待重启。
+/// 部分用例人工锚定装载上下文，模拟自身请求钉住旧副本。
 /// </remarks>
 public sealed class FurionUpgradeResidueTests
 {
@@ -37,7 +35,7 @@ public sealed class FurionUpgradeResidueTests
     private const string PluginId = "upgrade-residue-plugin";
 
     /// <summary>
-    /// 旧装载上下文被锚定、有界窗口内无法回收时，升级暂存待重启，旧版继续运行
+    /// 验证旧上下文锚定无法回收时升级暂存待重启并保留旧版
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -88,7 +86,7 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 宿主重启后自动应用待重启升级，记录更新为新版本且暂存与备份目录清空
+    /// 验证重启后自动应用待重启升级并清空暂存与备份
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -134,7 +132,7 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 重载后锚定旧装载上下文强制窗口超时，新副本的注册不计入残留泄漏
+    /// 验证旧上下文锚定时重载登记待重启且不报泄漏
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -177,10 +175,10 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 升级暂存失败触发回滚恢复旧版，挂起的备份丢弃不删除已恢复目录
+    /// 验证升级暂存失败回滚旧版且不删除已恢复目录
     /// </summary>
     /// <remarks>
-    /// 回滚由备份之后的暂存失败触发，穿越条目包在暂存解包时被拒。
+    /// 穿越条目的升级包在暂存解包时被拒绝。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -226,11 +224,11 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 升级新副本激活被隔离按升级失败回滚恢复旧版，挂起的备份丢弃不删除已恢复目录
+    /// 验证新副本激活被隔离时回滚旧版且不删除已恢复目录
     /// </summary>
     /// <remarks>
-    /// 升级包入口指向不导出插件类型的程序集，新副本激活被隔离。
-    /// 升级路径按升级失败抛出，由回滚链恢复旧版。
+    /// 升级包入口指向不导出插件类型的程序集。
+    /// 新副本激活被隔离，旧版保持可用。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -265,7 +263,7 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 锚定释放后周期清扫复核旧上下文已回收，撤销待重启登记并解除重新启用阻断
+    /// 验证释放锚后清扫撤销待重启登记并恢复启用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -307,10 +305,10 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 升级时存在打开的 SSE 流仍原地升级并断开该流
+    /// 验证存在打开的事件流时仍原地升级并断开流
     /// </summary>
     /// <remarks>
-    /// SSE 流是长连接，不计入停用前的在途请求排空。
+    /// 事件流是长连接，不占用升级前的在途请求排空。
     /// 升级开始时断开该流，客户端自行重连。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -352,11 +350,11 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 停用时存在打开的 SSE 流不登记待重启
+    /// 验证存在打开的事件流时停用不登记待重启
     /// </summary>
     /// <remarks>
     /// 长连接被断开后客户端自行重连，不占用停用后的在途请求宽限。
-    /// 停用当场完成，待重启清单不出现这个插件。
+    /// 停用立即生效，待重启清单不出现这个插件。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -390,11 +388,11 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 周期清扫与暂存待重启的升级并发时旧版本仍完整恢复
+    /// 验证清扫与暂存待重启的升级并发时旧版完整恢复
     /// </summary>
     /// <remarks>
-    /// 升级等待旧装载上下文回收期间暂停变更门，暂停屏障让周期清扫在门外等待。
-    /// 这次升级的回滚备份不被清扫删除，旧版本文件原样回到安装目录。
+    /// 升级等待旧上下文回收期间，周期清扫不得删除回滚备份。
+    /// 旧版本文件原样回到安装目录。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -450,11 +448,11 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 自身升级的发起请求在途时原地完成且不登记卸载待重启
+    /// 验证自身升级的发起请求在途时原地升级且不登记待重启
     /// </summary>
     /// <remarks>
-    /// 发起请求在升级返回前保持未完成。
-    /// 豁免后在途计数排除发起请求，升级原地完成且不登记卸载待重启。
+    /// 发起请求在升级返回前保持未结束。
+    /// 在途计数排除发起请求，升级立即执行且不登记卸载待重启。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -511,11 +509,11 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 自身重载的发起请求在途时旧装载上下文当场回收且不登记待重启
+    /// 验证自身重载后旧上下文被回收且不登记待重启
     /// </summary>
     /// <remarks>
-    /// 重载同样由插件自己的请求发起，旧上下文不得留到宿主重启。
-    /// 重载完成后列表里没有这个插件的待重启条目。
+    /// 重载由插件自己的请求发起，旧上下文不得留到宿主重启。
+    /// 请求结束后旧上下文被回收，待重启清单没有这个插件。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -566,7 +564,7 @@ public sealed class FurionUpgradeResidueTests
     /// <summary>
     /// 构造发起方请求上下文
     /// </summary>
-    /// <param name="requestId">在飞请求序号</param>
+    /// <param name="requestId">在途请求序号</param>
     /// <returns>HTTP 上下文</returns>
     private static DefaultHttpContext CreateInitiatorContext(long requestId)
     {
@@ -580,7 +578,7 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 创建声明 SSE 产出的请求上下文
+    /// 创建声明事件流响应的请求上下文
     /// </summary>
     /// <returns>HTTP 上下文</returns>
     private static DefaultHttpContext CreateEventStreamContext()
@@ -606,7 +604,7 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 持有装载上下文强引用并执行升级，人工根在升级期间存活
+    /// 锚定装载上下文时执行升级
     /// </summary>
     /// <remarks>
     /// 旧副本被锚定无法当场回收，升级暂存待重启并返回旧版记录。
@@ -630,10 +628,10 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 持有装载上下文强引用并执行重载，人工根存活到回收尾任务出结论
+    /// 锚定装载上下文时执行重载
     /// </summary>
     /// <remarks>
-    /// 回收在后台推进，调用方保持人工根存活到回收窗口期满，重载才会对未回收登记待重启。
+    /// 调用方保持人工根存活到回收窗口期满。
     /// </remarks>
     /// <param name="registry">插件注册中心</param>
     /// <param name="anchor">被锚定的插件装载上下文</param>
@@ -655,10 +653,10 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 在观察窗内确认已恢复的安装目录与清单文件始终存在
+    /// 确认已恢复的安装目录与清单文件始终存在
     /// </summary>
     /// <remarks>
-    /// 观察窗覆盖回收尾任务结束后的时点，确认已恢复的安装目录与清单文件始终存在。
+    /// 观察窗覆盖回收尾任务结束后的时点。
     /// </remarks>
     /// <param name="installPath">插件安装目录</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -674,10 +672,10 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 在限定时间内反复触发周期清扫，直到旧上下文回收后的待重启登记被撤销
+    /// 反复触发周期清扫直到待重启登记被撤销
     /// </summary>
     /// <remarks>
-    /// 清扫复核用进程级压缩回收，受最小间隔节流，单次调用未必当场复核出结论，故限期轮询。
+    /// 单次清扫未必当场撤销登记，最多重试 30 秒。
     /// </remarks>
     /// <param name="registry">插件注册中心</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -753,7 +751,7 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 构建入口指向不导出插件类型程序集的升级包，新副本激活时被隔离
+    /// 构建入口不导出插件类型的升级包
     /// </summary>
     /// <param name="version">清单版本</param>
     /// <returns>包流</returns>

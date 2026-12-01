@@ -10,13 +10,13 @@ namespace Furion.Identity.Tests;
 /// 身份共享契约的对外面测试
 /// </summary>
 /// <remarks>
-/// 口令散列只留在身份插件内部，共享契约不提供任何口令散列写入面。
-/// 用户与角色的管理写入口已收敛到原生 UserManager/RoleManager，不再有平行管理契约。
+/// 共享契约的公开接口不接收口令散列参数。
+/// 用户与角色的管理写入口不在共享契约里。
 /// </remarks>
 public sealed class ContractSurfaceTests
 {
     /// <summary>
-    /// 共享契约不包含用户管理存储，别的插件拿不到口令散列写入口
+    /// 验证共享契约不暴露管理存储与口令散列写入口
     /// </summary>
     [Test]
     public async Task SharedContracts_ExposeNoPasswordHashWriteSurface()
@@ -40,10 +40,9 @@ public sealed class ContractSurfaceTests
     }
 
     /// <summary>
-    /// 实现程序集不再暴露平行管理契约与其 EF 实现
+    /// 验证实现程序集不暴露平行管理契约及实现
     /// </summary>
     /// <remarks>
-    /// 管理写入口是原生 UserManager/RoleManager，平行契约与其默认实现一并移除。
     /// 实现程序集的公开面不是契约，不承诺兼容。
     /// </remarks>
     [Test]

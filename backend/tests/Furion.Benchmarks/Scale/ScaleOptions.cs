@@ -5,20 +5,18 @@
 namespace Furion.Benchmarks.Scale;
 
 /// <summary>
-/// 规模场景的工作量参数，控制每个场景跑多大数据量
+/// 规模场景工作量参数
 /// </summary>
 /// <remarks>
-/// 规模指一次跑多少数据量，数字越大跑得越久。
 /// 由命令行解析得到，未指定的项用内置默认值。
-/// 内置默认值为事件 1 万订阅、发布 2 万次、请求 10 万、ALC 10 次与故障 5 秒 8 线程。
 /// 只在排障或压测时调大。
 /// </remarks>
-/// <param name="Events">事件订阅者数量</param>
-/// <param name="Publishes">单订阅者发布次数</param>
-/// <param name="Requests">在途请求登记数量</param>
-/// <param name="AlcRounds">ALC 回收重复轮数</param>
-/// <param name="FaultSeconds">故障并发每阶段持续秒数</param>
-/// <param name="FaultWorkers">故障并发工作线程数</param>
+/// <param name="Events">事件订阅者数量，默认 1 万</param>
+/// <param name="Publishes">单订阅者发布次数，默认 2 万</param>
+/// <param name="Requests">在途请求登记数量，默认 10 万</param>
+/// <param name="AlcRounds">ALC 回收重复轮数，默认 10</param>
+/// <param name="FaultSeconds">故障并发每阶段持续秒数，默认 5 秒</param>
+/// <param name="FaultWorkers">故障并发工作线程数，默认 8</param>
 internal sealed record ScaleOptions(
     int Events,
     int Publishes,
@@ -28,7 +26,7 @@ internal sealed record ScaleOptions(
     int FaultWorkers)
 {
     /// <summary>
-    /// 解析命令行参数，写法如 --events=100000，未写的项用内置规模
+    /// 解析命令行规模参数
     /// </summary>
     /// <param name="args">命令行参数</param>
     /// <returns>规模参数</returns>

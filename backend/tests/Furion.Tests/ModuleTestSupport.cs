@@ -34,7 +34,7 @@ public abstract class CountingModule : IFurionModule
 /// </summary>
 /// <remarks>
 /// 计数保存在进程内静态字段，多个用例会互相影响。
-/// 断言前必须调用 Reset，否则读到上一次的计数。
+/// 断言前必须调用 <see cref="Reset" />，否则读到上一次的计数。
 /// </remarks>
 public static class ModuleInvocationCounter
 {

@@ -13,8 +13,7 @@ namespace Furion.Tests;
 /// Furion 全局入口测试
 /// </summary>
 /// <remarks>
-/// 入口指 AddFurion、UseFurion 与 FurionApp 这类宿主启动位置。
-/// 大脑指随宿主进程启动的插件运行时，它的分发面把请求转给插件。
+/// 入口指 <c>AddFurion</c>、<c>UseFurion</c> 与 <c>FurionApp</c> 这类宿主启动位置。
 /// 覆盖标识解析、两个生命周期阶段的装配、优雅停机与自重启。
 /// 部分用例绑定本机端口与进程级静态状态，归入串行资源集合。
 /// </remarks>
@@ -66,7 +65,7 @@ public sealed class FurionEntryTests
     }
 
     /// <summary>
-    /// 验证创建宿主并应用配置
+    /// 验证创建宿主应用配置并可对外服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -91,7 +90,7 @@ public sealed class FurionEntryTests
     }
 
     /// <summary>
-    /// 验证宿主模块两期装配均被调用，构建期注册服务、应用期挂载管道标记
+    /// 验证宿主模块构建期与应用期装配均被调用
     /// </summary>
     [Test]
     public async Task CreateApp_WithHostModule_InvokesBuilderAndAppPhases()
@@ -110,7 +109,7 @@ public sealed class FurionEntryTests
     }
 
     /// <summary>
-    /// 验证带停机令牌的 Run 优雅停机
+    /// 验证带停机令牌的 <c>Run</c> 优雅停机
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -161,7 +160,7 @@ public sealed class FurionEntryTests
     }
 
     /// <summary>
-    /// 验证省略命令行参数时按空参数投影启动并进入配置校验
+    /// 验证省略命令行参数时按空参数启动并校验配置
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -229,7 +228,7 @@ public sealed class FurionEntryTests
     /// <param name="client">HTTP 客户端</param>
     /// <param name="baseAddress">宿主监听地址</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>分发面响应，未知插件返回 404 表示宿主已服务</returns>
+    /// <returns>分发面响应，未知插件返回 404</returns>
     private static async Task<HttpResponseMessage> PollServingAsync(HttpClient client, Uri baseAddress, CancellationToken cancellationToken)
     {
         var url = new Uri(baseAddress, "/furion/missing-plugin/probe");

@@ -33,7 +33,7 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证安装普通插件保留同插件已登记的未回收待重启条目
+    /// 验证安装普通插件保留已登记的待重启条目
     /// </summary>
     [Test]
     public async Task Install_RegularPlugin_KeepsUnloadRestartEntry()
@@ -102,15 +102,14 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证存在待重启项时拒绝启用并保留条目
+    /// 验证待重启条目可撤销时启用成功并清条目
     /// </summary>
     /// <remarks>
-    /// 失败限流与旧装载上下文回收时机决定该条目是否仍可撤销。
-    /// 已回收则启用时撤销并成功，未回收则拒绝并保留。
+    /// 装载上下文已回收时启用撤销待重启条目并激活插件。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Enable_PendingRestart_ThrowsAndKeepsEntry(CancellationToken cancellationToken)
+    public async Task Enable_PendingRestart_RemovesEntryAndActivates(CancellationToken cancellationToken)
     {
         using var testContext = new RegistryTestContext();
         testContext.Host.AssemblyResolver = _ => typeof(FurionPluginRegistryRestartTests).Assembly;
@@ -140,7 +139,7 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证待重启记录可见性过滤隐藏重新启用的 disable 条目
+    /// 验证可见性过滤隐藏已启用记录的禁用条目
     /// </summary>
     [Test]
     public async Task PendingRestarts_DisableEntryWithEnabledRecord_Hidden()
@@ -153,7 +152,7 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证待重启记录可见性过滤隐藏无记录的 disable 条目
+    /// 验证可见性过滤隐藏无记录的禁用条目
     /// </summary>
     [Test]
     public async Task PendingRestarts_DisableEntryWithoutRecord_Hidden()
@@ -175,7 +174,7 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证大脑自身恒为已激活且空标识抛出参数异常
+    /// 验证大脑恒为已激活且空白标识抛参数异常
     /// </summary>
     [Test]
     public async Task IsActive_BrainAndBlank()
@@ -188,7 +187,7 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证安装激活失败时记录 Failed 并注销能力与订阅
+    /// 验证安装激活失败时记录失败并注销能力与订阅
     /// </summary>
     [Test]
     public async Task Install_ActivationFails_MarksFailedAndEvicts()
@@ -254,7 +253,7 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证启动激活失败时记录 Failed 并发布失败事件
+    /// 验证启动激活失败时记录失败并发布失败事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -474,10 +473,10 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 删除先失败指定次数再成功的插件文件存储替身
+    /// 删除先失败指定次数再成功的存储替身
     /// </summary>
     /// <remarks>
-    /// 删除前若干次删除抛 IOException，之后转给真实存储 IOException，随后转给真实文件存储。
+    /// 达到失败次数前每次删除抛 <see cref="IOException" />。
     /// </remarks>
     private sealed class FlakyDeleteStorage : IFurionPluginStorage
     {
@@ -492,7 +491,7 @@ public sealed class FurionPluginRegistryRestartTests
         private int _failuresRemaining;
 
         /// <summary>
-        /// 初始化抖动删除存储
+        /// 初始化存储与剩余失败次数
         /// </summary>
         /// <param name="environment">宿主环境</param>
         /// <param name="failures">失败次数</param>
@@ -512,7 +511,7 @@ public sealed class FurionPluginRegistryRestartTests
         public Task StageAsync(string pluginId, Stream package, CancellationToken cancellationToken) => _inner.StageAsync(pluginId, package, cancellationToken);
 
         /// <inheritdoc />
-        /// <exception cref="IOException">删除前若干次抛出</exception>
+        /// <exception cref="IOException">失败次数未用尽时抛出</exception>
         public Task DeleteAsync(string pluginId, CancellationToken cancellationToken)
         {
             if (_failuresRemaining > 0)
@@ -547,10 +546,10 @@ public sealed class FurionPluginRegistryRestartTests
     }
 
     /// <summary>
-    /// 验证启动补激活不删除本轮新登记的待重启条目
+    /// 验证启动补激活不删除新登记的待重启条目
     /// </summary>
     /// <remarks>
-    /// 激活期新登记的契约冲突条目必须保留到宿主重启，不能被本轮收尾清理掉。
+    /// 激活期新登记的契约冲突条目必须保留到宿主重启，不能在激活收尾时被清理。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -10,7 +10,7 @@ namespace Furion.Tests.MinimalIdentityPlugin;
 /// 最小身份插件入口
 /// </summary>
 /// <remarks>
-/// 只实现身份接口，用来验证替换身份实现时宿主与管理台零改动。
+/// 入口只处理生命周期，身份实现由模块装配。
 /// </remarks>
 public sealed class MinimalIdentityPlugin : IFurionPlugin
 {

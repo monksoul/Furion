@@ -11,7 +11,8 @@ namespace Furion.Benchmarks.Serialization;
 /// 框架 JSON 序列化与反序列化基准
 /// </summary>
 /// <remarks>
-/// 测平台默认选项下的一次往返，默认选项含 camelCase、大小写不敏感、枚举字符串与非 ASCII 原样。
+/// 测平台默认选项下的一次往返。
+/// 默认选项含 camelCase、大小写不敏感、枚举字符串与非 ASCII 原样。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
@@ -62,11 +63,17 @@ public class JsonSerializationBenchmarks
     public sealed record SampleRecord(int Id, string Name, bool Enabled, SampleKind Kind, DateTimeOffset ModifiedAt);
 
     /// <summary>
-    /// 样例分类，走字符串枚举转换器
+    /// 样例分类，序列化为字符串枚举
     /// </summary>
     public enum SampleKind
     {
+        /// <summary>
+        /// 标准
+        /// </summary>
         Standard,
+        /// <summary>
+        /// 扩展
+        /// </summary>
         Extended
     }
 }

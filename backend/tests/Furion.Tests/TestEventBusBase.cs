@@ -12,7 +12,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 只要求实现订阅、广播与定向广播三个核心成员。
 /// 其余可选面默认按不支持抛出，测试需要用哪个就覆写哪个。
-/// 归属参数为空表示当前插件，替身不区分归属，直接转到无归属订阅。
+/// 订阅的归属参数为空时转到无归属订阅，非空时抛出 <see cref="NotSupportedException" />。
 /// </remarks>
 internal abstract class TestEventBusBase : IFurionEventBus
 {

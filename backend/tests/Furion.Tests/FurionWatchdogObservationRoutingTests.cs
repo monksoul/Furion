@@ -10,17 +10,16 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 超时、放弃与隔离事件可能来自没有异步上下文的线程。
-/// 此时事件必须送到发起宿主的观测目标，而不是进程里最后装配的那个宿主。
+/// 事件必须送到发起宿主的观测目标，而不是最后装配的宿主。
 /// </remarks>
 public sealed class FurionWatchdogObservationRoutingTests
 {
     /// <summary>
-    /// 没有异步上下文时，隔离事件仍能到达发起宿主的 bus
+    /// 验证无异步上下文时隔离事件到达发起宿主
     /// </summary>
     /// <remarks>
-    /// 先起宿主 A 再起宿主 B，B 会成为进程级最近装配的目标。
-    /// 在抑制异步上下文的线程上为 A 发布隔离事件，A 的 bus 必须收到。
-    /// 抑制 ExecutionContext 用来模拟定时器线程与启动期没有异步上下文的情形。
+    /// 宿主 B 后装配，是进程级最近装配的目标。
+    /// 在抑制异步上下文的线程上为宿主 A 发布事件，宿主 A 必须收到。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

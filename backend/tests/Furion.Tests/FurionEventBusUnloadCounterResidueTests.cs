@@ -45,7 +45,7 @@ public sealed class FurionEventBusUnloadCounterResidueTests
     }
 
     /// <summary>
-    /// 串行投递时，排在后面、尚未执行的订阅在 RemoveAll 之后才被调用，也不重建计数条目
+    /// 验证串行投递中后序订阅在清理后不重建计数条目
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

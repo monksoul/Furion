@@ -16,14 +16,10 @@ namespace Furion.Identity.Tests;
 /// <summary>
 /// 身份数据存储与用户目录的测试
 /// </summary>
-/// <remarks>
-/// 每个用例使用独立的内存 SQLite 数据库。
-/// 数据库用完即释放，不依赖外部数据库。
-/// </remarks>
 public sealed class FurionIdentityDataTests
 {
     /// <summary>
-    /// 验证用户名单一索引在重复用户名时抛 DbUpdateException
+    /// 验证重复用户名时抛 <see cref="DbUpdateException" />
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -43,7 +39,7 @@ public sealed class FurionIdentityDataTests
     /// 验证创建时间来自注入的时钟而不是系统时钟
     /// </summary>
     /// <remarks>
-    /// 同一批保存的用户与角色共用同一时刻，测试可精确断言。
+    /// 同一批保存的用户与角色共用同一时刻。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -65,7 +61,7 @@ public sealed class FurionIdentityDataTests
     }
 
     /// <summary>
-    /// 验证角色名单一索引在重复角色名时抛 DbUpdateException
+    /// 验证重复角色名时抛 <see cref="DbUpdateException" />
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -82,7 +78,7 @@ public sealed class FurionIdentityDataTests
     }
 
     /// <summary>
-    /// 验证分配角色时经作用域把吊销审计交给注册的审计存储
+    /// 验证分配角色时经作用域写吊销审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -114,7 +110,7 @@ public sealed class FurionIdentityDataTests
     }
 
     /// <summary>
-    /// 验证目录能力只读投影用户与角色并按标识查找
+    /// 验证目录投影用户与角色并可按标识查找
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -144,7 +140,7 @@ public sealed class FurionIdentityDataTests
     }
 
     /// <summary>
-    /// 验证目录能力全量替换并回读用户角色分配
+    /// 验证目录全量替换并回读用户角色分配
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -213,7 +209,7 @@ public sealed class FurionIdentityDataTests
     }
 
     /// <summary>
-    /// 验证当前租户只能看到本租户用户，且不能读写其他租户的角色段
+    /// 验证租户上下文过滤用户并拒绝跨租户角色
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -9,7 +9,7 @@ namespace Furion.Tests.SignalRPlugin;
 /// </summary>
 /// <remarks>
 /// 每次 hub 调用解析一个实例，同一次调用内多次解析得到同一个。
-/// 用来确认插件注册的作用域服务在 hub 里可用。
+/// 插件注册的作用域服务在 hub 里可用。
 /// </remarks>
 public interface ISignalRPluginScopedService
 {

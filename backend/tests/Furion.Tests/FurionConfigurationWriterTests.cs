@@ -130,7 +130,7 @@ public sealed class FurionConfigurationWriterTests
     }
 
     /// <summary>
-    /// 验证宿主容器注册宿主面写面与按消费方归属的插件面写面
+    /// 验证宿主容器按消费方注册宿主面与插件面写面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

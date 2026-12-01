@@ -15,7 +15,6 @@ namespace Furion.Tests;
 /// <remarks>
 /// 令牌取值为 <see cref="RejectedToken"/> 时认证失败，其余非空令牌认证成功。
 /// 完整性验签要求令牌先经认证方案确认。
-/// 代替真实认证插件。
 /// </remarks>
 internal static class FurionTestAuthentication
 {
@@ -38,7 +37,7 @@ internal static class FurionTestAuthentication
     }
 
     /// <summary>
-    /// 接受任意非空令牌的认证处理器
+    /// 除拒绝令牌外接受非空令牌的认证处理器
     /// </summary>
     /// <param name="options">方案选项</param>
     /// <param name="loggerFactory">日志工厂</param>

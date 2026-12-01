@@ -14,12 +14,13 @@ namespace Furion.Tests;
 /// 插件互调的端到端测试集合
 /// </summary>
 /// <remarks>
-/// 真实宿主与真实传输，逐条覆盖调用方身份、租户传播、调用方清单、强制拒绝、深度上限、外部请求放行与自调禁止。
+/// 真实宿主与真实传输，覆盖调用方身份、租户传播与调用方清单。
+/// 还覆盖强制拒绝、深度上限、外部请求放行与自调禁止。
 /// </remarks>
 public sealed class FurionPluginCallFlowTests
 {
     /// <summary>
-    /// 验证万次真实 HTTP 插件互调无一丢失且在限定时间内完成
+    /// 验证万次真实 HTTP 互调无一丢失且在 60 秒内跑完
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -78,7 +79,7 @@ public sealed class FurionPluginCallFlowTests
     }
 
     /// <summary>
-    /// 验证调用方清单外的互调被拒且目标端点不执行
+    /// 验证调用方清单外的互调被拒并返回调用拒绝错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -155,7 +156,7 @@ public sealed class FurionPluginCallFlowTests
     }
 
     /// <summary>
-    /// 验证运行期映射端点未携带互调头时仍走用户令牌守门
+    /// 验证运行期映射端点未携带互调头时返回未授权
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -214,7 +215,7 @@ public sealed class FurionPluginCallFlowTests
     }
 
     /// <summary>
-    /// 给 beta 加一个回写调用方的 /echo 端点
+    /// 给 beta 加一个回写调用方的 <c>/echo</c> 端点
     /// </summary>
     /// <param name="app">已启动的 Web 应用</param>
     private static void AddEcho(WebApplication app)
@@ -248,8 +249,8 @@ public sealed class FurionPluginCallFlowTests
     /// 装配并启动互调测试宿主
     /// </summary>
     /// <param name="declarations">端点声明组</param>
-    /// <param name="maxInteropDepth">互调深度上限，空表示取平台默认值</param>
-    /// <param name="configure">宿主配置回调，空表示不附加</param>
+    /// <param name="maxInteropDepth">互调深度上限，默认空表示取平台默认值</param>
+    /// <param name="configure">宿主配置回调，默认空表示不附加</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>已启动的 Web 应用</returns>
     private static async Task<WebApplication> BootAsync((string PluginId, string Path, string Handler, bool InteropOnly, string[]? Callers)[] declarations, int? maxInteropDepth = null, Action<FurionOptions>? configure = null, CancellationToken cancellationToken = default)
@@ -280,7 +281,7 @@ public sealed class FurionPluginCallFlowTests
 /// 互调端点处理器夹具
 /// </summary>
 /// <remarks>
-/// WhoAmI 处理器返回调用方插件标识与租户标识，请求没有调用方时返回 none。
+/// 处理器返回调用方插件标识与租户标识，没有调用方时返回 <c>none</c>。
 /// 测试用它断言目标端点读到了已验证调用方，并确认租户标识随请求传到目标端点。
 /// </remarks>
 public static class PluginCallRouteFixtures

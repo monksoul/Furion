@@ -12,8 +12,7 @@ namespace Furion.Tests;
 /// 共享契约程序集预装载的测试
 /// </summary>
 /// <remarks>
-/// 清单 contracts 声明的契约程序集按安装目录找到并提前装载。
-/// 装载进宿主默认的程序集装载上下文，整个进程共用同一份。
+/// 清单声明的契约程序集按安装目录提前装载进宿主默认上下文，整个进程共用同一份。
 /// 宿主没有引用这些程序集时类型解析也不失败。
 /// 程序集缺失时按专属错误码归因。
 /// </remarks>
@@ -88,7 +87,7 @@ public sealed class FurionSharedContractPreloadTests
     }
 
     /// <summary>
-    /// 验证未登记契约的插件预装载零动作且未知插件的撤销零动作
+    /// 验证未登记契约的预装载与未知插件撤销均零动作
     /// </summary>
     [Test]
     public void Preload_PluginWithoutContracts_IsNoOp()
@@ -134,7 +133,7 @@ public sealed class FurionSharedContractPreloadTests
     }
 
     /// <summary>
-    /// 验证按名解析在文件缺失且目录不存在时回答空
+    /// 验证文件与目录缺失时按名解析返回为空
     /// </summary>
     [Test]
     public async Task Resolve_MissingDirectory_ReturnsNull()
@@ -144,7 +143,7 @@ public sealed class FurionSharedContractPreloadTests
     }
 
     /// <summary>
-    /// 验证空名被拒绝
+    /// 验证空名解析与预装载抛参数异常
     /// </summary>
     [Test]
     public async Task Resolve_BlankName_Throws()
@@ -208,7 +207,7 @@ public sealed class FurionSharedContractPreloadTests
     }
 
     /// <summary>
-    /// 验证第二个同名契约提供者被拒绝，且移除首个提供者后没有可回落提供者
+    /// 验证同名契约第二提供者被拒且移除首个后无回落提供者
     /// </summary>
     [Test]
     public async Task Remove_FirstProvider_LeavesNoFallbackProvider()

@@ -37,10 +37,11 @@ public sealed class ProfilePasswordLengthTests
     }
 
     /// <summary>
-    /// 验证所有请求模型能被 MVC 模型校验器接受
+    /// 验证请求模型经 MVC 模型校验不抛异常
     /// </summary>
     /// <remarks>
-    /// 校验特性直接放在 record 主构造函数参数上，不能使用 property 目标，否则 MVC 复杂对象校验会直接抛异常。
+    /// 校验特性必须放在记录的主构造参数上。
+    /// 放到属性目标上会让 MVC 复杂对象校验抛异常。
     /// </remarks>
     [Test]
     public async Task RequestModels_MvcModelValidation_Succeeds()
@@ -86,7 +87,7 @@ public sealed class ProfilePasswordLengthTests
     }
 
     /// <summary>
-    /// 验证两个请求模型与登录共用一个长度上限常量
+    /// 验证两个请求模型共用登录口令长度上限
     /// </summary>
     [Test]
     public async Task RequestModels_UseLoginMaximumLength()
@@ -125,7 +126,7 @@ public sealed class ProfilePasswordLengthTests
     /// <summary>
     /// 构造超过登录上限的口令
     /// </summary>
-    /// <returns>129 字符串</returns>
+    /// <returns>129 字符的口令</returns>
     private static string TooLongPassword() =>
         new(Enumerable.Range(0, FurionIdentityPasswordPolicy.MaximumLength + 1)
             .Select(static index => (char)('a' + index % 26))

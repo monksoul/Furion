@@ -11,13 +11,13 @@ namespace Furion.Tests;
 /// 问题详情写出测试
 /// </summary>
 /// <remarks>
-/// 宿主注册自定义 IProblemDetailsService 时必须走原生服务。
+/// 宿主注册自定义 <see cref="IProblemDetailsService" /> 时必须走原生服务。
 /// 没有原生服务时回退到平台统一 JSON，字段结构不变。
 /// </remarks>
 public sealed class FurionProblemResponseTests
 {
     /// <summary>
-    /// 验证 AddFurion 默认注册原生问题详情服务
+    /// 验证 <c>AddFurion</c> 默认注册原生问题详情服务
     /// </summary>
     [Test]
     public async Task AddFurion_RegistersNativeProblemDetailsService()
@@ -77,7 +77,7 @@ public sealed class FurionProblemResponseTests
     }
 
     /// <summary>
-    /// 验证校验失败 denial 映射为 400 并带字段
+    /// 验证校验失败拒绝映射为 400 并带字段
     /// </summary>
     [Test]
     public async Task ValidationDenial_MapsTo400WithField()
@@ -90,7 +90,7 @@ public sealed class FurionProblemResponseTests
     }
 
     /// <summary>
-    /// 携带校验失败 denial 的业务异常
+    /// 携带校验失败拒绝的业务异常
     /// </summary>
     private sealed class ValidationDenialException() : FurionException(
         "user.password_policy",

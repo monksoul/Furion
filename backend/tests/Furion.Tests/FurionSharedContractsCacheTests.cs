@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionSharedContractsCacheTests
 {
     /// <summary>
-    /// 同一契约重复解析返回同一个已装载程序集实例
+    /// 验证同一契约重复解析返回同一程序集实例
     /// </summary>
     [Test]
     public async Task Resolve_Repeated_ReturnsSameCachedAssembly()

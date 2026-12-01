@@ -17,7 +17,7 @@ namespace Furion.Identity.Tests;
 /// </summary>
 /// <remarks>
 /// 验证共享契约与内部管理服务在插件容器中按作用域注册并可解析为非空实例。
-/// 数据库用内存 SQLite，用完即释放。
+/// 数据库用内存 SQLite。
 /// </remarks>
 public sealed class FurionIdentityStoreRegistrationTests
 {
@@ -39,7 +39,7 @@ public sealed class FurionIdentityStoreRegistrationTests
     }
 
     /// <summary>
-    /// 验证存储契约与管理服务在作用域内均可解析为非空实例
+    /// 验证存储契约与管理服务都能解析出非空实例
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -61,7 +61,7 @@ public sealed class FurionIdentityStoreRegistrationTests
     }
 
     /// <summary>
-    /// 验证 UserManager 通过薄适配读取现有用户表
+    /// 验证用户管理器经薄适配读取现有用户表
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -93,10 +93,10 @@ public sealed class FurionIdentityStoreRegistrationTests
     }
 
     /// <summary>
-    /// 验证 RoleManager 通过薄适配建角色并按名称查回
+    /// 验证角色管理器经薄适配建角色并按名称查回
     /// </summary>
     /// <remarks>
-    /// 角色管理走原生 RoleManager 与 IRoleStore，角色管理端点也由它写入。
+    /// 角色管理走原生角色管理器与角色存储。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -122,10 +122,10 @@ public sealed class FurionIdentityStoreRegistrationTests
     }
 
     /// <summary>
-    /// 验证 UserManager 经原生用户角色存储增删角色
+    /// 验证用户管理器经原生用户角色存储增删角色
     /// </summary>
     /// <remarks>
-    /// 用户角色关联仍落在现有 UserRoles 表，读写都走 Identity 契约。
+    /// 用户角色关联落在用户角色关联表，读写都走原生契约。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -159,10 +159,11 @@ public sealed class FurionIdentityStoreRegistrationTests
     }
 
     /// <summary>
-    /// 验证管理面角色存储能读到经 UserManager 写入的角色分配
+    /// 验证管理面角色存储能读到经用户管理器写入的分配
     /// </summary>
     /// <remarks>
-    /// 角色分配只有一张 UserRoles 表，Identity 写入的行必须对租户感知的管理面可见。
+    /// 角色分配集中在一张关联表。
+    /// 原生 Identity 写入的行必须对租户感知的管理面可见。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -220,7 +221,7 @@ public sealed class FurionIdentityStoreRegistrationTests
 }
 
 /// <summary>
-/// 服务集合的生命周期取数扩展
+/// 服务集合的生命周期读取扩展
 /// </summary>
 internal static class ServiceCollectionExtensions
 {

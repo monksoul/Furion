@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginDependencySpecTests
 {
     /// <summary>
-    /// 只写插件标识时不限制版本
+    /// 验证只写插件标识时不限制版本
     /// </summary>
     [Test]
     public async Task Parse_IdOnly_LeavesBothBoundsOpen()
@@ -33,7 +33,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 只写下限或只写上限时另一侧保持开放
+    /// 验证只写下限或上限时另一侧保持开放
     /// </summary>
     /// <param name="spec">依赖声明文本</param>
     /// <param name="expected">期望的规范化输出</param>
@@ -51,7 +51,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 非法声明各自被拒
+    /// 验证非法声明各自被拒
     /// </summary>
     /// <param name="spec">依赖声明文本</param>
     [Test]
@@ -66,7 +66,7 @@ public sealed class FurionPluginDependencySpecTests
         => await Assert.That(() => FurionPluginDependency.Parse(spec)).ThrowsExactly<ArgumentException>();
 
     /// <summary>
-    /// 满足判定的边界分别为含下限与不含上限
+    /// 验证满足判定的边界为含下限与不含上限
     /// </summary>
     /// <param name="installed">已安装版本</param>
     /// <param name="expected">是否满足</param>
@@ -84,7 +84,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 两端都不限制时未安装版本也算满足，限制任一端时未安装版本不满足
+    /// 验证未安装版本仅在两端都不限制时满足
     /// </summary>
     [Test]
     public async Task IsSatisfiedBy_MissingInstalledVersion_DependsOnBounds()
@@ -95,7 +95,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 对象形态要求 id 必填并支持可选的版本与参数
+    /// 验证对象形态的标识必填，版本与参数可选
     /// </summary>
     [Test]
     public async Task Parse_ObjectForm_CarriesVersionAndOptions()
@@ -114,7 +114,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 对象形态省略 version 与 options 时两者都为空
+    /// 验证对象形态省略版本与参数时两者为空
     /// </summary>
     [Test]
     public async Task Parse_ObjectFormWithoutOptionalFields_LeavesThemNull()
@@ -129,7 +129,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 对象形态的空值字段按省略处理
+    /// 验证对象形态的空值字段按省略处理
     /// </summary>
     [Test]
     public async Task Parse_ObjectFormWithNullFields_AreTreatedAsAbsent()
@@ -143,7 +143,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 非字符串非对象的节点被拒
+    /// 验证非字符串非对象的节点被拒
     /// </summary>
     [Test]
     public async Task Parse_NonStringNonObjectNode_Throws()
@@ -155,7 +155,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 对象形态的字段类型与必填各自被校验
+    /// 验证对象形态的字段类型与必填校验
     /// </summary>
     /// <param name="json">依赖节点 JSON</param>
     [Test]
@@ -173,7 +173,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 依赖数组转换器按元素形态读写
+    /// 验证依赖数组转换器按元素形态读写
     /// </summary>
     [Test]
     public async Task Converter_RoundTripsStringAndObjectElements()
@@ -202,7 +202,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 依赖数组显式写成空引用时归一为空列表
+    /// 验证依赖数组写成空引用时归一为空列表
     /// </summary>
     [Test]
     public async Task Converter_NullArray_ReturnsEmptyList()
@@ -217,7 +217,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 依赖数组不是数组形态时转换器抛出 JSON 异常
+    /// 验证依赖数组不是数组形态时抛出 JSON 异常
     /// </summary>
     [Test]
     public async Task Converter_NonArrayToken_Throws()
@@ -229,7 +229,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 对象形态写出时省略空的 version 与 options
+    /// 验证对象形态写出时省略空的版本与参数
     /// </summary>
     [Test]
     public async Task Converter_ObjectFormWithoutOptionalFields_WritesIdOnly()
@@ -242,7 +242,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 依赖数组写成空引用时转换器写出 JSON null 而不是抛异常
+    /// 验证依赖数组为空引用时转换器写出空值不抛异常
     /// </summary>
     [Test]
     public async Task Converter_NullValue_WritesNull()
@@ -254,7 +254,7 @@ public sealed class FurionPluginDependencySpecTests
     }
 
     /// <summary>
-    /// 元素声明非法时转换器抛出 JSON 异常而不是参数异常
+    /// 验证元素声明非法时转换器抛 JSON 异常而非参数异常
     /// </summary>
     /// <param name="json">依赖数组 JSON</param>
     [Test]

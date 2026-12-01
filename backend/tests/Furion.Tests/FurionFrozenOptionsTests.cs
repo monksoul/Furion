@@ -10,7 +10,7 @@ namespace Furion.Tests;
 /// 冻结选项视图测试
 /// </summary>
 /// <remarks>
-/// 冻结值不会变化，但变更订阅仍按原生 IOptionsMonitor 契约返回可释放对象。
+/// 冻结值不会变化，变更订阅仍按原生 <see cref="IOptionsMonitor{T}" /> 契约返回可释放对象。
 /// </remarks>
 public sealed class FurionFrozenOptionsTests
 {
@@ -29,7 +29,7 @@ public sealed class FurionFrozenOptionsTests
     }
 
     /// <summary>
-    /// 验证快照视图按原生契约注册为作用域生命周期
+    /// 验证快照视图注册为作用域生命周期
     /// </summary>
     [Test]
     public async Task Snapshot_IsScoped()

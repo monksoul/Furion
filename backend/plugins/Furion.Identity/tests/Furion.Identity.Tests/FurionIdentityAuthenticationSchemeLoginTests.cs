@@ -14,14 +14,13 @@ namespace Furion.Identity.Tests;
 /// 登录认证方式的逐分支测试
 /// </summary>
 /// <remarks>
-/// 登录是整条认证链路的入口，每个拒绝分支都必须有独立断言。
-/// 分支覆盖输入非法、限流锁定、内置默认口令、未知用户、停用用户、租户不符、口令错误、跨租户非成员、签发失败。
-/// 成功分支同时钉住"清零失败计数"与"落成功审计"两件事。
+/// 每个拒绝分支都有独立断言。
+/// 成功分支同时覆盖失败计数清零与成功审计。
 /// </remarks>
 public sealed class FurionIdentityAuthenticationSchemeLoginTests
 {
     /// <summary>
-    /// 输入非法时直接拒绝，不触发限流、查询与审计
+    /// 验证非法输入被拒且不计失败不写审计
     /// </summary>
     /// <param name="username">用户名</param>
     /// <param name="password">口令</param>
@@ -46,11 +45,10 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 匿名者反复错误登录时锁定时长按预算放大且有上限
+    /// 验证反复失败时锁定翻倍有上限，清锁后可登录
     /// </summary>
     /// <remarks>
     /// 同一账号在退避窗口内前 3 次按原生时长锁定，之后每次翻倍，最长 24 小时。
-    /// 锁定期间的尝试不刷新 LockoutEnd。
     /// 管理员清锁后账号所有者可以立即登录。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -92,7 +90,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 限流锁定时拒绝并落锁定审计
+    /// 验证限流锁定时拒绝并写锁定审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -111,7 +109,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 未知用户拒绝并记失败，响应耗时走等价口令校验
+    /// 验证未知用户被拒并记失败与审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -129,7 +127,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 停用用户拒绝
+    /// 验证停用用户被拒并记失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -147,7 +145,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 用户所属租户与请求租户不一致时拒绝
+    /// 验证用户租户与请求租户不一致时被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -165,7 +163,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 口令错误时拒绝并记失败，不清零失败计数
+    /// 验证口令错误被拒且不清零失败计数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -184,7 +182,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 宿主域用户不是请求租户的成员时拒绝
+    /// 验证宿主域用户不是请求租户成员时被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -202,7 +200,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 凭据正确时签发令牌、清零失败计数并落成功审计
+    /// 验证凭据正确时签发令牌并清零计数、写成功审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -229,7 +227,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 签发失败时拒绝并落失败审计
+    /// 验证签发失败时拒绝并写失败审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

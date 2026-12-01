@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// 插件端点在飞请求登记中间件测试
 /// </summary>
 /// <remarks>
-/// 覆盖非插件端点直通、跨域预检不登记、插件取消在飞请求时断连，以及正常结束释放登记。
+/// 覆盖非插件端点直通、跨域预检不登记、插件取消在飞请求时断连与正常结束释放登记。
 /// </remarks>
 public sealed class FurionPluginRequestTrackingMiddlewareTests
 {
@@ -89,7 +89,7 @@ public sealed class FurionPluginRequestTrackingMiddlewareTests
     /// <summary>
     /// 创建插件端点上下文
     /// </summary>
-    /// <param name="services">请求服务提供器</param>
+    /// <param name="services">请求服务提供器，默认空时新建空容器</param>
     /// <returns>HTTP 上下文</returns>
     private static DefaultHttpContext CreateContext(IServiceProvider? services = null)
     {
@@ -102,8 +102,8 @@ public sealed class FurionPluginRequestTrackingMiddlewareTests
     /// 统计断连次数的请求生命周期特性替身
     /// </summary>
     /// <remarks>
-    /// 实现请求生命周期特性，Abort 每次调用把计数器加一。
-    /// 供测试断言中间件在认证失败时是否主动断连。
+    /// 实现请求生命周期特性，<see cref="IHttpRequestLifetimeFeature.Abort" /> 每次调用把计数器加一。
+    /// 供测试断言中间件在插件取消在途请求时是否主动断连。
     /// </remarks>
     private sealed class ProbeLifetimeFeature : IHttpRequestLifetimeFeature
     {

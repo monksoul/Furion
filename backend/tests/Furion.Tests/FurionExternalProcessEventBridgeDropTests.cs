@@ -206,7 +206,6 @@ public sealed class FurionExternalProcessEventBridgeDropTests
         /// <summary>
         /// 接受连接并挂起
         /// </summary>
-        /// <returns>接受结束的任务</returns>
         private async Task AcceptLoopAsync()
         {
             try

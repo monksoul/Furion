@@ -22,7 +22,7 @@ namespace Furion.Tests;
 public sealed class FurionPageHandlerAuthorizationTests
 {
     /// <summary>
-    /// 验证全部处理器都标注 AllowAnonymous 时整页匿名
+    /// 验证全部处理器标注 AllowAnonymous 时整页匿名
     /// </summary>
     [Test]
     public async Task PageHandlerAllowAnonymous_IsAnonymous()
@@ -57,7 +57,7 @@ public sealed class FurionPageHandlerAuthorizationTests
     }
 
     /// <summary>
-    /// 验证处理器级权限与页面级权限不一致时在模型期报错，不会放大到其他处理器
+    /// 验证处理器级权限与页面级权限不一致时模型期报错
     /// </summary>
     [Test]
     public async Task PageHandlerPermission_DoesNotAffectOtherHandlers()

@@ -9,14 +9,13 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 租户标识只允许字母、数字、点、横线、下划线。
-/// 斜杠、反斜杠、冒号、空格等写法一律拒绝。
 /// 切换租户只在当前异步上下文里生效，退出作用域即还原。
 /// 并发执行的代码各用各的租户上下文，互不串扰。
 /// </remarks>
 public sealed class FurionTenantTests
 {
     /// <summary>
-    /// 验证空与空白标识拒绝
+    /// 验证空与空白标识抛参数异常
     /// </summary>
     /// <param name="tenantId">非法标识</param>
     [Test]
@@ -147,7 +146,7 @@ public sealed class FurionTenantTests
     }
 
     /// <summary>
-    /// 验证限定入口空值校验
+    /// 验证限定入口空白名称抛参数异常
     /// </summary>
     [Test]
     public async Task Tenant_QualifyWithBlankName_Throws()
@@ -279,7 +278,7 @@ public sealed class FurionTenantTests
     }
 
     /// <summary>
-    /// 验证空上下文读取拒绝
+    /// 验证空上下文读取抛参数异常
     /// </summary>
     [Test]
     public async Task GetFurionTenant_NullContext_Throws()
@@ -309,7 +308,7 @@ public sealed class FurionTenantTests
     }
 
     /// <summary>
-    /// 验证解析上下文空值校验与载荷
+    /// 验证解析上下文空参数抛异常并保留载荷
     /// </summary>
     [Test]
     public async Task ResolveContext_ValidatesAndHoldsPayload()

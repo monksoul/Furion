@@ -5,15 +5,15 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查事件处理器在后台执行体内还原发布方租户
+/// 事件处理器还原发布方租户的测试
 /// </summary>
 /// <remarks>
-/// 投递用 ExecutionContext.SuppressFlow 隔离其余上下文，租户这一维在工作体内显式还原。
+/// 投递时隔离其余上下文，只还原租户这一维。
 /// </remarks>
 public sealed class FurionTenantEventTests
 {
     /// <summary>
-    /// 在某租户内发布事件，处理器内看到的当前租户等于发布租户
+    /// 验证处理器看到的当前租户等于发布租户
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -38,7 +38,7 @@ public sealed class FurionTenantEventTests
     }
 
     /// <summary>
-    /// 主机域发布事件时处理器不切换租户
+    /// 验证主机域发布时处理器不切换租户
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

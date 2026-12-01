@@ -18,14 +18,14 @@ namespace Furion.Identity.Tests;
 /// 认证校验与权限检查的测试
 /// </summary>
 /// <remarks>
-/// 合法令牌还原为原生主体，非法令牌返回空。
+/// 合法令牌还原为原生主体，非法令牌不返回主体。
 /// 停用用户或吊销版本后，旧令牌立即失效。
 /// 权限声明缺失时具体权限拒绝，空权限只要求已登录。
 /// </remarks>
 public sealed class FurionIdentityAuthenticationGateTests
 {
     /// <summary>
-    /// 验证合法令牌产出含标识、姓名、角色与权限声明的原生主体
+    /// 验证合法令牌还原为带声明的已认证主体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -46,7 +46,7 @@ public sealed class FurionIdentityAuthenticationGateTests
     }
 
     /// <summary>
-    /// 验证非法令牌返回空主体
+    /// 验证非法令牌不返回主体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -61,8 +61,8 @@ public sealed class FurionIdentityAuthenticationGateTests
     /// 验证权限校验按声明权限与父级继承判定
     /// </summary>
     /// <param name="issuedPermission">签发的权限</param>
-    /// <param name="allowedPermission">应通过的权限</param>
-    /// <param name="deniedPermission">应拒绝的权限</param>
+    /// <param name="allowedPermission">允许的权限</param>
+    /// <param name="deniedPermission">拒绝的权限</param>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Arguments("identity.users.view", "identity.users.view", "identity.roles.manage")]
@@ -78,7 +78,7 @@ public sealed class FurionIdentityAuthenticationGateTests
     }
 
     /// <summary>
-    /// 验证无权限声明时具体权限拒绝、空权限仅要求登录
+    /// 验证无权限声明时具体权限拒绝而空权限放行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -93,7 +93,7 @@ public sealed class FurionIdentityAuthenticationGateTests
     }
 
     /// <summary>
-    /// 验证吊销后旧令牌立即失效，按新版本重签后恢复可用
+    /// 验证吊销后旧令牌失效，新版本令牌可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -134,7 +134,7 @@ public sealed class FurionIdentityAuthenticationGateTests
     }
 
     /// <summary>
-    /// 验证租户令牌只能用于匹配的租户上下文
+    /// 验证租户令牌只在匹配的租户上下文有效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -177,7 +177,7 @@ public sealed class FurionIdentityAuthenticationGateTests
     }
 
     /// <summary>
-    /// 创建已完成迁移的内存库上下文并预置用户
+    /// 创建已迁移的内存库上下文并预置用户
     /// </summary>
     /// <param name="seedUserId">预置用户数</param>
     /// <returns>数据库上下文</returns>

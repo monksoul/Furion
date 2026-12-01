@@ -5,13 +5,12 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// OpenApi 插件测试用的真实 Web 宿主启动器
+/// OpenAPI 插件测试用的真实宿主启动器
 /// </summary>
 /// <remarks>
-/// 在通用插件系统上启动真实宿主，映射一个探测端点并监听随机端口。
-/// 原生端点接口描述默认由大脑注册，可再显式登记一次以比对两种状态。
+/// 启动真实宿主并监听随机端口，映射一个探测端点。
 /// 插件启动与关闭超时均为 5 秒，包信任策略为告警。
-/// 配套用例见 <see cref="FurionOpenApiPluginTests"/>。
+/// 配套用例见 <see cref="FurionOpenApiPluginTests" />。
 /// </remarks>
 internal static class FurionOpenApiPluginTestHost
 {
@@ -21,11 +20,11 @@ internal static class FurionOpenApiPluginTestHost
     public const string PluginId = "openapi-plugin";
 
     /// <summary>
-    /// 启动带完整插件系统与最小 API 接口描述的真实宿主
+    /// 启动带完整插件系统的真实宿主
     /// </summary>
     /// <param name="contentRoot">内容根目录</param>
-    /// <param name="applicationSurface">是否让文档插件文档化整个应用接口，默认 false</param>
-    /// <param name="explicitEndpointsApiExplorer">是否在宿主再显式登记一次原生端点接口描述，默认 false</param>
+    /// <param name="applicationSurface">是否让文档插件文档化整个应用接口，默认假</param>
+    /// <param name="explicitEndpointsApiExplorer">是否由宿主再显式登记一次原生端点接口描述，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>已启动的 Web 宿主</returns>
     public static async Task<WebApplication> StartHostAsync(string contentRoot, bool applicationSurface = false, bool explicitEndpointsApiExplorer = false, CancellationToken cancellationToken = default)

@@ -62,7 +62,7 @@ public sealed class FurionConfigurationExtensionsTests
     }
 
     /// <summary>
-    /// 验证优先级顺序为环境变量高于运行时提供程序高于内置默认
+    /// 验证环境变量优先于运行时提供程序与内置默认
     /// </summary>
     [Test]
     public async Task ConfigurationChain_Precedence_MatchesSpec()
@@ -195,7 +195,7 @@ public sealed class FurionConfigurationExtensionsTests
     }
 
     /// <summary>
-    /// 重复挂载运行时配置源只保留第一次
+    /// 验证重复挂载时只保留第一个配置源
     /// </summary>
     [Test]
     public async Task AddFurionConfiguration_Twice_KeepsFirstSource()
@@ -209,11 +209,10 @@ public sealed class FurionConfigurationExtensionsTests
     }
 
     /// <summary>
-    /// 删除配置节时抛异常的配置写入假件
+    /// 删除配置节时抛异常的配置写入假实现
     /// </summary>
     /// <remarks>
-    /// 实现配置写入契约，仅 RemoveSectionAsync 抛 InvalidOperationException 并记录调用。
-    /// 验证插件卸载与禁用时配置清理失败不中断后续清理。
+    /// 实现配置写入契约，只有 <c>RemoveSectionAsync</c> 抛出 <see cref="InvalidOperationException" /> 并记录调用。
     /// </remarks>
     private sealed class ThrowingConfigurationWriter : IFurionConfigurationWriter
     {

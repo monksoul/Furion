@@ -14,7 +14,7 @@ namespace Furion.Tests;
 public sealed class FurionDiscoveryRetirementTests
 {
     /// <summary>
-    /// 来源枚举失败即拒绝登记并写观测账
+    /// 验证来源枚举失败时拒绝登记并写观测账
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -39,7 +39,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 卸载注销最后一个来源时清空这个插件观测记录
+    /// 验证注销最后一个来源时清空插件观测记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -59,7 +59,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 注销其中一个来源时保留同插件其余观测记录
+    /// 验证注销一个来源时保留其余来源的观测记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -81,7 +81,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 换装时新内容枚举失败即保留旧内容
+    /// 验证换装时新内容枚举失败仍保留旧来源
     /// </summary>
     [Test]
     public async Task SourceEnumerationFailure_OnSwap_KeepsPreviousContent()
@@ -99,7 +99,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 单个撤销句柄释放失败不阻断其余句柄释放
+    /// 验证撤销句柄释放失败不阻断其余句柄释放
     /// </summary>
     [Test]
     public async Task HandleReleaseThrows_RetirementContinuesAndWarns()
@@ -119,7 +119,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 装载句柄释放挂死时退役在限时后继续，不被插件回调无限阻塞
+    /// 验证装载句柄释放挂死时退役按限时返回
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -151,7 +151,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 注销不等待装载句柄释放，调用线程立即返回
+    /// 验证注销不等待装载句柄释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -185,7 +185,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 单个卸载回调抛异常不阻断其余回调
+    /// 验证卸载回调抛异常不阻断其余回调
     /// </summary>
     [Test]
     public async Task UnloadCallbackThrows_RetirementContinuesAndWarns()
@@ -205,7 +205,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 观察命名投影失败回退到声明名并记警告
+    /// 验证命名投影失败时回退到声明名并记警告
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -225,7 +225,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 失败广播抛异常只记警告且不阻断装载
+    /// 验证失败广播抛异常时只记警告且不阻断装载
     /// </summary>
     [Test]
     public async Task FailureBroadcastThrows_LogsWarningAndLoadContinues()
@@ -244,7 +244,7 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 换装把旧来源的生效记录转为被覆盖，契约类型名为空的记录跳过
+    /// 验证换装把旧来源接口记录转为被覆盖，清单记录跳过
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -270,46 +270,26 @@ public sealed class FurionDiscoveryRetirementTests
     /// <summary>
     /// 发现声明清单里引用的占位类型一
     /// </summary>
-    /// <remarks>
-    /// 空类，只把全名写进声明清单。
-    /// 与占位类型二搭配用来区分两条发现声明。
-    /// </remarks>
     private sealed class RetireFirstType;
 
     /// <summary>
     /// 发现声明清单里引用的占位类型二
     /// </summary>
-    /// <remarks>
-    /// 空类，只把全名写进声明清单。
-    /// 与占位类型一搭配用来区分两条发现声明。
-    /// </remarks>
     private sealed class RetireSecondType;
 
     /// <summary>
     /// 声明按接口登记时引用的空契约
     /// </summary>
-    /// <remarks>
-    /// 契约指插件与大脑之间约定的接口，插件只认接口不认实现。
-    /// 大脑指随宿主进程启动的插件运行时，所有插件都随宿主进程启动。
-    /// 测试验证按接口登记时发现结果被标成接口类型。
-    /// </remarks>
     private interface IRetireContract;
 
     /// <summary>
     /// 契约接口的空实现类
     /// </summary>
-    /// <remarks>
-    /// 空类，不写任何成员。
-    /// </remarks>
     private sealed class RetireContractType : IRetireContract;
 
     /// <summary>
     /// 记录释放动作的发现装载句柄
     /// </summary>
-    /// <remarks>
-    /// 退役释放时执行构造传入的动作。
-    /// 供断言检查中枢是否调用句柄以及调用顺序。
-    /// </remarks>
     /// <param name="release">释放时要执行的动作</param>
     private sealed class RecordingHandle(Action release) : IFurionDiscoveryLoadHandle
     {
@@ -324,10 +304,6 @@ public sealed class FurionDiscoveryRetirementTests
     /// <summary>
     /// 释放时直接抛异常的装载句柄
     /// </summary>
-    /// <remarks>
-    /// Release 方法固定抛出异常。
-    /// 验证一个句柄释放失败时其余句柄仍被释放。
-    /// </remarks>
     private sealed class ThrowingHandle : IFurionDiscoveryLoadHandle
     {
         /// <inheritdoc />
@@ -341,10 +317,6 @@ public sealed class FurionDiscoveryRetirementTests
     /// <summary>
     /// 释放时阻塞到同步信号放行的装载句柄
     /// </summary>
-    /// <remarks>
-    /// Release 等待信号，自身等待有界，模拟插件撤销回调挂死。
-    /// 验证退役限时到达后不再等待这个句柄。
-    /// </remarks>
     /// <param name="gate">放行信号</param>
     private sealed class HangingHandle(TaskCompletionSource gate) : IFurionDiscoveryLoadHandle
     {
@@ -357,12 +329,8 @@ public sealed class FurionDiscoveryRetirementTests
     }
 
     /// <summary>
-    /// 模拟无法读取类型的程序集替身
+    /// 无法枚举类型的程序集替身
     /// </summary>
-    /// <remarks>
-    /// GetTypes 直接抛异常，FullName 返回空。
-    /// 模拟插件程序集无法枚举类型的失败路径。
-    /// </remarks>
     private sealed class UnreadableAssembly : Assembly
     {
         /// <summary>
@@ -392,10 +360,6 @@ public sealed class FurionDiscoveryRetirementTests
     /// <summary>
     /// 发布事件时直接抛异常的事件总线替身
     /// </summary>
-    /// <remarks>
-    /// Subscribe 返回空句柄，发布方法固定抛异常。
-    /// 验证发现失败广播抛异常时只记警告不阻断装载。
-    /// </remarks>
     private sealed class ThrowingEventBus : TestEventBusBase
     {
         /// <inheritdoc />
@@ -410,9 +374,6 @@ public sealed class FurionDiscoveryRetirementTests
         /// <summary>
         /// 什么都不做的释放句柄
         /// </summary>
-        /// <remarks>
-        /// Dispose 方法为空，订阅本身不产生可释放资源。
-        /// </remarks>
         private sealed class NoopHandle : IDisposable
         {
             /// <inheritdoc />
@@ -425,10 +386,6 @@ public sealed class FurionDiscoveryRetirementTests
     /// <summary>
     /// 把日志消息收进列表的内存日志记录器
     /// </summary>
-    /// <remarks>
-    /// 所有日志都追加到公开的 Messages 列表。
-    /// 供断言检查中枢是否记录了指定警告。
-    /// </remarks>
     private sealed class HubRecordingLogger : ILogger<FurionDiscoveryHub>
     {
         /// <summary>

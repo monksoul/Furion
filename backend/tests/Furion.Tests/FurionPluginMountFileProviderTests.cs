@@ -14,7 +14,7 @@ namespace Furion.Tests;
 /// 前端挂载文件提供器的路径解析测试
 /// </summary>
 /// <remarks>
-/// 覆盖根缓存驱逐、文件与目录解析与 basePath 作用域。
+/// 覆盖根缓存驱逐、文件与目录解析、基路径作用域。
 /// 覆盖 SPA 深链接回退、路径穿越与缺失拒绝。
 /// </remarks>
 public sealed class FurionPluginMountFileProviderTests
@@ -35,11 +35,11 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证缓存里的根被并发释放后按缓存缺失重建，不把异常抛给在途请求
+    /// 验证缓存根被释放后重建且不抛异常
     /// </summary>
     /// <remarks>
-    /// 卸载会把物理根释放掉，此时仍持有旧引用的请求会调用已释放的提供器。
-    /// 解析入口必须把已释放的根当成缓存缺失并重建，读文件因此仍然成功。
+    /// 卸载会把物理根释放掉，仍持有旧引用的请求会调用已释放的提供器。
+    /// 解析入口把已释放的根当缓存缺失重建，读文件仍成功。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -98,10 +98,10 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证已装管理控制台时，根路径空串与斜杠回退入口页，单段控制台路由回退入口页，多段路径与带扩展名缺失不回退
+    /// 验证管理控制台根路径与单段路由回退入口页
     /// </summary>
     /// <remarks>
-    /// 多段路径不回退到控制台入口页。
+    /// 多段路径与带扩展名的缺失文件都不回退到控制台入口页。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -157,8 +157,11 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证未声明前端但含 wwwroot 的插件按约定提供静态资源，且不做无扩展名深链接回退
+    /// 验证未声明前端的插件按 wwwroot 约定提供静态资源
     /// </summary>
+    /// <remarks>
+    /// 无扩展名深链接不回退到入口页。
+    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task GetFileInfo_WwwrootConvention_ServesAssetsWithoutDeepLinkFallback(CancellationToken cancellationToken)
@@ -216,7 +219,7 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证目录浏览与变更监视禁用
+    /// 验证变更监视返回空令牌
     /// </summary>
     [Test]
     public async Task Watch_ReturnsNullChangeToken()
@@ -326,7 +329,7 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证 basePath 作用域，子路径命中服务、基路径即根、越界拒绝
+    /// 验证基路径下的子路径可访问且越界拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -357,10 +360,10 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证已装控制台时卸载插件后其前端深链接返回未找到
+    /// 验证已装控制台时卸载插件后前端深链接未找到
     /// </summary>
     /// <remarks>
-    /// 卸载后这个路径不回退到控制台入口页。
+    /// 卸载后插件深链接不回退到控制台入口页。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 状态串自带全部上下文，校验不依赖进程内表。
-/// 覆盖往返、换绑定串、换提供者、过期与篡改五种情况。
+/// 覆盖往返、密钥环共享、绑定与提供者不匹配、过期、篡改与释放责任。
 /// </remarks>
 public sealed class FurionExternalLoginStateProtectorTests
 {
@@ -64,7 +64,7 @@ public sealed class FurionExternalLoginStateProtectorTests
     }
 
     /// <summary>
-    /// 验证换浏览器绑定串或换提供者都判失败
+    /// 验证绑定串、提供者与非法串都判失败
     /// </summary>
     [Test]
     public async Task TryConsume_RejectsBindingAndProviderMismatch()
@@ -79,7 +79,7 @@ public sealed class FurionExternalLoginStateProtectorTests
     }
 
     /// <summary>
-    /// 验证一次性记录缺失时构造直接失败
+    /// 验证一次性记录为空时构造抛出参数空异常
     /// </summary>
     [Test]
     public async Task Ctor_NullNonceStore_Throws()
@@ -110,9 +110,6 @@ public sealed class FurionExternalLoginStateProtectorTests
     /// <summary>
     /// 验证未显式提供一次性记录时同一状态串也只能消费一次
     /// </summary>
-    /// <remarks>
-    /// 一次性记录缺失时构造失败，同一状态串第二次消费被拒绝。
-    /// </remarks>
     [Test]
     public async Task TryConsume_SameStateTwice_SecondFails_WhenNoNonceStoreWasProvided()
     {
@@ -182,8 +179,8 @@ public sealed class FurionExternalLoginStateProtectorTests
     /// <summary>
     /// 创建使用临时密钥环的保护器
     /// </summary>
-    /// <param name="timeProvider">时钟，空时使用系统时钟</param>
-    /// <param name="nonces">已用状态串记录，空表示不校验一次性</param>
+    /// <param name="timeProvider">时钟，默认空，为空时使用系统时钟</param>
+    /// <param name="nonces">已用状态串记录，默认空，为空时新建默认记录</param>
     /// <returns>状态保护器</returns>
     private static FurionExternalLoginStateProtector Create(TimeProvider? timeProvider = null, FurionRequestNonceStore? nonces = null) =>
         new(new EphemeralDataProtectionProvider(), nonces ?? new FurionRequestNonceStore(timeProvider), timeProvider);

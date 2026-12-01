@@ -29,22 +29,22 @@ internal static class FurionViewsPluginTestHost
     public const string Plugin2Id = "views-plugin2";
 
     /// <summary>
-    /// 把测试输出下的视图插件暂存目录用真实打包器打成插件包
+    /// 把视图插件暂存目录打成插件包
     /// </summary>
-    /// <param name="includeXmlDocs">是否随包携带 XML 文档，默认 false</param>
+    /// <param name="includeXmlDocs">是否随包携带 XML 文档，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>插件包内存流</returns>
     public static Task<MemoryStream> PackStagingAsync(bool includeXmlDocs = false, CancellationToken cancellationToken = default) => PackStagingAsync(PluginId, includeXmlDocs, cancellationToken: cancellationToken);
 
     /// <summary>
-    /// 把测试输出下指定标识的视图插件暂存目录用真实打包器打成插件包
+    /// 把指定标识的视图插件暂存目录打成插件包
     /// </summary>
     /// <param name="stagingId">暂存目录插件标识</param>
-    /// <param name="includeXmlDocs">是否随包携带 XML 文档，默认 false</param>
+    /// <param name="includeXmlDocs">是否随包携带 XML 文档，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>插件包内存流</returns>
-    /// <exception cref="ArgumentNullException">stagingId 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">stagingId 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">标识为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">标识为空或只含空白时抛出</exception>
     public static Task<MemoryStream> PackStagingAsync(string stagingId, bool includeXmlDocs = false, CancellationToken cancellationToken = default)
         => TestHelpers.PackStagingAsync(stagingId, includeXmlDocs, cancellationToken: cancellationToken);
 
@@ -57,8 +57,8 @@ internal static class FurionViewsPluginTestHost
     /// <param name="pluginHost">插件宿主</param>
     /// <param name="pluginId">插件标识</param>
     /// <returns>装载上下文弱引用</returns>
-    /// <exception cref="ArgumentNullException">pluginHost 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">pluginId 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">宿主为空、插件标识为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
     /// <exception cref="InvalidOperationException">插件入口程序集或装载上下文缺失时抛出</exception>
     public static WeakReference CaptureLoadContext(IFurionPluginHost pluginHost, string pluginId)
     {

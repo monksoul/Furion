@@ -8,14 +8,14 @@ namespace Furion.Tests;
 /// 宿主装配服务清单与账目台账的完备性检查
 /// </summary>
 /// <remarks>
-/// 枚举最小宿主装配完成的服务集合，每个服务类型都要落四态之一。
-/// 未归属为 0 且没有过期账目才算通过。
-/// 账目还要与生产边界清单和源码门禁关键词一致。
+/// 枚举最小宿主装配的服务类型，每个类型都要落四态之一。
+/// 未归属与过期条目都为 0。
+/// 账目还要与生产边界清单一致。
 /// </remarks>
 public sealed class FurionHostSurfaceCompletenessTests
 {
     /// <summary>
-    /// 宿主注册面每个服务类型都必须落四态之一
+    /// 验证宿主注册面每个服务类型都必须落四态之一
     /// </summary>
     [Test]
     public async Task HostRegistrationSurface_EveryServiceType_IsAttributed()
@@ -69,7 +69,7 @@ public sealed class FurionHostSurfaceCompletenessTests
     }
 
     /// <summary>
-    /// 账目与生产边界的硬拒绝清单、登记告警清单逐项一致
+    /// 验证账目与生产边界清单逐项一致
     /// </summary>
     [Test]
     public async Task HostSurfaceLedger_MatchesProductionBoundary()
@@ -106,11 +106,8 @@ public sealed class FurionHostSurfaceCompletenessTests
     }
 
     /// <summary>
-    /// 枚举最小宿主的装配完成服务集合
+    /// 枚举最小宿主装配的服务类型
     /// </summary>
-    /// <remarks>
-    /// 走 AddFurion 的公开装配路径，配置与 TestHelpers.CreateApp 一致。
-    /// </remarks>
     /// <returns>聚合服务类型清单、注册账条目数与内容根目录</returns>
     private static (IReadOnlyList<Type> Surface, int RegistrationCount, TempContentRoot Root) EnumerateHostSurface()
     {
@@ -135,8 +132,7 @@ public sealed class FurionHostSurfaceCompletenessTests
     /// 宿主装配测试的临时内容根目录
     /// </summary>
     /// <remarks>
-    /// 包住一个可写临时目录作为宿主内容根，Dispose 删除整个目录。
-    /// 测试枚举最小宿主装配的服务集合后用它清理。
+    /// 包住一个可写临时目录作为宿主内容根，释放时删除整个目录。
     /// </remarks>
     /// <param name="Path">目录路径</param>
     private sealed record TempContentRoot(string Path) : IDisposable

@@ -23,7 +23,7 @@ namespace Furion.Tests;
 public sealed class FurionRootMountTests
 {
     /// <summary>
-    /// 验证深链回退只处理 GET 与 HEAD，非读取方法交回后续管道
+    /// 验证深链回退只处理 GET 与 HEAD，其余方法交回管道
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -84,7 +84,7 @@ public sealed class FurionRootMountTests
     /// 构建根前端清单
     /// </summary>
     /// <param name="id">插件标识</param>
-    /// <param name="shape">插件形态</param>
+    /// <param name="shape">插件形态，默认前端</param>
     /// <returns>根前端清单</returns>
     private static FurionPluginManifest RootManifest(string id, FurionPluginShape shape = FurionPluginShape.Frontend) => new()
     {
@@ -406,7 +406,7 @@ public sealed class FurionRootMountTests
     }
 
     /// <summary>
-    /// 验证根前端静态资源不遮蔽宿主已登记端点的首段，其余段照常提供
+    /// 验证根前端静态资源不遮蔽宿主端点首段，其余段照常提供
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -431,8 +431,8 @@ public sealed class FurionRootMountTests
     /// 只暴露一条路由的端点数据源假件
     /// </summary>
     /// <remarks>
-    /// 继承 EndpointDataSource，固定返回一条按模板解析的路由。
-    /// 变化令牌永不触发，用来验证根挂载路由已被暴露。
+    /// 继承 <see cref="EndpointDataSource" />，固定返回一条按模板解析的路由。
+    /// 变化令牌永不触发。
     /// </remarks>
     /// <param name="pattern">路由模板</param>
     private sealed class SingleRouteSource(string pattern) : EndpointDataSource
@@ -481,7 +481,7 @@ public sealed class FurionRootMountTests
     }
 
     /// <summary>
-    /// 验证禁用事件与卸载事件同款驱逐占位者缓存且根资产不可访问
+    /// 验证禁用事件同款驱逐占位者缓存且根资产不可访问
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -519,7 +519,7 @@ public sealed class FurionRootMountTests
     }
 
     /// <summary>
-    /// 验证空参数抛出 ArgumentNullException
+    /// 验证注册中心为空时抛出 <see cref="ArgumentNullException" />
     /// </summary>
     [Test]
     public async Task Provider_NullArguments_Throws()

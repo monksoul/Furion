@@ -17,39 +17,34 @@ namespace Furion.Tests;
 /// 万级真实插件装卸循环的规模测试
 /// </summary>
 /// <remarks>
-/// 一个插件从安装、激活到卸载都在独立的装载上下文里完成。
-/// 按固定窗口分批装卸，同一时间存活的装载上下文数量有上限。
-/// 每批装载真实插件后整批卸载，并确认这批装载上下文全部回收。
-/// 规模与构建配置挂钩，Release 跑一万次，Debug 跑缩小档，行为断言两种配置都执行。
+/// 每个插件都在独立装载上下文里安装、激活与卸载。
+/// 每批装载真实插件后整批卸载，确认装载上下文全部回收。
+/// 规模与构建配置挂钩，Release 一万次，Debug 缩小档。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
 [ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginRealAlcChurnTests
 {
     /// <summary>
-    /// 真实装卸总次数，Release 一万，Debug 缩小，可用环境变量覆盖
+    /// 真实装卸总次数，默认按构建配置
     /// </summary>
     private static readonly int s_totalCycles = ReadTotalCycles();
 
     /// <summary>
-    /// 同时存活的真实插件数
+    /// 同时存活的真实插件数，默认 64
     /// </summary>
-    /// <remarks>
-    /// 每批只装这么多，卸载并回收后再装下一批，把内存占用压在很小的范围。
-    /// </remarks>
     private const int WindowSize = 64;
 
     /// <summary>
-    /// 单批装载上下文回收的最长等待时间
+    /// 单批装载上下文回收的最长等待时间，默认 30 秒
     /// </summary>
     private static readonly TimeSpan s_reclaimCeiling = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 整个用例的挂死上限
+    /// 整个用例的挂死上限，默认 40 分钟
     /// </summary>
     /// <remarks>
     /// 超过上限即判定用例未结束。
-    /// 真实插件的装卸吞吐见性能基准报告。
     /// </remarks>
     private static readonly TimeSpan s_totalCeiling = TimeSpan.FromMinutes(40);
 
@@ -72,18 +67,18 @@ public sealed class FurionPluginRealAlcChurnTests
     /// 读取真实装卸总次数
     /// </summary>
     /// <remarks>
-    /// 优先读取测试参数 real-alc-churn，未提供时读取环境变量 FURION_REAL_ALC_CHURN。
-    /// 两者都没有时按构建配置取 10000 或 128。
+    /// 优先取测试参数 <c>real-alc-churn</c>。
+    /// 其次取环境变量 <c>FURION_REAL_ALC_CHURN</c>。
+    /// 都没有时按构建配置取一万或 128。
     /// </remarks>
     /// <returns>真实装卸总次数</returns>
     private static int ReadTotalCycles() =>
         TestParameters.GetPositiveInt("real-alc-churn", "FURION_REAL_ALC_CHURN") ?? TestHelpers.ScaleSize(10_000, 128);
 
     /// <summary>
-    /// 连续一万次真实安装、激活、卸载，每批装载上下文都回收，最后零残留
+    /// 验证连续万次真实装卸每批回收且零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     [Timeout(FurionTestTimeouts.Scale)]
     public async Task TenThousandRealInstallUninstallCycles_ReclaimEveryWindow_LeaveNoResidue(CancellationToken cancellationToken)
@@ -151,11 +146,11 @@ public sealed class FurionPluginRealAlcChurnTests
     }
 
     /// <summary>
-    /// 装一批真实插件再整批卸载，返回这批装载上下文的弱引用
+    /// 装一批真实插件，整批卸载后取弱引用
     /// </summary>
     /// <param name="graph">宿主测试图</param>
     /// <param name="window">本批插件数</param>
-    /// <param name="offset">已完成次数，用来区分批次标识</param>
+    /// <param name="offset">已处理次数，区分批次标识</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>本批装载上下文的弱引用清单</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -198,7 +193,6 @@ public sealed class FurionPluginRealAlcChurnTests
     /// </remarks>
     /// <param name="contexts">装载上下文弱引用清单</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成等待的任务</returns>
     private static async Task AssertWindowReclaimedAsync(List<WeakReference> contexts, CancellationToken cancellationToken)
     {
         var deadline = Environment.TickCount64 + (long)s_reclaimCeiling.TotalMilliseconds;
@@ -218,7 +212,7 @@ public sealed class FurionPluginRealAlcChurnTests
     /// </summary>
     /// <param name="host">运行时宿主</param>
     /// <param name="window">本批插件数</param>
-    /// <param name="offset">已完成次数</param>
+    /// <param name="offset">已处理次数</param>
     /// <returns>装载上下文弱引用清单</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task<List<WeakReference>> CaptureLoadContexts(FurionPluginRuntimeHost host, int window, int offset)
@@ -237,6 +231,9 @@ public sealed class FurionPluginRealAlcChurnTests
     /// <summary>
     /// 用真实插件程序集打出插件包
     /// </summary>
+    /// <remarks>
+    /// 返回的流由调用方释放。
+    /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <returns>包流</returns>
     private static MemoryStream CreateRuntimePackage(string pluginId)
@@ -279,7 +276,7 @@ public sealed class FurionPluginRealAlcChurnTests
     /// <summary>
     /// 构建某批某个槽位的插件标识
     /// </summary>
-    /// <param name="offset">已完成次数</param>
+    /// <param name="offset">已处理次数</param>
     /// <param name="slot">槽位</param>
     /// <returns>插件标识</returns>
     private static string PluginId(int offset, int slot) => "churn-" + (offset + slot).ToString("D6");

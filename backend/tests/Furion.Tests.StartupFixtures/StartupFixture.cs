@@ -13,7 +13,7 @@ namespace Furion.Tests.StartupFixtures;
 /// </summary>
 /// <remarks>
 /// 注册一个返回插件标识的单例，并映射一个探测端点。
-/// 中间件在响应开始时写入 X-Startup-Configured 响应头。
+/// 中间件在响应开始时写入 <c>X-Startup-Configured</c> 响应头。
 /// </remarks>
 public sealed class StartupFixtureModule : IFurionModule
 {
@@ -49,7 +49,7 @@ public sealed class StartupFixtureModule : IFurionModule
 /// </summary>
 /// <remarks>
 /// 启动与停止都不做任何事。
-/// 端点、中间件与服务注册放在同项目的模块里。
+/// 端点、中间件与服务注册在同项目的模块里。
 /// </remarks>
 public sealed class StartupFixturePlugin : IFurionPlugin
 {

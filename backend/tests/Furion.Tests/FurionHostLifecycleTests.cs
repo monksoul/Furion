@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionHostLifecycleTests
 {
     /// <summary>
-    /// 空生命周期抛出参数空异常
+    /// 验证空生命周期抛出参数空异常
     /// </summary>
     [Test]
     public async Task Ctor_NullLifetime_ThrowsArgumentNullException()
@@ -28,7 +28,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 空事件总线抛出参数空异常
+    /// 验证空事件总线抛出参数空异常
     /// </summary>
     [Test]
     public async Task Ctor_NullBus_ThrowsArgumentNullException()
@@ -38,7 +38,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 空日志记录器抛出参数空异常
+    /// 验证空日志记录器抛出参数空异常
     /// </summary>
     [Test]
     public async Task Ctor_NullLogger_ThrowsArgumentNullException()
@@ -48,7 +48,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 拉起失败时返回假、宿主保持运行且事件已发布
+    /// 验证拉起失败返回假且事件仍发布
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -74,7 +74,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 进程路径缺失时如实返回失败原因
+    /// 验证进程路径缺失时如实返回失败原因
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -90,7 +90,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 拉起成功时还原参数并携带端口释放等待环境变量
+    /// 验证拉起成功后捕获启动参数与环境变量
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -118,7 +118,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 用宿主可执行文件启动时去掉入口程序集参数，用 dotnet 启动时保留为第一个参数
+    /// 验证按启动程序区分是否保留入口程序集参数
     /// </summary>
     [Test]
     public async Task BuildRelaunchArguments_StripsEntryAssemblyOnlyForAppHost()
@@ -135,7 +135,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 拉起器抛出三类异常时均如实捕获为失败原因
+    /// 验证拉起器三类异常都被捕获为失败原因
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -158,7 +158,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 拉起成功后延迟停机并退出进程
+    /// 验证拉起成功后停机并退出进程
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -182,7 +182,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 新实例未就绪时返回失败并保留旧实例继续运行
+    /// 验证新实例未就绪时返回失败且不停旧实例
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -199,7 +199,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 停机延迟为正时先等待再停机
+    /// 验证停机延迟为正时先等待再停机
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -221,7 +221,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 停机延迟期间取消时放弃停机并保持运行
+    /// 验证停机延迟期间取消时放弃停机并保持运行
     /// </summary>
     [Test]
     public async Task RestartAsync_StopCanceled_KeepsHostRunning()
@@ -243,7 +243,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 发布事件取消时异常向上传播且重入标记复位
+    /// 验证发布事件取消时异常向上传播且重入标记复位
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -281,7 +281,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 验证自重启等待毫秒数覆盖缺失、非法、非正、正常与超上限几种输入
+    /// 验证等待毫秒数的解析与上限钳制
     /// </summary>
     [Test]
     public async Task ResolveRestartWaitMilliseconds_ParsesAndClamps()
@@ -311,7 +311,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 验证按停机上限抬高的预算足以等到慢停机的旧实例退出
+    /// 验证抬高预算后能等到慢停机的旧实例退出
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -327,12 +327,12 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 只引用契约包的插件也能订阅宿主即将重启事件
+    /// 验证只引用契约包的插件可订阅宿主重启事件
     /// </summary>
     /// <remarks>
-    /// 事件描述宿主状态，不属于宿主实现面，类型必须住在插件唯一依赖的契约程序集。
-    /// 事件允许任意插件经 IFurionEventBus 订阅，只有大脑能发布，标记为 IFurionHostOnlyEvent。
-    /// 发布时机在尝试拉起新实例之前。拉起失败不回滚已发出的事件，订阅方须按「尝试重启」理解。
+    /// 事件住在插件唯一依赖的契约程序集，任意插件可经 <see cref="IFurionEventBus" /> 订阅。
+    /// 只有大脑能发布，标记为 <see cref="IFurionHostOnlyEvent" />。
+    /// 发布时机在尝试拉起新实例之前，拉起失败不回滚，订阅方按尝试重启理解。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -362,7 +362,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 等待启动信号时取消，终止新子进程、不回调旧实例并按取消语义抛出
+    /// 验证启动信号前取消会终止子进程并抛出
     /// </summary>
     /// <remarks>
     /// 启动信号前取消时不回调旧实例，新子进程被终止。
@@ -387,7 +387,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 等待就绪信号时取消，不终止已调度停机的旧实例子进程
+    /// 验证就绪信号前取消保留子进程并清理信号文件
     /// </summary>
     /// <remarks>
     /// 准备信号后旧实例已调度停机，取消只能停止调用方等待，不能杀掉新实例。
@@ -427,7 +427,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 启动信号后、准备信号前退出时不停旧实例
+    /// 验证启动信号后、准备信号前退出时不停旧实例
     /// </summary>
     /// <remarks>
     /// 新实例写出准备信号后安排旧实例停机。
@@ -452,7 +452,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 拉起前已取消，不创建子进程
+    /// 验证拉起前已取消，不创建子进程
     /// </summary>
     [Test]
     public async Task TryStartAsync_PreCanceledToken_DoesNotStartChild()
@@ -474,7 +474,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 启动信号与就绪信号都到达时成功返回且不终止子进程
+    /// 验证启动与就绪信号到达后成功且不终止子进程
     /// </summary>
     [Test]
     public async Task TryStartAsync_BothSignalsArrive_SucceedsWithoutKillingChild()
@@ -499,7 +499,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 正常启动没有旧实例可等，不阻塞
+    /// 验证正常启动没有旧实例可等，不阻塞
     /// </summary>
     [Test]
     public async Task WaitForPreviousInstanceRelease_NoRestartMarker_ReturnsImmediately()
@@ -515,7 +515,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 旧实例一退出就继续，不等满等待上限
+    /// 验证旧实例一退出就继续，不等满等待上限
     /// </summary>
     [Test]
     public async Task WaitForProcessExit_ParentExits_ReturnsBeforeLimit()
@@ -530,7 +530,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 旧实例在等待上限内不退出时等待有界返回假
+    /// 验证旧实例在等待上限内不退出时等待有界返回假
     /// </summary>
     [Test]
     public async Task WaitForProcessExit_ParentNeverExits_IsBounded()
@@ -545,7 +545,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 等待旧实例退出期间取消立即中止
+    /// 验证等待旧实例退出期间取消立即中止
     /// </summary>
     [Test]
     public async Task WaitForProcessExit_Canceled_ThrowsPromptly()
@@ -561,7 +561,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 真实进程探测，当前进程仍在运行时等待到上限才返回
+    /// 验证真实进程存活时等待到上限返回假
     /// </summary>
     [Test]
     public async Task WaitForPreviousInstanceRelease_CurrentProcessAlive_IsBounded()
@@ -576,7 +576,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 真实进程探测，进程号不存在时立即返回已退出
+    /// 验证真实进程不存在时立即返回已退出
     /// </summary>
     [Test]
     public async Task WaitForPreviousInstanceRelease_MissingProcess_ReturnsImmediately()
@@ -590,7 +590,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 旧实例进程号只接受正整数
+    /// 验证旧实例进程号只接受正整数
     /// </summary>
     [Test]
     public async Task ResolveRestartParentProcessId_AcceptsOnlyPositiveIntegers()
@@ -606,8 +606,7 @@ public sealed class FurionHostLifecycleTests
     /// 宿主进程控制假件
     /// </summary>
     /// <remarks>
-    /// 实现宿主进程控制契约，重启与退出改走可替换委托。
-    /// TryStartAsync 委托默认返回失败，Exit 委托默认无动作，测试中按需替换。
+    /// 拉起委托默认返回失败，退出委托默认无动作，测试按需替换。
     /// </remarks>
     private sealed class FakeProcessControl : IFurionHostProcessControl
     {
@@ -644,8 +643,8 @@ public sealed class FurionHostLifecycleTests
     /// 宿主应用生命周期假件
     /// </summary>
     /// <remarks>
-    /// 实现 IHostApplicationLifetime，三个取消令牌由内部信号源手动触发。
-    /// StopApplication 累加调用数并依次触发停机中与已停机令牌。
+    /// 实现 <see cref="IHostApplicationLifetime" />，三个取消令牌由内部信号源手动触发。
+    /// 停机调用累加次数并依次触发停机中与已停机令牌。
     /// </remarks>
     private sealed class FakeHostApplicationLifetime : IHostApplicationLifetime
     {
@@ -691,8 +690,8 @@ public sealed class FurionHostLifecycleTests
     /// 发布被阻塞的事件总线假件
     /// </summary>
     /// <remarks>
-    /// 实现事件总线契约，PublishAsync 一直挂起直到调用 Release。
-    /// 订阅与定向发布抛 NotSupportedException，验证停机时在途发布的等待。
+    /// 实现事件总线契约，发布一直挂起直到测试放行。
+    /// 订阅与定向发布抛出 <see cref="NotSupportedException" />。
     /// </remarks>
     private sealed class BlockingBus : TestEventBusBase
     {

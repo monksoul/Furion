@@ -55,7 +55,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     public void Dispose() => TestHelpers.TryDeleteDirectory(_work);
 
     /// <summary>
-    /// 验证未签名包可被大脑读侧读取、解包，并剔除宿主程序集与 XML、默认保留符号
+    /// 验证未签名包可读取、解包并剔除宿主程序集与 XML
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -143,7 +143,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证签名包被大脑读侧读出签名，且契约验签通过、篡改后验签失败
+    /// 验证签名包读出签名，原文验签为真、篡改后为假
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -276,7 +276,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证当前签名方案版本把包内容摘要写入清单，改动任意内容文件后摘要不再匹配
+    /// 验证签名把包内容摘要写入清单且改动后不再匹配
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -333,7 +333,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证符号文件随选项携带或剔除、XML 文档可按选项保留
+    /// 验证符号文件与 XML 文档按选项携带或剔除
     /// </summary>
     [Test]
     public async Task PackAsync_SymbolsAndDocs_FollowOptions()
@@ -349,7 +349,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证默认剔除 XML 文档时给出可操作警告
+    /// 验证默认剔除 XML 文档时给出警告
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -436,7 +436,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     /// 验证清单声明的图标在暂存目录缺失时打包拒绝
     /// </summary>
     /// <remarks>
-    /// 图标相对前端资源根目录，缺失时管理界面会显示破图，打包期提前拒绝。
+    /// 图标相对前端资源根目录，缺失时管理界面无法显示图标。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -509,7 +509,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证 Node 进程脚本随包携带，缺失时打包期拒绝
+    /// 验证 Node 进程脚本缺失时打包期拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -574,7 +574,6 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     /// <param name="stage">暂存目录</param>
     /// <param name="id">插件标识</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>写入完成任务</returns>
     private static Task WriteManifestWithIconAsync(string stage, string id, CancellationToken cancellationToken = default)
     {
         var manifest = new FurionPluginManifest
@@ -590,12 +589,12 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 创建暂存目录并写入清单、入口程序集及可选的宿主程序集、符号与文档
+    /// 创建暂存目录并写入清单与入口程序集
     /// </summary>
     /// <param name="id">插件标识</param>
-    /// <param name="withBrainAssemblies">是否放置应被剔除的宿主程序集占位文件，默认 false</param>
-    /// <param name="withSymbols">是否放置入口符号文件，默认 false</param>
-    /// <param name="withDocs">是否放置入口 XML 文档，默认 false</param>
+    /// <param name="withBrainAssemblies">是否放置应被剔除的宿主程序集占位文件，默认假</param>
+    /// <param name="withSymbols">是否放置入口符号文件，默认假</param>
+    /// <param name="withDocs">是否放置入口 XML 文档，默认假</param>
     /// <returns>暂存目录绝对路径</returns>
     private string CreateStage(string id, bool withBrainAssemblies = false, bool withSymbols = false, bool withDocs = false)
     {
@@ -629,8 +628,8 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     /// 打包并返回包内全部条目名
     /// </summary>
     /// <param name="stage">暂存目录</param>
-    /// <param name="includeSymbols">是否携带符号文件，默认 true</param>
-    /// <param name="includeXmlDocs">是否携带 XML 文档，默认 false</param>
+    /// <param name="includeSymbols">是否携带符号文件，默认真</param>
+    /// <param name="includeXmlDocs">是否携带 XML 文档，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>条目名集合</returns>
     private async Task<HashSet<string>> PackAndList(string stage, bool includeSymbols = true, bool includeXmlDocs = false, CancellationToken cancellationToken = default)
@@ -648,7 +647,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证提供者插件保留本插件声明拥有的共享契约程序集与符号
+    /// 验证提供者插件保留声明拥有的共享契约程序集与符号
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -683,7 +682,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证打包只剔除平台契约程序集，不按名称猜测其他程序集
+    /// 验证打包只剔除平台契约程序集而不猜测其他程序集
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -757,7 +756,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证输出指向源目录内部时上一次产出的包不被打进新包
+    /// 验证输出在源目录内时旧包不会被再次打包
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -786,7 +785,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证打包期自动生成目标 Furion 版本、随包 NuGet 依赖与目标框架，且依赖清单只登记实际随包携带的包
+    /// 验证打包自动生成目标版本、随包依赖与目标框架
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -918,7 +917,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证入口程序集声明的目标框架与暂存目录推导不一致时打包被拒绝
+    /// 验证入口目标框架与目录推导不一致时拒绝打包
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -942,7 +941,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证依赖清单声明为包但未随包携带运行时资产的依赖进入打包期提示
+    /// 验证未随包携带运行时资产的依赖进入打包期提示
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -980,7 +979,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证无运行时资产的元包与仅在 RID 目标资产节声明的原生包都不进入打包期提示
+    /// 验证元包与 RID 原生包不进入打包期提示
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1031,7 +1030,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证仅在 RID 目标资产节声明且确未随包携带的依赖仍进入打包期提示
+    /// 验证 RID 目标资产未随包携带时仍进入打包期提示
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -11,16 +11,14 @@ namespace Furion.Tests;
 /// 待重启与待清理记录表的测试
 /// </summary>
 /// <remarks>
-/// 记录写在数据目录的 pending.json 里，进程重启后仍在。
-/// 文件缺失、损坏或内容为 null 时读取降级为空清单，不抛异常。
-/// 损坏文件先改名保留再重建。
-/// 文件读不到时保留原文件。
-/// 待清理条目的失败次数达到上界后转为放弃状态。
+/// 记录写在数据目录的 <c>pending.json</c> 里，进程重启后仍在。
+/// 文件缺失、损坏或内容为空时降级为空清单，不抛异常。
+/// 读不到时保留原文件，损坏文件改名后重建，失败达上界转为放弃。
 /// </remarks>
 public sealed class FurionPendingLedgerTests
 {
     /// <summary>
-    /// 验证空配置抛出参数空异常
+    /// 验证配置为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Ctor_NullOptions_ThrowsArgumentNullException()
@@ -30,7 +28,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证空宿主环境抛出参数空异常
+    /// 验证宿主环境为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Ctor_NullEnvironment_ThrowsArgumentNullException()
@@ -40,7 +38,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证空日志记录器抛出参数空异常
+    /// 验证日志记录器为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Ctor_NullLogger_ThrowsArgumentNullException()
@@ -61,7 +59,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证登记待重启操作可读取且同插件同原因覆盖为最新一条
+    /// 验证登记待重启操作可读取且同插件同原因覆盖
     /// </summary>
     [Test]
     public async Task RegisterRestart_StoresAndOverwritesByPluginAndReason()
@@ -79,7 +77,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证非升级原因登记不会删除同插件的契约待重启条目
+    /// 验证非升级原因登记保留同插件的契约待重启条目
     /// </summary>
     [Test]
     public async Task RegisterRestart_DisableAfterContract_KeepsContractEntry()
@@ -96,7 +94,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证升级原因登记不会删除同插件的其他原因条目
+    /// 验证升级原因登记保留同插件的其他原因条目
     /// </summary>
     [Test]
     public async Task RegisterRestart_UpgradeKeepsOtherReasons()
@@ -116,7 +114,7 @@ public sealed class FurionPendingLedgerTests
     /// 验证查询待重启清单不触发落盘
     /// </summary>
     /// <remarks>
-    /// 读路径一旦落盘，管理面每次查询都会写文件并抢数据目录锁。
+    /// 读路径不得写文件，否则管理面每次查询都会写盘并抢数据目录锁。
     /// </remarks>
     [Test]
     public async Task GetRestarts_DoesNotWriteFile()
@@ -164,7 +162,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证按原因移除待重启操作且不存在的条目不落盘
+    /// 验证按原因移除待重启操作且忽略不存在的条目
     /// </summary>
     [Test]
     public async Task RemoveRestart_RemovesTargetReasonAndIgnoresMissing()
@@ -207,7 +205,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 待清理条目保留是否删除数据目录的标记，重复登记合并这个标记
+    /// 验证待清理条目保留删除数据目录标记且重复登记合并
     /// </summary>
     [Test]
     public async Task RegisterCleanup_RemoveDataFlag_RoundTripsAndMerges()
@@ -272,7 +270,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证内容为 null 的记录文件按空文档读取
+    /// 验证内容为空的记录文件按空文档读取
     /// </summary>
     [Test]
     public async Task Read_NullContent_DegradesToEmpty()
@@ -342,7 +340,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证连续清理失败尝试只在读取时批量落盘
+    /// 验证每次清理失败都立即落盘计数
     /// </summary>
     [Test]
     public async Task RecordCleanupFailure_PersistsEachAttempt()
@@ -361,7 +359,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证操作意图跨实例保留并在完成后撤销
+    /// 验证操作意图跨实例保留且可移除与清空
     /// </summary>
     [Test]
     public async Task Operations_RoundTripAndClear()
@@ -388,7 +386,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证失败计数在读取台账时落盘并跨实例保留
+    /// 验证失败计数落盘并跨实例保留
     /// </summary>
     [Test]
     public async Task CleanupFailure_PersistsOnReadAndSurvivesRestart()
@@ -408,7 +406,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证失败计数累加、置放弃后退出活动清单且放弃跨实例持久化
+    /// 验证失败计数累加且放弃后退出活动清单并跨实例持久化
     /// </summary>
     [Test]
     public async Task CleanupFailure_AccumulatesAndAbandonsPersistently()
@@ -432,7 +430,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证同名插件重新登记会撤销放弃记录，移除则活动与放弃一并撤销
+    /// 验证重新登记撤销放弃记录且移除一并撤销
     /// </summary>
     [Test]
     public async Task RegisterCleanup_ResetsAbandonedAndRemoveClearsEither()
@@ -454,7 +452,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证台账暂时读不到时不覆盖原文件，其它插件的条目不会丢失
+    /// 验证台账读不到时不覆盖原文件且其它条目保留
     /// </summary>
     [Test]
     public async Task RegisterRestart_WhenLedgerCannotBeRead_LeavesFileUntouched()
@@ -509,7 +507,8 @@ public sealed class FurionPendingLedgerTests
     /// 验证数据目录锁被占用时不无限阻塞写入，按原子替换落盘
     /// </summary>
     /// <remarks>
-    /// 读-改-写整段最多等待 250 毫秒，拿不到锁仍在有界时间内按原子替换写入，文件不会出现半个内容。
+    /// 读-改-写整段最多等待 250 毫秒。
+    /// 拿不到锁仍在有界时间内按原子替换写入，文件不会出现半个内容。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -533,10 +532,10 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证另一个实例持有数据目录锁时，本次读-改-写先等待锁而不是越过锁写入
+    /// 验证另一个实例持锁时本次写入先等待锁
     /// </summary>
     /// <remarks>
-    /// 锁必须覆盖"读取 + 改写 + 写入"整段，否则两个实例都会读到旧内容，后写者覆盖先写者。
+    /// 锁必须覆盖读取、改写与写入整段，否则两个实例都会读到旧内容。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -570,7 +569,7 @@ public sealed class FurionPendingLedgerTests
     /// 验证写入失败后未落盘的变更在下一次变更前被保留并重试
     /// </summary>
     /// <remarks>
-    /// 上一次写入失败只留在内存里，下一次变更若先读磁盘再写，未落盘条目会被旧内容覆盖。
+    /// 写入失败只留在内存里，下一次变更必须带上它，否则会被磁盘内容覆盖。
     /// </remarks>
     [Test]
     public async Task SaveFailure_KeepsUnpersistedChange()
@@ -618,10 +617,10 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 创建临时记录
+    /// 创建临时台账
     /// </summary>
     /// <param name="directory">临时目录</param>
-    /// <returns>待办记录</returns>
+    /// <returns>台账实例</returns>
     private static FurionPendingLedger CreateLedger(out string directory)
     {
         directory = TestHelpers.CreateTempDirectory();
@@ -629,10 +628,10 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 验证待清理清单转换器注册进 options 后不会无限递归
+    /// 验证待清理清单转换器注册到选项后不会无限递归
     /// </summary>
     /// <remarks>
-    /// 转换器自身写出时若再序列化同类型，注册进 options 就会递归到栈溢出。
+    /// 转换器写出时若再序列化同类型就会递归到栈溢出。
     /// </remarks>
     [Test]
     public async Task CleanupConverter_RegisteredOnOptions_DoesNotRecurse()
@@ -652,7 +651,7 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
-    /// 以只读方式独占打开文件
+    /// 以只读方式打开文件并阻止其他写入
     /// </summary>
     /// <remarks>
     /// 保持文件可读但不可替换，模拟磁盘满、目标被占用或权限受限导致的写入失败。

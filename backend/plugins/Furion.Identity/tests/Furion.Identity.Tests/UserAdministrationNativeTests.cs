@@ -21,17 +21,17 @@ using System.Text;
 namespace Furion.Identity.Tests;
 
 /// <summary>
-/// 用户管理面已收敛到原生 UserManager 的验证
+/// 用户管理面走原生管理器的测试
 /// </summary>
 /// <remarks>
-/// 创建用户必须经 UserManager 的校验器、IPasswordHasher 与用户存储，不能在控制器里手工散列或直写 EF。
-/// 口令硬性限制必须作为注册式 IPasswordValidator 随 UserManager 生效。
-/// 容器组装沿用插件真实注册面，只替换用户存储以计数。
+/// 创建用户必须经原生管理器校验器、口令哈希与用户存储，不能手工散列或直写 EF。
+/// 口令硬性限制必须作为注册式口令校验器随原生管理器生效。
+/// 容器沿用插件真实注册面，另加记录与拦截替身。
 /// </remarks>
 public sealed class UserAdministrationNativeTests
 {
     /// <summary>
-    /// 建用户走 UserManager 校验器与口令哈希，且只有一次存储 Create
+    /// 验证建用户走原生校验器与口令哈希且只写一次存储
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -54,10 +54,11 @@ public sealed class UserAdministrationNativeTests
     }
 
     /// <summary>
-    /// 口令硬性上限校验器作为注册式 IPasswordValidator 由 UserManager 消费
+    /// 验证注册的口令硬性限制校验器被原生管理器消费
     /// </summary>
     /// <remarks>
-    /// 超长口令在控制器入口的模型校验之外也必须被拒绝，否则自助改密与种子路径会绕过硬性上限。
+    /// 超长口令在模型校验之外也必须被拒绝。
+    /// 否则自助改密与种子路径会绕过硬性上限。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -82,7 +83,7 @@ public sealed class UserAdministrationNativeTests
     }
 
     /// <summary>
-    /// 管理员重置口令走 UserManager，旧口令失效、新口令可登录，并吊销令牌
+    /// 验证管理员重置口令后旧口令失效并吊销令牌
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -103,10 +104,11 @@ public sealed class UserAdministrationNativeTests
     }
 
     /// <summary>
-    /// 重置口令遇到策略拒绝时回滚，旧口令仍然有效
+    /// 验证重置口令遇策略拒绝时回滚且旧口令仍有效
     /// </summary>
     /// <remarks>
-    /// 重置是先删后加，中间失败必须整体回滚。留下空散列账号等于把口令登录变成空口令。
+    /// 重置失败必须整体回滚。
+    /// 留下空散列账号等于把口令登录变成空口令。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -128,7 +130,7 @@ public sealed class UserAdministrationNativeTests
     }
 
     /// <summary>
-    /// 删除用户经 UserManager 清理角色、刷新令牌与外部身份绑定
+    /// 验证删除用户清理角色、刷新令牌与外部绑定
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

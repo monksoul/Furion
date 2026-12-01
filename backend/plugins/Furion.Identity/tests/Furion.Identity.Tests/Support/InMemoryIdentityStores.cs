@@ -48,7 +48,7 @@ public sealed class InMemoryExternalLoginStore : IFurionExternalLoginStore
 /// 内存实现的角色与权限存储
 /// </summary>
 /// <remarks>
-/// 角色权限先登记再按角色汇总。
+/// 权限按角色登记，用户权限按角色汇总。
 /// 用户角色按用户与租户保存。
 /// 数据放在进程内存里，进程退出即丢。
 /// </remarks>
@@ -73,13 +73,13 @@ public sealed class InMemoryRoleStore : IFurionRoleStore
 
     /// <inheritdoc />
     public Task<IReadOnlyList<string>> GetRolesAsync(int userId, string tenantId, CancellationToken cancellationToken = default)
-        => Task.FromResult(_roles.TryGetValue((userId, tenantId), out var roles) ? roles : (IReadOnlyList<string>)Array.Empty<string>());
+        => Task.FromResult(_roles.TryGetValue((userId, tenantId), out var roles) ? roles : []);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<string>> GetPermissionsAsync(int userId, string tenantId, CancellationToken cancellationToken = default)
     {
-        var roles = _roles.TryGetValue((userId, tenantId), out var assigned) ? assigned : Array.Empty<string>();
-        IReadOnlyList<string> permissions = roles.SelectMany(role => _permissions.TryGetValue(role, out var codes) ? codes : Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray();
+        var roles = _roles.TryGetValue((userId, tenantId), out var assigned) ? assigned : [];
+        IReadOnlyList<string> permissions = roles.SelectMany(role => _permissions.TryGetValue(role, out var codes) ? codes : []).Distinct(StringComparer.Ordinal).ToArray();
         return Task.FromResult(permissions);
     }
 
@@ -95,7 +95,6 @@ public sealed class InMemoryRoleStore : IFurionRoleStore
 /// 内存实现的登录审计存储
 /// </summary>
 /// <remarks>
-/// 契约指全部存储实现必须给出相同结果的约定。
 /// 读取按发生时刻倒序。
 /// 数据放在进程内存里，进程退出即丢。
 /// </remarks>
@@ -112,7 +111,7 @@ public sealed class InMemoryAuthAuditStore : IFurionAuthAuditStore
     private readonly Lock _sync = new();
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">审计条目为 null 时抛出</exception>
+    /// <exception cref="ArgumentNullException">审计条目为空时抛出</exception>
     public Task RecordAsync(FurionAuthAuditEntry entry, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -130,7 +129,7 @@ public sealed class InMemoryAuthAuditStore : IFurionAuthAuditStore
         lock (_sync)
         {
             IReadOnlyList<FurionAuthAuditEntry> result = take <= 0
-                ? Array.Empty<FurionAuthAuditEntry>()
+                ? []
                 : _entries
                     .Select((entry, index) => (Entry: entry, Index: index))
                     .OrderByDescending(item => item.Entry.TimestampUtc)

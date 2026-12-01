@@ -52,11 +52,10 @@ public sealed class FurionPluginGateCoordinatorTests
     }
 
     /// <summary>
-    /// 验证 HTTP 请求内的嵌套管理操作按重入快速拒绝，不排队等待
+    /// 验证 HTTP 请求内嵌套管理操作按重入快速拒绝
     /// </summary>
     /// <remarks>
-    /// 同一 HTTP 请求的逻辑流已持有变更锁时再调管理操作，必须立刻抛重入异常。
-    /// 嵌套调用等待的是自己已持有的锁，直接拒绝。
+    /// 同一 HTTP 请求内已持锁时再调管理操作，必须立刻抛重入异常。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -123,9 +122,6 @@ public sealed class FurionPluginGateCoordinatorTests
     /// <summary>
     /// 验证已持锁时嵌套管理操作按重入拒绝且不清除外层持锁标记
     /// </summary>
-    /// <remarks>
-    /// 用例用反射置入外层持锁标记，然后执行一次内层操作。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task NestedRunExclusive_Reentrancy_KeepsHeldFlag(CancellationToken cancellationToken)
@@ -177,7 +173,7 @@ public sealed class FurionPluginGateCoordinatorTests
     }
 
     /// <summary>
-    /// 验证插件回调里调管理操作时立刻抛重入异常，而不是等满门控上限
+    /// 验证插件回调内调管理操作时立刻抛重入异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

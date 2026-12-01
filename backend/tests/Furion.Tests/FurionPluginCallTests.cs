@@ -16,8 +16,9 @@ namespace Furion.Tests;
 /// 插件互调验签的测试集合
 /// </summary>
 /// <remarks>
-/// 验签决策矩阵全覆盖，含缺头、畸形、超窗、超深、超体、重放、伪造、调用方清单与已验证调用方落盘。
-/// 用例直接构造 HTTP 上下文调用中间件，假时间源把时间固定在 1700000000 秒。
+/// 验签决策矩阵全覆盖，含缺头、畸形、超窗、超深、超体、重放与伪造。
+/// 还覆盖调用方清单与已验证调用方写入当前请求。
+/// 用例直接构造 HTTP 上下文调用中间件，假时间源固定当前时间。
 /// </remarks>
 public sealed class FurionPluginCallTests
 {
@@ -167,7 +168,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证深度在配置上限内放行并落盘深度
+    /// 验证深度在配置上限内放行并写入调用深度
     /// </summary>
     [Test]
     public async Task Invoke_DepthWithinConfiguredLimit_Passes()
@@ -269,7 +270,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证合法签名放行且落盘已验证调用方与租户并复位请求体
+    /// 验证合法签名放行且写入已验证调用方与租户并复位请求体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -318,7 +319,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证强制插件调用端点在无路由前缀的运行期映射路径下同样生效
+    /// 验证强制调用在无路由前缀的运行期映射路径下同样生效
     /// </summary>
     [Test]
     public async Task Invoke_ForcedEndpointWithoutRoutePrefix_Rejects()
@@ -368,7 +369,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证无租户时租户维为空
+    /// 验证请求没有租户时已验证调用方的租户为空
     /// </summary>
     [Test]
     public async Task Invoke_NoTenant_SetsNullTenant()
@@ -384,7 +385,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证空参数拒绝
+    /// 验证空参数逐一抛出参数异常
     /// </summary>
     [Test]
     public async Task Invoke_NullArguments_Throws()
@@ -441,7 +442,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证出站请求体超过上限按端点非法拒绝
+    /// 验证出站请求体超过上限抛端点异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -506,7 +507,7 @@ public sealed class FurionPluginCallTests
     }
 
     /// <summary>
-    /// 验证自调异常码与参数
+    /// 验证自调错误码与参数
     /// </summary>
     [Test]
     public async Task InteropException_SelfCall_CarriesCode()
@@ -601,10 +602,11 @@ public sealed class FurionPluginCallTests
     /// </summary>
     /// <param name="context">调用上下文</param>
     /// <param name="key">签名密钥</param>
-    /// <param name="options">测试选项</param>
-    /// <param name="nonces">随机数存储</param>
-    /// <param name="depth">调用深度</param>
-    /// <param name="onNext">后续中间件</param>
+    /// <param name="options">测试选项，默认空</param>
+    /// <param name="nonces">随机数存储，默认空</param>
+    /// <param name="depth">调用深度，默认空</param>
+    /// <param name="onNext">后续中间件，默认空</param>
+    /// <returns>是否调用后续中间件与已验证调用方</returns>
     private static async Task<(bool Invoked, IFurionPluginCallerFeature? Feature)> InvokeAsync(DefaultHttpContext context, FurionPluginCallKey key, FurionOptions? options = null, FurionRequestNonceStore? nonces = null, FurionPluginCallDepth? depth = null, Action<HttpContext>? onNext = null)
     {
         var invoked = false;
@@ -625,6 +627,7 @@ public sealed class FurionPluginCallTests
     /// </summary>
     /// <param name="context">调用上下文</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>稳定错误码</returns>
     private static async Task<string> ReadErrorCodeAsync(DefaultHttpContext context, CancellationToken cancellationToken = default)
     {
         context.Response.Body.Position = 0;

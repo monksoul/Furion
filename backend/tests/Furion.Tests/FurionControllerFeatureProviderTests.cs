@@ -11,8 +11,9 @@ namespace Furion.Tests;
 /// 原生控制器特性提供器测试
 /// </summary>
 /// <remarks>
-/// 标记规则矩阵。
-/// 普通类即控制器，抽象类、开放泛型类、非公开类与 NonController 标记类一律拒绝，原生判定不受影响。
+/// 标记类与原生控制器一并入列。
+/// 抽象类、开放泛型类、非公开类与 <c>NonController</c> 标记类一律拒绝。
+/// 其余判定与原生控制器发现规则一致。
 /// </remarks>
 public sealed class FurionControllerFeatureProviderTests
 {
@@ -30,7 +31,7 @@ public sealed class FurionControllerFeatureProviderTests
     }
 
     /// <summary>
-    /// 验证拒绝矩阵
+    /// 验证抽象类、开放泛型类、非公开类与排除标记类不入列
     /// </summary>
     [Test]
     public async Task PopulateFeature_RejectsUnsupportedTypes()

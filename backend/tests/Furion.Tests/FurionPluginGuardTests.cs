@@ -11,8 +11,8 @@ namespace Furion.Tests;
 /// 验证插件故障隔离守卫的单元测试
 /// </summary>
 /// <remarks>
-/// 验证守卫对四种结局的分类与限时释放，回调异常不抛出到调用方。
-/// 同步释放挂死时丢到线程池限时处理，不拖死调用线程。
+/// 守卫把回调结局分为完成、故障、取消与超时四种，回调异常不抛出到调用方。
+/// 同步释放挂死时按时放弃，不阻塞调用线程。
 /// </remarks>
 public sealed class FurionPluginGuardTests
 {
@@ -166,7 +166,7 @@ public sealed class FurionPluginGuardTests
     }
 
     /// <summary>
-    /// 验证同步可释放对象在线程池限时释放
+    /// 验证同步可释放对象按限时释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -224,7 +224,7 @@ public sealed class FurionPluginGuardTests
     }
 
     /// <summary>
-    /// 验证故障结局不抛出，调用方无需捕获即可继续处理下一个对象
+    /// 验证连续多次故障都只返回结局而不抛出
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -261,10 +261,10 @@ public sealed class FurionPluginGuardTests
     /// 构造守卫调用描述
     /// </summary>
     /// <param name="timeProvider">时间提供器</param>
-    /// <param name="timeout">超时上限</param>
-    /// <param name="pluginId">插件标识</param>
-    /// <param name="phase">看门狗阶段</param>
-    /// <param name="logger">日志记录器</param>
+    /// <param name="timeout">超时上限，为空时用 5 秒，默认空</param>
+    /// <param name="pluginId">插件标识，默认 demo</param>
+    /// <param name="phase">看门狗阶段，默认释放阶段</param>
+    /// <param name="logger">日志记录器，为空时用空记录器，默认空</param>
     /// <param name="cancellationToken">取消令牌</param>
     private static FurionPluginGuardCall GuardCall(
         TimeProvider timeProvider,
@@ -279,8 +279,8 @@ public sealed class FurionPluginGuardTests
     /// 测试用异步可释放资源
     /// </summary>
     /// <remarks>
-    /// 替换真实异步资源，DisposeAsync 默认把 Disposed 置真。
-    /// 传入异常时直接抛这个异常，验证守卫对正常与故障两种异步释放结局的分类。
+    /// 替换真实异步资源，正常释放时把是否已释放置真。
+    /// 传入异常时释放返回失败的任务。
     /// </remarks>
     /// <param name="throws">释放时抛出的异常，默认空表示正常释放</param>
     private sealed class AsyncResource(Exception? throws = null) : IAsyncDisposable
@@ -307,9 +307,8 @@ public sealed class FurionPluginGuardTests
     /// 测试用异步可释放资源，释放挂起直到显式放行
     /// </summary>
     /// <remarks>
-    /// DisposeAsync 返回挂在同步信号上的任务，不调用 Release 就一直不完成。
-    /// 验证守卫对挂死的异步释放按时放弃并返回超时结局。
-    /// 测试结束必须调用 Release 放行，否则用例挂死。
+    /// 释放任务挂在放行信号上，不调用 <see cref="Release" /> 就一直不完成。
+    /// 测试结束必须调用 <see cref="Release" /> 放行，否则用例挂死。
     /// </remarks>
     private sealed class HangingAsyncResource : IAsyncDisposable
     {
@@ -319,7 +318,7 @@ public sealed class FurionPluginGuardTests
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>
-        /// 释放挂起任务
+        /// 放行挂起的释放任务
         /// </summary>
         public void Release() => _gate.TrySetResult();
 
@@ -331,8 +330,8 @@ public sealed class FurionPluginGuardTests
     /// 测试用同步可释放资源
     /// </summary>
     /// <remarks>
-    /// 替换真实同步资源，Dispose 默认把 Disposed 置真。
-    /// 传入异常时直接抛这个异常，验证守卫对正常与故障两种同步释放结局的分类。
+    /// 替换真实同步资源，正常释放时把是否已释放置真。
+    /// 传入异常时释放直接抛出该异常。
     /// </remarks>
     /// <param name="throws">释放时抛出的异常，默认空表示正常释放</param>
     private sealed class SyncResource(Exception? throws = null) : IDisposable
@@ -358,10 +357,9 @@ public sealed class FurionPluginGuardTests
     /// 测试用同步可释放资源，释放阻塞直到显式放行
     /// </summary>
     /// <remarks>
-    /// Dispose 在同步信号上等待，不调用 Release 就一直阻塞，守卫把它丢到线程池限时释放。
-    /// 验证守卫对挂死的同步释放按时放弃，且不拖死调用线程。
-    /// 同步信号最多等 30 秒，测试漏放行时最迟 30 秒自行解除。
-    /// 测试结束必须调用 Release 放行，否则用例挂死。
+    /// 释放线程在阻塞信号上等待，不调用 <see cref="Release" /> 就一直阻塞。
+    /// 阻塞最多 30 秒，测试漏放行时最迟 30 秒自行解除。
+    /// 测试结束必须调用 <see cref="Release" /> 放行，否则用例挂死。
     /// </remarks>
     private sealed class HangingSyncResource : IDisposable
     {
@@ -369,7 +367,7 @@ public sealed class FurionPluginGuardTests
         /// 阻塞信号
         /// </summary>
         /// <remarks>
-        /// 释放线程在门处最多阻塞 30 秒，测试漏放行时最迟 30 秒自行解除。
+        /// 释放线程最多阻塞 30 秒。
         /// </remarks>
         private readonly ManualResetEventSlim _gate = new();
 

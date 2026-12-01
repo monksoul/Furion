@@ -88,7 +88,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证开发模式目录缺失、清单缺失与非法清单警告跳过
+    /// 验证开发模式无效目录被跳过
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -140,7 +140,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证开发模式插件装载失败只记录跳过且不阻断启动
+    /// 验证开发模式插件装载失败仅跳过
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -164,7 +164,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证生产环境且无调试器时绝不直载开发插件，即使显式配置 DeveloperPaths 也只忽略，不激活、不阻断启动
+    /// 验证生产环境忽略配置的开发来源插件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -223,7 +223,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证开发来源直载插件在运行时不可卸载/启停，返回专门错误码而非笼统的未安装
+    /// 验证开发来源插件运行时不可管理并报专用错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -251,7 +251,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证同标识的开发来源插件不能被包安装或升级覆盖
+    /// 验证开发来源插件不能被安装或升级覆盖
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -280,7 +280,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证托管插件可以把运行中的开发来源插件当作已满足的依赖
+    /// 验证托管插件可把开发来源插件当作满足依赖
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -306,7 +306,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证既未安装也无开发来源的标识仍报未安装，错误码不被开发来源码覆盖
+    /// 验证未知插件报未安装错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -348,7 +348,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证许可补给经管理面委派到注册中心，未安装目标仍报未安装
+    /// 验证许可补给经管理面委派且未知目标报未安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -518,7 +518,7 @@ public sealed class FurionPluginRegistryTests
     /// <param name="pluginId">插件标识</param>
     /// <param name="version">版本</param>
     /// <param name="rsa">签名私钥</param>
-    /// <param name="fingerprint">宿主指纹</param>
+    /// <param name="fingerprint">宿主指纹，默认空时取当前宿主指纹</param>
     /// <returns>许可信封 JSON</returns>
     private static string BuildLicenseEnvelope(string pluginId, string version, RSA rsa, string? fingerprint = null)
     {
@@ -554,7 +554,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证前端型插件禁用即失效、启用即恢复且无需待重启
+    /// 验证前端插件禁用失效启用恢复且无待重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -581,7 +581,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证已回收上下文的禁用待重启条目可撤销并重新启用
+    /// 验证回收后禁用待重启条目可撤销并启用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -711,7 +711,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证启动重试失败插件一次，仍失败时给出原因与恢复动作
+    /// 验证启动重试失败插件一次并记录原因与恢复动作
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -735,7 +735,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证修复失败原因后启动重试把插件恢复为启用
+    /// 验证失败原因消失后启动重试恢复插件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -757,8 +757,8 @@ public sealed class FurionPluginRegistryTests
     /// 收集注册中心全部日志的假日志记录器
     /// </summary>
     /// <remarks>
-    /// IsEnabled 永远返回真，每条日志连同级别一起存进 Entries 列表。
-    /// 测试用它断言注册中心输出了哪些警告与错误，比如失败插件重启时不再重试。
+    /// <c>IsEnabled</c> 永远返回真，每条日志连同级别一起存进 <c>Entries</c> 列表。
+    /// 测试用它断言注册中心输出的警告与错误。
     /// </remarks>
     private sealed class RegistryRecordingLogger : ILogger<FurionPluginRegistry>
     {
@@ -837,7 +837,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证非法 zip 被拒绝
+    /// 验证非法 <c>zip</c> 被拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1012,7 +1012,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证同一依赖经传递路径先访问后，直接声明的版本约束仍然生效
+    /// 验证传递路径先访问后直接版本约束仍生效
     /// </summary>
     [Test]
     public async Task InstallAsync_TransitiveDependencyVisitedBeforeDirectConstraint_ThrowsVersionMismatch()
@@ -1219,7 +1219,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证级联卸载按依赖者在前顺序完成
+    /// 验证级联卸载按依赖者在前顺序执行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1305,7 +1305,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 在待重启升级目录放入指定版本副本并登记台账条目
+    /// 在待重启目录放入指定版本副本并登记台账
     /// </summary>
     /// <param name="testContext">测试上下文</param>
     /// <param name="pluginId">插件标识</param>
@@ -1533,7 +1533,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证级联禁用按依赖者在前顺序完成
+    /// 验证级联禁用按依赖者在前顺序执行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1587,7 +1587,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证清扫在有升级条目时保留该插件的待重启副本与备份，其他插件的备份照常清扫
+    /// 验证清扫只保留待重启插件的副本与备份
     /// </summary>
     /// <remarks>
     /// 备份按归属插件逐个判断，一个插件待重启不影响其他插件的备份清扫。
@@ -1652,7 +1652,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证启动应用升级时跳过禁用插件并保留待重启条目
+    /// 验证启动应用升级跳过禁用插件并保留条目
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1864,7 +1864,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证安装含穿越条目的包时异常经最终化清理后传播
+    /// 验证穿越条目包被拒且注册中心仍可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1900,7 +1900,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证安装时依赖启用取消异常经最终化清理后传播
+    /// 验证依赖自动启用取消异常向上传播
     /// </summary>
     [Test]
     public async Task InstallAsync_DependencyEnableCanceled_PropagatesOperationCanceled()
@@ -2035,7 +2035,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证卸载文件删除失败时逻辑卸载完成且异常被隔离
+    /// 验证卸载删除失败仍逻辑卸载并隔离异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -2056,7 +2056,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证卸载后后台回收遇到取消时逻辑卸载已完成并延期清理
+    /// 验证后台回收取消时仍逻辑卸载并延期清理
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -2074,7 +2074,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证存在待清理残留时重新安装不会再次申请变更锁而失败
+    /// 验证存在待清理残留时重新安装不失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -2199,7 +2199,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证回滚动作被取消时仍抛出原始安装错误并记录回滚失败
+    /// 验证回滚被取消时仍抛原始安装错误
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -2229,7 +2229,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证安装写入完整性表且激活校验通过
+    /// 验证安装写入完整性表且激活成功
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -2249,7 +2249,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证入口被篡改后默认严格策略拒绝激活并落 Failed 诊断
+    /// 验证入口被篡改时严格策略标记失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -2531,8 +2531,7 @@ public sealed class FurionPluginRegistryTests
     /// 第一次读取时主动卡住的假安装包流
     /// </summary>
     /// <remarks>
-    /// 首次异步读取先点亮 Started 信号，再一直等 Release 放行。
-    /// 测试用它确认安装流程停在读取包的阶段，放行后继续。
+    /// 首次异步读取点亮 <c>Started</c> 信号，等 <c>Release</c> 放行后再读内层流。
     /// </remarks>
     private sealed class GatedPackageStream : Stream
     {

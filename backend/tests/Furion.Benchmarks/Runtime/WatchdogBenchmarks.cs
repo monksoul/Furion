@@ -9,24 +9,23 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Furion.Benchmarks.Runtime;
 
 /// <summary>
-/// 插件看门狗守卫基准，测守卫加在调用上要花多少开销
+/// 插件看门狗守卫基准
 /// </summary>
 /// <remarks>
-/// 看门狗指给插件调用加上最长等待时间的守卫，跑太久就判失败，宿主不被拖住。
-/// 测同步、异步与整段生命周期三类守卫调用的开销。
-/// 被守卫的代码立刻返回，不触发超时分支，测到的都是守卫本身的开销。
+/// 看门狗指给插件调用加上最长等待时间的守卫，跑太久就判失败。
+/// 被守卫的代码立刻返回，不触发超时分支。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
 public class WatchdogBenchmarks
 {
     /// <summary>
-    /// 同步守卫的最长等待时间，取值足够大，测时不会超时
+    /// 守卫最长等待时间，5 秒，测时不会超时
     /// </summary>
     private static readonly TimeSpan s_guardTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// 基准用的调用描述，含插件标识、阶段、限时与日志
+    /// 基准用调用描述
     /// </summary>
     private static readonly FurionPluginGuardCall s_call = new(
         "acme-bench-plugin",
@@ -54,7 +53,6 @@ public class WatchdogBenchmarks
     /// <summary>
     /// 跑一次立即完成的插件启动与停止
     /// </summary>
-    /// <returns>完成任务</returns>
     [Benchmark]
     public Task RunLifecycleAsync() =>
         FurionPluginWatchdog.RunLifecycleAsync(

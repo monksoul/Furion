@@ -8,7 +8,7 @@ using System.Collections.Concurrent;
 namespace Furion.Tests;
 
 /// <summary>
-/// FurionEventBus 测试
+/// 事件总线测试
 /// </summary>
 /// <remarks>
 /// 事件总线是插件之间收发事件的中转站。
@@ -24,7 +24,7 @@ public sealed class FurionEventBusTests
     private static FurionEventBus CreateBus() => new(NullLogger<FurionEventBus>.Instance);
 
     /// <summary>
-    /// 验证处理器失败的观测记录归因到发布方，并把失败插件记为接收方
+    /// 验证处理器失败记录归因发布方并标出接收方
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -67,7 +67,6 @@ public sealed class FurionEventBusTests
     /// 验证处理器内递归发布同一事件被发布深度守卫拒绝
     /// </summary>
     /// <remarks>
-    /// 无序广播与交替分区递归都不能靠分区重入守卫兜住，必须有调用链深度上界。
     /// 越界后其他事件仍可正常发布。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -258,7 +257,7 @@ public sealed class FurionEventBusTests
     /// 并发重叠判定窗口
     /// </summary>
     /// <remarks>
-    /// 两个处理器必须同时在场才会在窗口内放行，串行投递会超时，判定不依赖机器速度。
+    /// 两个处理器同时在场才放行，窗口上限 5 秒。
     /// </remarks>
     private static readonly TimeSpan s_concurrencyWindow = TimeSpan.FromSeconds(5);
 
@@ -360,7 +359,7 @@ public sealed class FurionEventBusTests
     }
 
     /// <summary>
-    /// 验证超过执行限时的处理器被放弃并计为失败，不阻塞其他订阅者
+    /// 验证处理器超时被放弃计为失败且不阻塞其他订阅者
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -12,7 +12,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 快照记录契约程序集名与提供这个程序集的插件目录。
 /// 快照是进程内共享的静态数据，用例结束会撤销自己登记的名字。
-/// 并发用例直接读取内部视图字段，字段改名会让用例无法编译。
+/// 并发用例经反射读取内部视图字段，字段改名会让用例读取失败。
 /// </remarks>
 public sealed class FurionSharedContractsTests
 {
@@ -75,7 +75,7 @@ public sealed class FurionSharedContractsTests
     }
 
     /// <summary>
-    /// 并发重建时读取方看到的契约名与提供者目录永远来自同一份不可变快照
+    /// 验证并发重建时读取方仍看到同源快照
     /// </summary>
     /// <remarks>
     /// 不允许出现名字已登记而目录仍指向旧提供方的混合视图。
@@ -179,7 +179,7 @@ public sealed class FurionSharedContractsTests
     }
 
     /// <summary>
-    /// 验证合法插件契约程序集名不被拒绝登记
+    /// 验证合法插件契约程序集名可登记
     /// </summary>
     [Test]
     public async Task Refresh_LegitContractName_IsAccepted()
@@ -202,10 +202,10 @@ public sealed class FurionSharedContractsTests
     }
 
     /// <summary>
-    /// 验证宿主已提供的程序集名按宿主副本解析，插件目录不要求携带同名文件
+    /// 验证宿主已提供的程序集名解析到宿主副本
     /// </summary>
     /// <remarks>
-    /// 宿主信任平台程序集由宿主自己装载，插件同名副本不得抢占默认上下文。
+    /// 宿主信任的平台程序集由宿主自己装载，插件同名副本不得抢占默认上下文。
     /// </remarks>
     [Test]
     public async Task Preload_HostProvidedContract_DoesNotRequirePluginCopy()
@@ -235,9 +235,10 @@ public sealed class FurionSharedContractsTests
     }
 
     /// <summary>
-    /// 找一个宿主信任平台存在且未被声明为框架提供的程序集名
+    /// 查找信任平台中未被宿主提供的程序集名
     /// </summary>
     /// <returns>程序集简单名</returns>
+    /// <exception cref="InvalidOperationException">找不到可用的平台程序集时抛出</exception>
     private static string FindHostAssemblyName()
     {
         var trustedPlatformAssemblies = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? string.Empty)
@@ -257,7 +258,7 @@ public sealed class FurionSharedContractsTests
     }
 
     /// <summary>
-    /// 验证参数校验
+    /// 验证空白插件标识与空契约清单抛参数异常
     /// </summary>
     [Test]
     public async Task Refresh_InvalidArguments_Throw()

@@ -14,7 +14,7 @@ namespace Furion.Tests;
 public sealed class FurionGuardPerRequestTests
 {
     /// <summary>
-    /// 验证同插件并发请求各占一槽且全部完成后无残留
+    /// 验证同插件并发请求各占一槽且无残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -52,7 +52,7 @@ public sealed class FurionGuardPerRequestTests
     }
 
     /// <summary>
-    /// 验证非并发的单请求登记与注销
+    /// 验证顺序登记的两个守卫各自占槽并注销
     /// </summary>
     [Test]
     public async Task Guards_SingleRequest_RegistersAndCompletes()
@@ -75,7 +75,7 @@ public sealed class FurionGuardPerRequestTests
     }
 
     /// <summary>
-    /// 验证执行中守卫总数上限保护
+    /// 验证执行中守卫总数达上限时拒绝登记
     /// </summary>
     [Test]
     public async Task Guards_ActiveGuardLimit_RejectsBeyondLimit()
@@ -99,7 +99,7 @@ public sealed class FurionGuardPerRequestTests
     }
 
     /// <summary>
-    /// 验证完成只注销令牌对应的那一槽，不影响同插件同范围的其他守卫
+    /// 验证完成守卫只注销令牌对应的槽
     /// </summary>
     [Test]
     public async Task CompleteGuard_Token_RemovesOnlyMatchingSlot()

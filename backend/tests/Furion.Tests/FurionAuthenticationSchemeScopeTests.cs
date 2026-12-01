@@ -15,7 +15,7 @@ namespace Furion.Tests;
 public sealed class FurionAuthenticationSchemeScopeTests
 {
     /// <summary>
-    /// 作用域认证方式的登录请求体类型被登记
+    /// 验证作用域认证方式的登录请求体类型被登记
     /// </summary>
     [Test]
     public async Task RegisterProviderLogin_ScopedScheme_RegistersLoginRequestType()
@@ -34,7 +34,7 @@ public sealed class FurionAuthenticationSchemeScopeTests
     }
 
     /// <summary>
-    /// 单例认证方式的登录请求体类型被登记
+    /// 验证单例认证方式的登录请求体类型被登记
     /// </summary>
     [Test]
     public async Task RegisterProviderLogin_SingletonScheme_RegistersLoginRequestType()
@@ -51,7 +51,7 @@ public sealed class FurionAuthenticationSchemeScopeTests
     }
 
     /// <summary>
-    /// 未注册认证方式的插件不产生登记项
+    /// 验证未注册认证方式的插件不产生登记项
     /// </summary>
     [Test]
     public async Task RegisterProviderLogin_NoScheme_LeavesRegistryEmpty()

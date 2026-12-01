@@ -10,12 +10,12 @@ namespace Furion.Tests;
 /// 跨插件动态契约生命周期边界测试
 /// </summary>
 /// <remarks>
-/// 跨插件构造注入与按需解析只接受 Singleton，Scoped 在解析期按冻结码失败。
+/// 跨插件构造注入与按需解析只接受 <c>Singleton</c>，<c>Scoped</c> 在解析期按冻结码失败。
 /// </remarks>
 public sealed class FurionCrossPluginContractTests
 {
     /// <summary>
-    /// 验证另一个插件无法通过构造函数注入解析到 Scoped 动态契约
+    /// 验证另一个插件解析作用域动态契约时按冻结码失败
     /// </summary>
     [Test]
     public async Task ScopedPluginContract_IsNotResolvableByAnotherPluginCtor()

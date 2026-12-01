@@ -23,11 +23,9 @@ namespace Furion.Tests;
 /// 测试里搭建插件宿主运行环境的对象
 /// </summary>
 /// <remarks>
-/// 装配插件运行所需的各项服务并与真实大脑一致。
+/// 装配插件运行所需的各项服务，与真实大脑一致。
 /// 插件记录存内存，安装目录落在临时目录。
-/// 用完必须释放，否则自建临时目录会残留。
-/// 释放时关闭容器并删除自建临时目录。
-/// 传入临时目录时由调用方负责删除。
+/// 用完必须释放，自建临时目录随释放删除，传入的临时目录由调用方删除。
 /// </remarks>
 internal sealed class HostGraph : IDisposable
 {
@@ -42,7 +40,7 @@ internal sealed class HostGraph : IDisposable
     private readonly string _tempDir;
 
     /// <summary>
-    /// 是否负责删除临时目录
+    /// 是否删除自建临时目录
     /// </summary>
     private readonly bool _ownsTempDir;
 
@@ -51,7 +49,7 @@ internal sealed class HostGraph : IDisposable
     /// </summary>
     /// <param name="root">依赖注入根容器</param>
     /// <param name="tempDir">临时目录</param>
-    /// <param name="ownsTempDir">是否负责删除临时目录</param>
+    /// <param name="ownsTempDir">是否删除自建临时目录</param>
     private HostGraph(ServiceProvider root, string tempDir, bool ownsTempDir)
     {
         _root = root;
@@ -118,9 +116,9 @@ internal sealed class HostGraph : IDisposable
     /// 装配测试图
     /// </summary>
     /// <param name="options">大脑配置，空时用默认配置</param>
-    /// <param name="withDiscoveryStore">是否装配发现观测存储，默认 false</param>
-    /// <param name="configure">额外注册回调，在构建前调用</param>
-    /// <param name="tempDir">临时目录，空时自动创建并负责删除</param>
+    /// <param name="withDiscoveryStore">是否装配发现观测存储，默认假</param>
+    /// <param name="configure">额外注册回调，在构建前调用，默认空</param>
+    /// <param name="tempDir">临时目录，空时自动创建并在释放时删除</param>
     /// <returns>已装配的测试图</returns>
     public static async Task<HostGraph> Build(
         FurionOptions? options = null,
@@ -245,7 +243,7 @@ internal sealed class HostGraph : IDisposable
     /// 不触发任何停止信号的宿主生命周期假实现
     /// </summary>
     /// <remarks>
-    /// 三个取消令牌恒为 None，StopApplication 是空操作。
+    /// 三个取消令牌恒为 <see cref="CancellationToken.None" />，停止请求是空操作。
     /// 测试里不希望宿主自动停机时用它顶替真实生命周期。
     /// </remarks>
     private sealed class NullApplicationLifetime : IHostApplicationLifetime
@@ -270,7 +268,7 @@ internal sealed class HostGraph : IDisposable
     /// </summary>
     /// <remarks>
     /// 内容根取构造参数。
-    /// 环境名固定为 Testing。
+    /// 环境名固定为 <c>Testing</c>。
     /// 内容根与 Web 根的文件提供器都用空实现。
     /// </remarks>
     /// <param name="contentRootPath">内容根目录</param>

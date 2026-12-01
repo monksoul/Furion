@@ -7,16 +7,12 @@ using Furion.Plugins.Registry;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查动态注册的契约在跨插件解析时按生存期规则放行或拒绝
+/// 跨插件动态契约的生存期解析测试
 /// </summary>
 /// <remarks>
-/// 契约指插件之间约定好的接口，只认接口不认实现。
-/// 生存期指注册时选定的实例复用范围，分单例、作用域与瞬态三种。
-/// 单例契约跨插件解析时各消费方共用提供方实例，不复制。
-/// 作用域与瞬态契约跨插件解析必须失败，并给出冻结错误码。
-/// 同一契约由多个插件提供时按冻结错误码拒绝单实例解析，聚合解析仍返回全部实例。
-/// 冻结错误码指登记后只增不改的稳定错误码。
-/// 提供方插件卸载后，动态契约解析不到任何实例。
+/// 契约指插件间约定的接口，生存期分单例、作用域与瞬态。
+/// 单例跨插件解析共用提供方实例，作用域与瞬态解析按冻结错误码失败。
+/// 同一契约有多个提供方时单实例解析被拒绝，聚合解析返回全部实例。
 /// </remarks>
 public sealed class FurionCrossPluginResolverTests
 {
@@ -87,12 +83,11 @@ public sealed class FurionCrossPluginResolverTests
     }
 
     /// <summary>
-    /// 验证同一动态契约由多个插件提供时单实例解析给出冻结异常且聚合解析取到全部实例
+    /// 验证多提供方时单实例解析拒绝且聚合解析返回全部实例
     /// </summary>
     /// <remarks>
     /// 多个提供方都能提供同一契约时无法判定消费方要哪一份。
-    /// 单实例解析按冻结错误码拒绝。
-    /// 聚合解析保持原语义，按归属登记顺序返回全部实例。
+    /// 聚合解析返回全部实例。
     /// </remarks>
     [Test]
     public async Task Resolve_MultipleProviders_ThrowsStableCode()
@@ -237,7 +232,6 @@ public sealed class FurionCrossPluginResolverTests
     /// 跨插件共用的单例契约接口
     /// </summary>
     /// <remarks>
-    /// 契约指插件间约定的接口，只认接口不认实现。
     /// 注册为单例后各消费方拿到同一个实例。
     /// </remarks>
     private interface ISharedContract;

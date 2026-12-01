@@ -30,7 +30,7 @@ public sealed class FurionMvcCacheAnchorSweepTests
     private static readonly Dictionary<Type, object> s_plainEntries = [];
 
     /// <summary>
-    /// 并发字典里引用被卸载上下文的条目会被清掉
+    /// 验证并发字典里引用被卸载上下文的条目被清掉
     /// </summary>
     [Test]
     public async Task EvictStaticTypeCaches_RemovesEntriesReferencingTheContext()
@@ -56,7 +56,7 @@ public sealed class FurionMvcCacheAnchorSweepTests
     }
 
     /// <summary>
-    /// 普通字典没有并发写保证，清扫只登记失败不改写
+    /// 验证普通字典条目不被改写且失败被登记
     /// </summary>
     [Test]
     public async Task EvictStaticTypeCaches_PlainDictionary_IsNotMutatedAndReported()
@@ -82,14 +82,13 @@ public sealed class FurionMvcCacheAnchorSweepTests
     }
 
     /// <summary>
-    /// 普通字典只登记失败当且仅当它确实引用被卸载的上下文
+    /// 验证普通字典没有被卸载上下文引用时不登记失败
     /// </summary>
     /// <remarks>
     /// BCL 与框架里的普通缓存与插件无关，不应在每次卸载时被报成残留。
     /// 普通字典里只放与插件无关的条目。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task EvictStaticTypeCaches_PlainDictionaryWithoutReferences_IsNotReported(CancellationToken cancellationToken)
     {

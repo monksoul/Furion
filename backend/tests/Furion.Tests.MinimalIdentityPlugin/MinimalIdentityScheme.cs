@@ -11,7 +11,7 @@ namespace Furion.Tests.MinimalIdentityPlugin;
 /// </summary>
 /// <remarks>
 /// 固定一组验收凭据，用户名与口令都是 minimal。
-/// 跳转式认证按固定地址构造挑战，回调直接签发令牌。
+/// 跳转式认证按固定地址构造挑战，回调带 PKCE 验证器时签发令牌。
 /// </remarks>
 internal sealed class MinimalIdentityScheme : IFurionAuthenticationScheme
 {
@@ -35,7 +35,7 @@ internal sealed class MinimalIdentityScheme : IFurionAuthenticationScheme
     public Type? LoginRequestType => typeof(MinimalCredentials);
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">context 为 null 时抛出</exception>
+    /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
     public async Task<FurionLoginResult?> AuthenticateAsync(FurionAuthenticationContext context, object? credentials, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -62,7 +62,7 @@ internal sealed class MinimalIdentityScheme : IFurionAuthenticationScheme
     /// 构造登录成功结果
     /// </summary>
     /// <remarks>
-    /// 主体带用户名与显示名声明，登录端据此映射响应体字段。
+    /// 主体带用户名与显示名声明。
     /// </remarks>
     /// <param name="context">认证方式上下文</param>
     /// <returns>登录成功结果</returns>

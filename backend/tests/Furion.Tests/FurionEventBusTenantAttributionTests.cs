@@ -9,12 +9,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 自动发现的事件处理器属于宿主域，不能继承安装请求的临时租户。
-/// 显式绑定租户的订阅只接收该租户的事件。
+/// 显式绑定租户的订阅只接收本租户的事件。
 /// </remarks>
 public sealed class FurionEventBusTenantAttributionTests
 {
     /// <summary>
-    /// 宿主域订阅接收所有租户的事件
+    /// 验证宿主域订阅接收所有租户的事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -43,7 +43,7 @@ public sealed class FurionEventBusTenantAttributionTests
     }
 
     /// <summary>
-    /// 显式租户订阅只接收本租户的事件
+    /// 验证显式租户订阅只接收本租户的事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -75,7 +75,7 @@ public sealed class FurionEventBusTenantAttributionTests
     }
 
     /// <summary>
-    /// 测试事件
+    /// 租户归属测试的探测事件
     /// </summary>
     /// <param name="Value">序号</param>
     private sealed record TenantProbeEvent(int Value);

@@ -11,7 +11,7 @@ namespace Furion.Tests.MinimalIdentityPlugin;
 /// </summary>
 /// <remarks>
 /// 令牌校验转交插件内的自签令牌服务，权限检查只认是否已登录。
-/// 不实现角色与权限模型，用来验证宿主只经认证接口消费插件。
+/// 不实现角色与权限模型。
 /// </remarks>
 /// <param name="tokens">插件内的自签令牌服务</param>
 internal sealed class MinimalIdentityGate(MinimalIdentityTokenService tokens) : IFurionAuthenticationGate

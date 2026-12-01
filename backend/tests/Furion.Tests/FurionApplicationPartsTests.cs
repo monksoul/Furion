@@ -59,17 +59,20 @@ public sealed class FurionApplicationPartsTests
     public async Task Add_RegistersPartOnce_AndNotifies()
     {
         var manager = new ApplicationPartManager();
-        var provider = new ServiceCollection().AddSingleton(manager).AddSingleton(new FurionActionDescriptorChangeProvider()).BuildServiceProvider();
+        using var changes = new FurionActionDescriptorChangeProvider();
+        var provider = new ServiceCollection().AddSingleton(manager).AddSingleton(changes).BuildServiceProvider();
 
+        var token = changes.GetChangeToken();
         FurionApplicationParts.Add(provider, typeof(FurionApplicationPartsTests).Assembly);
         FurionApplicationParts.Add(provider, typeof(FurionApplicationPartsTests).Assembly);
 
+        await Assert.That(token.HasChanged).IsTrue();
         await Assert.That(manager.ApplicationParts).HasSingleItem();
         await Assert.That(manager.ApplicationParts[0].Name == typeof(FurionApplicationPartsTests).Assembly.GetName().Name).IsTrue();
     }
 
     /// <summary>
-    /// 同一程序集登记到两个管理器时各自生效
+    /// 验证同一程序集登记到两个管理器时各自生效
     /// </summary>
     [Test]
     public async Task Add_SameAssemblyToTwoManagers_RegistersInEach()
@@ -93,12 +96,15 @@ public sealed class FurionApplicationPartsTests
     public async Task Remove_RemovesPartsByName_AndNotifies()
     {
         var manager = new ApplicationPartManager();
-        var provider = new ServiceCollection().AddSingleton(manager).AddSingleton(new FurionActionDescriptorChangeProvider()).BuildServiceProvider();
+        using var changes = new FurionActionDescriptorChangeProvider();
+        var provider = new ServiceCollection().AddSingleton(manager).AddSingleton(changes).BuildServiceProvider();
         FurionApplicationParts.Add(provider, typeof(FurionApplicationPartsTests).Assembly);
         FurionApplicationParts.Add(provider, typeof(FurionOptions).Assembly);
 
+        var token = changes.GetChangeToken();
         FurionApplicationParts.Remove(provider, typeof(FurionApplicationPartsTests).Assembly);
 
+        await Assert.That(token.HasChanged).IsTrue();
         var remaining = (await Assert.That(manager.ApplicationParts).HasSingleItem())!;
         await Assert.That(remaining.Name).IsEqualTo(typeof(FurionOptions).Assembly.GetName().Name);
     }
@@ -129,15 +135,15 @@ public sealed class FurionActionDescriptorChangeProviderTests
 }
 
 /// <summary>
-/// 操作描述集合在变更通知后同步重建的特征测试
+/// 操作描述集合同步重建测试
 /// </summary>
 /// <remarks>
-/// 供测试确认部件卸载通知后、读取集合前重建已完成，不存在指向已卸部件的陈旧描述。
+/// 通知返回后描述符集合已重建。
 /// </remarks>
 public sealed class FurionActionDescriptorRefreshTests
 {
     /// <summary>
-    /// 发出通知后无需等待，紧接着读取即得到重建后的集合
+    /// 验证通知返回后立即读到重建后的描述符集合
     /// </summary>
     [Test]
     public async Task Notify_RebuildsCollectionSynchronously_BeforeReadReturns()

@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionConfigurationAdministrationTests
 {
     /// <summary>
-    /// 检视分层登记全部叶子键，命中机密词的键值打码
+    /// 验证检视列出全部叶子键并打码机密词键
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -35,7 +35,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 运行时显式标记为机密的键，即便名字不命中机密词也打码
+    /// 验证名字不命中机密词的运行时机密键也打码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -53,7 +53,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 验证含机密键的检视以信息级记录打码数量，且全量节的占位文案正确
+    /// 验证含机密键的检视在信息级记录打码数量
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -73,7 +73,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 写入全局键立刻生效，被更靠后提供程序盖住的来源标记为遮蔽
+    /// 验证写入全局键立刻生效且被盖住的来源标记遮蔽
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -92,7 +92,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 传入节路径时只检视这一节
+    /// 验证传入节路径时只检视该节
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -110,7 +110,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 未挂载运行时配置源时管理面不可用，检视返回空清单
+    /// 验证未挂载配置源时检视返回空且写入抛出
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -126,7 +126,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 受保护键不允许在运行时改写，写入时抛出 protected_key 异常
+    /// 验证受保护键写入时抛出 protected_key 异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -141,7 +141,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 环境变量来源的 URL 凭据值按值形态打码
+    /// 验证环境变量来源的凭据值按值形态打码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -210,7 +210,7 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
-    /// 环境变量来源的普通值可检视
+    /// 验证环境变量来源的普通值可检视
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

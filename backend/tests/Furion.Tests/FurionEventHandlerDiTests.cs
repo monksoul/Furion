@@ -5,7 +5,7 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查事件处理器按归属插件的根激活受限视图激活
+/// 事件处理器根激活视图测试
 /// </summary>
 /// <remarks>
 /// 处理器构造依赖由插件自有容器解析，根激活不捕获宿主作用域服务。
@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionEventHandlerDiTests
 {
     /// <summary>
-    /// 依赖插件自有服务的处理器经根激活视图成功激活并执行
+    /// 验证处理器经根激活视图按插件自有服务激活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -33,7 +33,7 @@ public sealed class FurionEventHandlerDiTests
     }
 
     /// <summary>
-    /// 根激活视图不解析宿主作用域服务
+    /// 验证根激活视图不解析宿主作用域服务
     /// </summary>
     [Test]
     public async Task RootActivationView_DoesNotResolveHostScoped()

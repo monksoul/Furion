@@ -11,9 +11,9 @@ namespace Furion.Tests;
 /// 严格信任策略下一次性放行升级的可见性测试
 /// </summary>
 /// <remarks>
-/// 一次性 AllowUnsigned 只覆盖本次安装授权，不写入任何持久信任。
-/// 升级在旧副本未回收时需要暂存待重启，暂存副本的应用期判定必须与安装期一致。
-/// 判定不通过时本次升级直接失败，管理员当场看到错误，而不是等重启后新版本被静默丢弃。
+/// 一次性 <c>AllowUnsigned</c> 只覆盖本次安装授权，不写入持久信任。
+/// 升级时旧副本未回收则暂存待重启，暂存副本在应用期按安装期同一信任策略判定。
+/// 信任判定拒绝时本次升级直接失败并返回未签名信任错误码。
 /// </remarks>
 public sealed class FurionPluginPendingUpgradeTrustTests
 {
@@ -23,7 +23,7 @@ public sealed class FurionPluginPendingUpgradeTrustTests
     private static Assembly? s_pinnedAssembly;
 
     /// <summary>
-    /// 验证严格策略下一次放行的暂存升级不会被静默丢弃
+    /// 验证严格策略一次性放行升级不会静默丢弃
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -65,7 +65,7 @@ public sealed class FurionPluginPendingUpgradeTrustTests
     }
 
     /// <summary>
-    /// 把测试插件装进一个被静态字段钉住的可回收装载上下文
+    /// 把测试插件装入被钉住的可回收装载上下文
     /// </summary>
     /// <returns>清空钉住并卸载上下文的句柄</returns>
     private static PinnedLoadContext PinLoadContext()

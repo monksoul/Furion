@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionResponseActivityStreamTests
 {
     /// <summary>
-    /// 正常写入记录最近写出时刻
+    /// 验证正常写入记录最近写出时刻
     /// </summary>
     [Test]
     public async Task WriteAsync_SuccessfulWrite_TouchesTimestamp()
@@ -33,7 +33,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 正常刷新记录最近写出时刻
+    /// 验证正常刷新记录最近写出时刻
     /// </summary>
     [Test]
     public async Task FlushAsync_SuccessfulFlush_TouchesTimestamp()
@@ -50,7 +50,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 已取消令牌的异步写入取消按连接中止处理
+    /// 验证已取消令牌的异步写入取消按连接中止处理
     /// </summary>
     [Test]
     public async Task WriteAsync_CanceledToken_DoesNotThrowAndKeepsTimestamp()
@@ -68,7 +68,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 已取消令牌的同步写入取消按连接中止处理
+    /// 验证已取消令牌的同步写入取消按连接中止处理
     /// </summary>
     [Test]
     public async Task WriteAsync_SynchronousCancellation_CanceledToken_DoesNotThrowAndKeepsTimestamp()
@@ -86,7 +86,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 令牌未取消时写入取消照常抛出
+    /// 验证令牌未取消时写入取消照常抛出
     /// </summary>
     [Test]
     public async Task WriteAsync_UncanceledToken_PropagatesCancellation()
@@ -99,7 +99,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 已取消令牌的异步刷新取消按连接中止处理
+    /// 验证已取消令牌的异步刷新取消按连接中止处理
     /// </summary>
     [Test]
     public async Task FlushAsync_CanceledToken_DoesNotThrowAndKeepsTimestamp()
@@ -117,7 +117,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 已取消令牌的同步刷新取消按连接中止处理
+    /// 验证已取消令牌的同步刷新取消按连接中止处理
     /// </summary>
     [Test]
     public async Task FlushAsync_SynchronousCancellation_CanceledToken_DoesNotThrowAndKeepsTimestamp()
@@ -135,7 +135,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 令牌未取消时刷新取消照常抛出
+    /// 验证令牌未取消时刷新取消照常抛出
     /// </summary>
     [Test]
     public async Task FlushAsync_UncanceledToken_PropagatesCancellation()
@@ -148,7 +148,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 写入的非取消异常照常抛出
+    /// 验证写入的非取消异常照常抛出
     /// </summary>
     [Test]
     public async Task WriteAsync_Fault_PropagatesException()
@@ -161,7 +161,7 @@ public sealed class FurionResponseActivityStreamTests
     }
 
     /// <summary>
-    /// 刷新的非取消异常照常抛出
+    /// 验证刷新的非取消异常照常抛出
     /// </summary>
     [Test]
     public async Task FlushAsync_Fault_PropagatesException()

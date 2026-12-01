@@ -37,7 +37,7 @@ public sealed class FurionSystemHostProcessControlTests
     /// </summary>
     /// <remarks>
     /// 旧实例要在新实例绑定端口前释放端口，回调若排在就绪之后，同端口重启必然失败。
-    /// 子进程只写启动与准备信号、不写就绪信号，用失败路径卡住回调时机。
+    /// 子进程只写启动与准备信号，不写就绪信号。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

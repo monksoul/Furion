@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 只认本插件标识的身份提供器的测试
 /// </summary>
 /// <remarks>
-/// 越权请求身份时审计必须记发起方本插件标识，被请求的标识写在明细里。
+/// 越权请求身份时审计记发起方插件标识，被请求标识写在明细里。
 /// </remarks>
 public sealed class FurionPluginIdentitySelfProviderTests
 {

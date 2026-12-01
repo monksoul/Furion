@@ -10,7 +10,7 @@ using System.Collections;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件受限服务视图的根激活拦截测试集合
+/// 插件受限服务视图的根激活拦截测试
 /// </summary>
 /// <remarks>
 /// 插件单例从根激活时拿不到宿主作用域服务。
@@ -20,7 +20,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginServiceScopeTests
 {
     /// <summary>
-    /// 插件单例根激活期拿不到宿主根的框架选项快照
+    /// 验证插件单例根激活拿不到宿主框架选项快照
     /// </summary>
     [Test]
     public async Task SingletonActivation_IOptionsSnapshotOfFrameworkType_IsBlockedFromHostRoot()
@@ -37,7 +37,7 @@ public sealed class FurionPluginServiceScopeTests
     }
 
     /// <summary>
-    /// 请求作用域激活期仍可回退宿主框架选项快照
+    /// 验证请求作用域激活仍可回退宿主框架选项快照
     /// </summary>
     [Test]
     public async Task RequestActivation_IOptionsSnapshotOfFrameworkType_StillReadsHostValue()
@@ -54,11 +54,10 @@ public sealed class FurionPluginServiceScopeTests
     }
 
     /// <summary>
-    /// 复数服务没有任何可贡献来源时与解析结果一致
+    /// 验证复数服务的可解析判定与解析结果一致
     /// </summary>
     /// <remarks>
     /// 来源含插件自有登记、宿主登记与跨插件提供方。
-    /// 逐个来源单独构造受限视图，核对可解析判定与解析结果。
     /// </remarks>
     [Test]
     public async Task IsService_EnumerableWithoutAnyProvider_MatchesGetService()
@@ -78,7 +77,7 @@ public sealed class FurionPluginServiceScopeTests
 
         var crossView = new FurionPluginServiceScope("consumer", () => emptyOwn, emptyHost,
             crossPluginCanResolve: type => type == typeof(CrossPluginProbe),
-            crossPluginResolveAll: (type, _) => type == typeof(CrossPluginProbe) ? new object[] { new CrossPluginProbe() } : Array.Empty<object>());
+            crossPluginResolveAll: (type, _) => type == typeof(CrossPluginProbe) ? new object[] { new CrossPluginProbe() } : []);
         await AssertEnumerableConsistency(crossView, typeof(IEnumerable<CrossPluginProbe>));
 
         var scopedHostServices = new ServiceCollection();
@@ -95,7 +94,6 @@ public sealed class FurionPluginServiceScopeTests
     /// </summary>
     /// <param name="view">受限服务视图</param>
     /// <param name="enumerableType">复数服务类型</param>
-    /// <returns>完成断言的任务</returns>
     private static async Task AssertEnumerableConsistency(FurionPluginServiceScope view, Type enumerableType)
     {
         var resolved = view.GetService(enumerableType) as IEnumerable;

@@ -10,12 +10,13 @@ namespace Furion.Tests;
 /// 待清理失败后的回收探测策略测试
 /// </summary>
 /// <remarks>
-/// 连续失败先在前两次触发探测，之后每四次重试再探测一次，长期占用不会每个周期都停顿。
+/// 连续失败先在前两次触发探测，之后每四次重试再探测一次。
+/// 长期占用不会每个周期都停顿。
 /// </remarks>
 public sealed class FurionPluginCleanupProbePolicyTests
 {
     /// <summary>
-    /// 验证探测次数有界且保留后续复核点
+    /// 验证只有失败次数为 1、2 或 4 的倍数时触发探测
     /// </summary>
     /// <param name="attempts">累计失败次数</param>
     /// <param name="expected">是否应触发探测</param>

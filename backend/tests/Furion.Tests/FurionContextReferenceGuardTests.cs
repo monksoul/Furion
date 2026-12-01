@@ -11,13 +11,13 @@ namespace Furion.Tests;
 /// 待回收插件装载上下文弱引用守卫的测试
 /// </summary>
 /// <remarks>
-/// 只对可回收装载上下文挂弱引用，非可回收上下文与缺失程序集返回空引用。
+/// 只对可回收装载上下文挂弱引用，非可回收上下文与缺失程序集返回为空。
 /// 用独立编译的 DTO 程序集在两种装载上下文里分别加载。
 /// </remarks>
 public sealed class FurionContextReferenceGuardTests
 {
     /// <summary>
-    /// 验证缺失程序集时返回空引用
+    /// 验证缺失程序集时返回为空
     /// </summary>
     [Test]
     public async Task CreateContextReference_NullAssembly_ReturnsNull()
@@ -62,7 +62,7 @@ public sealed class FurionContextReferenceGuardTests
     /// 测试用装载上下文
     /// </summary>
     /// <remarks>
-    /// 按构造参数决定是否可回收，Load 返回空，共享运行时程序集由默认上下文解析。
+    /// 按构造参数决定是否可回收，<c>Load</c> 返回为空，共享运行时程序集由默认上下文解析。
     /// </remarks>
     /// <param name="collectible">是否可回收</param>
     private sealed class GuardLoadContext(bool collectible)

@@ -17,24 +17,21 @@ using RequestJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查清单声明的端点编译成原生路由端点后的绑定、守门与响应行为
+/// 声明式端点的绑定、守门与响应测试
 /// </summary>
 /// <remarks>
 /// 清单里声明的端点在启动时被编译成 ASP.NET Core 路由端点。
-/// 守门指端点校验访问令牌与权限。
 /// 用例覆盖参数绑定、匿名放行、认证挑战、权限判定与响应包装。
 /// 静态文件端点按扩展名推断内容类型，未知扩展名按二进制流回写。
-/// 文件路径穿越与缺失安装目录在编译期直接拒绝。
 /// </remarks>
 public sealed class FurionDeclarativeEndpointTests
 {
     /// <summary>
-    /// 声明完整性校验的端点只加签名元数据，不挂限流策略
+    /// 验证签名端点只加签名元数据且不挂限流策略
     /// </summary>
     /// <remarks>
-    /// 验签前要读满请求体算摘要，签名端点必须有前置成本闸。
+    /// 签名端点不带限流元数据，限流由宿主或边缘配置。
     /// </remarks>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task SignedDeclarativeEndpoint_RequiresIpRateLimiting()
     {
@@ -77,7 +74,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证 IResult、流与字节数组直通
+    /// 验证 <c>IResult</c>、流与字节数组直通
     /// </summary>
     [Test]
     public async Task WrapResult_DirectPassThroughKinds()
@@ -239,7 +236,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证包装工厂空后续委托拒绝
+    /// 验证包装工厂后续委托为空时抛出参数空异常
     /// </summary>
     [Test]
     public async Task Wrap_NullNext_ThrowsArgumentNullException()
@@ -249,7 +246,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证非法处理器声明逐项拒绝
+    /// 验证非法处理器声明逐项抛出端点异常并给出固定错误码
     /// </summary>
     [Test]
     public async Task Compile_InvalidHandlerDeclarations_ThrowsEndpointException()
@@ -305,7 +302,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证匿名元数据
+    /// 验证匿名声明写入匿名元数据
     /// </summary>
     [Test]
     public async Task Compile_AnonymousMetadata()
@@ -562,7 +559,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证响应包装全形态
+    /// 验证对象、空值与各类结果的响应包装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -605,7 +602,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证认证与授权，Bearer 放行已认证且持有匹配权限的请求，权限不足返回 403
+    /// 验证认证挑战返回 401，匹配权限放行，权限不足返回 403
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -666,10 +663,10 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证声明式端点返回字符串时按原生 Minimal API 写 text/plain
+    /// 验证字符串结果按 <c>text/plain</c> 原文回写
     /// </summary>
     /// <remarks>
-    /// 原生 Minimal API 对 string 返回 text/plain 原文，不包 JSON 引号。这里锁定同一行为。
+    /// 原生 Minimal API 对 <c>string</c> 结果返回 <c>text/plain</c> 原文，不包 JSON 引号。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -699,16 +696,16 @@ public sealed class FurionDeclarativeEndpointTests
     /// <param name="pluginId">插件标识</param>
     /// <param name="path">端点路径</param>
     /// <param name="handler">处理器声明</param>
-    /// <param name="permission">权限标识，可为空</param>
-    /// <param name="anonymous">是否匿名，默认 false</param>
+    /// <param name="permission">权限标识，默认空</param>
+    /// <param name="anonymous">是否匿名，默认假</param>
     /// <returns>路由端点</returns>
     private static RouteEndpoint Compile(string pluginId, string path, string handler, string? permission = null, bool anonymous = false) => FurionDeclarativeEndpointFactory.Create(pluginId, new FurionPluginEndpoint { Method = "GET", Path = path, Handler = handler, Permission = permission, Anonymous = anonymous }, typeof(RouteFixtures).Assembly, new ServiceCollection().BuildServiceProvider());
 
     /// <summary>
-    /// 验证未标注权限与匿名的声明式端点按原生匿名默认可达
+    /// 验证未标注权限且未声明匿名的端点默认可达
     /// </summary>
     /// <remarks>
-    /// 未配置宿主 <see cref="Microsoft.AspNetCore.Authorization.AuthorizationOptions.FallbackPolicy"/> 时，原生授权链放行未标注端点。
+    /// 未配置 <see cref="Microsoft.AspNetCore.Authorization.AuthorizationOptions.FallbackPolicy" /> 时放行未标注端点。
     /// 声明式端点默认不注入 Furion 策略。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -762,7 +759,7 @@ public sealed class FurionDeclarativeEndpointTests
     /// 可替换校验逻辑的认证门替身
     /// </summary>
     /// <remarks>
-    /// 认证门是拦住端点请求并校验令牌与权限的中间件。
+    /// 认证门由认证插件实现，校验访问令牌与所需权限。
     /// 令牌校验与权限检查都由可注入委托提供。
     /// </remarks>
     private sealed class FakeGate : IFurionAuthenticationGate

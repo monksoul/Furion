@@ -18,9 +18,7 @@ public sealed class FurionEventObservabilityTests
     /// 验证订阅者挂住时超时观测不阻塞请求路径
     /// </summary>
     /// <remarks>
-    /// 修复前超时路径会 <c>await</c> 事件广播，订阅者挂 5 秒就把已超时的请求再拖 5 秒，
-    /// 修复后事件只入有界队列，看门狗按自己的限时返回。
-    /// 事件通过后台消费者入队，给有界等待留出调度时间。
+    /// 超时事件只投递到有界队列，看门狗按自己的限时返回。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -92,7 +90,7 @@ public sealed class FurionEventObservabilityTests
     }
 
     /// <summary>
-    /// 只记录超时的观测存储
+    /// 不做事的观测存储
     /// </summary>
     private sealed class NullWatchdogStore : IFurionWatchdogMonitorStore
     {

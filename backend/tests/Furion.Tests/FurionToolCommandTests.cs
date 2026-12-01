@@ -10,30 +10,28 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// furion 命令行工具的参数校验与退出码测试
+/// 命令行工具的参数校验与退出码测试
 /// </summary>
 /// <remarks>
-/// 用子进程跑 Furion.Tool.dll。
-/// 多数用例只覆盖参数校验与帮助分支。
-/// 少数用例会连本机临时宿主，检查包上传与网络失败的退出码。
+/// 用子进程运行 <c>Furion.Tool.dll</c>，多数用例只覆盖参数校验与帮助分支。
+/// 少数用例连本机临时宿主，检查包上传与网络失败的退出码。
 /// 找不到工具程序集时判失败，不静默跳过。
 /// </remarks>
 public sealed class FurionToolCommandTests
 {
     /// <summary>
-    /// 子进程等待上限
+    /// 子进程等待上限，120 秒
     /// </summary>
     private static readonly TimeSpan s_processTimeout = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// 工具程序集路径，按输出目录逐级上溯探测
+    /// 工具程序集路径，探测不到时为空
     /// </summary>
     private static readonly string? s_toolDll = LocateToolDll();
 
     /// <summary>
     /// 无参数时打印帮助并返回零
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task NoArguments_PrintsUsageAndExitsZero()
     {
@@ -44,7 +42,7 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 验证无参数子命令以 0 退出并向标准输出给出内容
+    /// 验证单参数命令以零退出并输出期望片段
     /// </summary>
     /// <param name="argument">单个命令行参数</param>
     /// <param name="expected">期望的标准输出片段</param>
@@ -59,9 +57,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 未知子命令按用法错误返回二，并在标准错误里指出命令名
+    /// 验证未知子命令按用法错误返回二并指出命令名
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task UnknownCommand_ReportsAndExitsTwo()
     {
@@ -72,9 +69,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 版本参数输出版本号并返回零
+    /// 验证版本参数输出版本号并返回零
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task VersionArgument_PrintsVersionAndExitsZero()
     {
@@ -84,9 +80,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 版本参数与 JSON 全局选项同时使用时输出 JSON
+    /// 验证版本参数与 JSON 全局选项并用时输出 JSON
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task VersionArgument_WithJson_EmitsJson()
     {
@@ -100,9 +95,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 非法全局冗余级别按用法错误返回二并列出合法值
+    /// 验证非法冗余级别按用法错误返回二并列出合法值
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task InvalidVerbosity_ReportsUsageAndExitsTwo()
     {
@@ -113,9 +107,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 帮助参数出现在子命令选项之后时仍显示子命令帮助
+    /// 验证帮助参数在子命令选项之后仍显示帮助
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task HelpAfterOptions_PrintsSubcommandUsage()
     {
@@ -125,7 +118,7 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 验证用法错误以 2 退出并提示原因
+    /// 验证用法错误以二退出并给出提示
     /// </summary>
     /// <param name="command">子命令</param>
     /// <param name="expected">期望的 stderr 片段</param>
@@ -143,7 +136,7 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 验证选项错误以 2 退出并提示原因
+    /// 验证选项错误以二退出并给出提示
     /// </summary>
     /// <param name="arguments">命令行参数</param>
     /// <param name="expected">期望的 stderr 片段</param>
@@ -170,9 +163,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// pack 来源目录不存在按文件 IO 错误返回五
+    /// 验证来源目录不存在时 pack 按 IO 错误返回五
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Pack_NonexistentSource_ExitsFive()
     {
@@ -183,10 +175,9 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 清单非法时 pack 输出稳定错误码与修复建议
+    /// 验证清单非法时 pack 返回三并给出错误码与处置提示
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Pack_InvalidManifest_ReportsCodeAndRemediation(CancellationToken cancellationToken)
     {
@@ -209,10 +200,9 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// schema 写入指定文件并返回零
+    /// 验证 schema 写入指定文件并返回零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Schema_WithFile_WritesSchemaFile(CancellationToken cancellationToken)
     {
@@ -232,9 +222,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// diagnose 保留转储选项不需要值
+    /// 验证保留转储选项不取值即被接受
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Diagnose_KeepDump_IsAcceptedWithoutValue()
     {
@@ -245,14 +234,13 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// diagnose 在 JSON 模式下标准输出只含可解析的 JSON
+    /// 验证 JSON 模式下标准输出保持为空
     /// </summary>
     /// <remarks>
-    /// 保留转储之类的提示只能写标准错误，否则调用方无法解析标准输出。
+    /// 失败时结构化错误只写标准错误。
     /// </remarks>
-    /// <returns>完成断言的任务</returns>
     [Test]
-    public async Task Diagnose_JsonMode_StdOutStaysParseable()
+    public async Task Diagnose_JsonMode_StdOutStaysEmpty()
     {
         var result = await RunToolAsync(["--json", "diagnose", "--pid", "1"]);
 
@@ -263,7 +251,7 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 验证各子命令的帮助以 0 退出并打印用法
+    /// 验证各子命令帮助以零退出并打印用法
     /// </summary>
     /// <param name="command">子命令名</param>
     [Test]
@@ -280,10 +268,9 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 插件管理子命令帮助返回零并打印各自用法
+    /// 验证插件管理子命令帮助返回零并打印用法
     /// </summary>
     /// <param name="subcommand">插件管理子命令名</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     [Arguments("install")]
     [Arguments("upgrade")]
@@ -298,9 +285,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 插件管理子命令缺管理面地址返回二
+    /// 验证插件管理子命令缺管理面地址返回二
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task PluginSubcommand_WithoutHttp_ExitsTwo()
     {
@@ -310,7 +296,7 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 验证安装或升级指向不存在的包文件时按 IO 失败退出
+    /// 验证安装或升级的包文件不存在时按 IO 错误退出
     /// </summary>
     /// <param name="command">子命令名</param>
     [Test]
@@ -324,10 +310,9 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 验证包上传按流式发送完整内容且令牌取自 FURION_TOKEN 环境变量
+    /// 验证安装上传完整包内容并从环境变量取令牌
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Install_StreamsPackageAndReadsTokenFromEnvironment(CancellationToken cancellationToken)
     {
@@ -378,9 +363,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 插件管理子命令连不上宿主按文件与网络错误返回五
+    /// 验证管理子命令连不上宿主按 IO 错误返回五
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Enable_UnreachableHost_ExitsFive()
     {
@@ -391,12 +375,12 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 插件管理子命令请求超时按文件与网络错误返回五而不是未处理异常
+    /// 验证管理命令请求超时以五退出而非未处理异常
     /// </summary>
     /// <remarks>
-    /// 端口 1 在 Linux 上立即拒绝连接、在 Windows 上可能等到超时，两条路径都必须有界失败并返回五。
+    /// 端口 1 在两个平台上可能立即拒绝连接，也可能等到超时。
+    /// 两条路径都必须有界失败并返回五。
     /// </remarks>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Disable_RequestTimeout_ExitsFive()
     {
@@ -407,12 +391,11 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 管理面子命令带 json 时失败输出结构化信封
+    /// 验证管理命令 JSON 模式下失败输出结构化信封
     /// </summary>
     /// <remarks>
-    /// 机器可读形态必须固定为 ok、command、error 三段，错误码取命令行工具族。
+    /// 机器可读形态固定为 <c>ok</c>、<c>command</c>、<c>error</c> 三段。
     /// </remarks>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Enable_UnreachableHost_JsonFailureEnvelope()
     {
@@ -428,9 +411,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 人类形态失败行不着色，输出被重定向时不写 ANSI 转义
+    /// 验证人类形态失败输出不含 ANSI 转义
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Enable_UnreachableHost_HumanFailureHasNoAnsiEscape()
     {
@@ -441,9 +423,8 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 顶层帮助列出全部插件管理子命令
+    /// 验证顶层帮助列出全部插件管理子命令
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Usage_ListsPluginManagementCommands()
     {
@@ -456,10 +437,10 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 跑一次工具子进程
+    /// 运行工具子进程并收集退出码与输出
     /// </summary>
     /// <remarks>
-    /// 未探测到工具程序集时跳过用例并说明构建路径。
+    /// 未探测到工具程序集时判失败并说明构建路径。
     /// 子进程标准输出与错误在限时内读尽，超时整树终止。
     /// </remarks>
     /// <param name="arguments">工具参数</param>
@@ -514,12 +495,11 @@ public sealed class FurionToolCommandTests
     }
 
     /// <summary>
-    /// 在输出目录的上级树里探测 Furion.Tool.dll
+    /// 按输出目录逐级上溯探测工具程序集
     /// </summary>
     /// <remarks>
-    /// 探测顺序是环境变量 FURION_TOOL_DLL、同目录副本、按当前构建配置与目标框架拼出的路径。
-    /// 传统布局是 tools/Furion.Tool/bin/{配置}/{目标框架}，产物目录布局是 bin/Furion.Tool/{配置}。
-    /// 只按当前配置探测，不跨配置回退，不会命中其他配置的旧产物。
+    /// 探测顺序为环境变量 <c>FURION_TOOL_DLL</c>、同目录副本、按构建坐标拼出的路径。
+    /// 只按当前配置探测，不跨配置回退。
     /// </remarks>
     /// <returns>工具程序集路径，未找到返回空</returns>
     private static string? LocateToolDll()
@@ -565,7 +545,7 @@ public sealed class FurionToolCommandTests
     /// <remarks>
     /// 传统布局的目录名是目标框架，其父目录名是配置。
     /// 产物目录布局的目录名就是配置，没有目标框架层。
-    /// 都识别不出时按 Debug 处理。
+    /// 都识别不出时按 <c>Debug</c> 处理。
     /// </remarks>
     /// <param name="baseDirectory">测试输出目录</param>
     /// <returns>构建配置与目标框架，后者在产物目录布局下为空串</returns>

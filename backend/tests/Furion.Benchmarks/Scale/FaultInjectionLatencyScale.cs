@@ -23,11 +23,7 @@ namespace Furion.Benchmarks.Scale;
 /// </summary>
 /// <remarks>
 /// 故障注入指测试里主动让插件不停抛异常，看宿主和事件总线还能不能工作。
-/// 无故障阶段并发发布事件取基线，异常风暴阶段让插件不停抛异常再跑同样时长。
-/// 两个阶段都持续 FaultSeconds 秒、FaultWorkers 个线程并发。
-/// 统计 P50 P95 P99 P999 延迟，尾延迟指最慢那一小撮发布的耗时。
-/// P999 相当于一百次里最慢那一次的水平。
-/// 异常风暴下 P999 必须不超过放行线，放行线取基线 P999 的 10 倍与 50 毫秒两者较大值。
+/// 异常风暴阶段 P999 不超过放行线，放行线取基线十倍与 50 毫秒较大值。
 /// 需要异常风暴插件的 dll 已复制到基准输出目录，缺文件直接报错。
 /// </remarks>
 internal static class FaultInjectionLatencyScale
@@ -187,10 +183,10 @@ internal static class FaultInjectionLatencyScale
     /// 一个测量阶段的结果
     /// </summary>
     /// <remarks>
-    /// 延迟样本在产出前已按升序排好，分位值可直接按下标取。
+    /// 延迟样本已按升序排好，分位值可直接按下标取。
     /// 只读记录，创建后不能再改。
     /// </remarks>
-    /// <param name="Ops">完成操作数</param>
+    /// <param name="Ops">操作数</param>
     /// <param name="Latencies">已排序延迟毫秒样本</param>
     private readonly record struct PhaseResult(long Ops, double[] Latencies);
 
@@ -199,7 +195,7 @@ internal static class FaultInjectionLatencyScale
     /// </summary>
     /// <remarks>
     /// 所有线程发布的是同一个事件类型的不同实例。
-    /// Value 只让每次发布的对象不同，不参与测时。
+    /// 序号只让每次发布的对象不同，不参与测时。
     /// </remarks>
     /// <param name="Value">事件序号</param>
     private sealed record FaultLatencyEvent(int Value);
@@ -208,8 +204,8 @@ internal static class FaultInjectionLatencyScale
     /// 启动异常风暴插件用的最小插件上下文假实现
     /// </summary>
     /// <remarks>
-    /// 替掉真实运行时传给插件 StartAsync 的上下文，插件标识与清单都写死成 bench-fault。
-    /// 服务提供器是一个空的 DI 容器，日志直接丢弃，事件总线用被测的真实总线。
+    /// 插件标识与清单都写死成 <c>bench-fault</c>，不读真实配置。
+    /// 服务提供器是空的 DI 容器，日志直接丢弃，事件总线用被测的真实总线。
     /// </remarks>
     /// <param name="eventBus">被测的事件总线</param>
     private sealed class BenchmarkPluginContext(FurionEventBus eventBus) : IFurionPluginContext

@@ -18,12 +18,9 @@ namespace Furion.Tests;
 /// 插件 Razor Pages 端到端测试
 /// </summary>
 /// <remarks>
-/// 页面插件经真实宿主打包安装，页面挂到插件槽位。
-/// 布局、分部视图与静态资产按插件根隔离，页面自定义模板可还原。
-/// 覆盖纯页面与代码后置页面，代码后置模型来自插件程序集。
-/// 卸载后页面部件与视图项消失、端点失效、装载上下文回收。
-/// 两个同构插件的同名页面不串扰。
-/// 宿主后备策略下页面授权极性与控制器一致。
+/// 页面插件经真实宿主安装，页面挂在插件槽位并按插件根隔离。
+/// 卸载后部件、视图项与端点失效，装载上下文回收。
+/// 覆盖代码后置、两个同构插件与宿主后备授权策略。
 /// </remarks>
 public sealed class FurionPagesPluginTests
 {
@@ -48,7 +45,7 @@ public sealed class FurionPagesPluginTests
     private const string Plugin2Id = "pages-plugin2";
 
     /// <summary>
-    /// 验证页面插件装载后页面渲染、路由落在插件槽内，卸载后部件与端点失效且装载上下文回收
+    /// 验证页面渲染与插件槽路由，卸载后部件端点失效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -192,7 +189,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证代码后置页面模型来自插件程序集、由插件容器构造按请求作用域服务、处理器选择与绑定属性生效且同名页面不撞名
+    /// 验证代码后置页面模型来自插件程序集并按请求作用域构造
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -250,7 +247,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证自定义路由前缀同时移动页面、前端资产和管理槽
+    /// 验证自定义路由前缀移动页面、资产并拒绝旧前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -295,7 +292,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证 Blazor WebAssembly 静态资源、深链回退与插件 API 在同一插件前缀下可用
+    /// 验证 WASM 静态资源、深链回退与插件 API 可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -335,7 +332,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证前端静态资源按 Accept-Encoding 选择预压缩 br/gzip 文件并保留原始内容类型
+    /// 验证预压缩资源按编码协商 br 与 gzip 并保留内容类型
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -408,7 +405,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证真实 Blazor WebAssembly 样例包安装后静态站点、API 与卸载可用
+    /// 验证真实 Blazor WASM 样例包安装后站点、API 与卸载可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -446,7 +443,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证宿主后备策略下页面授权极性与控制器一致
+    /// 验证后备策略下页面默认授权且匿名页放行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -499,10 +496,10 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 页面级裸 [Authorize] 未登录返回 401 而不是宿主级 500
+    /// 验证页面级空 [Authorize] 未登录返回 401
     /// </summary>
     /// <remarks>
-    /// 页面类型上只写空 Authorize 时，授权端点必须按 FurionBearer 方案发起质询。
+    /// 页面类型上只写空 [Authorize] 时按 FurionBearer 方案质询。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -546,7 +543,7 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 创建带 Cookie 容器的 HTTP 客户端，供防伪令牌在 GET 与 POST 间保持
+    /// 创建带 Cookie 容器的 HTTP 客户端
     /// </summary>
     /// <param name="app">Web 宿主</param>
     /// <returns>HTTP 客户端</returns>
@@ -556,7 +553,7 @@ public sealed class FurionPagesPluginTests
     };
 
     /// <summary>
-    /// 从页面正文提取按请求实例标识
+    /// 从页面正文提取实例标识
     /// </summary>
     /// <param name="html">页面正文</param>
     /// <returns>实例标识</returns>

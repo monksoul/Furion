@@ -14,7 +14,7 @@ namespace Furion.Tests.PagesPlugin;
 /// 页面验收插件模块
 /// </summary>
 /// <remarks>
-/// 注册页面代码后置所需的按请求作用域服务。
+/// 注册按请求作用域服务，映射数据端点并加载 RCL 页面模型。
 /// </remarks>
 public sealed class PagesPluginModule : IFurionModule
 {

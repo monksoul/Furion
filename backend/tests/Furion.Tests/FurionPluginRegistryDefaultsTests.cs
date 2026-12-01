@@ -11,12 +11,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 最小实现只覆写必需成员，其余走默认实现。
-/// 默认写操作与未装配的观测能力一律抛 NotSupportedException，不静默返回空。
+/// 默认写操作与未装配的观测能力一律抛 <see cref="NotSupportedException" />，不静默返回空。
 /// </remarks>
 public sealed class FurionPluginRegistryDefaultsTests
 {
     /// <summary>
-    /// 验证最小实现仍可装载，未实现的生命周期写操作显式拒绝
+    /// 验证最小实现可装载且未实现的写操作被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -33,7 +33,7 @@ public sealed class FurionPluginRegistryDefaultsTests
     }
 
     /// <summary>
-    /// 验证观测与信任能力不挂在生命周期接口上，只有管理面才组合它们
+    /// 验证观测与信任能力与生命周期接口分离
     /// </summary>
     /// <remarks>
     /// 生命周期接口只放注册中心真正具备的能力，观测与信任各占一个独立契约。
@@ -56,8 +56,7 @@ public sealed class FurionPluginRegistryDefaultsTests
     /// 只实现必需成员的最小注册中心假件
     /// </summary>
     /// <remarks>
-    /// 只实现生命周期必需成员，写操作与观测能力走默认实现。
-    /// 验证默认行为不依赖额外实现。
+    /// 只实现生命周期必需成员，其余成员走接口默认实现。
     /// </remarks>
     private sealed class MinimalRegistry : IFurionPluginRegistry
     {

@@ -71,7 +71,7 @@ public sealed class FurionAuthenticationSchemeContractTests
         /// <param name="context">认证方式上下文</param>
         /// <param name="credentials">登录请求体</param>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>登录结果，凭据无效时为空</returns>
+        /// <returns>登录结果</returns>
         public Task<FurionLoginResult?> AuthenticateAsync(FurionAuthenticationContext context, LoginRequest credentials, CancellationToken cancellationToken = default)
         {
             var identity = new ClaimsIdentity([new Claim(ClaimTypes.Name, credentials.UserName)], "test");

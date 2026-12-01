@@ -20,14 +20,14 @@ namespace Furion.Tests;
 /// 接入大脑与宿主管道的测试
 /// </summary>
 /// <remarks>
-/// AddFurion 重复调用幂等，只有第一次传入的配置生效。
+/// 重复调用 <c>AddFurion</c> 幂等，只有第一次传入的配置生效。
 /// 宿主预注册的存储与配置优先保留，自定义存储会跳过插件模块收集。
 /// 前端资源缺失、插件未安装与路径穿越都回 404。
 /// </remarks>
 public sealed class FurionHostingTests
 {
     /// <summary>
-    /// 零插件宿主仍可启动并提供宿主端点
+    /// 验证零插件宿主仍可启动并提供宿主端点
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -89,7 +89,7 @@ public sealed class FurionHostingTests
     private static extern void MissingNativeTrigger();
 
     /// <summary>
-    /// 验证默认上下文原生库钩子已挂接且未命中时交回系统默认探测
+    /// 验证原生库钩子未命中时回退系统探测
     /// </summary>
     [Test]
     public async Task UseFurion_DefaultContextNativeHook_FallsBackToSystemProbing()
@@ -103,7 +103,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证重复调用 AddFurion 幂等且首次配置生效
+    /// 验证重复调用 <c>AddFurion</c> 幂等且首次配置生效
     /// </summary>
     [Test]
     public async Task AddFurion_Twice_IdempotentWithFirstConfiguration()
@@ -140,7 +140,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证宿主预注册的大脑服务按信任模型优先保留
+    /// 验证宿主预注册的插件存储实例保留
     /// </summary>
     [Test]
     public async Task AddFurion_HostPreRegisteredStore_IsKept()
@@ -156,7 +156,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证前端静态资源 HTTP 服务按扩展名提供资源
+    /// 验证前端静态资源按扩展名返回内容类型
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -208,7 +208,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证资源缺失、插件未安装与路径穿越的状态码
+    /// 验证资源缺失、插件未安装与路径穿越返回 404
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -278,7 +278,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证宿主未注册配置时 AddFurion 按空配置处理
+    /// 验证未注册配置时 <c>AddFurion</c> 按空配置处理
     /// </summary>
     [Test]
     public async Task AddFurion_MissingConfiguration_FallsBackToEmpty()
@@ -297,7 +297,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证宿主以类型注册配置时启动阶段按空配置处理且装配可用
+    /// 验证类型注册配置时启动按空配置处理
     /// </summary>
     [Test]
     public async Task AddFurion_TypeRegisteredConfiguration_FallsBackToEmpty()
@@ -317,7 +317,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证宿主以工厂注册配置时 AddFurion 正确解析
+    /// 验证工厂注册配置被正确解析
     /// </summary>
     [Test]
     public async Task AddFurion_FactoryRegisteredConfiguration_IsResolved()
@@ -339,10 +339,10 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证宿主自定义存储在构建期跳过插件模块收集但不拒绝装配
+    /// 验证自定义存储跳过模块收集但不拒绝装配
     /// </summary>
     /// <remarks>
-    /// 仅支持实例注册或 FurionFileSystemPluginStore 类型注册。
+    /// 仅支持实例注册或 <see cref="FurionFileSystemPluginStore" /> 类型注册。
     /// </remarks>
     [Test]
     public async Task AddFurion_CustomStore_SkipsPluginModuleCollectionButAssembles()
@@ -359,7 +359,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证不使用 Run 的宿主同样获得自重启端口等待
+    /// 验证手动启动的宿主同样执行自重启等待
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -391,7 +391,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证重复调用 UseFurion 幂等且保持可服务
+    /// 验证重复调用 <c>UseFurion</c> 幂等且可服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -416,7 +416,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证空构建器与空服务集合各自抛出参数空异常
+    /// 验证空构建器与空服务集合各抛参数空异常
     /// </summary>
     [Test]
     public async Task AddFurion_NullBuilderAndNullServices_ThrowArgumentNullException()
@@ -453,7 +453,7 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证已安装插件在宿主启动时激活，模块服务、中间件与端点不重启即生效
+    /// 验证已安装插件在宿主启动后即可用
     /// </summary>
     /// <remarks>
     /// 夹具目录与记录手工落盘，没有安装期哈希表，因此关闭强制完整性校验。
@@ -509,11 +509,8 @@ public sealed class FurionHostingTests
     }
 
     /// <summary>
-    /// 验证事件处理器声明在启动阶段异步完成
+    /// 验证事件处理器声明先于插件激活
     /// </summary>
-    /// <remarks>
-    /// 声明宿主先启动，插件激活后订阅事件处理器。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task EventHandlerDeclaration_CompletesWithoutBlockingStartupThread(CancellationToken cancellationToken)

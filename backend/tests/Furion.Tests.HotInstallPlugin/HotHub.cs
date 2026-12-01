@@ -10,7 +10,7 @@ namespace Furion.Tests.HotInstallPlugin;
 /// 热安装演示 hub
 /// </summary>
 /// <remarks>
-/// 客户端连上后调用 Ping 拿到固定标记。
+/// 客户端连上后调用 <c>Ping</c> 拿到固定标记。
 /// 地址由大脑按插件前缀拼接，hub 里不写前缀。
 /// </remarks>
 public sealed class HotHub : Hub

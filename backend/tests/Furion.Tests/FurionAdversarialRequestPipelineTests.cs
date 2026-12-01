@@ -14,7 +14,7 @@ namespace Furion.Tests;
 /// 请求完整性签名对抗边界测试
 /// </summary>
 /// <remarks>
-/// 覆盖请求体上限逐字节边界、时间戳窗口闭区间、重复与畸形签名头、非可寻址请求体与畸形原始目标。
+/// 覆盖请求体上限、时间戳闭区间、签名头、非可寻址请求体与原始目标。
 /// 验签管道绝不因输入异常放行或抛裸异常。
 /// </remarks>
 public sealed class FurionAdversarialRequestPipelineTests
@@ -266,7 +266,7 @@ public sealed class FurionAdversarialRequestPipelineTests
     }
 
     /// <summary>
-    /// 验证空参数与空链式参数校验
+    /// 验证链式委托为空时构造抛出参数空异常
     /// </summary>
     [Test]
     public async Task Middleware_InvalidConstruction_Throws()
@@ -318,8 +318,8 @@ public sealed class FurionAdversarialRequestPipelineTests
     /// <param name="body">请求体</param>
     /// <param name="timestamp">时间戳</param>
     /// <param name="nonce">一次性随机串</param>
-    /// <param name="provider">时钟</param>
-    /// <param name="nonces">随机串记录</param>
+    /// <param name="provider">时钟，默认空</param>
+    /// <param name="nonces">随机串记录，默认空</param>
     /// <returns>是否续行</returns>
     private static Task<bool> InvokeSignedAsync(DefaultHttpContext context, string token, string body, long timestamp, string nonce, TimeProvider? provider = null, FurionRequestNonceStore? nonces = null)
     {
@@ -354,8 +354,8 @@ public sealed class FurionAdversarialRequestPipelineTests
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="options">大脑配置</param>
-    /// <param name="nonces">随机串记录</param>
-    /// <param name="provider">时钟</param>
+    /// <param name="nonces">随机串记录，默认空</param>
+    /// <param name="provider">时钟，默认空</param>
     /// <returns>是否续行</returns>
     private static async Task<bool> InvokeAsync(DefaultHttpContext context, FurionOptions options, FurionRequestNonceStore? nonces = null, TimeProvider? provider = null)
     {
@@ -382,8 +382,7 @@ public sealed class FurionAdversarialRequestPipelineTests
     /// 固定时钟假件
     /// </summary>
     /// <remarks>
-    /// 继承 TimeProvider，GetUtcNow 永远返回构造传入的固定时间。
-    /// 让时间相关判定不随真实挂钟漂移。
+    /// 当前时间固定为构造传入的时间。
     /// </remarks>
     /// <param name="utcNow">固定当前时间</param>
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

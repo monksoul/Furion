@@ -7,12 +7,12 @@ using Furion.Plugins.Registry.Events;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件注册中心事件可观测标记的测试
+/// 插件事件可观测标记的测试
 /// </summary>
 public sealed class FurionPluginLifecycleEventObservabilityTests
 {
     /// <summary>
-    /// 插件注册中心的全部事件都实现可观测标记
+    /// 验证注册中心全部事件实现可观测标记
     /// </summary>
     [Test]
     public async Task PluginRegistryEvents_AllImplementObservableMarker()
@@ -31,7 +31,7 @@ public sealed class FurionPluginLifecycleEventObservabilityTests
     }
 
     /// <summary>
-    /// 看门狗类事件实现可观测标记
+    /// 验证看门狗事件实现可观测标记
     /// </summary>
     [Test]
     public async Task WatchdogEvents_ImplementObservableMarker()

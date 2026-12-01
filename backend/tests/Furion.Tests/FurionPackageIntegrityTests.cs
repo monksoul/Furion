@@ -14,7 +14,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 哈希表按插件标识单独保存，记录包内每个文件的 SHA256。
-/// 校验比对磁盘文件与哈希表，文件缺失、被篡改或入口不在表里都返回 false。
+/// 校验比对磁盘文件与哈希表，文件缺失、被篡改或入口不在表里都返回假。
 /// 哈希表缺失或损坏时加载返回空，不抛异常。
 /// </remarks>
 public sealed class FurionPackageIntegrityTests
@@ -51,7 +51,7 @@ public sealed class FurionPackageIntegrityTests
     }
 
     /// <summary>
-    /// 验证加载回环一致
+    /// 验证写入后加载得到相同哈希表
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -241,7 +241,7 @@ public sealed class FurionPackageIntegrityTests
     }
 
     /// <summary>
-    /// 验证移除删除表文件
+    /// 验证移除操作删除表文件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -273,9 +273,6 @@ public sealed class FurionPackageIntegrityTests
     /// <summary>
     /// 验证哈希表键逃出安装目录时校验失败
     /// </summary>
-    /// <remarks>
-    /// 入口文件与表键都可能被篡改，逃出安装目录的键必须在读取前拒绝。
-    /// </remarks>
     [Test]
     public async Task Verify_TableKeyEscapingInstallPath_IsRejected()
     {
@@ -298,9 +295,6 @@ public sealed class FurionPackageIntegrityTests
     /// <summary>
     /// 验证加载时拒绝含逃逸键的哈希表
     /// </summary>
-    /// <remarks>
-    /// 数据目录里的表文件可被篡改，含逃出安装目录的键时整表视为不可用。
-    /// </remarks>
     [Test]
     public async Task Load_TableKeyEscapingInstallPath_ReturnsNull()
     {
@@ -359,7 +353,7 @@ public sealed class FurionPackageIntegrityTests
     /// </summary>
     /// <remarks>
     /// 创建可写临时目录与假宿主环境，结束时递归删除目录。
-    /// 提供安装目录搭建与哈希表路径计算，验证篡改与校验行为。
+    /// 提供安装目录搭建与哈希表路径计算。
     /// </remarks>
     private sealed class IntegrityContext : IDisposable
     {

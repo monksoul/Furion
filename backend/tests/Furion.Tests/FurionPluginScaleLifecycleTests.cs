@@ -20,22 +20,19 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 一万个插件批量安装、禁用、升级与卸载的规模测试
+/// 万级插件批量安装、禁用、升级与卸载规模测试
 /// </summary>
 /// <remarks>
-/// 一万级指插件目录与注册中心的登记面。
-/// 用仅清单的内存包且不激活，只验证记录、完整性文件、事件分桶、台账在一万条登记下的内存与归零。
-/// 真实 .fpkg 装载与装载上下文回收见 FurionPluginRuntimeChainTests 与本类抽样回收用例。
-/// FurionPluginRuntimeChainTests 默认 256 个真实激活插件，env FURION_RUNTIME_CHAIN_PLUGINS 可放大。
-/// 规模与构建配置挂钩，Release 跑全量，Debug 跑缩小档，行为断言两种配置都执行。
-/// 绝对耗时断言只在 Release 判定，Debug 只打印实际耗时。
+/// 万级指插件目录与注册中心的登记面，用只含清单且不激活的包验证内存与归零。
+/// 真实 .fpkg 装载与装载上下文回收见 <see cref="FurionPluginRuntimeChainTests" /> 与本类抽样回收用例。
+/// Release 跑全量，Debug 跑缩小档，耗时只在 Release 判定。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
 [ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginScaleLifecycleTests
 {
     /// <summary>
-    /// 万级目录登记规模，簿记面，不激活、不建真实 ALC
+    /// 万级目录登记规模，不激活、不建真实 ALC
     /// </summary>
     private static readonly int s_scale = TestHelpers.ScaleSize(10_000, 1_000);
 
@@ -70,17 +67,17 @@ public sealed class FurionPluginScaleLifecycleTests
     private static readonly int s_amortizedWarmupScale = TestHelpers.ScaleSize(500, 125);
 
     /// <summary>
-    /// 每安装一个插件的平均耗时，规模翻倍后允许增长到原来的几倍
+    /// 每插件均摊安装耗时的增长上限，2.5
     /// </summary>
     private const double AmortizedGrowthCeiling = 2.5;
 
     /// <summary>
-    /// 大规模安装的绝对耗时上限
+    /// 大规模安装的绝对耗时上限，120 秒
     /// </summary>
     private static readonly TimeSpan s_amortizedLargeCeiling = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// 分组登记抽样步长
+    /// 分组登记抽样步长，10
     /// </summary>
     private const int BucketStride = 10;
 
@@ -90,7 +87,7 @@ public sealed class FurionPluginScaleLifecycleTests
     private static readonly int s_bucketSample = s_scale / BucketStride;
 
     /// <summary>
-    /// 验证事件订阅清理用的测试事件
+    /// 事件订阅清理用的测试事件
     /// </summary>
     /// <remarks>
     /// 插件订阅它验证订阅随卸载一起清掉。
@@ -102,10 +99,9 @@ public sealed class FurionPluginScaleLifecycleTests
     /// 不写真实磁盘的插件文件存储假实现
     /// </summary>
     /// <remarks>
-    /// 只在内存字典里记录插件是否已落地，不复制完整包内容。
-    /// 清单文件仍写入安装路径，供激活期的完整性校验读取。
-    /// 安装路径按根目录拼出，供断言引用。
-    /// 备份与残留清扫接口空转，恒返回成功。
+    /// 只在内存字典记录插件是否已落地，不复制完整包内容。
+    /// 清单文件仍写入安装路径，供激活期完整性校验读取。
+    /// 备份接口恒返回空，恢复与丢弃接口空转。
     /// </remarks>
     private sealed class InMemoryPluginStorage : IFurionPluginStorage
     {
@@ -236,7 +232,7 @@ public sealed class FurionPluginScaleLifecycleTests
     private sealed class ScaleContext : IDisposable
     {
         /// <summary>
-        /// 是否负责删除临时目录
+        /// 临时目录是否归本上下文所有
         /// </summary>
         private readonly bool _ownsRoot;
 
@@ -245,7 +241,7 @@ public sealed class FurionPluginScaleLifecycleTests
         /// </summary>
         /// <param name="fileSystemLedger">是否用文件系统存记录</param>
         /// <param name="fileSystemStorage">是否使用文件系统插件文件存储</param>
-        /// <param name="root">共享临时目录，非空时不负责删除</param>
+        /// <param name="root">共享临时目录，默认空时自建并删除，传入时不删除</param>
         public ScaleContext(bool fileSystemLedger, bool fileSystemStorage, string? root = null)
         {
             Root = root ?? TestHelpers.CreateTempDirectory();
@@ -389,11 +385,11 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 一万个插件批量安装、禁用再卸载，记录要能落盘和重新读回，卸载后每一项都清干净
+    /// 验证万级插件装卸记录落盘可重读且归零
     /// </summary>
     /// <remarks>
     /// 耗时断言只在 Release 生效。
-    /// 托管分配上限 4 GiB，第二代回收上限 200，均按本机测得量级留四倍以上余量。
+    /// 托管分配上限 4 GiB，第二代回收上限 200。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -547,7 +543,7 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 一万个插件串成长链和一个插件被一万个依赖两种极端形状，排序、找依赖和卸载计划都要正确
+    /// 验证万级链与扇出拓扑的排序、依赖与卸载计划
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -602,7 +598,7 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 连续三轮安装启用禁用卸载，程序不崩、每轮结束都清干净、内存不一轮比一轮高
+    /// 验证三轮装卸不崩溃、清干净且内存增长有界
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -673,7 +669,7 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 安装插件的平均耗时不随插件数量翻倍而明显变长
+    /// 验证安装平均耗时不随插件数量翻倍明显变长
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -698,7 +694,7 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 一万个插件批量升到新版本，版本号都推进，升级后再卸载不留下残留
+    /// 验证万级插件批量升级后卸载无残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -762,11 +758,11 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 一万个仅清单前端包走真实文件系统存储安装再卸载，磁盘与账本都归零
+    /// 验证万级仅清单前端包真实文件系统装卸后归零
     /// </summary>
     /// <remarks>
-    /// 使用真实文件系统存储，覆盖 zip 解析、目录写入、完整性哈希与目录删除。
-    /// 包内不含入口程序集且安装后不激活，只验证存储与账本规模，不覆盖运行时装载。
+    /// 使用真实文件系统存储，包内不含入口程序集且安装后不激活。
+    /// 只验证存储与账本规模，不覆盖运行时装载。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -827,7 +823,7 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 抽样几十个真实插件，卸载后在途请求、接口和装载上下文都跟着清掉
+    /// 验证抽样真实插件卸载后请求、端点与装载上下文清零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -936,7 +932,7 @@ public sealed class FurionPluginScaleLifecycleTests
     }
 
     /// <summary>
-    /// 打一个带测试插件程序集的插件包
+    /// 构建带测试插件程序集的插件包
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <returns>包流</returns>

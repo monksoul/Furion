@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionClaimsPrincipalExtensionsTests
 {
     /// <summary>
-    /// 有独立显示名声明时优先返回显示名
+    /// 验证有独立显示名声明时优先返回显示名
     /// </summary>
     [Test]
     public async Task GetDisplayName_UsesDedicatedClaim_WhenPresent()
@@ -28,7 +28,7 @@ public sealed class FurionClaimsPrincipalExtensionsTests
     }
 
     /// <summary>
-    /// 没有显示名声明时回退到用户名
+    /// 验证没有显示名声明时回退到用户名
     /// </summary>
     [Test]
     public async Task GetDisplayName_FallsBackToName()
@@ -39,7 +39,7 @@ public sealed class FurionClaimsPrincipalExtensionsTests
     }
 
     /// <summary>
-    /// 未认证主体返回空
+    /// 验证未认证主体返回为空
     /// </summary>
     [Test]
     public async Task GetDisplayName_Unauthenticated_ReturnsNull()

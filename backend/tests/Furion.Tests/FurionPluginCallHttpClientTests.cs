@@ -12,8 +12,9 @@ namespace Furion.Tests;
 /// 插件互调命名客户端的测试集合
 /// </summary>
 /// <remarks>
-/// 互调请求带调用方标识、租户与签名头，跨主机重定向时这些自定义头不会像 Authorization 那样被剥离。
-/// 客户端因此不接受自动重定向，3xx 原样交给调用方处理。
+/// 互调请求带调用方标识、租户与签名头。
+/// 跨主机重定向会丢掉这些自定义头，客户端因此不接受自动重定向。
+/// 3xx 原样交给调用方处理。
 /// </remarks>
 public sealed class FurionPluginCallHttpClientTests
 {
@@ -41,7 +42,7 @@ public sealed class FurionPluginCallHttpClientTests
     /// 只回一次 302 的最小回环服务器
     /// </summary>
     /// <remarks>
-    /// 重定向目标指向不可连接的端口，客户端若跟随重定向会抛连接异常，据此可确认没有跟随。
+    /// 重定向目标指向不可连接的端口，客户端跟随重定向会抛连接异常。
     /// </remarks>
     private sealed class RedirectServer : IDisposable
     {
@@ -88,7 +89,6 @@ public sealed class FurionPluginCallHttpClientTests
         /// 接受一次连接并回 302
         /// </summary>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>完成的任务</returns>
         private async Task ServeOnceAsync(CancellationToken cancellationToken)
         {
             try

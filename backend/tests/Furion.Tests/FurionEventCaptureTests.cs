@@ -9,13 +9,13 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 只有宿主与框架程序集的载荷才序列化。
-/// 共享契约载荷只记类型名，getter 不在发布线程执行。
+/// 共享契约载荷只记类型名，属性读取不在发布线程执行。
 /// 关闭采集后不写缓冲也不序列化。
 /// </remarks>
 public sealed class FurionEventCaptureTests
 {
     /// <summary>
-    /// 验证共享契约载荷只记类型名且不执行 getter
+    /// 验证共享契约载荷只记类型名且不读取属性
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -105,15 +105,15 @@ public sealed class FurionEventCaptureTests
         new(NullLogger<FurionEventBus>.Instance, new FurionTenant(), new FurionEventOptions(), TimeProvider.System, buffer);
 
     /// <summary>
-    /// 模拟共享契约的事件载荷
+    /// 共享契约的事件载荷
     /// </summary>
     /// <remarks>
-    /// 读取载荷值会累计 getter 调用次数。
+    /// 读取载荷值会累加读取次数。
     /// </remarks>
     private sealed class SharedContractPayload
     {
         /// <summary>
-        /// getter 调用次数
+        /// 属性读取次数
         /// </summary>
         public static int GetterCalls;
 

@@ -46,7 +46,7 @@ public sealed class FurionRequestSignatureTests
     /// 验证关闭请求签名开关时启动拒绝
     /// </summary>
     /// <remarks>
-    /// 启动拒绝使用稳定错误码，宿主不会带着关闭的验签开关对外服务。
+    /// 启动拒绝使用稳定错误码，拒绝发生在模块装配阶段。
     /// </remarks>
     [Test]
     public async Task Module_RequireSignatureDisabled_StartupRejects()
@@ -359,7 +359,7 @@ public sealed class FurionRequestSignatureTests
     /// 验证摊销清理触发
     /// </summary>
     /// <remarks>
-    /// 每 256 次登记清扫一次，过期项被清除、存活项保留。
+    /// 过期项在清理点被清除，存活项保留。
     /// </remarks>
     [Test]
     public async Task NonceStore_LazyCleanup_RemovesExpiredKeepsLive()
@@ -379,7 +379,7 @@ public sealed class FurionRequestSignatureTests
     }
 
     /// <summary>
-    /// 验证随机串记录触及容量上限先清过期项、仍满则拒绝新串并保持容量有界
+    /// 验证随机串记录达容量上限先清过期项、仍满则拒绝
     /// </summary>
     /// <remarks>
     /// 分区容量显式设成与总容量相同，让用例只覆盖总量上限与过期回收。
@@ -475,7 +475,7 @@ public sealed class FurionRequestSignatureTests
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="options">大脑配置</param>
-    /// <param name="nonces">随机串记录</param>
+    /// <param name="nonces">随机串记录，默认空</param>
     /// <param name="provider">中间件与随机串记录共用的时钟，默认空表示系统时钟</param>
     /// <returns>是否续行</returns>
     private static async Task<bool> InvokeAsync(DefaultHttpContext context, FurionOptions options, FurionRequestNonceStore? nonces = null, TimeProvider? provider = null)
@@ -498,7 +498,6 @@ public sealed class FurionRequestSignatureTests
     /// <param name="body">请求体</param>
     /// <param name="timestamp">时间戳</param>
     /// <param name="nonce">一次性随机串</param>
-    /// <returns>完成签名的任务</returns>
     private static Task SignAsync(DefaultHttpContext context, string token, string body, long timestamp, string nonce)
     {
         var path = context.Request.PathBase.ToUriComponent() + context.Request.Path.ToUriComponent() + context.Request.QueryString.Value;
@@ -531,8 +530,8 @@ public sealed class FurionRequestSignatureTests
     /// 请求签名测试用的固定时钟
     /// </summary>
     /// <remarks>
-    /// 继承 TimeProvider，GetUtcNow 永远返回构造传入的固定时间。
-    /// 验证固定时刻下签名时间窗口的判定。
+    /// 继承 <see cref="TimeProvider" />，当前时间固定为构造传入的时刻。
+    /// 固定时刻下签名时间窗口按固定值判定。
     /// </remarks>
     /// <param name="utcNow">固定当前时间</param>
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
@@ -545,8 +544,8 @@ public sealed class FurionRequestSignatureTests
     /// 请求签名测试用的可推进时钟
     /// </summary>
     /// <remarks>
-    /// 继承 TimeProvider，UtcNow 可随时改写。
-    /// 改写 UtcNow 即可跨过签名时间窗口，用来验证过期判定。
+    /// 继承 <see cref="TimeProvider" />，当前时间可随时改写。
+    /// 改写当前时间即可跨过签名时间窗口，验证过期判定。
     /// </remarks>
     private sealed class MutableTimeProvider : TimeProvider
     {

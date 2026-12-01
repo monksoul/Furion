@@ -17,8 +17,8 @@ namespace Furion.Tests;
 /// 插件运行时宿主测试
 /// </summary>
 /// <remarks>
-/// 运行时宿主负责把插件装进独立装载上下文并启动。
-/// 装载上下文指 .NET 用来隔离程序集的容器，卸载后程序集才能回收。
+/// 运行时宿主把插件装进独立装载上下文并启动。
+/// 装载上下文是 .NET 隔离程序集的容器，卸载后程序集才能回收。
 /// 覆盖激活、停用、端点注册、资源释放与装载上下文回收。
 /// </remarks>
 [ParallelLimiter<FurionHostParallelLimit>]
@@ -57,7 +57,7 @@ public sealed class FurionPluginRuntimeHostTests
     /// 验证排空等待期间被取消时不再卸载装载上下文并登记待重启
     /// </summary>
     /// <remarks>
-    /// 释放没走完就异常退出时，装载上下文必须保留到宿主重启，不能留下半死状态。
+    /// 释放未完成时取消，装载上下文必须保留到宿主重启。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -144,7 +144,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 不执行任何清理的异步作用域
+    /// 不执行任何清理的异步可释放对象
     /// </summary>
     private sealed class NoopAsyncDisposable : IAsyncDisposable
     {
@@ -153,7 +153,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 构造参数为空时抛出
+    /// 验证构造参数为空时抛出
     /// </summary>
     [Test]
     public async Task Constructor_NullArgs_Throw()
@@ -184,7 +184,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 插件 P/Invoke 触发装载上下文原生库探测
+    /// 验证插件 P/Invoke 触发装载上下文原生库探测
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -207,7 +207,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 装载启动且装载上下文与默认上下文隔离
+    /// 验证装载启动且与默认装载上下文隔离
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -227,7 +227,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 重复激活幂等
+    /// 验证重复激活幂等
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -246,7 +246,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 按标识获取插件实例，未知标识为空
+    /// 验证按标识获取插件实例，未知标识为空
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -263,7 +263,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 启动期取用自身服务时走插件自有容器
+    /// 验证启动期取用自身服务走插件自有容器
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -315,7 +315,7 @@ public sealed class FurionPluginRuntimeHostTests
     /// 验证选项配置挂死时激活在启动看门狗内失败且可继续停用
     /// </summary>
     /// <remarks>
-    /// 插件 Configure 里阻塞会真实执行在激活线程上，没有看门狗时整个管理面一起挂死。
+    /// 插件配置回调阻塞必须由启动看门狗兜底，否则管理面会一起挂死。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -389,7 +389,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 验证模块构建回调抛异常时按 module.failed 归因并带插件与模块标识
+    /// 验证模块构建回调抛异常时报 module.failed 并带插件与模块标识
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -497,7 +497,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 依赖缺失时装载回退默认上下文且激活失败不残留运行时
+    /// 验证依赖缺失时装载回退默认上下文且激活失败不残留运行时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -524,7 +524,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 无 deps.json 时根目录私有依赖经依赖解析器装入插件上下文
+    /// 验证无 deps.json 时根目录私有依赖仍可解析装入
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -558,7 +558,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 入口文件缺失与入口类型缺失
+    /// 验证入口文件与入口类型缺失时抛出异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -575,7 +575,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 启动失败传播且不残留运行时
+    /// 验证启动失败传播且不残留运行时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -590,7 +590,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 启动失败回滚后同名插件可干净地重新激活
+    /// 验证启动失败回滚后同名插件可重新激活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -662,7 +662,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 启动失败回滚清空这个插件的发现观测记录
+    /// 验证启动失败回滚清空插件的发现记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -680,7 +680,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 入口为空时不猜测程序集名，按固定错误码失败
+    /// 验证入口为空时不猜测程序集名并按固定错误码失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -699,7 +699,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 释放失败仅记录日志仍完成卸载
+    /// 验证释放失败仅记录日志仍完成卸载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -717,7 +717,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 停止、释放与卸载
+    /// 验证停用执行停止、释放与卸载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -738,7 +738,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 停用先取消归属插件全部在途请求
+    /// 验证停用先取消归属插件的全部在途请求
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -761,7 +761,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 停用后可收集上下文被回收
+    /// 验证停用后装载上下文可被回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -783,7 +783,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 未装载时停用为无害空操作
+    /// 验证未装载时停用为空操作
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -798,7 +798,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 停止失败仍释放并卸载
+    /// 验证停止失败仍释放并卸载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -818,7 +818,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 停止与释放同时失败时装载上下文仍卸载并可回收
+    /// 验证停止与释放同时失败时仍卸载并回收装载上下文
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -840,7 +840,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 运行期 Minimal API 端点随激活注册、随停用移除
+    /// 验证运行期 Minimal API 端点随激活注册与停用移除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -876,7 +876,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 激活注册宿主应用部件、停用移除
+    /// 验证激活注册应用部件与停用移除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -896,7 +896,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 激活期补齐自指插件身份提供器并随停用摘除
+    /// 验证激活补齐自指身份提供器并随停用摘除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -926,7 +926,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 身份提供器非大脑实现时按直接构造回退
+    /// 验证身份提供器非大脑实现时回退直接构造
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -943,7 +943,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 卸载按资源、模块、入口的顺序释放
+    /// 验证卸载按资源、模块与入口的顺序释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -964,7 +964,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 激活失败时尽力释放受管资源且原始异常照常传播
+    /// 验证启动失败时原始异常照常传播
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -981,7 +981,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 开发模式从输出目录直载程序集
+    /// 验证开发模式从输出目录直载程序集
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1006,7 +1006,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 入口程序集从插件安装目录直载
+    /// 验证入口程序集从安装目录直载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1031,7 +1031,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 停用并确认装载上下文回收后安装目录可删
+    /// 验证装载上下文回收后安装目录可删
     /// </summary>
     /// <remarks>
     /// 上下文回收前程序集被加锁，回收后目录可删。
@@ -1055,7 +1055,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 同步启动挂死时看门狗超时放弃，宿主仍存活
+    /// 验证同步启动挂死时看门狗超时放弃且宿主存活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1122,11 +1122,10 @@ public sealed class StartupHangPlugin : IFurionPlugin
     }
 
     /// <summary>
-    /// 入口构造挂死时装载超时放弃，插件进入隔离态且不会二次装载
+    /// 验证入口构造挂死时装载超时放弃且拒绝二次装载
     /// </summary>
     /// <remarks>
-    /// 构造发生在装载阶段而不是启动阶段，超时同样要登记隔离与待重启。
-    /// 隔离后再次激活必须被直接拒绝，否则会从同一目录装出第二份副本。
+    /// 隔离后再次激活必须直接拒绝，否则会从同一目录装出第二份副本。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1184,7 +1183,7 @@ public sealed class ConstructorHangPlugin : IFurionPlugin
     }
 
     /// <summary>
-    /// 隔离态插件再次激活被拒绝并返回隔离专用错误码
+    /// 验证隔离态插件再次激活被拒绝并返回隔离专用错误码
     /// </summary>
     /// <remarks>
     /// 看门狗超时放弃的插件在宿主重启前保持隔离。
@@ -1241,7 +1240,7 @@ public sealed class QuarantinedHangPlugin : IFurionPlugin
     }
 
     /// <summary>
-    /// 验证启动通知提供者挂死时激活在限时内失败并进入隔离
+    /// 验证启动通知提供者挂死时激活限时失败并进入隔离
     /// </summary>
     /// <remarks>
     /// 启动通知由插件代码提供，挂死必须按激活失败处理，不能占住生命周期门。
@@ -1320,7 +1319,7 @@ public sealed class HangingStartupNoticeProvider : IFurionStartupNoticeProvider
     }
 
     /// <summary>
-    /// 仅实现同步 IDisposable 的插件入口在停用时被释放
+    /// 验证仅实现同步 IDisposable 的入口停用时被释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1367,11 +1366,8 @@ public sealed class SyncDisposablePlugin : IFurionPlugin, IDisposable
     }
 
     /// <summary>
-    /// 后台持续抛异常的插件停用后可被回收，不留装载上下文
+    /// 验证后台持续抛异常的插件停用后可回收且不留装载上下文
     /// </summary>
-    /// <remarks>
-    /// 读取夹具的静态进度计数时不在调用点保留插件类型引用，测试自己不会钉住装载上下文。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Activate_BackgroundExceptionStorm_DeactivatesAndUnloadsCleanly(CancellationToken cancellationToken)
@@ -1464,7 +1460,7 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
     }
 
     /// <summary>
-    /// 开发模式直载输出目录程序集，相邻 PDB 支持断点调试
+    /// 验证开发模式直载输出目录程序集并保留相邻 PDB
     /// </summary>
     [Test]
     public async Task DeveloperLoad_LoadsDirectlyFromOutput_AdjacentSymbols()
@@ -1534,7 +1530,7 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
     /// 验证激活被取消时不留下失败装载记录
     /// </summary>
     /// <remarks>
-    /// 取消不是失败，遗留记录会被下一次失败误取。
+    /// 取消不算失败，不得留下失败装载记录。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1611,10 +1607,10 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
     /// <summary>
     /// 准备插件安装目录
     /// </summary>
-    /// <param name="failMarker">是否创建启动失败标记，默认 false</param>
-    /// <param name="stopFailMarker">是否创建停止失败标记，默认 false</param>
+    /// <param name="failMarker">是否创建启动失败标记，默认假</param>
+    /// <param name="stopFailMarker">是否创建停止失败标记，默认假</param>
     /// <param name="entryAssembly">入口程序集文件名，默认 Furion.TestPlugin.dll</param>
-    /// <param name="disposeFailMarker">是否创建释放失败标记，默认 false</param>
+    /// <param name="disposeFailMarker">是否创建释放失败标记，默认假</param>
     /// <returns>临时目录</returns>
     private static TempPluginDirectory PreparePluginDirectory(bool failMarker = false, bool stopFailMarker = false, string entryAssembly = "Furion.TestPlugin.dll", bool disposeFailMarker = false)
     {

@@ -9,12 +9,11 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 覆盖指针、多维数组、枚举、内嵌泛型声明类型与内置类型关键字。
-/// 每种形态都断言渲染结果与 C# 书写习惯一致。
 /// </remarks>
 public sealed class FurionTypeNamesFormTests
 {
     /// <summary>
-    /// 内置类型渲染为 C# 关键字
+    /// 验证内置类型渲染为 C# 关键字
     /// </summary>
     /// <param name="type">待渲染类型</param>
     /// <param name="expected">期望短名</param>
@@ -38,56 +37,56 @@ public sealed class FurionTypeNamesFormTests
         => await Assert.That(FurionTypeNames.Format(type)).IsEqualTo(expected);
 
     /// <summary>
-    /// 枚举不按内置类型渲染，按类型名渲染
+    /// 验证枚举按类型名渲染
     /// </summary>
     [Test]
     public async Task Format_EnumType_RendersTypeName()
         => await Assert.That(FurionTypeNames.Format(typeof(DayOfWeek))).IsEqualTo(nameof(DayOfWeek));
 
     /// <summary>
-    /// 非泛型非内置类型只渲染类型名
+    /// 验证普通类型只渲染类型名
     /// </summary>
     [Test]
     public async Task Format_PlainType_RendersTypeName()
         => await Assert.That(FurionTypeNames.Format(typeof(Uri))).IsEqualTo(nameof(Uri));
 
     /// <summary>
-    /// 指针类型渲染为星号后缀
+    /// 验证指针类型渲染为星号后缀
     /// </summary>
     [Test]
     public async Task Format_PointerType_RendersAsterisk()
         => await Assert.That(FurionTypeNames.Format(typeof(int).MakePointerType())).IsEqualTo("int*");
 
     /// <summary>
-    /// 二维数组渲染为逗号分隔的方括号
+    /// 验证二维数组渲染为逗号分隔方括号
     /// </summary>
     [Test]
     public async Task Format_MultiDimensionalArray_RendersCommas()
         => await Assert.That(FurionTypeNames.Format(typeof(int[,]))).IsEqualTo("int[,]");
 
     /// <summary>
-    /// 指针与引用叠加时由内到外渲染
+    /// 验证二级指针渲染为两个星号后缀
     /// </summary>
     [Test]
     public async Task Format_ByRefPointerType_RendersBothMarkers()
         => await Assert.That(FurionTypeNames.Format(typeof(int).MakePointerType().MakePointerType())).IsEqualTo("int**");
 
     /// <summary>
-    /// 泛型声明类型里的内嵌泛型类型按外层实参还原
+    /// 验证内嵌泛型保留外层声明类型的实参
     /// </summary>
     [Test]
     public async Task Format_NestedGenericInsideGeneric_RendersDeclaringArguments()
         => await Assert.That(FurionTypeNames.Format(typeof(Outer<int>.Inner<string>))).IsEqualTo("FurionTypeNamesFormTests.Outer<int>.Inner<string>");
 
     /// <summary>
-    /// 内嵌在非泛型类型里的类型只补声明类型名
+    /// 验证内嵌类型补上声明类型名
     /// </summary>
     [Test]
     public async Task Format_NestedInsidePlainType_RendersDeclaringName()
         => await Assert.That(FurionTypeNames.Format(typeof(Plain.Inner))).IsEqualTo("FurionTypeNamesFormTests.Plain.Inner");
 
     /// <summary>
-    /// 空类型参数被拒绝
+    /// 验证类型参数为空时抛出异常
     /// </summary>
     [Test]
     public async Task Format_NullType_Throws()

@@ -8,10 +8,10 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件扫描面的程序集句柄残留回归测试
+/// 插件扫描面的程序集句柄残留测试
 /// </summary>
 /// <remarks>
-/// 扫描面是插件可见的只读自省面孔，不得把别的插件的程序集或装载上下文交给调用方。
+/// 扫描面是插件可见的只读自省接口，不得把别的插件的程序集或装载上下文交给调用方。
 /// 已激活插件只以标识、版本与程序集简名出现，程序集强引用留给内核内部。
 /// </remarks>
 public sealed class PluginResidueTests

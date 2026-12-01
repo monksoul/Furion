@@ -11,9 +11,8 @@ namespace Furion.Tests;
 /// 测试侧把插件源码现场编译成程序集的工具
 /// </summary>
 /// <remarks>
-/// 给临时源码补齐全局 using 与程序集引用，编译落盘成 dll。
-/// 供装载类测试把目录里的 .cs 直接编译成可加载插件。
-/// 编译失败抛出并附带全部错误诊断。
+/// 编译时补齐全局 <c>using</c> 与程序集引用，产物落盘为 dll。
+/// 编译失败抛 <see cref="InvalidOperationException" /> 并附带全部错误诊断。
 /// </remarks>
 internal static class FurionTestPluginCompiler
 {

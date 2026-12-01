@@ -88,11 +88,11 @@ public sealed class FurionPluginRequestTrackerTests
     }
 
     /// <summary>
-    /// 验证批量取消后到达的登记被立即取消，重新激活后恢复
+    /// 验证取消后新登记立即取消且恢复后正常
     /// </summary>
     /// <remarks>
     /// 插件停用后路由表重建期间，命中旧端点的请求会晚于批量取消到达。
-    /// 这类请求立即取消，插件代码不再执行。
+    /// 这类请求立即取消，插件代码不会执行。
     /// </remarks>
     [Test]
     public async Task Register_AfterCancelAll_IsCanceledUntilResume()
@@ -122,7 +122,8 @@ public sealed class FurionPluginRequestTrackerTests
     /// 验证豁免标记保护的请求不被批量取消
     /// </summary>
     /// <remarks>
-    /// 管理面插件升级自身时，升级请求正在停用当前插件，批量取消不得取消发起方自身，否则响应永远写不出。
+    /// 管理面插件升级自身时，升级请求正在停用当前插件。
+    /// 批量取消不得取消发起方自身，否则响应永远写不出。
     /// </remarks>
     [Test]
     public async Task CancelAll_ExemptedRequest_IsNotCanceled()
@@ -143,7 +144,7 @@ public sealed class FurionPluginRequestTrackerTests
     }
 
     /// <summary>
-    /// 验证豁免的发起方请求退出在途排空计数，释放时不再重复递减
+    /// 验证豁免请求退出排空计数且释放不重复递减
     /// </summary>
     /// <remarks>
     /// 发起方在操作返回前不会结束，排空等待不得等它。
@@ -188,7 +189,7 @@ public sealed class FurionPluginRequestTrackerTests
     }
 
     /// <summary>
-    /// 验证卸载后忘记退役标记，重新登记不再被取消
+    /// 验证忘记退役标记后重新登记不被取消
     /// </summary>
     [Test]
     public async Task Forget_ClearsRetiredMarker()
@@ -224,7 +225,7 @@ public sealed class FurionPluginRequestTrackerTests
     /// </summary>
     /// <remarks>
     /// SSE 流是长连接，插件停用只断开它，不等它结束。
-    /// 排空信号在只剩长连接时保持已完成。
+    /// 排空等待在只剩长连接时立即结束。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -241,7 +242,7 @@ public sealed class FurionPluginRequestTrackerTests
     }
 
     /// <summary>
-    /// 验证升级开始只断开长连接，普通在途请求继续得到宽限
+    /// 验证升级只断开长连接并保留普通请求宽限
     /// </summary>
     /// <remarks>
     /// 长连接在升级开始时被取消，客户端自行重连。

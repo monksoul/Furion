@@ -8,8 +8,8 @@ namespace Furion.Tests.SignalRPlugin;
 /// 按请求作用域服务的实现类型
 /// </summary>
 /// <remarks>
-/// Marker 固定返回 signalr-plugin。
-/// InstanceId 每次创建都不同。
+/// 标识标记固定返回 signalr-plugin。
+/// 实例标识每次创建都不同。
 /// </remarks>
 public sealed class SignalRPluginScopedService : ISignalRPluginScopedService
 {

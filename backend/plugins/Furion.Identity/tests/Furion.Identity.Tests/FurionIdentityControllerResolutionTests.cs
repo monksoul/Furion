@@ -19,12 +19,12 @@ namespace Furion.Identity.Tests;
 /// 身份控制器从插件容器解析的测试
 /// </summary>
 /// <remarks>
-/// 控制器构造参数必须全部由插件容器提供，不能依赖测试手工 new。
+/// 控制器构造参数必须全部由插件容器提供，不能由测试手工创建。
 /// </remarks>
 public sealed class FurionIdentityControllerResolutionTests
 {
     /// <summary>
-    /// 用户控制器可由真实注册面解析
+    /// 验证用户控制器可从插件容器解析
     /// </summary>
     [Test]
     public async Task UsersController_ResolvesFromPluginServiceProvider()
@@ -82,7 +82,7 @@ public sealed class FurionIdentityControllerResolutionTests
     }
 
     /// <summary>
-    /// 自助改密绑定 Furion 授权策略，不跟随宿主默认方案
+    /// 验证自助改密绑定 Furion 授权策略
     /// </summary>
     [Test]
     public async Task ProfileController_BindsFurionPolicy()

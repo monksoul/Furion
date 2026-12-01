@@ -98,7 +98,7 @@ public sealed class FurionInMemoryPluginStoreTests
     }
 
     /// <summary>
-    /// 验证删除空插件标识抛出参数异常
+    /// 验证删除空白插件标识抛出参数异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

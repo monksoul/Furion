@@ -23,13 +23,11 @@ using System.Text.Json;
 namespace Furion.Benchmarks.Plugins;
 
 /// <summary>
-/// 插件生命周期基准，测安装与卸载一个精简插件要多久、分配多少内存
+/// 插件生命周期基准
 /// </summary>
 /// <remarks>
 /// 生命周期指插件从安装到卸载的各个阶段。
-/// 注册中心用内存存储，只测安装与卸载。
-/// 不含把插件程序集装进装载上下文这一步，程序集装载另有基准。
-/// 临时目录在收尾时整个删除，跑完不残留文件。
+/// 注册中心用内存存储，不含程序集装载，装载另有基准。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
@@ -132,7 +130,6 @@ public class PluginLifecycleBenchmarks
     /// <summary>
     /// 安装一个精简插件
     /// </summary>
-    /// <returns>完成安装的任务</returns>
     [Benchmark(Baseline = true)]
     public async Task InstallAsync()
     {
@@ -143,7 +140,6 @@ public class PluginLifecycleBenchmarks
     /// <summary>
     /// 安装后立即卸载一个精简插件
     /// </summary>
-    /// <returns>完成卸载的任务</returns>
     [Benchmark]
     public async Task UninstallAsync()
     {
@@ -182,8 +178,7 @@ public class PluginLifecycleBenchmarks
     /// 用内存字典保存插件记录的假存储
     /// </summary>
     /// <remarks>
-    /// 替掉真实落盘的插件记录存储，插件记录只活在本次进程内存里。
-    /// 进程结束即全部丢失，基准不关心持久化。
+    /// 插件记录只活在本次进程内存里。
     /// </remarks>
     private sealed class MemoryPluginStore : IFurionPluginStore
     {
@@ -216,7 +211,7 @@ public class PluginLifecycleBenchmarks
     /// <remarks>
     /// 替掉真实解压插件包到磁盘的存储，安装路径仍按根目录拼出来。
     /// 暂存只在内存里记一笔插件标识，不解包不写文件，卸载时连记录一起删。
-    /// 备份相关方法留空，本基准不验证备份恢复。
+    /// 备份方法留空，本基准不验证备份恢复。
     /// </remarks>
     private sealed class MemoryPluginStorage : IFurionPluginStorage
     {
@@ -306,9 +301,9 @@ public class PluginLifecycleBenchmarks
     /// 只记不装的假插件装载宿主
     /// </summary>
     /// <remarks>
-    /// 替掉真实把插件程序集装进 ALC 的宿主，激活时只把插件标识记进列表。
-    /// ALC 即可回收程序集加载上下文，是 .NET 装载插件 dll 的独立容器，卸载插件时整容器一起释放内存。
-    /// 本基准不装载真实程序集，GetAssembly 一律返回空。
+    /// 激活时只把插件标识记进列表，不装载真实程序集。
+    /// ALC 即可回收程序集加载上下文，是 .NET 装载插件 dll 的独立容器。
+    /// 本基准的装载查询一律返回空。
     /// </remarks>
     private sealed class BenchPluginHost : IFurionPluginHost
     {

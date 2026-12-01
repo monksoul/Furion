@@ -10,13 +10,13 @@ namespace Furion.Tests;
 /// hub 调用守卫取消与超时的测试
 /// </summary>
 /// <remarks>
-/// 宿主取消令牌触发时守卫放弃在飞调用并抛回取消。
+/// 宿主取消令牌触发时守卫放弃在飞调用并抛回取消异常。
 /// 超时仍按看门狗超时码失败。
 /// </remarks>
 public sealed class FurionPluginInvocationGuardHubCancellationTests
 {
     /// <summary>
-    /// 验证宿主取消令牌触发时抛回取消而不等超时
+    /// 验证宿主取消时抛回取消异常且不等超时
     /// </summary>
     [Test]
     public async Task RunHubInvocationAsync_CallerCancels_ThrowsOperationCanceledException()
@@ -51,7 +51,7 @@ public sealed class FurionPluginInvocationGuardHubCancellationTests
     }
 
     /// <summary>
-    /// 验证限时内完成时返回插件方法结果
+    /// 验证限时内返回插件方法结果
     /// </summary>
     [Test]
     public async Task RunHubInvocationAsync_CompletesInTime_ReturnsResult()

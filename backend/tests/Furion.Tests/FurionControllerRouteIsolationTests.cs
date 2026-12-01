@@ -16,13 +16,13 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 路由名是进程级命名空间。
-/// 两个插件都写 Name = "Probe" 且模板不同时，内核必须按插件把名字改写成插件内唯一的名字，否则 MVC 构建路由时直接失败，宿主全部端点不可用。
-/// 改写后链接生成仍按插件内部写法的短名字解析到本插件自己的路由。
+/// 两个插件的同名路由须改写成插件内唯一名字，否则 MVC 构建路由失败。
+/// 改写后链接生成仍按插件内短名字解析到本插件路由。
 /// </remarks>
 public sealed class FurionControllerRouteIsolationTests
 {
     /// <summary>
-    /// 两个插件用同一个路由名时两端点都能服务，且各自解析回自己的路径
+    /// 验证两个插件同名路由时两端点都能服务并解析回各自路径
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -84,7 +84,7 @@ public sealed class FurionControllerRouteIsolationTests
     }
 
     /// <summary>
-    /// 插件内只写短路由名，返回自己路径的动作源码
+    /// 插件内只写短路由名的控制器源码
     /// </summary>
     private const string ProbeControllerSource = """
 using Microsoft.AspNetCore.Mvc;

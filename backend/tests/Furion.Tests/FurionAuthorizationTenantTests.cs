@@ -55,7 +55,7 @@ public sealed class FurionAuthorizationTenantTests
     /// </summary>
     /// <param name="claimedTenant">令牌租户声明，空表示不带</param>
     /// <param name="requestTenant">请求租户，空表示无租户来源</param>
-    /// <returns>授权是否通过</returns>
+    /// <returns>授权通过返回真</returns>
     private static async Task<bool> AuthorizeAsync(string? claimedTenant, string? requestTenant)
     {
         var services = new ServiceCollection();
@@ -88,7 +88,7 @@ public sealed class FurionAuthorizationTenantTests
     /// </summary>
     /// <remarks>
     /// 租户是一套插件配置与数据的隔离单位，不同租户互不可见。
-    /// Current 返回空，标识与键前缀按构造传入的租户名拼出。
+    /// 当前身份返回空，标识与键前缀按构造传入的租户名拼出。
     /// </remarks>
     private sealed class StubTenant : IFurionTenant
     {

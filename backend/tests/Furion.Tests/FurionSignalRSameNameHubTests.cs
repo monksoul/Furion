@@ -12,7 +12,7 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 跨插件同名 hub 不撞名的测试
+/// 跨插件同名 hub 隔离测试
 /// </summary>
 /// <remarks>
 /// 两个结构相同的插件定义同名 hub 与同名路由。
@@ -32,7 +32,7 @@ public sealed class FurionSignalRSameNameHubTests
     private const string Plugin2Id = "signalr-plugin2";
 
     /// <summary>
-    /// 两个同名 hub 插件各落自己的槽、互不覆盖，推送互不串台，卸载第二个不影响第一个
+    /// 验证同名 hub 插件各有槽位且推送与卸载互不影响
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

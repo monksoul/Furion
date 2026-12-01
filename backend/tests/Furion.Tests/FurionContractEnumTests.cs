@@ -19,7 +19,7 @@ namespace Furion.Tests;
 public sealed class FurionContractEnumTests
 {
     /// <summary>
-    /// 零值不是 Unknown 的公开枚举成员，逐项登记
+    /// 零值非 Unknown 的公开枚举例外清单
     /// </summary>
     /// <remarks>
     /// 这些成员是登记过的例外。
@@ -30,7 +30,7 @@ public sealed class FurionContractEnumTests
     ];
 
     /// <summary>
-    /// 验证公开枚举的零值成员是 Unknown，例外与登记表一致
+    /// 验证公开枚举零值成员是 Unknown 且例外与登记表一致
     /// </summary>
     [Test]
     public async Task PublicEnums_DefaultZero_IsUnknown()

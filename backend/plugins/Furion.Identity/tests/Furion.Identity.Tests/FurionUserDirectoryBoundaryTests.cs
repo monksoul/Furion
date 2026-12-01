@@ -9,12 +9,12 @@ namespace Furion.Identity.Tests;
 /// </summary>
 /// <remarks>
 /// 共享只读契约不得携带写面。
-/// 写面单独成契约并由清单声明为管理面契约。
+/// 写面单独成管理面契约。
 /// </remarks>
 public sealed class FurionUserDirectoryBoundaryTests
 {
     /// <summary>
-    /// 验证写面移出只读契约并声明为管理面契约
+    /// 验证写面独立成管理面契约且只读契约无写方法
     /// </summary>
     [Test]
     public async Task UserDirectory_AssignAdmin_RequiresManagementSurface()

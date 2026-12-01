@@ -14,7 +14,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 卸载期反射清理不得原地改写框架持有的普通字典。
-/// 普通字典走"复制后整体替换字段引用"，读取方要么看到旧表要么看到新表。
+/// 普通字典整体替换字段引用，读取方要么看到旧表要么看到新表。
 /// </remarks>
 public sealed class FurionCacheAnchorConcurrencyTests
 {
@@ -93,7 +93,7 @@ public sealed class FurionCacheAnchorConcurrencyTests
     }
 
     /// <summary>
-    /// 验证并发安全判定
+    /// 验证普通字典判为不安全而并发字典判为安全
     /// </summary>
     [Test]
     public async Task IsSafeForConcurrentMutation_PlainFalse_ConcurrentTrue()
@@ -103,7 +103,7 @@ public sealed class FurionCacheAnchorConcurrencyTests
     }
 
     /// <summary>
-    /// 只用于装载插件程序集的测试装载上下文
+    /// 装载插件程序集的测试装载上下文
     /// </summary>
     private sealed class ProbeLoadContext() : AssemblyLoadContext("cache-dict-probe-" + Guid.NewGuid().ToString("N"), isCollectible: true)
     {
@@ -122,7 +122,7 @@ public sealed class FurionCacheAnchorConcurrencyTests
         private Dictionary<string, int> _table = new();
 
         /// <summary>
-        /// 宿主缓存表只读视图
+        /// 宿主当前缓存表
         /// </summary>
         public Dictionary<string, int> Table => _table;
     }

@@ -28,7 +28,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginHealthCheckTests
 {
     /// <summary>
-    /// 验证注册表只扫描公共非抽象的健康检查实现并按插件标识加检查名登记
+    /// 验证注册表只登记公共非抽象检查项并剥离 <c>HealthCheck</c> 后缀
     /// </summary>
     [Test]
     public async Task Registry_ScansPublicChecks_AndStripsSuffix()
@@ -151,7 +151,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证检查项构造函数挂死时注册在启动限时内跳过这一项，不卡死插件激活
+    /// 验证检查项构造挂死时在启动限时内跳过
     /// </summary>
     [Test]
     public async Task Registry_HangingConstructor_SkippedWithinTimeout()
@@ -196,11 +196,11 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证构造在激活限时之后才完成的检查项不会登记进资源台账
+    /// 验证构造晚于激活限时的检查项不登记进资源台账
     /// </summary>
     /// <remarks>
-    /// 守卫超时只放弃本次激活，闭包随后完成时若仍登记，激活失败的插件会留下检查项资源。
-    /// 迟到的实例就地释放，资源台账里没有它，台账统一释放不会造成第二次释放。
+    /// 超时只放弃本次激活，迟到实例不得登记为资源。
+    /// 迟到实例就地释放，台账统一释放不得二次释放。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -285,7 +285,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证超时撤销与构造完成交错时实例不会被漏掉释放
+    /// 验证超时撤销与构造交错时实例不漏释放
     /// </summary>
     /// <remarks>
     /// 构造线程取得归属后超时侧必须拿到实例去释放。
@@ -311,7 +311,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证超时与构造完成同刻时迟到实例被释放且不重复释放
+    /// 验证超时与构造同刻时迟到实例只释放一次
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -388,7 +388,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证迟到实例的释放走限时释放，挂死的释放不拖住注册线程
+    /// 验证迟到实例的挂死释放按限时放弃
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -476,10 +476,9 @@ public sealed class FurionPluginHealthCheckTests
         (int)type.GetField("DisposeCount", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
 
     /// <summary>
-    /// 验证摘除检查项后插件装载上下文可被回收，卸载无残留
+    /// 验证摘除检查项后装载上下文可被回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task Registry_Remove_ReleasesLoadContext(CancellationToken cancellationToken)
     {
@@ -501,7 +500,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证进程内插件报告含看门狗内核检查与插件自检，全部健康时聚合健康
+    /// 验证进程内插件报告含内核检查与自检且聚合健康
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -547,7 +546,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证单个检查项抛异常只令这一项不健康，其余检查项与内核检查照常执行
+    /// 验证单个检查项抛异常只令这一项不健康
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -583,7 +582,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证检查项忽略取消且不返回时按超时记为不健康，探针不被挂死
+    /// 验证检查项不返回时按超时记为不健康
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -629,7 +628,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证自检项在首个 await 前同步挂死时也在限时内判不健康，不拖死健康评估
+    /// 验证自检在首个 await 前同步阻塞时按超时判不健康
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -675,7 +674,7 @@ public sealed class FurionPluginHealthCheckTests
     /// 验证自检未结束时后续求值跳过，被放弃的检查结束后恢复
     /// </summary>
     /// <remarks>
-    /// 未结束的自检不释放闸。
+    /// 未结束的自检不释放自检求值门。
     /// 跳过时返回不健康说明，不排队等待。
     /// 被放弃的检查计入按插件在途放弃计数，真正结束后递减。
     /// </remarks>
@@ -812,7 +811,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证存在超过看门狗死线的在飞调用时内核检查为不健康
+    /// 验证存在超过看门狗死线的在途守卫时内核检查为不健康
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -945,7 +944,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 验证原生聚合检查取最差状态，任一插件不健康即返回不健康，且数据里只有计数不含插件标识
+    /// 验证原生聚合检查取最差状态且数据不含插件标识
     /// </summary>
     /// <remarks>
     /// 聚合检查通常挂在匿名可访问的 /health 上，数据里带插件标识等于对外公开插件清单。
@@ -992,7 +991,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 并发巡检占用检查闸时聚合端点保持健康
+    /// 验证并发巡检占用自检求值门时聚合端点保持健康
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1039,11 +1038,11 @@ public sealed class FurionPluginHealthCheckTests
     /// 构造执行器并登记一个插件的自检
     /// </summary>
     /// <param name="checkSource">插件检查项源码</param>
-    /// <param name="options">大脑配置，为空用默认</param>
-    /// <param name="watchdog">看门狗观测存储，为空跳过内核看门狗检查</param>
-    /// <param name="processHost">外部进程宿主，为空跳过进程存活检查</param>
-    /// <param name="aggregateBudget">聚合评估总预算，空时用默认值</param>
-    /// <param name="timeProvider">时钟，空时使用系统时钟</param>
+    /// <param name="options">大脑配置，为空时用默认配置，默认空</param>
+    /// <param name="watchdog">看门狗观测存储，为空时跳过内核看门狗检查，默认空</param>
+    /// <param name="processHost">外部进程宿主，为空时跳过进程存活检查，默认空</param>
+    /// <param name="aggregateBudget">聚合评估总预算，为空时用默认值，默认空</param>
+    /// <param name="timeProvider">时钟，为空时使用系统时钟，默认空</param>
     /// <returns>执行器、假注册中心、配置与健康检查注册表</returns>
     private static (FurionPluginHealthCheckExecutor Executor, ConfigurableRegistry Registry, FurionOptions Options, FurionPluginHealthCheckRegistry Checks) BuildExecutor(
         string checkSource,
@@ -1097,8 +1096,8 @@ public sealed class FurionPluginHealthCheckTests
     /// 验证同一检查实例不会被并发求值同时进入
     /// </summary>
     /// <remarks>
-    /// 健康端点、后台巡检与管理查询可能同时求值，插件作者不会预期检查项线程安全，
-    /// 因此同一插件的求值必须串行。
+    /// 插件作者不会预期检查项线程安全。
+    /// 同一插件的求值必须串行。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1131,7 +1130,7 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
-    /// 求值在飞时移除插件不抛 ObjectDisposedException
+    /// 验证求值在飞时移除插件不抛 <see cref="ObjectDisposedException" />
     /// </summary>
     /// <remarks>
     /// 卸载会同时移除执行器信号量与注册表条目。
@@ -1249,7 +1248,7 @@ public sealed class FurionPluginHealthCheckTests
     /// 构造进程内插件记录
     /// </summary>
     /// <param name="pluginId">插件标识</param>
-    /// <param name="state">插件状态</param>
+    /// <param name="state">插件状态，默认已启用</param>
     /// <returns>插件记录</returns>
     private static FurionPluginRecord InProcessRecord(string pluginId, FurionPluginState state = FurionPluginState.Enabled) => new()
     {
@@ -1310,8 +1309,8 @@ public sealed class FurionPluginHealthCheckTests
     /// 测试用插件注册中心替身
     /// </summary>
     /// <remarks>
-    /// 替换真实注册中心，Records 喂已安装插件记录，ExtraRunning 喂只在运行面出现的开发模式插件。
-    /// Active 委托自定义激活判定，安装卸载等写方法不实现。
+    /// 替换真实注册中心，已安装记录与额外运行记录由测试喂入。
+    /// 激活判定可自定义，写方法不实现。
     /// </remarks>
     private sealed class ConfigurableRegistry : IFurionPluginRegistry
     {
@@ -1392,9 +1391,8 @@ public sealed class FurionPluginHealthCheckTests
     /// 测试用看门狗观测存储替身
     /// </summary>
     /// <remarks>
-    /// 看门狗是宿主侧监控插件健康状况的机制，插件卡死或持续失败时介入。
-    /// 本替身只让 GetGuards 返回预设守卫清单，其余写入方法不实现。
-    /// 构造超时未释放守卫，验证内核健康检查判为不健康。
+    /// 只让查询守卫返回预设清单，其余方法不做处理。
+    /// 守卫超时未释放时内核健康检查判为不健康。
     /// </remarks>
     private sealed class FakeWatchdogStore : IFurionWatchdogMonitorStore
     {
@@ -1432,8 +1430,7 @@ public sealed class FurionPluginHealthCheckTests
     /// 测试用宿主环境替身
     /// </summary>
     /// <remarks>
-    /// 宿主是装载并运行插件的进程。
-    /// 本替身返回固定应用名、环境名 Testing 与临时目录内容根，供外部进程宿主构造使用。
+    /// 返回固定应用名、环境名 Testing 与临时目录内容根。
     /// </remarks>
     private sealed class TestHostEnvironment : IHostEnvironment
     {
@@ -1454,8 +1451,7 @@ public sealed class FurionPluginHealthCheckTests
     /// 测试用可回收程序集加载上下文
     /// </summary>
     /// <remarks>
-    /// ALC 是 .NET 装载插件 dll 的独立容器，卸载时整个容器连同程序集一起释放内存。
-    /// 本上下文按可回收创建，Load 返回空，共享运行时程序集走默认上下文解析。
+    /// 卸载时整个上下文连同程序集一起释放内存。
     /// 测试结束必须调用 Unload。
     /// </remarks>
     /// <param name="name">装载上下文名称</param>

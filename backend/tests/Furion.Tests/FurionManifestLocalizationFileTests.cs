@@ -10,13 +10,12 @@ namespace Furion.Tests;
 /// 清单多语言覆盖文件命名规则的测试
 /// </summary>
 /// <remarks>
-/// 拼写与识别必须来自同一处规则，基清单文件不能当成覆盖文件。
-/// 宿主解析、安装校验与本地化读取都依赖这两条语义。
+/// 文件名拼出与识别必须来自同一处规则，基清单文件不能当成覆盖文件。
 /// </remarks>
 public sealed class FurionManifestLocalizationFileTests
 {
     /// <summary>
-    /// 验证按文化名拼出的文件名
+    /// 验证按文化名拼出覆盖文件名
     /// </summary>
     [Test]
     public async Task Name_BuildsRuleCompliantFileName()
@@ -75,7 +74,7 @@ public sealed class FurionManifestLocalizationFileTests
     /// <summary>
     /// 验证其他文件名不被当成覆盖文件
     /// </summary>
-    /// <param name="name">名称</param>
+    /// <param name="name">文件名</param>
     [Test]
     [Arguments("plugin.json")]
     [Arguments("furion-plugin.zh-Hans.txt")]

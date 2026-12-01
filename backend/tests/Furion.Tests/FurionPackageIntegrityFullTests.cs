@@ -8,7 +8,7 @@ using System.Text;
 namespace Furion.Tests;
 
 /// <summary>
-/// 激活期完整性全量校验与分层表键口径的测试
+/// 激活期完整性全量校验与分层表键测试
 /// </summary>
 /// <remarks>
 /// 覆盖除清单与入口外，表内其余随包文件也纳入激活校验，任一不符即拒。
@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionPackageIntegrityFullTests
 {
     /// <summary>
-    /// 表内旁路程序集被篡改时激活校验拒绝并给出这个文件相对路径
+    /// 验证表内随包程序集被篡改时校验拒绝并给出相对路径
     /// </summary>
     [Test]
     public async Task Verify_TamperedSideAssembly_RejectedWithSideFile()
@@ -38,7 +38,7 @@ public sealed class FurionPackageIntegrityFullTests
     }
 
     /// <summary>
-    /// 表内旁路资源文件缺失时激活校验拒绝
+    /// 验证表内随包资源文件缺失时校验拒绝
     /// </summary>
     [Test]
     public async Task Verify_MissingSideResource_Rejected()
@@ -57,7 +57,7 @@ public sealed class FurionPackageIntegrityFullTests
     }
 
     /// <summary>
-    /// 多目标分层入口与随包程序集全部匹配时校验通过
+    /// 验证多目标分层入口与随包程序集全部匹配时校验通过
     /// </summary>
     [Test]
     public async Task Verify_LayeredEntryAndSideAssembly_AllMatch_Passes()
@@ -76,7 +76,7 @@ public sealed class FurionPackageIntegrityFullTests
     }
 
     /// <summary>
-    /// 入口以分层相对路径登记在表中时正确命中，不因裸名错配误拒
+    /// 验证分层入口表键正确命中且不因裸名误拒
     /// </summary>
     [Test]
     public async Task Verify_LayeredEntryKey_HitsCorrectly()

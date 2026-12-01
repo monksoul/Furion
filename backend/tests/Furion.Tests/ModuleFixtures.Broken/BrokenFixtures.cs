@@ -8,8 +8,8 @@ namespace Furion.Tests.ModuleFixtures.Broken;
 /// 两节点依赖环里的一个模块
 /// </summary>
 /// <remarks>
-/// 它声明排在 CycleBetaModule 之后。
-/// CycleBetaModule 也声明排在它之后，两者互相等待。
+/// 它声明排在 <see cref="CycleBetaModule" /> 之后。
+/// <see cref="CycleBetaModule" /> 也声明排在它之后，两者互相等待。
 /// 装配这类模块必定失败，可检查环检测是否生效。
 /// </remarks>
 [FurionModule(After = [typeof(CycleBetaModule)])]
@@ -19,8 +19,8 @@ public sealed class CycleAlphaModule : IFurionModule;
 /// 两节点依赖环里的另一个模块
 /// </summary>
 /// <remarks>
-/// 它声明排在 CycleAlphaModule 之后。
-/// CycleAlphaModule 也声明排在它之后，两者互相等待。
+/// 它声明排在 <see cref="CycleAlphaModule" /> 之后。
+/// <see cref="CycleAlphaModule" /> 也声明排在它之后，两者互相等待。
 /// 装配这类模块必定失败，可检查环检测是否生效。
 /// </remarks>
 [FurionModule(After = [typeof(CycleAlphaModule)])]
@@ -30,7 +30,7 @@ public sealed class CycleBetaModule : IFurionModule;
 /// 没有无参构造器的模块
 /// </summary>
 /// <remarks>
-/// 只有一个带 string 参数的构造器。
+/// 只有一个带字符串参数的构造器。
 /// 模块装配需要无参构造器，缺了就无法装配。
 /// </remarks>
 public sealed class NoConstructorModule : IFurionModule
@@ -51,8 +51,8 @@ public sealed class NoConstructorModule : IFurionModule
 /// 一构造就抛异常的模块
 /// </summary>
 /// <remarks>
-/// 无参构造器一旦调用就抛 InvalidOperationException。
-/// 装配遇到它时会走到构造失败的分支。
+/// 无参构造器一调用就抛出 <see cref="InvalidOperationException" />。
+/// 装配这类模块必定失败。
 /// </remarks>
 public sealed class ThrowingConstructorModule : IFurionModule
 {

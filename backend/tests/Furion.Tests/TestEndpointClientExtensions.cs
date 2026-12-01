@@ -8,8 +8,7 @@ namespace Furion.Tests;
 /// 互调客户端的测试便捷扩展
 /// </summary>
 /// <remarks>
-/// 把取客户端、发请求、反序列化、释放四步收成一行。
-/// 走 GetClient 链路，不绕过签名与限额。
+/// 走 <see cref="IFurionPluginEndpointClient.GetClient" /> 链路，不绕过签名与限额。
 /// </remarks>
 internal static class TestEndpointClientExtensions
 {
@@ -36,7 +35,7 @@ internal static class TestEndpointClientExtensions
     /// <param name="client">互调客户端</param>
     /// <param name="targetPluginId">目标插件标识</param>
     /// <param name="path">路由路径</param>
-    /// <param name="body">请求体</param>
+    /// <param name="body">请求体，默认空</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>响应体反序列化结果</returns>
     public static async Task<T> PostAsync<T>(this IFurionPluginEndpointClient client, string targetPluginId, string path, object? body = null, CancellationToken cancellationToken = default)
@@ -53,7 +52,7 @@ internal static class TestEndpointClientExtensions
     /// <param name="client">互调客户端</param>
     /// <param name="targetPluginId">目标插件标识</param>
     /// <param name="path">路由路径</param>
-    /// <param name="body">请求体</param>
+    /// <param name="body">请求体，默认空</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>响应体反序列化结果</returns>
     public static async Task<T> PutAsync<T>(this IFurionPluginEndpointClient client, string targetPluginId, string path, object? body = null, CancellationToken cancellationToken = default)
@@ -86,7 +85,7 @@ internal static class TestEndpointClientExtensions
     /// <param name="client">互调客户端</param>
     /// <param name="targetPluginId">目标插件标识</param>
     /// <param name="path">路由路径</param>
-    /// <param name="body">请求体</param>
+    /// <param name="body">请求体，默认空</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>响应体反序列化结果</returns>
     public static async Task<T> QueryAsync<T>(this IFurionPluginEndpointClient client, string targetPluginId, string path, object? body = null, CancellationToken cancellationToken = default)
@@ -103,10 +102,10 @@ internal static class TestEndpointClientExtensions
     }
 
     /// <summary>
-    /// 按原生 HttpClient 语义读取响应体
+    /// 按 <see cref="HttpClient" /> 语义读取响应体
     /// </summary>
     /// <remarks>
-    /// 声明式端点返回 string 时写 text/plain 原文，其余类型按 JSON 反序列化。
+    /// 返回 <c>string</c> 时取原文，其余类型按 JSON 反序列化。
     /// </remarks>
     /// <typeparam name="T">响应数据类型</typeparam>
     /// <param name="content">响应内容</param>

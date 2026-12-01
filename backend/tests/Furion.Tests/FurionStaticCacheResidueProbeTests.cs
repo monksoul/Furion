@@ -12,7 +12,7 @@ namespace Furion.Tests;
 /// 静态缓存残留探针测试
 /// </summary>
 /// <remarks>
-/// 以测试程序集自有的静态字典作为观测点，验证探针能指出真正的持有字段。
+/// 静态字典是观测点，探针必须指出真正的持有字段。
 /// </remarks>
 public sealed class FurionStaticCacheResidueProbeTests
 {
@@ -25,15 +25,14 @@ public sealed class FurionStaticCacheResidueProbeTests
     /// 无法安全检查的静态字典
     /// </summary>
     /// <remarks>
-    /// 模拟平台差异或并发枚举导致探针取不到内容的缓存。
+    /// 枚举时抛异常，探针按无法安全检查处理。
     /// </remarks>
     private static readonly ThrowingDictionary s_unverifiableCache = new();
 
     /// <summary>
-    /// 静态字典持有插件类型时报告字段名和数量
+    /// 验证静态字典持有插件类型时报告字段与数量
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task Inspect_StaticDictionaryHoldsContextType_ReportsField(CancellationToken cancellationToken)
     {
@@ -62,10 +61,9 @@ public sealed class FurionStaticCacheResidueProbeTests
     }
 
     /// <summary>
-    /// 静态字典只放无关条目时不报告这个字段
+    /// 验证静态字典只放无关条目时不报告字段名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task Inspect_StaticDictionaryWithoutContextType_DoesNotReportField(CancellationToken cancellationToken)
     {
@@ -89,13 +87,13 @@ public sealed class FurionStaticCacheResidueProbeTests
     }
 
     /// <summary>
-    /// 静态字典无法安全检查时不报告为已定位泄漏
+    /// 验证静态字典无法安全检查时不报告泄漏
     /// </summary>
     /// <remarks>
-    /// 无法枚举的字典只代表未知，不能当成确认持有的残留。否则跨平台或并发场景会误报泄漏。
+    /// 无法安全检查的字典只代表未知，不能当成确认持有的残留。
+    /// 否则跨平台或并发场景会误报泄漏。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task Inspect_UnverifiableStaticDictionary_DoesNotReportLeak(CancellationToken cancellationToken)
     {
@@ -122,7 +120,7 @@ public sealed class FurionStaticCacheResidueProbeTests
     /// 枚举即抛异常的字典
     /// </summary>
     /// <remarks>
-    /// 静态字段扫描发现该类型后，探针按“无法安全检查”处理而不是报告泄漏。
+    /// 静态字段扫描发现后按无法安全检查处理，不报告泄漏。
     /// </remarks>
     private sealed class ThrowingDictionary : IDictionary
     {
@@ -195,13 +193,13 @@ public sealed class FurionStaticCacheResidueProbeTests
         /// <summary>
         /// 获取枚举器，始终抛异常
         /// </summary>
-        /// <returns>不会返回</returns>
+        /// <returns>始终抛异常，不会返回</returns>
         public IDictionaryEnumerator GetEnumerator() => throw new NotSupportedException();
 
         /// <summary>
         /// 获取非泛型枚举器，始终抛异常
         /// </summary>
-        /// <returns>不会返回</returns>
+        /// <returns>始终抛异常，不会返回</returns>
         IEnumerator IEnumerable.GetEnumerator() => throw new NotSupportedException();
 
         /// <summary>

@@ -23,7 +23,7 @@ namespace Furion.Tests;
 public sealed class FurionAdminSurfaceHostTests
 {
     /// <summary>
-    /// 真实宿主上管理面能看到插件、批准作者并随卸载归零
+    /// 验证真实宿主管理面能看到插件、批准作者并随卸载归零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

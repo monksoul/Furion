@@ -10,12 +10,8 @@ namespace Furion.Tests;
 public sealed class FurionErrorCodeAttributionTests
 {
     /// <summary>
-    /// 插件边界上的框架异常保留框架固定码，不加插件前缀
+    /// 验证插件边界上的框架异常保持框架固定码
     /// </summary>
-    /// <remarks>
-    /// 框架异常类型来自 Furion 程序集，码由大脑定义。给它加插件前缀会把框架码误记成插件私有码。
-    /// 插件自己定义的异常类型才按边界归属拼码。
-    /// </remarks>
     [Test]
     public async Task Resolve_PluginBoundary_FrameworkException_KeepsFrameworkCode()
     {
@@ -25,7 +21,7 @@ public sealed class FurionErrorCodeAttributionTests
     }
 
     /// <summary>
-    /// 插件边界上的插件自定义异常按插件归属拼码
+    /// 验证插件自定义异常按插件归属拼码
     /// </summary>
     [Test]
     public async Task Resolve_PluginBoundary_PluginDefinedException_GetsPluginPrefix()
@@ -36,7 +32,7 @@ public sealed class FurionErrorCodeAttributionTests
     }
 
     /// <summary>
-    /// 大脑自身边界保留框架固定码
+    /// 验证大脑边界保留框架固定码
     /// </summary>
     [Test]
     public async Task Resolve_HostBoundary_KeepsFrameworkCode()
@@ -47,11 +43,8 @@ public sealed class FurionErrorCodeAttributionTests
     }
 
     /// <summary>
-    /// 异常自带归属插件时以自带归属为准，不被边界归属覆盖
+    /// 验证异常自带归属时以自带归属为准
     /// </summary>
-    /// <remarks>
-    /// 跨插件调用里异常可能穿过多个边界，只有抛出方知道谁真正拥有这个码。
-    /// </remarks>
     [Test]
     public async Task Resolve_ExceptionCarriesOwner_OwnerWinsOverBoundary()
     {
@@ -61,7 +54,7 @@ public sealed class FurionErrorCodeAttributionTests
     }
 
     /// <summary>
-    /// 测试程序集里定义的插件异常，模拟插件私有异常类型
+    /// 插件自定义的测试异常类型
     /// </summary>
     /// <param name="code">业务短码</param>
     private sealed class PluginDefinedException(string code)

@@ -10,29 +10,29 @@ namespace Furion.TestSupport;
 /// 测试等待工具
 /// </summary>
 /// <remarks>
-/// 反复检查条件，直到条件成立或超时，超时抛 <see cref="TimeoutException"/>。
+/// 反复检查条件，直到条件成立或超时，超时抛 <see cref="TimeoutException" />。
 /// 适合等待进程退出、文件解锁、程序集回收这类没有异步通知的条件。
-/// 等待异步任务结果时优先用 <see cref="TaskCompletionSource"/>，不要轮询。
+/// 等待异步任务结果时优先用 <see cref="TaskCompletionSource{TResult}" />，不要轮询。
 /// </remarks>
 public static class TestWait
 {
     /// <summary>
-    /// 轮询间隔
+    /// 轮询间隔，20 毫秒
     /// </summary>
     private static readonly TimeSpan s_pollInterval = TimeSpan.FromMilliseconds(20);
 
     /// <summary>
-    /// HTTP 轮询默认上限
+    /// HTTP 轮询默认上限，15 秒
     /// </summary>
     private static readonly TimeSpan s_httpPollTimeout = TimeSpan.FromSeconds(15);
 
     /// <summary>
     /// 轮询直到条件满足或超时
     /// </summary>
-    /// <param name="condition">条件断言</param>
+    /// <param name="condition">条件判断委托</param>
     /// <param name="timeout">超时上限</param>
-    /// <param name="cancellationToken">取消令牌，传入测试方法注入的 CancellationToken</param>
-    /// <exception cref="ArgumentNullException">condition 为 null 时抛出</exception>
+    /// <param name="cancellationToken">取消令牌，传入测试方法注入的令牌</param>
+    /// <exception cref="ArgumentNullException">条件为空时抛出</exception>
     /// <exception cref="TimeoutException">超时未满足时抛出</exception>
     public static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
@@ -53,10 +53,10 @@ public static class TestWait
     /// <summary>
     /// 轮询直到异步条件满足或超时
     /// </summary>
-    /// <param name="condition">异步条件断言</param>
+    /// <param name="condition">异步条件判断委托</param>
     /// <param name="timeout">超时上限</param>
-    /// <param name="cancellationToken">取消令牌，传入测试方法注入的 CancellationToken</param>
-    /// <exception cref="ArgumentNullException">condition 为 null 时抛出</exception>
+    /// <param name="cancellationToken">取消令牌，传入测试方法注入的令牌</param>
+    /// <exception cref="ArgumentNullException">条件为空时抛出</exception>
     /// <exception cref="TimeoutException">超时未满足时抛出</exception>
     public static async Task WaitUntilAsync(Func<Task<bool>> condition, TimeSpan timeout, CancellationToken cancellationToken = default)
     {
@@ -78,14 +78,14 @@ public static class TestWait
     /// 轮询直到请求返回成功状态并返回正文
     /// </summary>
     /// <remarks>
-    /// 路由变更可能晚于安装或启动完成，未成功时按轮询间隔重试。
+    /// 路由变更可能晚于安装或启动，未成功时按轮询间隔重试。
     /// </remarks>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">请求地址</param>
-    /// <param name="timeout">超时上限，空时用默认值</param>
-    /// <param name="cancellationToken">取消令牌，默认不取消</param>
+    /// <param name="timeout">超时上限，默认空，空时用 15 秒</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>成功响应正文</returns>
-    /// <exception cref="ArgumentNullException">客户端或地址为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">客户端为空时抛出</exception>
     /// <exception cref="ArgumentException">地址为空或只含空白时抛出</exception>
     /// <exception cref="TimeoutException">超过上限仍未成功时抛出</exception>
     public static async Task<string> ForSuccessAsync(HttpClient client, string url, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
@@ -97,15 +97,15 @@ public static class TestWait
     }
 
     /// <summary>
-    /// 轮询直到请求返回成功状态且正文等于期望值
+    /// 轮询直到返回 200 且正文匹配期望值
     /// </summary>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">请求地址</param>
     /// <param name="expected">期望正文</param>
-    /// <param name="timeout">超时上限，空时用默认值</param>
-    /// <param name="cancellationToken">取消令牌，默认不取消</param>
+    /// <param name="timeout">超时上限，默认空，空时用 15 秒</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>实际正文</returns>
-    /// <exception cref="ArgumentNullException">客户端、地址或期望正文为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">客户端或期望正文为空时抛出</exception>
     /// <exception cref="ArgumentException">地址为空或只含空白时抛出</exception>
     /// <exception cref="TimeoutException">超过上限仍未返回期望正文时抛出</exception>
     public static async Task<string> ForBodyAsync(HttpClient client, string url, string expected, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
@@ -123,10 +123,10 @@ public static class TestWait
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">请求地址</param>
     /// <param name="expected">期望状态码</param>
-    /// <param name="timeout">超时上限，空时用默认值</param>
-    /// <param name="cancellationToken">取消令牌，默认不取消</param>
+    /// <param name="timeout">超时上限，默认空，空时用 15 秒</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>期望的状态码</returns>
-    /// <exception cref="ArgumentNullException">客户端或地址为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">客户端为空时抛出</exception>
     /// <exception cref="ArgumentException">地址为空或只含空白时抛出</exception>
     /// <exception cref="TimeoutException">超过上限仍未返回期望状态码时抛出</exception>
     public static async Task<HttpStatusCode> ForStatusAsync(HttpClient client, string url, HttpStatusCode expected, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
@@ -164,7 +164,7 @@ public static class TestWait
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">请求地址</param>
     /// <param name="expectedBody">期望正文，空表示只要求成功状态</param>
-    /// <param name="timeout">超时上限，空时用默认值</param>
+    /// <param name="timeout">超时上限，默认空，空时用 15 秒</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>命中时的状态码与正文</returns>
     /// <exception cref="TimeoutException">超过上限仍未命中时抛出</exception>

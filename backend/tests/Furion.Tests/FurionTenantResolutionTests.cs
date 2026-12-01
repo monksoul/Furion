@@ -14,8 +14,7 @@ namespace Furion.Tests;
 /// 租户解析与请求管道的测试
 /// </summary>
 /// <remarks>
-/// 默认解析器有声明、请求头与子域三种租户来源。
-/// 每种来源都能关掉，也能换成自定义解析器。
+/// 默认解析器有声明、请求头与子域三种租户来源，每种来源都能关掉或换成自定义解析器。
 /// 非法标识直接拒绝，不退回上一来源。
 /// 租户只在当前请求内有效，不跨请求泄漏。
 /// </remarks>
@@ -96,7 +95,7 @@ public sealed class FurionTenantResolutionTests
     }
 
     /// <summary>
-    /// 验证请求头来源解析
+    /// 验证请求头来源解析出租户
     /// </summary>
     [Test]
     public async Task Resolver_Header_Resolved()
@@ -178,7 +177,7 @@ public sealed class FurionTenantResolutionTests
     }
 
     /// <summary>
-    /// 验证解析器构造与解析空值校验
+    /// 验证解析器构造与解析空参数抛异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -209,7 +208,7 @@ public sealed class FurionTenantResolutionTests
     }
 
     /// <summary>
-    /// 验证中间件解析成功即落特性与上下文
+    /// 验证中间件解析成功时写入特性与上下文
     /// </summary>
     [Test]
     public async Task Middleware_Tenant_SetsFeatureAndAmbient()
@@ -292,7 +291,7 @@ public sealed class FurionTenantResolutionTests
     }
 
     /// <summary>
-    /// 验证中间件空上下文拒绝
+    /// 验证中间件空上下文抛参数异常
     /// </summary>
     [Test]
     public async Task Middleware_NullContext_Throws()
@@ -400,10 +399,10 @@ public sealed class FurionTenantResolutionTests
     }
 
     /// <summary>
-    /// 执行默认解析器解析
+    /// 按选项用默认解析器解析租户
     /// </summary>
     /// <param name="options">解析选项</param>
-    /// <param name="context">HTTP 上下文，可为空</param>
+    /// <param name="context">HTTP 上下文，默认空</param>
     /// <returns>解析结果</returns>
     private static ValueTask<FurionTenantIdentity?> ResolveAsync(FurionTenantOptions options, HttpContext? context = null)
     {

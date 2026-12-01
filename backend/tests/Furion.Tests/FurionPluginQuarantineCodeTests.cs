@@ -11,7 +11,7 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件激活失败时的隔离错误码拼接
+/// 插件激活失败时的隔离错误码前缀
 /// </summary>
 /// <remarks>
 /// 插件激活期抛出的域异常只写业务短码，隔离事件里的码必须带归属插件前缀。
@@ -24,7 +24,7 @@ public sealed class FurionPluginQuarantineCodeTests
     private const string PluginId = "quarantine-code";
 
     /// <summary>
-    /// 插件在激活期抛出域异常时隔离事件带完整错误码
+    /// 验证激活期域异常使隔离事件带完整错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -86,6 +86,9 @@ public sealed class FurionPluginQuarantineCodeTests
     /// <summary>
     /// 构建含编译产物与清单的插件包
     /// </summary>
+    /// <remarks>
+    /// 返回的流由调用方释放。
+    /// </remarks>
     /// <param name="directory">插件目录，清单与入口程序集在此</param>
     /// <param name="entry">入口程序集文件名</param>
     /// <returns>包流</returns>

@@ -8,10 +8,10 @@ using Furion.Web.Authentication;
 namespace Furion.Tests;
 
 /// <summary>
-/// 命名族守卫测试
+/// 命名约定守卫测试
 /// </summary>
 /// <remarks>
-/// 公开符号的命名按角色表达语义，旧名回归即失败。
+/// 公开符号的命名按角色表达语义。
 /// </remarks>
 public sealed class FurionNamingTests
 {

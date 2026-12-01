@@ -7,7 +7,7 @@ using Furion.Web.Pipeline;
 namespace Furion.Tests;
 
 /// <summary>
-/// 外部进程反代 Set-Cookie 路径收敛测试
+/// 外部进程反代 Cookie 路径收敛测试
 /// </summary>
 /// <remarks>
 /// 覆盖无 Path、Path 为根、Path 为其他绝对路径三类回写 Cookie 的收敛结果。
@@ -112,7 +112,7 @@ public sealed class FurionProxyCookieRewriteTests
     }
 
     /// <summary>
-    /// 验证子进程声明的 Domain 被移除，Cookie 不会带到宿主或其他插件
+    /// 验证子进程 Domain 被移除且 Cookie 不外带
     /// </summary>
     [Test]
     public async Task Cookie_Domain_IsRemoved()

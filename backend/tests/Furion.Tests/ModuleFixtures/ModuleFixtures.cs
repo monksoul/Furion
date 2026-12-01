@@ -14,8 +14,9 @@ namespace Furion.Tests.ModuleFixtures;
 /// 测试夹具用到的配置键
 /// </summary>
 /// <remarks>
-/// 常量值是完整配置键，测试在启动宿主前把触发值写进宿主配置，写入后不再改动，全程只读。
-/// 失败与挂死两个开关的值等于夹具类型名才生效，批量注册的键取要注册的服务条数，缺失时都不触发。
+/// 常量值是完整配置键，测试在启动宿主前写入，之后全程只读。
+/// 失败与挂死两个开关的值等于夹具类型名才生效。
+/// 批量注册的键取要注册的服务条数，缺失时都不触发。
 /// </remarks>
 public static class ModuleFixtureKeys
 {
@@ -54,7 +55,7 @@ public static class ModuleFixtureKeys
 /// 挂死夹具的同步门与武装标志
 /// </summary>
 /// <remarks>
-/// 挂死模块在同步门处阻塞，测试结束调用 Release 放行并复位门与武装标志，之后可再次武装。
+/// 挂死模块在同步门处阻塞，测试结束调用 <see cref="Release" /> 放行并复位门与武装标志。
 /// 只有武装标志等于挂死模块类型名时，构造期挂死才生效，其余情况构造立即返回，不阻塞。
 /// </remarks>
 public static class ModuleFixtureHangs
@@ -140,7 +141,7 @@ public static class ModuleFixtureProbe
 /// </summary>
 /// <remarks>
 /// 契约是调用方与实现之间的稳定约定，测试只依赖本接口取固定值，完全不关心实现类型。
-/// 实现由 ServiceRegistrationModule 在构建期注册，应用期直接解析。
+/// 实现由 <see cref="ServiceRegistrationModule" /> 在构建期注册，应用期直接解析。
 /// </remarks>
 public interface IModuleFixtureService
 {
@@ -155,8 +156,8 @@ public interface IModuleFixtureService
 /// 夹具服务实现
 /// </summary>
 /// <remarks>
-/// 每次构造都往探针写一条记录，测试据此确认服务已被解析，记录的内容就是类型的名字。
-/// 取值固定返回字符串 fixture，不代表任何业务含义，只让测试确认服务可以解析。
+/// 每次构造都往探针写一条类型名记录。
+/// 读取固定返回 <c>fixture</c>，只证明服务可以解析。
 /// </remarks>
 public sealed class ModuleFixtureService : IModuleFixtureService
 {
@@ -176,7 +177,7 @@ public sealed class ModuleFixtureService : IModuleFixtureService
 /// 重复注册标记契约
 /// </summary>
 /// <remarks>
-/// 接口不含成员，只用来占一个服务类型，便于把同一实现按不同条数重复注册进去做对照。
+/// 接口不含成员，只占一个服务类型，便于把同一实现按不同条数重复注册做对照。
 /// 测试靠注册条数或解析到的实例确认重复注册的表现，判定结果完全不依赖标记自身的成员。
 /// </remarks>
 public interface IModuleFixtureMarker;
@@ -194,8 +195,8 @@ public sealed class ModuleFixtureMarker : IModuleFixtureMarker;
 /// 首个探针托管服务
 /// </summary>
 /// <remarks>
-/// 启动时往探针写一条类型名记录，测试按这些记录确认多个托管服务的启动顺序与调用次数。
-/// 停止阶段不做任何事，直接返回已完成任务，测试不依赖停止阶段的行为与执行先后顺序。
+/// 启动时往探针写一条类型名记录。
+/// 停止阶段不做任何事，直接返回已完成任务。
 /// </remarks>
 public sealed class ProbeHostedServiceAlpha : IHostedService
 {
@@ -203,7 +204,6 @@ public sealed class ProbeHostedServiceAlpha : IHostedService
     /// 启动探针托管服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成的任务</returns>
     public Task StartAsync(CancellationToken cancellationToken)
     {
         ModuleFixtureProbe.Record(nameof(ProbeHostedServiceAlpha));
@@ -214,7 +214,6 @@ public sealed class ProbeHostedServiceAlpha : IHostedService
     /// 停止探针托管服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成的任务</returns>
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
@@ -222,8 +221,8 @@ public sealed class ProbeHostedServiceAlpha : IHostedService
 /// 次个探针托管服务
 /// </summary>
 /// <remarks>
-/// 启动时往探针写一条类型名记录，测试按这些记录确认多个托管服务的启动顺序与调用次数。
-/// 停止阶段不做任何事，直接返回已完成任务，测试不依赖停止阶段的行为与执行先后顺序。
+/// 启动时往探针写一条类型名记录。
+/// 停止阶段不做任何事，直接返回已完成任务。
 /// </remarks>
 public sealed class ProbeHostedServiceBeta : IHostedService
 {
@@ -231,7 +230,6 @@ public sealed class ProbeHostedServiceBeta : IHostedService
     /// 启动探针托管服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成的任务</returns>
     public Task StartAsync(CancellationToken cancellationToken)
     {
         ModuleFixtureProbe.Record(nameof(ProbeHostedServiceBeta));
@@ -242,7 +240,6 @@ public sealed class ProbeHostedServiceBeta : IHostedService
     /// 停止探针托管服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成的任务</returns>
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
@@ -250,7 +247,7 @@ public sealed class ProbeHostedServiceBeta : IHostedService
 /// 不声明顺序依赖的独立模块
 /// </summary>
 /// <remarks>
-/// 独立模块不贴 FurionModule 特性，排序时按类型全名序数决定先后顺序，与声明无关。
+/// 独立模块不贴 <c>FurionModule</c> 特性，排序时按类型全名序数决定先后顺序。
 /// </remarks>
 public sealed class AlphaModule : IFurionModule;
 
@@ -258,7 +255,7 @@ public sealed class AlphaModule : IFurionModule;
 /// 不声明顺序依赖的独立模块
 /// </summary>
 /// <remarks>
-/// 独立模块不贴 FurionModule 特性，排序时按类型全名序数决定先后顺序，与声明无关。
+/// 独立模块不贴 <c>FurionModule</c> 特性，排序时按类型全名序数决定先后顺序。
 /// </remarks>
 public sealed class BetaModule : IFurionModule;
 
@@ -266,7 +263,7 @@ public sealed class BetaModule : IFurionModule;
 /// 声明排在独立模块之后的模块
 /// </summary>
 /// <remarks>
-/// 特性里的 After 指向 AlphaModule，排序时本类型必须排在它后面，否则顺序断言失败。
+/// 特性里的 <c>After</c> 指向 <see cref="AlphaModule" />，本类型必须排在它后面。
 /// </remarks>
 [FurionModule(After = [typeof(AlphaModule)])]
 public sealed class GammaModule : IFurionModule;
@@ -275,7 +272,7 @@ public sealed class GammaModule : IFurionModule;
 /// 声明排在独立模块之前的模块
 /// </summary>
 /// <remarks>
-/// 特性里的 Before 指向 BetaModule，排序时本类型必须排在它前面，否则顺序断言失败。
+/// 特性里的 <c>Before</c> 指向 <see cref="BetaModule" />，本类型必须排在它前面。
 /// </remarks>
 [FurionModule(Before = [typeof(BetaModule)])]
 public sealed class DeltaModule : IFurionModule;
@@ -284,8 +281,8 @@ public sealed class DeltaModule : IFurionModule;
 /// 注册夹具服务的构建期模块
 /// </summary>
 /// <remarks>
-/// 构建期把 IModuleFixtureService 注册为单例，同一宿主里只生成一个实例。
-/// 测试从服务提供器解析它，确认构建期注册已经生效，在应用期可以取到同一个服务实例。
+/// 构建期把 <see cref="IModuleFixtureService" /> 注册为单例，同一宿主里只生成一个实例。
+/// 应用期可以解析到同一个服务实例。
 /// </remarks>
 public sealed class ServiceRegistrationModule : IFurionModule
 {
@@ -300,8 +297,8 @@ public sealed class ServiceRegistrationModule : IFurionModule
 /// 重复注册同一服务类型的模块
 /// </summary>
 /// <remarks>
-/// 构建期连续两次注册同一服务类型，测试据此确认重复注册时的解析结果与注册条数变化。
-/// 后注册的覆盖先注册的，解析结果只拿到最后一次注册的实现，注册条数仍然是两条记录。
+/// 构建期连续两次注册同一服务类型。
+/// 后注册的覆盖先注册的，注册条数仍为两条。
 /// </remarks>
 public sealed class DuplicateRegistrationModule : IFurionModule
 {
@@ -320,8 +317,8 @@ public sealed class DuplicateRegistrationModule : IFurionModule
 /// 按配置条数批量注册服务的模块
 /// </summary>
 /// <remarks>
-/// 注册条数取自 BulkRegistrations 配置键，解析结果的条数随配置取值变化。
-/// 配置缺失或小于 1 时不注册，测试按配置取值造出指定条数的服务集合供批量场景使用。
+/// 注册条数取自 <c>BulkRegistrations</c> 配置键。
+/// 配置缺失或小于 1 时不注册。
 /// </remarks>
 public sealed class BulkRegistrationModule : IFurionModule
 {
@@ -345,8 +342,8 @@ public sealed class BulkRegistrationModule : IFurionModule
 /// 注册首个探针托管服务的模块
 /// </summary>
 /// <remarks>
-/// 声明排在次个探针托管服务模块之后，注册顺序完全由声明里的依赖决定，不靠名称排序。
-/// 测试按模块拓扑序核对托管服务的注册与启动顺序，要求两个顺序完全一致并且可以复现。
+/// 声明排在次个探针托管服务模块之后。
+/// 注册顺序由声明里的依赖决定。
 /// </remarks>
 [FurionModule(After = [typeof(HostedServiceBetaModule)])]
 public sealed class HostedServiceAlphaModule : IFurionModule
@@ -363,7 +360,7 @@ public sealed class HostedServiceAlphaModule : IFurionModule
 /// </summary>
 /// <remarks>
 /// 不声明顺序依赖，固定排在其余托管服务模块之前。
-/// 本类型只注册 ProbeHostedServiceBeta。
+/// 本类型只注册次个探针托管服务。
 /// </remarks>
 public sealed class HostedServiceBetaModule : IFurionModule
 {
@@ -378,8 +375,8 @@ public sealed class HostedServiceBetaModule : IFurionModule
 /// 首个两期探针模块
 /// </summary>
 /// <remarks>
-/// 构建期与应用期各记一次调用，同一个实例的两期调用计数从 1 开始依次递增，供测试核对。
-/// 两期共用同一个模块实例，测试据此确认实例没有被重新创建，实例状态在期间一直保持。
+/// 构建期与应用期各记一次调用，两期共用同一个模块实例。
+/// 两期调用计数从 1 开始依次递增。
 /// </remarks>
 public sealed class PhaseAlphaModule : IFurionModule
 {
@@ -414,8 +411,8 @@ public sealed class PhaseAlphaModule : IFurionModule
 /// 次个两期探针模块
 /// </summary>
 /// <remarks>
-/// 声明排在首个两期探针模块之后，使两个模块各自的构建期与应用期调用保持固定顺序。
-/// 构建期与应用期各记一次调用，两期共用同一个模块实例，两期调用计数连续递增且不重置。
+/// 声明排在首个两期探针模块之后，两期调用保持固定顺序。
+/// 两期共用同一个模块实例，调用计数连续递增且不重置。
 /// </remarks>
 [FurionModule(After = [typeof(PhaseAlphaModule)])]
 public sealed class PhaseBetaModule : IFurionModule
@@ -452,7 +449,6 @@ public sealed class PhaseBetaModule : IFurionModule
 /// </summary>
 /// <remarks>
 /// 标记类型没有成员，区分两个两期探针模块各自的构建期注册来源。
-/// 测试解析它确认构建期注册的实例在应用期可以解析到，并且确实来自对应的那个模块类型。
 /// </remarks>
 public sealed class PhaseAlphaMarker;
 
@@ -461,7 +457,6 @@ public sealed class PhaseAlphaMarker;
 /// </summary>
 /// <remarks>
 /// 标记类型没有成员，区分两个两期探针模块各自的构建期注册来源。
-/// 测试解析它确认构建期注册的实例在应用期可以解析到，并且确实来自对应的那个模块类型。
 /// </remarks>
 public sealed class PhaseBetaMarker;
 
@@ -469,17 +464,14 @@ public sealed class PhaseBetaMarker;
 /// 在应用期挂根端点与短路中间件的模块
 /// </summary>
 /// <remarks>
-/// 应用期模块挂的是宿主根路由与根管道，两个探测路径都不带插件公开前缀，可以直接访问。
-/// 这些端点随宿主重启装卸，不能热拔插，测试按响应的文本断言命中的是哪一条代码分支。
+/// 应用期模块挂的是宿主根路由与根管道，两个探测路径都不带插件公开前缀。
+/// 这些端点随宿主重启装卸，不能热拔插。
 /// </remarks>
 public sealed class AppEndpointModule : IFurionModule
 {
     /// <summary>
     /// 挂不带插件公开前缀的根端点与短路中间件
     /// </summary>
-    /// <remarks>
-    /// 装配期模块挂的是宿主根路由与根管道，路径不带插件公开前缀，随宿主重启装卸，不能热拔插。
-    /// </remarks>
     /// <param name="context">模块应用期上下文</param>
     public void ConfigureApp(FurionModuleAppContext context)
     {
@@ -501,7 +493,7 @@ public sealed class AppEndpointModule : IFurionModule
 /// 按配置键触发的构建期失败模块
 /// </summary>
 /// <remarks>
-/// FailModule 等于本类型名时，构建期抛 InvalidOperationException。
+/// <c>FailModule</c> 等于本类型名时，构建期抛出 <see cref="InvalidOperationException" />。
 /// </remarks>
 public sealed class ThrowingModule : IFurionModule
 {
@@ -509,7 +501,7 @@ public sealed class ThrowingModule : IFurionModule
     /// 按配置键触发构建期异常
     /// </summary>
     /// <param name="context">模块构建期上下文</param>
-    /// <exception cref="InvalidOperationException">FailModule 配置为本类型名时抛出</exception>
+    /// <exception cref="InvalidOperationException"><c>FailModule</c> 配置为本类型名时抛出</exception>
     public void ConfigureBuilder(FurionModuleBuilderContext context)
     {
         if (context.Configuration.GetValue<string>(ModuleFixtureKeys.FailModule) == nameof(ThrowingModule))
@@ -523,7 +515,7 @@ public sealed class ThrowingModule : IFurionModule
 /// 按配置键触发的应用期失败模块
 /// </summary>
 /// <remarks>
-/// FailModule 等于本类型名时，应用期抛 InvalidOperationException。
+/// <c>FailModule</c> 等于本类型名时，应用期抛出 <see cref="InvalidOperationException" />。
 /// </remarks>
 public sealed class ThrowingAppModule : IFurionModule
 {
@@ -531,7 +523,7 @@ public sealed class ThrowingAppModule : IFurionModule
     /// 按配置键触发应用期异常
     /// </summary>
     /// <param name="context">模块应用期上下文</param>
-    /// <exception cref="InvalidOperationException">FailModule 配置为本类型名时抛出</exception>
+    /// <exception cref="InvalidOperationException"><c>FailModule</c> 配置为本类型名时抛出</exception>
     public void ConfigureApp(FurionModuleAppContext context)
     {
         if (context.Configuration.GetValue<string>(ModuleFixtureKeys.FailModule) == nameof(ThrowingAppModule))
@@ -565,7 +557,7 @@ public sealed class HangingConstructorModule : IFurionModule
 /// 按配置键触发的构建期挂死模块
 /// </summary>
 /// <remarks>
-/// HangModule 等于本类型名时，构建期在同步门上最多等待 30 秒，等待结束才继续。
+/// <c>HangModule</c> 等于本类型名时，构建期在同步门上最多等待 30 秒。
 /// </remarks>
 public sealed class HangingBuilderModule : IFurionModule
 {
@@ -586,7 +578,7 @@ public sealed class HangingBuilderModule : IFurionModule
 /// 按配置键触发的应用期挂死模块
 /// </summary>
 /// <remarks>
-/// HangModule 等于本类型名时，应用期在同步门上最多等待 30 秒，等待结束才继续。
+/// <c>HangModule</c> 等于本类型名时，应用期在同步门上最多等待 30 秒。
 /// </remarks>
 public sealed class HangingAppModule : IFurionModule
 {
@@ -607,7 +599,7 @@ public sealed class HangingAppModule : IFurionModule
 /// 顺序探针，类型名按序数排在最前
 /// </summary>
 /// <remarks>
-/// 不声明顺序依赖，测试按类型全名序数核对它与其他顺序探针之间的先后位置。
+/// 不声明顺序依赖，按类型全名序数参与排序。
 /// 本类型不注册服务也不写探针记录。
 /// </remarks>
 public sealed class AaaTailModule : IFurionModule;
@@ -616,7 +608,7 @@ public sealed class AaaTailModule : IFurionModule;
 /// 顺序探针，类型名按序数排在 Aaa 之后
 /// </summary>
 /// <remarks>
-/// 不声明顺序依赖，测试按类型全名序数核对它与其他顺序探针之间的先后位置。
+/// 不声明顺序依赖，按类型全名序数参与排序。
 /// 本类型不注册服务也不写探针记录。
 /// </remarks>
 public sealed class AabRelayModule : IFurionModule;
@@ -625,7 +617,7 @@ public sealed class AabRelayModule : IFurionModule;
 /// 顺序探针，类型名按序数排在 Aab 之后
 /// </summary>
 /// <remarks>
-/// 不声明顺序依赖，测试按类型全名序数核对它与其他顺序探针之间的先后位置。
+/// 不声明顺序依赖，按类型全名序数参与排序。
 /// 本类型不注册服务也不写探针记录。
 /// </remarks>
 public sealed class AacSinkModule : IFurionModule;
@@ -634,7 +626,7 @@ public sealed class AacSinkModule : IFurionModule;
 /// 顺序探针，类型名按序数排在 Aac 之后
 /// </summary>
 /// <remarks>
-/// 不声明顺序依赖，测试按类型全名序数核对它与其他顺序探针之间的先后位置。
+/// 不声明顺序依赖，按类型全名序数参与排序。
 /// 本类型不注册服务也不写探针记录。
 /// </remarks>
 public sealed class BaaRingOneModule : IFurionModule;
@@ -643,7 +635,7 @@ public sealed class BaaRingOneModule : IFurionModule;
 /// 顺序探针，类型名按序数排在 Baa 之后
 /// </summary>
 /// <remarks>
-/// 不声明顺序依赖，测试按类型全名序数核对它与其他顺序探针之间的先后位置。
+/// 不声明顺序依赖，按类型全名序数参与排序。
 /// 本类型不注册服务也不写探针记录。
 /// </remarks>
 public sealed class BabRingTwoModule : IFurionModule;
@@ -652,7 +644,7 @@ public sealed class BabRingTwoModule : IFurionModule;
 /// 顺序探针，类型名按序数排在最后
 /// </summary>
 /// <remarks>
-/// 不声明顺序依赖，测试按类型全名序数核对它与其他顺序探针之间的先后位置。
+/// 不声明顺序依赖，按类型全名序数参与排序。
 /// 本类型不注册服务也不写探针记录。
 /// </remarks>
 public sealed class BacRingThreeModule : IFurionModule;
@@ -661,8 +653,7 @@ public sealed class BacRingThreeModule : IFurionModule;
 /// 抽象模块声明
 /// </summary>
 /// <remarks>
-/// 抽象类型不能直接实例化，自动发现不把它当模块，模块装配阶段会直接跳过这个抽象声明。
-/// 测试用它确认抽象实现被排除，模块集合与排序结果里都完全查不到这个抽象类型的名字。
+/// 抽象类型不能实例化，自动发现与装配都跳过它。
 /// </remarks>
 public abstract class AbstractFixtureModule : IFurionModule;
 
@@ -670,8 +661,7 @@ public abstract class AbstractFixtureModule : IFurionModule;
 /// 接口式模块声明
 /// </summary>
 /// <remarks>
-/// 接口类型不能被实例化，自动发现不把它当模块，模块装配阶段会直接跳过这个接口声明。
-/// 测试用它确认接口声明被排除，模块集合与排序结果里都完全查不到这个接口声明的名字。
+/// 接口类型不能实例化，自动发现与装配都跳过它。
 /// </remarks>
 public interface IInterfaceFixtureModule : IFurionModule;
 
@@ -679,8 +669,7 @@ public interface IInterfaceFixtureModule : IFurionModule;
 /// 值类型模块声明
 /// </summary>
 /// <remarks>
-/// 值类型声明由自动发现跳过，模块集合与排序结果里都不会出现这个值类型的名字或实例。
-/// 测试用它确认值类型不被当模块，自动发现与装配的结果里都完全查不到这个类型的名字。
+/// 值类型声明由自动发现跳过，不参与装配。
 /// </remarks>
 public struct StructFixtureModule : IFurionModule;
 
@@ -688,19 +677,18 @@ public struct StructFixtureModule : IFurionModule;
 /// 开放泛型模块声明
 /// </summary>
 /// <remarks>
-/// 未关闭的泛型类型没有可用的构造，自动发现会跳过这个开放泛型声明，也不会参与装配。
-/// 测试用它确认开放泛型声明被排除，自动发现不会把开放泛型当作模块参与装配。
+/// 未关闭的泛型类型没有可用构造，自动发现跳过它。
 /// </remarks>
 /// <typeparam name="T">泛型参数</typeparam>
 public sealed class GenericFixtureModule<T> : IFurionModule;
 
 /// <summary>
-/// 宿主两期装配模块，构建期注册服务、应用期解析服务并挂管道标记
+/// 测试入口使用的宿主模块，覆盖两期装配
 /// </summary>
 /// <remarks>
-/// 用 FurionModule 特性登记，是测试入口使用的宿主模块，覆盖构建期与应用期两期装配。
-/// 构建期注册 object 标记，应用期解析它并往管道属性写一个完成标记，供测试读取。
-/// 静态计数与标记会跨测试累积，读取它们之前由测试自行复位，使各个测试之间互不影响。
+/// 用 <c>FurionModule</c> 特性登记，覆盖构建期与应用期两期装配。
+/// 构建期注册 <c>object</c> 标记，应用期解析它并往管道属性写标记值。
+/// 静态计数与标记会跨测试累积，读取前必须由测试复位。
 /// </remarks>
 [FurionModule]
 public sealed class EntryHostModule : IFurionModule
@@ -761,10 +749,10 @@ public static class ModuleFixtureDelays
 }
 
 /// <summary>
-/// 构建期与应用期各按配置键等待的慢速模块基类
+/// 两期各按配置键等待的慢速模块基类
 /// </summary>
 /// <remarks>
-/// 构建期读取 SlowBuilderMilliseconds 配置键，应用期读取 SlowAppMilliseconds 配置键。
+/// 构建期读取 <c>SlowBuilderMilliseconds</c> 配置键，应用期读取 <c>SlowAppMilliseconds</c> 配置键。
 /// 两个配置键都不存在时两期立即返回。
 /// </remarks>
 public abstract class SlowPhasedModuleBase : IFurionModule
@@ -846,7 +834,7 @@ public sealed class LedgerRemovedService : ILedgerRemovedService;
 /// 服务账测试模块甲
 /// </summary>
 /// <remarks>
-/// LedgerModules 配置键开启时注册四个服务。
+/// <c>LedgerModules</c> 配置键开启时注册四个服务。
 /// </remarks>
 public sealed class LedgerAlphaModule : IFurionModule
 {
@@ -872,7 +860,7 @@ public sealed class LedgerAlphaModule : IFurionModule
 /// 服务账测试模块乙
 /// </summary>
 /// <remarks>
-/// LedgerModules 配置键开启时删除模块甲的部分注册，再注册自己的两个服务。
+/// <c>LedgerModules</c> 配置键开启时删除模块甲的部分注册，再注册自己的两个服务。
 /// </remarks>
 [FurionModule(After = [typeof(LedgerAlphaModule)])]
 public sealed class LedgerBetaModule : IFurionModule

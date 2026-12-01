@@ -63,11 +63,11 @@ public sealed class FurionPluginDocumentMergerTests
     }
 
     /// <summary>
-    /// 验证带 DTD 外部实体的文档被跳过，不会解析本地文件
+    /// 验证带 DTD 外部实体的文档被跳过且不读本地文件
     /// </summary>
     /// <remarks>
-    /// 读取器禁止 DTD，合并按"读不动就跳过"处理。
-    /// 断言重点是没有把外部文件内容带进合并结果，也没有让整次合并失败。
+    /// 读取器禁止 DTD，解析失败的文档按跳过处理。
+    /// 外部文件内容不进入合并结果，其余文档照常合并。
     /// </remarks>
     [Test]
     public async Task Build_DtdExternalEntity_IsSkippedWithoutReadingLocalFile()

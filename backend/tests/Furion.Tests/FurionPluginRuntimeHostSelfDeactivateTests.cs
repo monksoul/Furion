@@ -21,7 +21,7 @@ namespace Furion.Tests;
 /// 插件自停用请求结束后回收装载上下文的测试
 /// </summary>
 /// <remarks>
-/// 停用请求来自插件自己的请求，入口与装载上下文在请求结束后释放。
+/// 停用请求由插件自身发起，入口与装载上下文在请求结束后释放。
 /// 用例与串行宿主资源用例共用锁。
 /// </remarks>
 public sealed class FurionPluginRuntimeHostSelfDeactivateTests

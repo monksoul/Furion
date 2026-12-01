@@ -14,7 +14,7 @@ namespace Furion.Tests.PinnedPlugin;
 /// </summary>
 /// <remarks>
 /// 启动时起一个周期定时器并订阅进程级静态事件，停止时释放定时器并写下停止标记。
-/// 插件自身不泄漏任何资源，用来验证宿主清除外部钉住后可以当场回收装载上下文。
+/// 插件自身不泄漏任何资源，宿主清除外部钉住后可以当场回收装载上下文。
 /// </remarks>
 public sealed class PinnedPlugin : IFurionPlugin
 {
@@ -47,7 +47,7 @@ public sealed class PinnedPlugin : IFurionPlugin
     /// 泄漏线程的放行闸门
     /// </summary>
     /// <remarks>
-    /// 线程停在该信号上构成真实的托管线程根，用例先断言上下文不回收，再放行断言最终回收。
+    /// 线程停在该信号上构成真实的托管线程根。
     /// </remarks>
     public static ManualResetEventSlim ThreadGate { get; } = new(false);
 
@@ -109,7 +109,6 @@ public sealed class PinnedPlugin : IFurionPlugin
     /// </summary>
     /// <param name="timer">周期定时器</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>消费任务</returns>
     private static async Task ConsumeAsync(PeriodicTimer timer, CancellationToken cancellationToken)
     {
         try
@@ -132,7 +131,7 @@ public sealed class PinnedPlugin : IFurionPlugin
 /// 插件内的静态回调与计数
 /// </summary>
 /// <remarks>
-/// 静态委托用来模拟第三方库或宿主静态事件持有插件方法的情形。
+/// 静态委托模拟第三方库或宿主静态事件持有插件方法。
 /// </remarks>
 public static class PinnedCallbacks
 {
@@ -149,7 +148,7 @@ public static class PinnedCallbacks
     public static void OnProcessExit(object? sender, EventArgs args) => Ticks++;
 
     /// <summary>
-    /// 阻塞在放行闸门上的入口，供宿主侧起线程制造执行栈根
+    /// 阻塞在放行闸门上的回调
     /// </summary>
     public static void BlockOnGate() => PinnedPlugin.ThreadGate.Wait();
 
@@ -165,7 +164,7 @@ public static class PinnedCallbacks
 /// 插件内的数据传输类型
 /// </summary>
 /// <remarks>
-/// 序列化器把它写进各自的全局元数据缓存，用来验证缓存清理。
+/// 序列化器把它写进全局元数据缓存。
 /// </remarks>
 public sealed class PinnedDto
 {
@@ -179,7 +178,7 @@ public sealed class PinnedDto
 /// 带构造参数的数据传输类型
 /// </summary>
 /// <remarks>
-/// 序列化器需要创建器才能反序列化它，创建器会进 Json.NET 的全局创建器缓存。
+/// 序列化器需要创建器才能反序列化，创建器会进 Json.NET 的全局创建器缓存。
 /// </remarks>
 public sealed class PinnedCreatedDto
 {
@@ -199,7 +198,7 @@ public sealed class PinnedCreatedDto
 /// 插件内的事件监听器
 /// </summary>
 /// <remarks>
-/// 派生自运行时监听器基类，构造函数把自己挂在运行时静态链表上，用来验证锚点能摘除。
+/// 构造时把自己挂在运行时静态链表上。
 /// </remarks>
 public sealed class PinnedEventListener : EventListenerBase
 {
@@ -213,7 +212,7 @@ public sealed class PinnedEventListener : EventListenerBase
 /// 插件内的事件源
 /// </summary>
 /// <remarks>
-/// 派生自运行时事件源基类，构造后进入运行时静态列表，用来验证锚点能移除并释放。
+/// 构造后进入运行时静态列表。
 /// </remarks>
 public sealed class PinnedEventSource : EventSourceBase
 {

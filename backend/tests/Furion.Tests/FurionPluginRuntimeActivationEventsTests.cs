@@ -11,12 +11,12 @@ namespace Furion.Tests;
 /// 插件运行时激活与停用事件端到端测试
 /// </summary>
 /// <remarks>
-/// 在真实宿主上热安装与卸载插件，验证运行时就绪与停止时刻各发布一次事件。
+/// 在真实宿主上热安装与卸载插件，验证就绪与停止时各发布事件。
 /// </remarks>
 public sealed class FurionPluginRuntimeActivationEventsTests
 {
     /// <summary>
-    /// 热安装后发布激活事件，卸载后发布停用事件
+    /// 验证热安装后发布激活事件，卸载后发布停用事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

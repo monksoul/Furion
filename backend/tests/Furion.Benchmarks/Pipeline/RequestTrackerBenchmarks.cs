@@ -9,13 +9,11 @@ using Microsoft.AspNetCore.Http;
 namespace Furion.Benchmarks.Pipeline;
 
 /// <summary>
-/// 插件请求跟踪器基准，测登记与注销在途请求要多久、分配多少内存
+/// 插件请求跟踪器基准
 /// </summary>
 /// <remarks>
 /// 在途请求指已经进来、还没处理完的请求。
 /// 跟踪器记下每个请求，插件卸载时可以一次取消它的全部请求。
-/// 请求数由基准参数 RequestCount 决定，取值 1、64 或 256。
-/// 每次调用新建跟踪器，登记量不跨调用累积，各次测量互不影响。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]

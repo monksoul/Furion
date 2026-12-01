@@ -7,12 +7,12 @@ using Furion.Plugins.Storage;
 namespace Furion.Tests;
 
 /// <summary>
-/// 删除与丢弃备份时按设定失败的插件文件存储假件
+/// 删除与丢弃备份按构造参数失败的存储假件
 /// </summary>
 /// <remarks>
 /// 实现插件文件存储契约，内部包装真实文件系统存储。
-/// 除删除插件目录与丢弃备份外，全部转发给内层存储。
-/// 删除与丢弃按构造参数抛异常，未指定异常时删除固定抛 InvalidOperationException。
+/// 删除与丢弃按构造参数抛异常，其余全部转发给内层存储。
+/// 未指定删除异常时固定抛 <see cref="InvalidOperationException" />。
 /// </remarks>
 internal sealed class FailingDeleteStorage : IFurionPluginStorage
 {
@@ -22,7 +22,7 @@ internal sealed class FailingDeleteStorage : IFurionPluginStorage
     private readonly IFurionPluginStorage _inner;
 
     /// <summary>
-    /// 删除异常，空表示删除正常
+    /// 删除异常，空表示删除抛固定异常
     /// </summary>
     private readonly Exception? _deleteError;
 
@@ -35,7 +35,7 @@ internal sealed class FailingDeleteStorage : IFurionPluginStorage
     /// 初始化删除失败存储
     /// </summary>
     /// <param name="environment">宿主环境</param>
-    /// <param name="deleteError">删除时抛出的异常，空表示删除正常</param>
+    /// <param name="deleteError">删除时抛出的异常，空表示删除抛固定异常</param>
     /// <param name="discardError">备份丢弃时抛出的异常，空表示正常丢弃</param>
     public FailingDeleteStorage(TestHelpers.FakeEnvironment environment, Exception? deleteError = null, Exception? discardError = null)
     {

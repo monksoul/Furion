@@ -14,7 +14,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 规范化指把清单整理成固定字节串后再签名。
-/// 覆盖版本化规范化、生成字段不入签名面与字段增删的验签结果。
+/// 覆盖版本化规范化、打包生成字段纳入签名面与字段增删的验签结果。
 /// </remarks>
 public sealed class FurionPluginSignatureVersionTests
 {
@@ -87,7 +87,7 @@ public sealed class FurionPluginSignatureVersionTests
     }
 
     /// <summary>
-    /// 验证签名对象缺省使用当前方案版本
+    /// 验证签名对象默认使用当前方案版本
     /// </summary>
     [Test]
     public async Task Signature_DefaultVersion_IsCurrentVersion()
@@ -145,7 +145,7 @@ public sealed class FurionPluginSignatureVersionTests
     public async Task CreateCanonicalManifestJson_EmptyText_ThrowsJsonException() => await Assert.That(() => s_signature.CreateCanonicalManifestJson(string.Empty, IFurionPackageSignature.CurrentVersion)).Throws<JsonException>();
 
     /// <summary>
-    /// 验证空引用抛出参数空异常
+    /// 验证清单为空时抛出参数空异常
     /// </summary>
     [Test]
     public async Task CreateCanonicalManifestJson_Null_ThrowsArgumentNullException()
@@ -183,7 +183,7 @@ public sealed class FurionPluginSignatureVersionTests
     }
 
     /// <summary>
-    /// 验证未知方案版本一律拒绝
+    /// 验证未知方案版本验签失败
     /// </summary>
     /// <param name="version">版本号</param>
     [Test]
@@ -227,7 +227,7 @@ public sealed class FurionPluginSignatureVersionTests
     }
 
     /// <summary>
-    /// 验证缺省签名版本按当前方案版本解析
+    /// 验证签名未声明版本时按当前方案版本解析
     /// </summary>
     [Test]
     public async Task Parse_SignatureWithoutVersion_DefaultsToCurrentVersion()
@@ -248,7 +248,7 @@ public sealed class FurionPluginSignatureVersionTests
     }
 
     /// <summary>
-    /// 验证打包生成字段进入清单哈希口径
+    /// 验证打包生成字段纳入清单完整性校验
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -296,7 +296,7 @@ public sealed class FurionPluginSignatureVersionTests
     }
 
     /// <summary>
-    /// 验证安装期拒绝被篡改的推导字段，签名不再只保护作者字段
+    /// 验证安装期拒绝被篡改的推导字段
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

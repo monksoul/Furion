@@ -15,7 +15,7 @@ namespace Furion.Identity.Tests;
 public sealed class FurionIdentityAuthenticationSchemeTests
 {
     /// <summary>
-    /// 验证登录请求体类型声明了用户名与口令两个字段
+    /// 验证登录请求体声明用户名与口令字段
     /// </summary>
     [Test]
     public async Task LoginRequestType_DeclaresUserNameAndPassword()

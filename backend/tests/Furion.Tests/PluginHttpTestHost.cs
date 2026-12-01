@@ -55,7 +55,7 @@ internal sealed class PluginHttpTestHost : IAsyncDisposable
     /// 启动测试宿主
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <param name="configure">额外的选项配置</param>
+    /// <param name="configure">额外的选项配置，默认空</param>
     /// <returns>已启动的宿主</returns>
     public static async Task<PluginHttpTestHost> StartAsync(CancellationToken cancellationToken, Action<FurionOptions>? configure = null)
     {

@@ -15,7 +15,7 @@ namespace Furion.Tests.ViewsPlugin2.Controllers;
 /// <remarks>
 /// 控制器名和视图相对路径与第一个视图插件相同。
 /// 同名动作内容不同，动作数量比第一个插件少。
-/// 用它检查两个插件的视图不会互相影响。
+/// 两个插件的视图不会互相影响。
 /// </remarks>
 [AllowAnonymous]
 public sealed class PageController : Controller
@@ -39,7 +39,7 @@ public sealed class PageController : Controller
     /// 错误页
     /// </summary>
     /// <remarks>
-    /// 共享视图 Error 与第一个视图插件同名，检查错误页按插件标识隔离命中。
+    /// 共享视图 <c>Error</c> 与第一个视图插件同名，错误页按插件标识隔离命中。
     /// </remarks>
     /// <returns>渲染后的错误页</returns>
     [HttpGet]

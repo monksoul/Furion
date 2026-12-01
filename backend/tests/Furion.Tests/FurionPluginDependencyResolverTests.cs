@@ -21,8 +21,8 @@ public sealed class FurionPluginDependencyResolverTests
     /// 构建插件记录
     /// </summary>
     /// <param name="id">插件标识</param>
-    /// <param name="dependencies">依赖声明</param>
-    /// <param name="state">运行状态</param>
+    /// <param name="dependencies">依赖声明，默认空</param>
+    /// <param name="state">插件状态，默认已启用</param>
     /// <param name="installedAt">安装时间，空表示当前时间</param>
     /// <returns>插件记录</returns>
     private static FurionPluginRecord Record(string id, string[]? dependencies = null, FurionPluginState state = FurionPluginState.Enabled, DateTimeOffset? installedAt = null) => new()
@@ -35,7 +35,7 @@ public sealed class FurionPluginDependencyResolverTests
     };
 
     /// <summary>
-    /// 验证空清单与查找器抛出参数空异常
+    /// 验证清单与查找器为空时抛出参数空异常
     /// </summary>
     [Test]
     public async Task PlanInstall_NullArguments_ThrowsArgumentNullException()
@@ -49,9 +49,6 @@ public sealed class FurionPluginDependencyResolverTests
     /// <summary>
     /// 验证依赖链超过深度上限时按冻结码失败
     /// </summary>
-    /// <remarks>
-    /// 深度上限按参数传入，用六层短链验证判定，不构造超长拓扑。
-    /// </remarks>
     [Test]
     public async Task PlanInstall_ChainDeeperThanLimit_ThrowsFrozenCode()
     {
@@ -209,7 +206,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证卸载规划空参数抛出异常
+    /// 验证卸载规划参数为空或空白时抛出异常
     /// </summary>
     [Test]
     public async Task PlanUninstall_NullArguments_ThrowsExceptions()
@@ -257,7 +254,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证反向依赖者查找空参数抛出异常
+    /// 验证反向依赖者查找参数为空或空白时抛出异常
     /// </summary>
     [Test]
     public async Task FindDependents_NullArguments_ThrowsExceptions()
@@ -280,7 +277,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证拓扑排序空参数抛出参数空异常
+    /// 验证拓扑排序清单为空时抛出参数空异常
     /// </summary>
     [Test]
     public async Task SortByDependencies_Null_ThrowsArgumentNullException()
@@ -336,7 +333,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证依赖者就绪后不插队到先安装的并列项之前
+    /// 验证依赖者不越过先安装的同级插件
     /// </summary>
     [Test]
     public async Task SortByDependencies_EdgeDependents_DoNotJumpAheadOfEarlierInstalledPeers()
@@ -376,7 +373,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证尾部死路回溯后仍能找到环路且跳过已访问起点
+    /// 验证环路挂在依赖链尾部时仍报出环路路径
     /// </summary>
     [Test]
     public async Task SortByDependencies_CycleWithTail_BacktracksAndFindsCycle()
@@ -393,7 +390,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证记录版本不可解析时按无版本处理并触发版本冲突
+    /// 验证已安装记录版本不可解析时按版本冲突拒绝
     /// </summary>
     [Test]
     public async Task PlanInstall_UnparsableInstalledVersion_TreatsAsUnsatisfied()
@@ -414,7 +411,7 @@ public sealed class FurionPluginDependencyResolverTests
     }
 
     /// <summary>
-    /// 验证大脑依赖满足版本约束时通过
+    /// 验证大脑依赖在版本区间内时满足
     /// </summary>
     [Test]
     public async Task PlanInstall_BrainDependencyWithinRange_IsSatisfied()

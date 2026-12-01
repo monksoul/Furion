@@ -8,7 +8,7 @@ namespace Furion.TestPlugin;
 /// 记录插件容器释放时刻的探针
 /// </summary>
 /// <remarks>
-/// 由插件容器持有为单例，容器释放时向插件目录的 sequence-marker.txt 追加 container 段。
+/// 由插件容器持有为单例，容器释放时向插件目录的 <c>sequence-marker.txt</c> 追加 container 段。
 /// </remarks>
 public sealed class ContainerDisposeProbe : IDisposable
 {

@@ -12,15 +12,14 @@ namespace Furion.Tests;
 /// 真实多拓扑插件互调的端到端测试集合
 /// </summary>
 /// <remarks>
-/// 真实宿主、真实回环 HTTP、真实签名与深度传播，在 alpha/beta/gamma 三个逻辑插件之间跑嵌套调用。
-/// 覆盖链、扇出/扇入、成功直返 T、非 2xx 远端异常、环由深度上限终止、插件卸载后干净失败。
-/// 插件是同一测试进程内的逻辑插件标识，端点经真实互调管线往返。
-/// 真实独立 ALC 插件的装载与卸载规模见 FurionPluginRuntimeChainTests。
+/// 真实宿主、真实回环 HTTP 与真实签名，在三个逻辑插件之间跑嵌套调用。
+/// 覆盖链、扇出扇入、强类型直返、远端异常、环终止与卸载后干净失败。
+/// 真实 ALC 插件的装载与卸载规模见 <see cref="FurionPluginRuntimeChainTests" />。
 /// </remarks>
 public sealed class FurionPluginCallTopologyTests
 {
     /// <summary>
-    /// 验证链状互调 alpha 调 beta 调 gamma 逐层嵌套并把结果回传
+    /// 验证链状互调逐层嵌套且结果逐层回传
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -37,7 +36,7 @@ public sealed class FurionPluginCallTopologyTests
     }
 
     /// <summary>
-    /// 验证扇出扇入，alpha 并发调用 beta 与 gamma 并聚合两路结果
+    /// 验证扇出扇入并发调用两路并聚合结果
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -70,7 +69,7 @@ public sealed class FurionPluginCallTopologyTests
     }
 
     /// <summary>
-    /// 验证二进制响应体经逃生舱 SendAsync 原样取回
+    /// 验证二进制响应体经原始发送接口原样取回
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -86,7 +85,7 @@ public sealed class FurionPluginCallTopologyTests
     }
 
     /// <summary>
-    /// 验证目标插件返回非 2xx 时抛出携带目标标识与状态码的远端异常
+    /// 验证非 2xx 时抛出带目标标识与状态码的远端异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -102,7 +101,7 @@ public sealed class FurionPluginCallTopologyTests
     }
 
     /// <summary>
-    /// 验证 alpha 调 beta 再调回 alpha 的环由深度上限终止
+    /// 验证互相调用的环由深度上限终止
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -120,12 +119,12 @@ public sealed class FurionPluginCallTopologyTests
     }
 
     /// <summary>
-    /// 用裸 HttpClient 直接打匿名入口端点并取回反序列化后的字符串
+    /// 绕过插件客户端直接打匿名入口并取回响应文本
     /// </summary>
     /// <param name="app">已启动的 Web 应用</param>
     /// <param name="path">入口路径</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>反序列化后的响应文本</returns>
+    /// <returns>响应文本</returns>
     private static async Task<string> CallEntryDirectlyAsync(WebApplication app, string path, CancellationToken cancellationToken = default)
     {
         using var http = new HttpClient { BaseAddress = new(app.Urls.First()) };
@@ -205,8 +204,8 @@ public sealed class FurionPluginCallTopologyTests
 /// 多拓扑互调端点处理器夹具
 /// </summary>
 /// <remarks>
-/// 链与环的处理器从 DI 取互调客户端工厂，按当前插件标识创建归属自身的客户端再向下一跳发起互调。
-/// 扇出处理器并发发起两路互调后聚合，模拟扇入。
+/// 链与环的处理器按当前插件标识创建归属自身的客户端。
+/// 扇出处理器并发发起两路互调后聚合结果。
 /// </remarks>
 internal static class TopologyFixtures
 {
@@ -281,19 +280,19 @@ internal static class TopologyFixtures
     public sealed record PersonDto(string Name, int Age);
 
     /// <summary>
-    /// 返回人员对象，验证响应体直反序列化为强类型 T
+    /// 返回人员对象
     /// </summary>
     /// <returns>固定人员对象</returns>
     public static PersonDto Person() => new("furion", 42);
 
     /// <summary>
-    /// 返回固定字节数组，验证逃生舱原样取回二进制
+    /// 返回固定字节数组
     /// </summary>
     /// <returns>固定字节数组</returns>
     public static byte[] Bytes() => [1, 2, 3, 4];
 
     /// <summary>
-    /// 返回 500 状态，验证远端异常映射
+    /// 返回 500 状态
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     public static void Boom(HttpContext context)
@@ -302,7 +301,7 @@ internal static class TopologyFixtures
     }
 
     /// <summary>
-    /// 环用叶子，固定返回 delta
+    /// 端点移除用例的叶子，固定返回 delta
     /// </summary>
     /// <returns>固定文本 delta</returns>
     public static string Leaf() => "delta";

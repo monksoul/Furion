@@ -24,7 +24,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     /// 验证挂死探针被如实报成未知而不是干净
     /// </summary>
     /// <remarks>
-    /// 探针没跑完时「没定位到持有者」不等于没有残留，报告必须写明探针未完成。
+    /// 探针没跑完不等于没有残留，报告必须写明探针未跑完。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -103,7 +103,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证装载上下文已回收且探针无残留时给出干净报告
+    /// 验证上下文已回收且探针无残留时报告干净
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -121,7 +121,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证没有进程内装载上下文时给出不适用回收判定的报告
+    /// 验证无装载上下文时报告不适用回收判定
     /// </summary>
     /// <remarks>
     /// 无装载上下文不等于零残留，报告不得报成干净。
@@ -144,7 +144,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     /// 验证隔离的装载上下文获得待重启残留报告
     /// </summary>
     /// <remarks>
-    /// 看门狗超时放弃等待后，探针仍要给出钉根来源，用户不能只看到"待重启"。
+    /// 看门狗超时放弃等待后，探针仍要给出钉根来源。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -169,7 +169,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证装载上下文存活且探针报告残留时给出疑似泄漏报告和残留项
+    /// 验证上下文存活且探针报残留时给出疑似泄漏
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -197,7 +197,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证报告逐个记录探针的结论，读者能区分干净、残留和未完成
+    /// 验证报告逐个记录探针结论并区分三种状态
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -226,7 +226,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证上下文存活但无已知持有源时给出常见根因清单和深度取证指引
+    /// 验证上下文存活无已知持有源时给出根因与指引
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -251,7 +251,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证探针抛异常时被跳过，不影响其他探针和整体诊断
+    /// 验证探针抛异常时被跳过且不影响诊断
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -277,7 +277,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证探针挂死时按限时跳过且不阻塞诊断，其余探针仍被执行
+    /// 验证探针挂死时限时跳过且其余探针仍执行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -306,12 +306,10 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证已钉住的装载上下文不会让卸载收尾反复触发无节流全量回收
+    /// 验证钉住的上下文不触发无节流全量回收
     /// </summary>
     /// <remarks>
-    /// 回收窗口已在后台推进过，收尾复核只允许走受 3 秒节流约束的压缩回收。
-    /// 每次无节流的立即回收都是"全量 GC + LOH 压缩 + 最多 5 秒终结器等待"，
-    /// 重复 1+4 次会让一次钉住卸载阻塞数十秒。
+    /// 收尾复核只允许走受 3 秒节流约束的压缩回收。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -337,7 +335,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证清除后不再返回这个插件报告
+    /// 验证清除后不返回该插件报告
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -352,7 +350,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证报告数超过上限时淘汰最旧报告，内存不无限增长
+    /// 验证报告超上限时淘汰最旧报告
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -372,7 +370,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证诊断完成后发布携带状态和残留数的残留事件
+    /// 验证诊断结束发布携带状态和残留数的事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -420,7 +418,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证装载上下文已回收但留有升级备份时报告旧版本副本残留
+    /// 验证上下文已回收但留有备份时报告副本残留
     /// </summary>
     /// <remarks>
     /// 旧版本副本不需要重启宿主，报告用独立标记说明，不升级为待重启。
@@ -451,7 +449,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证删除备份失败时登记的旧版本副本报告
+    /// 验证备份仍在时登记旧版本副本报告
     /// </summary>
     /// <remarks>
     /// 报告为已回收并带旧版本副本标记，不进入待重启清单。
@@ -480,7 +478,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 验证备份被周期清扫删除后旧版本副本报告被刷新掉
+    /// 验证备份被清扫后旧版本副本报告被清除
     /// </summary>
     [Test]
     public async Task RefreshStaleBackupReports_BackupRemoved_ClearsReport()
@@ -511,10 +509,10 @@ public sealed class FurionPluginResidueDiagnoserTests
     /// <summary>
     /// 构造带指定探针集合的诊断器
     /// </summary>
-    /// <param name="probes">探测任务</param>
+    /// <param name="probes">残留探针</param>
     /// <param name="probeTimeout">探测超时</param>
     /// <param name="bus">事件总线</param>
-    /// <param name="storage">插件存储，默认 null 时不注册备份探测</param>
+    /// <param name="storage">插件存储，默认空时不注册备份探测</param>
     /// <returns>诊断器</returns>
     private static FurionPluginResidueDiagnoser BuildDiagnoser(IReadOnlyList<IFurionPluginResidueProbe> probes, TimeSpan probeTimeout, out FurionEventBus bus, IFurionPluginStorage? storage = null)
     {
@@ -545,7 +543,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     /// <summary>
     /// 创建一个保持存活的可回收装载上下文弱引用
     /// </summary>
-    /// <param name="context">调用上下文</param>
+    /// <param name="context">保持存活的装载上下文</param>
     private static WeakReference<AssemblyLoadContext> AliveContext(out AssemblyLoadContext context)
     {
         context = new AssemblyLoadContext("residue-test-alive", isCollectible: true);
@@ -556,8 +554,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     /// 按脚本结果返回的残留探针假件
     /// </summary>
     /// <remarks>
-    /// 实现残留探针契约，Source 与 Inspect 结果都由构造传入。
-    /// 给诊断器喂固定的残留泄漏样本。
+    /// 实现残留探针契约，来源名与检查结果都由构造传入。
     /// </remarks>
     /// <param name="source">探针来源名</param>
     /// <param name="inspect">按插件标识返回泄漏样本的委托，空表示无泄漏</param>
@@ -574,7 +571,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     /// 门闩释放前一直阻塞的残留探针假件
     /// </summary>
     /// <remarks>
-    /// Inspect 等待门闩最多 30 秒，验证探针挂死被诊断器限时跳过。
+    /// 检查方法等待门闩最多 30 秒。
     /// </remarks>
     /// <param name="gate">放行检查的信号门闩</param>
     private sealed class BlockingResidueProbe(ManualResetEventSlim gate) : IFurionPluginResidueProbe
@@ -591,7 +588,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 状态为 Clean 但装载上下文未回收时不算零残留
+    /// 验证状态干净但上下文未回收时不算零残留
     /// </summary>
     [Test]
     public async Task IsClean_RequiresReclaimedLoadContext()
@@ -602,7 +599,7 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
-    /// 状态为 Clean 且装载上下文已回收时算零残留
+    /// 验证状态干净且上下文已回收时算零残留
     /// </summary>
     [Test]
     public async Task IsClean_ReclaimedLoadContext_ReturnsTrue()

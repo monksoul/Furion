@@ -15,7 +15,7 @@ namespace Furion.Tests;
 public sealed class FurionPackageLayoutParityTests
 {
     /// <summary>
-    /// 验证未声明目标框架的分层入口与共享裁决器结果一致
+    /// 验证未声明目标框架时分层入口与共享裁决器一致
     /// </summary>
     [Test]
     public async Task ResolveEntry_EmptyTargetFrameworks_LayeredEntry_MatchesSharedAdjudicator()

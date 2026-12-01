@@ -10,7 +10,7 @@ namespace Furion.Tests;
 /// 进程型插件代理请求体所有权测试
 /// </summary>
 /// <remarks>
-/// 代理借用入站请求体转发，释放转发内容时必须不处置它，否则代理之后的读取全部失效。
+/// 代理借用入站请求体转发，释放转发内容时不得处置入站请求体，否则代理之后的读取全部失效。
 /// </remarks>
 public sealed class FurionProxyRequestBodyStreamTests
 {

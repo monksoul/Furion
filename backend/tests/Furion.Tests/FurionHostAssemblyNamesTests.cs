@@ -7,15 +7,15 @@ using Furion.Plugins.Loading;
 namespace Furion.Tests;
 
 /// <summary>
-/// 宿主框架程序集名单一来源测试
+/// 宿主框架程序集名的单一来源测试
 /// </summary>
 /// <remarks>
-/// 框架程序集名集中在 <see cref="FurionHostAssemblyNames"/>，契约程序集名由当前加载程序集派生。
+/// 框架程序集名集中在 <see cref="FurionHostAssemblyNames" />，契约程序集名由当前加载程序集派生。
 /// </remarks>
 public sealed class FurionHostAssemblyNamesTests
 {
     /// <summary>
-    /// 验证框架程序集名集合由契约程序集派生且只有一份来源
+    /// 验证框架程序集名由契约程序集派生
     /// </summary>
     [Test]
     public async Task FrameworkAssemblies_DerivedFromContractAssemblies()

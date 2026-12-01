@@ -12,8 +12,8 @@ namespace Furion.Identity.Tests.Support;
 /// 记录写入次数的用户存储装饰器
 /// </summary>
 /// <remarks>
-/// 逐方法委托给真实的 EF 用户存储，只统计 CreateAsync/UpdateAsync/DeleteAsync 调用次数。
-/// 必须同时实现四个 Identity 用户存储接口，否则 UserManager 会判定对应能力不受支持。
+/// 逐方法委托给真实的 EF 用户存储，只统计写操作次数。
+/// 必须实现四个 Identity 用户存储接口，否则用户管理器判定能力不受支持。
 /// </remarks>
 internal sealed class RecordingUserStore : IUserStore<FurionIdentityUser>, IUserPasswordStore<FurionIdentityUser>, IUserLockoutStore<FurionIdentityUser>, IUserRoleStore<FurionIdentityUser>
 {

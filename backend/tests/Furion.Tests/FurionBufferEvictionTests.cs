@@ -8,16 +8,16 @@ using System.Diagnostics.Metrics;
 namespace Furion.Tests;
 
 /// <summary>
-/// 有界缓冲逐出可观测与事件序列化缓冲池化的测试
+/// 有界缓冲逐出计数与序列化缓冲复用的测试
 /// </summary>
 /// <remarks>
 /// 覆盖事件环、关键事件环、日志环与异步日志通道满后逐出的计数与节流告警。
-/// 序列化缓冲经 ArrayPool 复用，验证单次发布不按发布分配四千字节数组。
+/// 序列化单次发布不分配四千字节数组。
 /// </remarks>
 public sealed class FurionBufferEvictionTests
 {
     /// <summary>
-    /// 验证普通事件环覆盖最旧条目时递增 event/normal 逐出计数
+    /// 验证普通事件环逐出时递增 event/normal 计数
     /// </summary>
     [Test]
     public async Task EventBuffer_NormalRing_EvictionIsCounted()
@@ -39,7 +39,7 @@ public sealed class FurionBufferEvictionTests
     }
 
     /// <summary>
-    /// 验证关键事件环覆盖最旧条目时递增 event/critical 逐出计数
+    /// 验证关键事件环逐出时递增 event/critical 计数
     /// </summary>
     [Test]
     public async Task EventBuffer_CriticalRing_EvictionIsCounted()
@@ -61,7 +61,7 @@ public sealed class FurionBufferEvictionTests
     }
 
     /// <summary>
-    /// 验证日志环覆盖最旧条目时递增 log/ring 逐出计数
+    /// 验证日志环逐出时递增 log/ring 计数
     /// </summary>
     [Test]
     public async Task LogBuffer_Ring_EvictionIsCounted()
@@ -83,7 +83,7 @@ public sealed class FurionBufferEvictionTests
     }
 
     /// <summary>
-    /// 验证异步日志通道写满 DropOldest 时递增 log/channel 逐出计数
+    /// 验证异步日志通道写满时递增 log/channel 计数
     /// </summary>
     [Test]
     public async Task LogChannel_DropOldest_EvictionIsCounted()
@@ -249,7 +249,7 @@ public sealed class FurionBufferEvictionTests
     }
 
     /// <summary>
-    /// 采集 furion.buffer.evicted 指标测量的探针
+    /// 采集缓冲逐出指标测量的探针
     /// </summary>
     private sealed class EvictionProbe : IDisposable
     {

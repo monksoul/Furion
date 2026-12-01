@@ -14,10 +14,10 @@ namespace Furion.Tests;
 public sealed class FurionPackageTrustStoreValidationTests
 {
     /// <summary>
-    /// 非法指纹写入时抛出参数异常且不落盘
+    /// 验证非法指纹写入抛出参数异常且不落盘
     /// </summary>
     /// <remarks>
-    /// 异常的参数名为 fingerprint，受信库不写入条目。
+    /// 异常的参数名为指纹，受信库不写入条目。
     /// </remarks>
     /// <param name="fingerprint">非法指纹</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -50,7 +50,7 @@ public sealed class FurionPackageTrustStoreValidationTests
     }
 
     /// <summary>
-    /// 合法小写指纹归一化为大写后写入
+    /// 验证小写指纹归一化为大写后写入
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

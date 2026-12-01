@@ -12,7 +12,7 @@ namespace Furion.Tests.ViewsPlugin2.Areas.Blog.Controllers;
 /// </summary>
 /// <remarks>
 /// 区域名、控制器名和视图相对路径与第一个视图插件完全相同，只有内容不同。
-/// 用它检查两个插件的区域视图不会互相影响。
+/// 两个插件的区域视图不会互相影响。
 /// </remarks>
 [Area("Blog")]
 [AllowAnonymous]

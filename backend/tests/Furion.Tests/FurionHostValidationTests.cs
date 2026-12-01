@@ -7,15 +7,15 @@ using Furion.Plugins.Registry;
 namespace Furion.Tests;
 
 /// <summary>
-/// 大脑装配在开启依赖注入构建校验与作用域校验时仍然可用
+/// 开启依赖注入构建校验时的装配测试
 /// </summary>
 /// <remarks>
-/// 校验开启后容器在构建期检查全部注册能否构造，并在解析作用域服务时检查是否从根容器解析。
+/// 构建校验检查全部注册能否构造，作用域校验检查作用域服务是否从根容器解析。
 /// </remarks>
 public sealed class FurionHostValidationTests
 {
     /// <summary>
-    /// 验证宿主图通过 ValidateOnBuild 与 ValidateScopes，且核心服务可按作用域解析
+    /// 验证构建校验与作用域校验后核心服务可解析
     /// </summary>
     [Test]
     public async Task HostGraph_PassesBuildAndScopeValidation()

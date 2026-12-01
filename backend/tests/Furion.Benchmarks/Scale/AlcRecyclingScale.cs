@@ -11,16 +11,12 @@ using System.Runtime.Loader;
 namespace Furion.Benchmarks.Scale;
 
 /// <summary>
-/// 验证插件程序集卸载后能否被 .NET 内存回收的规模场景
+/// 插件程序集卸载回收规模场景
 /// </summary>
 /// <remarks>
 /// ALC 即可回收程序集加载上下文，是 .NET 装载插件 dll 的独立容器。
-/// 一个插件一个容器，卸载插件时整容器一起释放内存。
-/// GC 指 .NET 回收不再使用内存的动作，弱引用指不阻止对象被回收的引用。
-/// 对象被回收后弱引用就读不到目标，据此判断容器释放成功。
-/// 每次装载真实的 TestPlugin.dll，调用其方法后卸载，再用弱引用等 GC 回收。
-/// 重复 AlcRounds 次，任一次超过 5 秒还没回收就判失败，结果取平均值。
-/// 需要 TestPlugin.dll 已复制到基准输出目录，缺文件直接报错。
+/// 每轮装载真实的 <c>TestPlugin.dll</c> 后卸载，再用弱引用在 5 秒内确认回收。
+/// 任一轮未回收即判失败，缺 <c>TestPlugin.dll</c> 时直接报错。
 /// </remarks>
 internal static class AlcRecyclingScale
 {
@@ -95,11 +91,11 @@ internal static class AlcRecyclingScale
     }
 
     /// <summary>
-    /// 装载并激活插件，返回弱引用与装载时驻留内存
+    /// 装载并激活插件，返回弱引用与内存读数
     /// </summary>
     /// <param name="dllPath">插件程序集完整路径</param>
     /// <returns>指向装载上下文的弱引用与装载中托管字节读数</returns>
-    /// <exception cref="InvalidOperationException">测试插件入口类型或 Add 方法不存在时抛出</exception>
+    /// <exception cref="InvalidOperationException">测试插件入口类型或 <c>Add</c> 方法不存在时抛出</exception>
     private static (WeakReference Weak, long ManagedLoaded) LoadAndActivate(string dllPath)
     {
         var alc = new AssemblyLoadContext("furion-bench-" + Guid.NewGuid().ToString("N"), isCollectible: true);

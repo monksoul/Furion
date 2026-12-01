@@ -14,7 +14,7 @@ namespace Furion.Tests;
 public sealed class FurionWatchdogStoreEvictionTests
 {
     /// <summary>
-    /// 验证全局预算满时新插件记录经逐出最旧后写入，最旧分桶被逐出
+    /// 验证全局预算满时逐出最旧记录后写入
     /// </summary>
     [Test]
     public async Task Store_GlobalBudgetFull_EvictsOldestAcrossBuckets()
@@ -35,7 +35,7 @@ public sealed class FurionWatchdogStoreEvictionTests
     }
 
     /// <summary>
-    /// 验证逐出新桶最旧后写入并保持全局总数有界
+    /// 验证新分桶写入时全局总数保持有界
     /// </summary>
     [Test]
     public async Task Store_NewBuckets_KeepGlobalTotalBounded()

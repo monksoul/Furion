@@ -13,7 +13,7 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// FurionBundledPluginInstaller 测试
+/// 内置插件安装器测试
 /// </summary>
 /// <remarks>
 /// 验证首启幂等安装、依赖自动补齐、非法包跳过与参数校验。
@@ -21,7 +21,7 @@ namespace Furion.Tests;
 public sealed class FurionBundledPluginInstallerTests
 {
     /// <summary>
-    /// 验证参数校验
+    /// 验证构造函数拒绝空目录、空注册中心与空记录器
     /// </summary>
     [Test]
     public async Task Constructor_InvalidArguments_Throws()
@@ -139,12 +139,12 @@ public sealed class FurionBundledPluginInstallerTests
     }
 
     /// <summary>
-    /// 签名协议替身
+    /// 签名器实例
     /// </summary>
     private static readonly FurionPackageSigner s_signer = new();
 
     /// <summary>
-    /// 验证严格策略空受信库、生产环境下随宿主分发的未签名包仍按通道信任安装
+    /// 验证生产环境严格策略空受信库时随宿主未签名包仍安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -239,7 +239,6 @@ public sealed class FurionBundledPluginInstallerTests
     /// </summary>
     /// <remarks>
     /// 每条记级别与格式化后的消息。
-    /// 用例结束后查 Entries 断言日志内容。
     /// </remarks>
     private sealed class ListLogger : ILogger<FurionBundledPluginInstaller>
     {

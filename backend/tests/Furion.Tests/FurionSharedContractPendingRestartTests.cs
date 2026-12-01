@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionSharedContractPendingRestartTests
 {
     /// <summary>
-    /// 验证契约程序集身份变化时登记 contract 待重启
+    /// 验证契约程序集身份变化时登记待重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

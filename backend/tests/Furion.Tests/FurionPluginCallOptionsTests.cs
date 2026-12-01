@@ -8,12 +8,12 @@ namespace Furion.Tests;
 /// 插件互调选项边界校验的测试
 /// </summary>
 /// <remarks>
-/// 调用限时上限按倍数放大，超大批量会在放大时溢出。
+/// 单次调用限时由统一限时按倍率放大，放大后不超过上限。
 /// </remarks>
 public sealed class FurionPluginCallOptionsTests
 {
     /// <summary>
-    /// 验证超大的单次调用限时在选项校验期被拒绝而不是溢出成负上限
+    /// 验证超大的调用限时在选项校验期被拒绝
     /// </summary>
     [Test]
     public async Task MaximumInvocationTimeout_OverflowRejected()

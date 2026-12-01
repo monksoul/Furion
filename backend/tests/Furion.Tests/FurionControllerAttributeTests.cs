@@ -36,7 +36,7 @@ public sealed class FurionControllerAttributeTests
     }
 
     /// <summary>
-    /// 验证用途限定在类声明且可继承
+    /// 验证特性只能贴在类上且可继承
     /// </summary>
     [Test]
     public async Task AttributeUsage_IsClassOnlyAndInherited()

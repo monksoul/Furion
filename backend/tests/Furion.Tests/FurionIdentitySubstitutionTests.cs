@@ -15,7 +15,7 @@ namespace Furion.Tests;
 /// 最小身份插件零改动替换的验收测试
 /// </summary>
 /// <remarks>
-/// 宿主与管理台保持通用装配，只装一个只实现身份契约的最小插件。
+/// 宿主保持通用装配，只装一个只实现身份契约的最小插件。
 /// 装完仍能登录并读取当前用户。
 /// </remarks>
 public sealed class FurionIdentitySubstitutionTests
@@ -26,7 +26,7 @@ public sealed class FurionIdentitySubstitutionTests
     private const string PluginId = "acme-minimal-identity";
 
     /// <summary>
-    /// 验证最小身份插件经登录入口完成登录与当前用户读取，宿主与管理台零改动
+    /// 验证最小身份插件零改动替换后能登录并读取当前用户
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -82,7 +82,7 @@ public sealed class FurionIdentitySubstitutionTests
     }
 
     /// <summary>
-    /// 验证已激活认证方式在接口文档里展开为带精确请求体类型的具体登录端点，后备路径不出现在文档里
+    /// 验证已激活认证方式在接口文档里展开为具体登录端点且无后备路径
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -19,8 +19,7 @@ public sealed class FurionEventBusZeroSubscriberTests
     /// 验证零订阅发布不分配匹配清单
     /// </summary>
     /// <remarks>
-    /// 零订阅是高频常态，发布路径必须直接返回，不能每次建一个匹配清单。
-    /// 阈值按每次发布不超过 290 字节计算，留出异步状态机的基础开销余量。
+    /// 平均每次发布分配上限 290 字节。
     /// </remarks>
     [Test]
     public async Task Publish_WithoutSubscribers_DoesNotAllocateMatchList()
@@ -76,7 +75,7 @@ public sealed class FurionEventBusZeroSubscriberTests
     }
 
     /// <summary>
-    /// 验证故障类事件按声明的级别写入关键事件缓冲
+    /// 验证故障类事件按声明级别写入关键事件缓冲
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -96,7 +95,7 @@ public sealed class FurionEventBusZeroSubscriberTests
     }
 
     /// <summary>
-    /// 验证普通事件仍按 Info 记录
+    /// 验证普通事件按信息级别记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

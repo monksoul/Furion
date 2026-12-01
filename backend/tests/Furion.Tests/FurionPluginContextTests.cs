@@ -12,12 +12,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 覆盖构造参数校验、属性透传与事件总线的插件归属。
-/// 用例在可回收装配上下文外构造上下文，验证上下文本身不承载程序集装载面。
+/// 用例不装载真实插件程序集，上下文本身不承载程序集装载面。
 /// </remarks>
 public sealed class FurionPluginContextTests
 {
     /// <summary>
-    /// 构造参数为空时抛出
+    /// 验证构造参数为空时抛出参数异常
     /// </summary>
     [Test]
     public async Task Constructor_NullArguments_ThrowsExceptions()
@@ -39,7 +39,7 @@ public sealed class FurionPluginContextTests
     }
 
     /// <summary>
-    /// 属性透传输入，事件经上下文总线发出并带插件归属
+    /// 验证属性透传输入且事件按插件归属送达
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -61,7 +61,7 @@ public sealed class FurionPluginContextTests
     }
 
     /// <summary>
-    /// 插件环境暴露当前插件的安装目录与数据目录
+    /// 验证插件环境暴露安装目录与数据目录
     /// </summary>
     [Test]
     public async Task Environment_ReflectsInstallAndDataPaths()
@@ -77,7 +77,7 @@ public sealed class FurionPluginContextTests
     }
 
     /// <summary>
-    /// 只实现必填成员的极简上下文，其余面调用抛出不支持异常
+    /// 验证未装配运行时的事件总线与资源登记抛不支持异常
     /// </summary>
     [Test]
     public async Task DefaultMembers_WithoutRuntime_ThrowNotSupportedException()
@@ -93,8 +93,9 @@ public sealed class FurionPluginContextTests
     /// 插件上下文不暴露程序集装载面
     /// </summary>
     /// <remarks>
-    /// 强 Assembly 返回值会让插件长期持有装载上下文，卸载时无法回收，与类型扫描面同属钉住风险。
-    /// 程序集装载由内核按清单统一处理，插件上下文只给身份、清单、服务、日志、事件与资源登记。
+    /// 返回程序集对象会让插件长期持有装载上下文，卸载时无法回收。
+    /// 程序集装载由大脑按清单统一处理。
+    /// 插件上下文只给身份、清单、服务、日志、事件与资源登记。
     /// </remarks>
     [Test]
     public async Task Context_DoesNotExposeAssemblyLoading()
@@ -108,7 +109,7 @@ public sealed class FurionPluginContextTests
     /// 创建插件上下文
     /// </summary>
     /// <param name="testContext">注册中心测试上下文</param>
-    /// <param name="logger">日志记录器，默认空记录器</param>
+    /// <param name="logger">日志记录器，默认空时用空记录器</param>
     /// <param name="pluginId">插件标识，默认 demo</param>
     /// <returns>插件上下文</returns>
     private static FurionPluginContext CreateContext(RegistryTestContext testContext, ILogger? logger = null, string pluginId = "demo")
@@ -121,7 +122,7 @@ public sealed class FurionPluginContextTests
     /// 创建测试用插件环境
     /// </summary>
     /// <param name="pluginId">插件标识</param>
-    /// <param name="root">安装目录，默认新建临时目录</param>
+    /// <param name="root">安装目录，默认空表示新建临时目录</param>
     /// <returns>插件环境</returns>
     private static FurionPluginEnvironment CreateEnvironment(string pluginId, string? root = null)
     {
@@ -134,8 +135,7 @@ public sealed class FurionPluginContextTests
     /// </summary>
     /// <remarks>
     /// 只实现插件标识、清单、环境、服务与日志五个必填成员。
-    /// 事件总线与资源按不支持实现，验证未装配运行时显式降级。
-    /// 程序集装载面已从上下文契约移除，这里不再有对应成员。
+    /// 事件总线与资源登记按不支持实现。
     /// </remarks>
     private sealed class MinimalContext : IFurionPluginContext, IDisposable
     {

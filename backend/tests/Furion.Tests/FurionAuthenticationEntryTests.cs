@@ -99,8 +99,8 @@ public sealed class FurionAuthenticationEntryTests
     /// 验证请求签名随机串池被占满时 OAuth state 仍可用
     /// </summary>
     /// <remarks>
-    /// state 使用独立的一次性记录池，签名随机串池写满不影响登录回调。
-    /// state 必须使用独立的一次性记录池，登录可用性不被其他子系统挤占。
+    /// state 使用独立的一次性记录池。
+    /// 签名随机串池写满不影响登录回调。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -126,7 +126,7 @@ public sealed class FurionAuthenticationEntryTests
     }
 
     /// <summary>
-    /// 验证 state 一次性记录仍按提供者分区且单分区写满不影响其他提供者
+    /// 验证 state 按提供者分区且单区写满不影响其他提供者
     /// </summary>
     /// <remarks>
     /// 专用记录池容量 8192，每提供者分区上限 2048。
@@ -214,7 +214,7 @@ public sealed class FurionAuthenticationEntryTests
     /// 认证入口保护器的测试装配
     /// </summary>
     /// <remarks>
-    /// 走真实模块的 ConfigureBuilder 装配，验证生产 DI 口径而不是手工构造。
+    /// 走真实模块的 ConfigureBuilder 装配。
     /// 临时内容根只供数据保护密钥环落盘，用完随夹具删除。
     /// </remarks>
     private sealed class ProtectorHarness : IAsyncDisposable
@@ -280,7 +280,6 @@ public sealed class FurionAuthenticationEntryTests
         /// <summary>
         /// 释放服务提供程序并删除临时内容根
         /// </summary>
-        /// <returns>完成释放的任务</returns>
         public async ValueTask DisposeAsync()
         {
             await _provider.DisposeAsync();

@@ -9,12 +9,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Furion.Tests.SignalRPlugin;
 
 /// <summary>
-/// 注册 SignalR 探针插件要用的服务并映射 hub
+/// 注册探针插件服务并映射 hub
 /// </summary>
 /// <remarks>
 /// hub 是服务端处理客户端连接的组件。
 /// 按请求作用域服务每次请求新建，推送服务和后台推送任务全局共用一个。
-/// 四个 hub 分别映射到 chat、secure、permission、options 四个地址。
+/// 四个 hub 分别映射到 <c>/chat</c>、<c>/secure</c>、<c>/permission</c>、<c>/options</c>。
 /// </remarks>
 public sealed class SignalRPluginModule : IFurionModule
 {

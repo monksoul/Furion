@@ -22,7 +22,6 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 用真实子进程验证启动、健康检查、请求转发与优雅停止。
-/// 请求转发由中间件完成，把前缀路径的请求转到插件进程的回环端口。
 /// 进程意外退出时回调收尾，输出超过上限就截断并告警。
 /// 用例归入串行集合，同一时间只有一个用例占用宿主资源。
 /// </remarks>
@@ -537,7 +536,7 @@ public sealed class FurionExternalProcessHostTests
         => await Assert.That(typeof(FurionExternalProcessHost).Assembly.GetManifestResourceNames()).Contains("Furion.Plugins.Runtime.ExternalProcess.Node.furion-parent-death-guard.cjs");
 
     /// <summary>
-    /// 验证 root、admin、fixed 和保留路径四种入口转发到进程
+    /// 验证四种挂载入口的请求都转发到进程
     /// </summary>
     /// <param name="mode">入口模式</param>
     /// <param name="requestPath">请求路径</param>
@@ -692,7 +691,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证子进程返回绝对出站 Location 时原样透传并写审计告警
+    /// 验证绝对出站地址原样透传并写审计告警
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -745,7 +744,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 事件桥按声明名与通配符过滤投递
+    /// 验证事件桥按声明名与通配符过滤投递
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -769,7 +768,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证声明全名时只投递该全名事件，不按简单名串流
+    /// 验证声明全名时只投递全名相同的事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -937,10 +936,10 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证 Linux 下构建子进程环境时把大脑程序集登记为运行时启动钩子
+    /// 验证 Linux 下子进程环境登记运行时启动钩子
     /// </summary>
     /// <remarks>
-    /// 钩子路径必须指向随测试一起分发的 Furion.dll，供运行时在插件 Main 前登记父死信号。
+    /// 钩子路径必须指向随测试一起分发的 <c>Furion.dll</c>，供运行时在插件 <c>Main</c> 前登记父死信号。
     /// </remarks>
     [Test]
     public async Task BuildEnvironment_OnLinux_InjectsParentDeathStartupHook()
@@ -1020,7 +1019,7 @@ public sealed class FurionExternalProcessHostTests
     /// 验证 Windows 在创建进程时挂接父进程退出终止
     /// </summary>
     /// <remarks>
-    /// 归属由 .NET 11 的 KillOnParentExit 在创建期完成，不再有先启动后绑定的逃逸窗口。
+    /// 父进程退出终止在创建进程时挂接。
     /// </remarks>
     [Test]
     public async Task CreateStartInfo_SetsKillOnParentExit()
@@ -1103,12 +1102,12 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证 Linux 下宿主被强制终止时，装了父死信号的子进程随之退出并释放端口
+    /// 验证 Linux 下宿主被强杀后子进程退出并释放端口
     /// </summary>
     /// <remarks>
-    /// 宿主是 bash 外壳，演示子进程带启动钩子的演示子进程并 wait。
-    /// 宿主被强制终止后演示演示子进程被内核的父死信号带走，监听端口随之释放。
-    /// 等待一律有界，轮询外部进程退出，不用固定睡眠代替同步。
+    /// 宿主是 bash 外壳，子进程带启动钩子的演示程序。
+    /// 宿主被强杀后子进程被内核的父死信号带走，监听端口随即释放。
+    /// 等待有界，轮询外部进程退出，不用固定睡眠代替同步。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1176,10 +1175,6 @@ public sealed class FurionExternalProcessHostTests
     /// <summary>
     /// 验证 Linux 下子进程按启动钩子进入自己的进程组
     /// </summary>
-    /// <remarks>
-    /// 子进程带 DOTNET_STARTUP_HOOKS 启动，钩子把进程放进以自身 pid 为首的进程组。
-    /// 读 /proc 的 stat 第 5 个字段进程组标识，它必须等于子进程 pid。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Child_BelongsToOwnProcessGroup_OnLinux(CancellationToken cancellationToken)
@@ -1297,11 +1292,10 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证 Node 等非 .NET 子进程在启动前进入自己的进程组
+    /// 验证非 .NET 子进程启动前进入自己的进程组
     /// </summary>
     /// <remarks>
-    /// 会话启动器在 exec 前调用 setsid，父进程侧只负责有界确认组号。
-    /// 断言进程组标识等于子进程标识，覆盖没有 .NET 启动钩子的子进程。
+    /// 子进程由会话启动器包装，不依赖 .NET 启动钩子。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1340,7 +1334,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证宿主外壳被强杀后 Node 子进程及其孙进程被收回
+    /// 验证宿主外壳被强杀后 Node 子进程与孙进程被收回
     /// </summary>
     /// <remarks>
     /// 外壳充当宿主，Node 经会话启动器进入自己的进程组并派生孙进程。
@@ -1486,8 +1480,8 @@ public sealed class FurionExternalProcessHostTests
     /// 验证 Windows 上无进程组时按整树终止语义收回进程树
     /// </summary>
     /// <remarks>
-    /// Windows 没有进程组，缺进程组时终止退回 Process.Kill 的 entireProcessTree 语义。
-    /// 子 shell 再拉一个后台 ping 孙进程，整树终止后两者都不再运行。
+    /// Windows 没有进程组，缺进程组时终止退回整树终止语义。
+    /// 子外壳再拉一个后台 ping 孙进程，整树终止后两者都不再运行。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1638,7 +1632,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证清单用混合大小写声明保留环境变量时仍被过滤，宿主令牌不被同名异写键带入
+    /// 验证混合大小写声明的保留变量仍被过滤
     /// </summary>
     [Test]
     public async Task BuildEnvironment_MixedCaseReservedKey_IsFiltered()
@@ -1710,11 +1704,9 @@ public sealed class FurionExternalProcessHostTests
     /// 断言回环端口已无活跃监听
     /// </summary>
     /// <remarks>
-    /// 用复绑判定，能成功监听即说明端口上没有活跃监听套接口。
-    /// Linux 上测试自身的上一条连接处于 TIME_WAIT，复绑须开 ReuseAddress。
-    /// 这个选项只放行 TIME_WAIT，地址上仍有活跃监听时复绑照样失败，故仍是有效断言。
-    /// Windows 保持严格默认。
-    /// 子进程退出后释放有界延迟，故轮询到复绑成功为止，超限才判失败。
+    /// 能复绑成功即说明端口上没有活跃监听套接口。
+    /// Linux 上须开 ReuseAddress 放行测试自身连接的 TIME_WAIT，地址上仍有活跃监听时复绑照样失败。
+    /// 子进程退出后释放有界延迟，轮询到复绑成功为止，超限才判失败。
     /// </remarks>
     /// <param name="port">待检查的回环端口</param>
     private static void AssertLoopbackPortHasNoListener(int port)
@@ -1790,10 +1782,6 @@ public sealed class FurionExternalProcessHostTests
     /// <summary>
     /// 读取进程的进程组标识
     /// </summary>
-    /// <remarks>
-    /// /proc stat 的字段以进程名收尾，进程名可能含空格与括号，先按最后一个右括号定位。
-    /// 右括号之后的字段依次是状态、父进程标识与进程组标识。
-    /// </remarks>
     /// <param name="pid">进程标识</param>
     /// <returns>进程组标识</returns>
     private static int ReadProcessGroupId(int pid)
@@ -1930,9 +1918,9 @@ public sealed class FurionExternalProcessHostTests
     /// <summary>
     /// 构造进程型插件宿主
     /// </summary>
-    /// <param name="factory">日志工厂</param>
-    /// <param name="bus">事件总线，空表示事件桥缺席</param>
-    /// <param name="timeProvider">时间提供器，空时用系统时钟</param>
+    /// <param name="factory">日志工厂，默认空，为空时新建记录工厂</param>
+    /// <param name="bus">事件总线，默认空，为空表示事件桥缺席</param>
+    /// <param name="timeProvider">时间提供器，默认空，为空时用系统时钟</param>
     /// <returns>进程型插件宿主</returns>
     private static FurionExternalProcessHost CreateHost(RecordingLoggerFactory? factory = null, FurionEventBus? bus = null, TimeProvider? timeProvider = null) =>
         new(new FakeEnvironment(), new FurionOptions(), factory ?? new RecordingLoggerFactory(), factory is null ? NullLogger<FurionExternalProcessHost>.Instance : new RecordingHostLogger(factory), bus, timeProvider);
@@ -1975,22 +1963,22 @@ public sealed class FurionExternalProcessHostTests
     /// <summary>
     /// 构造进程声明
     /// </summary>
-    /// <param name="command">命令</param>
-    /// <param name="args">命令参数</param>
+    /// <param name="command">命令，默认空</param>
+    /// <param name="args">命令参数，默认空</param>
     /// <param name="initialDelay">初始延迟，默认 0 秒</param>
     /// <param name="startupTimeout">启动超时，默认 15 秒</param>
     /// <param name="shutdownTimeout">关闭超时，默认 10 秒</param>
     /// <param name="outputBytesLimit">输出字节上限，默认 1048576 字节</param>
-    /// <param name="shutdown">关闭方式</param>
-    /// <param name="env">环境变量</param>
+    /// <param name="shutdown">关闭方式，默认空</param>
+    /// <param name="env">环境变量，默认空</param>
     /// <param name="healthPath">健康检查路径，默认 /furion-healthz</param>
-    /// <param name="healthNull">健康检查返回空，默认 false</param>
+    /// <param name="healthNull">健康声明为空，默认假</param>
     /// <param name="healthPort">健康检查端口，默认 MAIN_PORT</param>
     /// <param name="healthInterval">健康检查间隔，默认 1 秒</param>
-    /// <param name="workingDirectory">工作目录</param>
-    /// <param name="emptyPorts">空端口列表，默认 false</param>
-    /// <param name="events">生命周期事件</param>
-    /// <param name="preservePath">是否保留 PATH，默认 false</param>
+    /// <param name="workingDirectory">工作目录，默认空</param>
+    /// <param name="emptyPorts">端口列表为空，默认假</param>
+    /// <param name="events">生命周期事件，默认空</param>
+    /// <param name="preservePath">是否保留完整公开路径，默认假</param>
     private static FurionPluginProcess Process(IReadOnlyList<string>? command = null, IReadOnlyList<string>? args = null, int initialDelay = 0, int startupTimeout = 15, int shutdownTimeout = 10, int outputBytesLimit = 1024 * 1024, FurionPluginProcessShutdown? shutdown = null, IReadOnlyDictionary<string, string>? env = null, string healthPath = "/furion-healthz", bool healthNull = false, string healthPort = "MAIN_PORT", int healthInterval = 1, string? workingDirectory = null, bool emptyPorts = false, IReadOnlyList<string>? events = null, bool preservePath = false) => new()
     {
         Command = command ?? ["dotnet", "Furion.ExternalProcessDemo.dll"],
@@ -2012,7 +2000,7 @@ public sealed class FurionExternalProcessHostTests
     /// </summary>
     /// <remarks>
     /// 内容根指向临时目录下的固定路径。
-    /// 环境名固定为 Testing。
+    /// 环境名固定为 <c>Testing</c>。
     /// 文件提供器用空实现。
     /// </remarks>
     private sealed class FakeEnvironment : IHostEnvironment
@@ -2034,8 +2022,7 @@ public sealed class FurionExternalProcessHostTests
     /// 捕获告警日志的日志工厂假实现
     /// </summary>
     /// <remarks>
-    /// 只收录 Warning 级日志到内存列表。
-    /// 用例结束后检查列表即可断言告警是否发出。
+    /// 只收录警告级日志到内存列表。
     /// </remarks>
     private sealed class RecordingLoggerFactory : ILoggerFactory
     {
@@ -2061,8 +2048,7 @@ public sealed class FurionExternalProcessHostTests
         /// 把告警转交给工厂收录的日志器
         /// </summary>
         /// <remarks>
-        /// 只在 Warning 级把消息写进工厂列表。
-        /// 其余级别直接丢弃。
+        /// 只在警告级把消息写进工厂列表，其余级别丢弃。
         /// </remarks>
         /// <param name="owner">持有告警列表的日志工厂</param>
         private sealed class RecordingLogger(RecordingLoggerFactory owner) : ILogger
@@ -2085,10 +2071,10 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 把进程型插件宿主的告警转交工厂列表的日志器
+    /// 把宿主告警转交工厂列表的日志器
     /// </summary>
     /// <remarks>
-    /// 宿主只把 Warning 级消息写进工厂列表，其余级别丢弃。
+    /// 只在警告级把消息写进工厂列表，其余级别丢弃。
     /// </remarks>
     /// <param name="owner">持有告警列表的日志工厂</param>
     private sealed class RecordingHostLogger(RecordingLoggerFactory owner) : ILogger<FurionExternalProcessHost>
@@ -2130,7 +2116,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 返回固定客户端的 HTTP 客户端工厂假实现
+    /// 固定客户端的 HTTP 客户端工厂替身
     /// </summary>
     /// <param name="handler">固定消息处理器</param>
     private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
@@ -2140,7 +2126,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 返回固定重定向响应的消息处理器假实现
+    /// 固定重定向响应的消息处理器替身
     /// </summary>
     /// <param name="location">重定向目标地址</param>
     private sealed class StubLocationHandler(string location) : HttpMessageHandler
@@ -2159,7 +2145,7 @@ public sealed class FurionExternalProcessHostTests
     /// </summary>
     /// <remarks>
     /// 每个请求都回 200 并记一次计数。
-    /// 用 WaitForNextAsync 等下一次请求到达。
+    /// 等待方法等下一次请求到达。
     /// 释放即停止监听并关闭端口。
     /// </remarks>
     private sealed class CapturingListener : IDisposable
@@ -2231,7 +2217,6 @@ public sealed class FurionExternalProcessHostTests
         /// 等待下一个请求
         /// </summary>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>等待任务</returns>
         public Task WaitForNextAsync(CancellationToken cancellationToken)
         {
             lock (_gate)
@@ -2297,7 +2282,6 @@ public sealed class FurionExternalProcessHostTests
     /// </summary>
     /// <remarks>
     /// 只持有引用，释放时取消接收循环并关闭监听器。
-    /// 用例读 Port 即可向这个端口发请求。
     /// </remarks>
     /// <param name="listener">已启动的 HTTP 监听器</param>
     /// <param name="port">监听器占用的回环端口</param>
@@ -2324,7 +2308,6 @@ public sealed class FurionExternalProcessHostTests
     /// </summary>
     /// <remarks>
     /// 列在插件声明的事件清单里。
-    /// 发布到事件总线后应被推送到插件端口。
     /// </remarks>
     private sealed record MatchEvent;
 

@@ -19,12 +19,13 @@ namespace Furion.Sandbox.Tests;
 /// 宿主生命周期控制器测试
 /// </summary>
 /// <remarks>
-/// 受管重启成功回 202，拉起失败回 503 并带出原因，两种结果都要留下管理审计。
+/// 受管重启成功回 202，拉起失败回 503 并带出原因。
+/// 两种结果都要留下管理审计。
 /// </remarks>
 public sealed class HostControllerTests
 {
     /// <summary>
-    /// 新实例已拉起回 202 与已重启结果
+    /// 验证新实例已拉起时返回 202 且标记已重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -42,7 +43,7 @@ public sealed class HostControllerTests
     }
 
     /// <summary>
-    /// 拉起失败回 503 并带出失败原因
+    /// 验证拉起失败时返回 503 并带出失败原因
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -60,7 +61,7 @@ public sealed class HostControllerTests
     }
 
     /// <summary>
-    /// 验证重启使用独立权限短码
+    /// 验证重启使用独立权限 <c>host.restart</c>
     /// </summary>
     [Test]
     public async Task Restart_RequiresHostRestartPermission()
@@ -71,7 +72,7 @@ public sealed class HostControllerTests
     }
 
     /// <summary>
-    /// 重启写管理审计，成功与失败都留痕且带操作者
+    /// 验证重启成功与失败都写管理审计且带操作者
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -95,7 +96,7 @@ public sealed class HostControllerTests
     /// 组装被测控制器
     /// </summary>
     /// <param name="lifecycle">宿主生命周期桩</param>
-    /// <param name="loggerFactory">可选的日志工厂</param>
+    /// <param name="loggerFactory">日志工厂，默认空</param>
     /// <returns>控制器</returns>
     private static HostController Create(IFurionHostLifecycle lifecycle, ILoggerFactory? loggerFactory = null)
     {
@@ -178,7 +179,7 @@ public sealed class HostControllerTests
 internal sealed class StubHostLifecycle : IFurionHostLifecycle
 {
     /// <summary>
-    /// 重启返回的结果
+    /// 重启返回的结果，默认未重启
     /// </summary>
     public FurionRestartResult Result { get; set; } = new(false, null);
 

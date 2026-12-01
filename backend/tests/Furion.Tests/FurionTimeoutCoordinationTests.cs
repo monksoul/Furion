@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionTimeoutCoordinationTests
 {
     /// <summary>
-    /// 验证响应已开始后原生限时不 abort 连接
+    /// 验证响应已开始后原生限时不中止连接
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -39,7 +39,7 @@ public sealed class FurionTimeoutCoordinationTests
     }
 
     /// <summary>
-    /// 验证看门狗读到原生已写 504 后不 abort 连接
+    /// 验证看门狗读到原生已写 504 后不中止连接
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -63,12 +63,12 @@ public sealed class FurionTimeoutCoordinationTests
     }
 
     /// <summary>
-    /// 记录是否被 abort 的请求生命周期特性
+    /// 记录是否被中止的请求生命周期特性
     /// </summary>
     private sealed class RecordingLifetimeFeature : IHttpRequestLifetimeFeature
     {
         /// <summary>
-        /// 是否已 abort
+        /// 是否已中止
         /// </summary>
         public bool Aborted { get; private set; }
 

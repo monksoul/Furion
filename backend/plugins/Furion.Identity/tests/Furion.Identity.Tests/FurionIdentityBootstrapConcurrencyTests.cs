@@ -14,11 +14,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Furion.Identity.Tests;
 
 /// <summary>
-/// 身份域首次引导的跨进程互斥测试
+/// 身份域首次引导的并发互斥测试
 /// </summary>
 /// <remarks>
-/// 两个进程或两个副本同时启动时，引导通过数据目录锁文件串行执行。
-/// 迁移只执行一次，管理员只创建一次。
+/// 多个启动并发执行时以数据目录锁文件串行引导。
+/// 最终只有一个管理员并写出初始凭据。
 /// </remarks>
 public sealed class FurionIdentityBootstrapConcurrencyTests
 {
@@ -28,11 +28,11 @@ public sealed class FurionIdentityBootstrapConcurrencyTests
     private static readonly PasswordHasher<FurionIdentityUser> s_testHasher = new();
 
     /// <summary>
-    /// 两个并发启动只迁移一次并只创建一个管理员
+    /// 验证 8 个并发启动只创建一个管理员并写出凭据
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task TwoConcurrentStartAsync_MigratesOnceAndCreatesSingleAdmin(CancellationToken cancellationToken)
+    public async Task EightConcurrentStartAsync_MigratesOnceAndCreatesSingleAdmin(CancellationToken cancellationToken)
     {
         var directory = Path.Combine(Path.GetTempPath(), "furion-identity-bootstrap-" + Guid.NewGuid().ToString("N"));
         _ = Directory.CreateDirectory(directory);
@@ -76,7 +76,7 @@ public sealed class FurionIdentityBootstrapConcurrencyTests
         => new(db, new FurionIdentitySettings(new FurionIdentityOptions()), NullLogger<FurionIdentityBootstrapper>.Instance, s_testHasher, dataPath, new TestEnvironment(Environments.Development), notice: null);
 
     /// <summary>
-    /// 删除临时目录
+    /// 删除临时目录，失败时忽略
     /// </summary>
     /// <param name="directory">目录路径</param>
     private static void TryDeleteDirectory(string directory)

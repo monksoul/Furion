@@ -9,13 +9,13 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 控制字符不得进入配置键与节路径。
-/// 键或节路径形态非法时按 configuration.invalid_key 拒绝。
+/// 键或节路径非法时按 configuration.invalid_key 拒绝。
 /// 写进日志的键、节与操作者一律去掉控制字符。
 /// </remarks>
 public sealed class FurionConfigurationKeySanitizationTests
 {
     /// <summary>
-    /// 验证配置键含控制字符时按 invalid_key 拒绝
+    /// 验证键含控制字符时按 invalid_key 拒绝
     /// </summary>
     [Test]
     public async Task Set_ControlCharacterKey_ThrowsInvalidKey()
@@ -31,7 +31,7 @@ public sealed class FurionConfigurationKeySanitizationTests
     }
 
     /// <summary>
-    /// 验证节路径含控制字符时按 invalid_key 拒绝且异常文本已清洗
+    /// 验证节路径含控制字符按 invalid_key 拒绝且文本已清洗
     /// </summary>
     [Test]
     public async Task ReplaceSection_ControlCharacterSection_ThrowsSanitizedInvalidKey()
@@ -47,7 +47,7 @@ public sealed class FurionConfigurationKeySanitizationTests
     }
 
     /// <summary>
-    /// 验证节内相对键含控制字符时按 invalid_key 拒绝
+    /// 验证节内相对键含控制字符按 invalid_key 拒绝
     /// </summary>
     [Test]
     public async Task ReplaceSection_ControlCharacterRelativeKey_ThrowsInvalidKey()
@@ -66,7 +66,7 @@ public sealed class FurionConfigurationKeySanitizationTests
     }
 
     /// <summary>
-    /// 验证管理面检视含控制字符的节路径时按 invalid_key 拒绝且异常文本已清洗
+    /// 验证检视含控制字符的节路径按 invalid_key 拒绝且文本已清洗
     /// </summary>
     [Test]
     public async Task Inspect_ControlCharacterSection_ThrowsSanitizedInvalidKey()

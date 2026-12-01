@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionFileSystemPluginStoreFaultTests
 {
     /// <summary>
-    /// 验证插件标识越出记录目录时保存抛出参数异常且不写出文件
+    /// 验证标识越出记录目录时抛参数异常且不写文件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -65,7 +65,7 @@ public sealed class FurionFileSystemPluginStoreFaultTests
     }
 
     /// <summary>
-    /// 验证记录文件读不出来时原样上抛且不按损坏记录隔离
+    /// 验证记录文件读不出来时原样上抛且不改名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -95,7 +95,7 @@ public sealed class FurionFileSystemPluginStoreFaultTests
     }
 
     /// <summary>
-    /// 验证反序列化失败仍按损坏记录改名保留并跳过
+    /// 验证反序列化失败时改名保留损坏记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -14,9 +14,8 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 提供各卸载用例共用的弱引用捕获与限时回收等待。
-/// 弱引用指不阻止对象被回收的引用。
-/// 装载上下文指卸载插件时整体释放内存的程序集容器。
-/// 回收等待总上限 30 秒，退避间隔从 100 毫秒增到 1 秒，超时即断言失败。
+/// 弱引用指不阻止对象被回收的引用，装载上下文是卸载时整体释放的程序集容器。
+/// 回收等待总上限 30 秒，超时即断言失败。
 /// </remarks>
 internal static class PluginResidueAssertions
 {
@@ -26,8 +25,8 @@ internal static class PluginResidueAssertions
     /// <param name="host">运行宿主</param>
     /// <param name="pluginId">插件标识</param>
     /// <returns>装载上下文弱引用</returns>
-    /// <exception cref="ArgumentNullException">host 或 pluginId 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">pluginId 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">宿主为空、插件标识为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static WeakReference CaptureLoadContext(FurionPluginRuntimeHost host, string pluginId)
     {
@@ -41,13 +40,13 @@ internal static class PluginResidueAssertions
     }
 
     /// <summary>
-    /// 等待后台回收完成
+    /// 等待后台回收结束
     /// </summary>
     /// <remarks>
-    /// 卸载与禁用只登记后台回收，断言残留、待重启或待清理前后需先等同一插件的回收结束。
+    /// 卸载与禁用只登记后台回收，断言前须等同一插件的回收结束。
     /// </remarks>
     /// <param name="registry">插件注册中心</param>
-    /// <param name="pluginId">插件标识，空表示全部</param>
+    /// <param name="pluginId">插件标识，默认空表示全部</param>
     /// <param name="cancellationToken">取消令牌</param>
     internal static Task DrainReclamationsAsync(this IFurionPluginRegistry registry, string? pluginId = null, CancellationToken cancellationToken = default)
         => registry is FurionPluginRegistry concrete ? concrete.DrainReclamationsAsync(pluginId, cancellationToken) : Task.CompletedTask;
@@ -58,8 +57,8 @@ internal static class PluginResidueAssertions
     /// <param name="loadContext">装载上下文弱引用</param>
     /// <param name="scenario">回收失败时的场景描述</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="ArgumentNullException">loadContext 或 scenario 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">scenario 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">装载上下文为空、场景描述为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">场景描述为空或只含空白时抛出</exception>
     internal static async Task AssertCollectedAsync(WeakReference loadContext, string scenario, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(loadContext);

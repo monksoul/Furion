@@ -23,7 +23,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginHealthMonitorTests
 {
     /// <summary>
-    /// 验证首次观测只建立基线不发事件，状态翻转才发布变更事件，插件消失不发事件
+    /// 验证首次观测不发事件、状态翻转发事件、插件消失不发事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -130,7 +130,7 @@ public sealed class FurionPluginHealthMonitorTests
     }
 
     /// <summary>
-    /// 验证门面转发健康查询，运行插件返回报告，未运行插件返回空
+    /// 验证门面转发健康查询，只返回运行中插件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -200,9 +200,9 @@ public sealed class FurionPluginHealthMonitorTests
     }
 
     /// <summary>
-    /// 构造巡检测试夹具，含事件总线、巡检服务、注册中心、检查注册表与健康、不健康两套程序集
+    /// 构造巡检测试夹具
     /// </summary>
-    /// <param name="eventBus">事件总线，为空时使用内置总线</param>
+    /// <param name="eventBus">事件总线，为空时用内置总线，默认空</param>
     /// <returns>巡检测试夹具</returns>
     private static Harness BuildHarness(IFurionEventBus? eventBus = null)
     {
@@ -341,8 +341,8 @@ public sealed class FurionPluginHealthMonitorTests
     /// 测试用插件注册中心替身
     /// </summary>
     /// <remarks>
-    /// 替换真实注册中心，Records 喂已安装插件记录，Active 委托自定义激活判定。
-    /// 测试把 Active 置假模拟插件消失，安装卸载等写方法不实现。
+    /// 替换真实注册中心，已安装记录与激活判定由测试喂入。
+    /// 激活判定置假即模拟插件消失，写方法不实现。
     /// </remarks>
     private sealed class MonitorRegistry : IFurionPluginRegistry
     {
@@ -415,8 +415,7 @@ public sealed class FurionPluginHealthMonitorTests
     /// 测试用可回收程序集加载上下文
     /// </summary>
     /// <remarks>
-    /// ALC 是 .NET 装载插件 dll 的独立容器，卸载时整个容器连同程序集一起释放内存。
-    /// 本上下文按可回收创建，Load 返回空，共享运行时程序集走默认上下文解析。
+    /// 卸载时整个上下文连同程序集一起释放内存。
     /// 测试结束必须调用 Unload。
     /// </remarks>
     /// <param name="name">装载上下文名称</param>

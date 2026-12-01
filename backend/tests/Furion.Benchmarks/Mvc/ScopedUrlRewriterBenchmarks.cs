@@ -17,9 +17,8 @@ namespace Furion.Benchmarks.Mvc;
 /// 插件作用域 URL 改写基准
 /// </summary>
 /// <remarks>
-/// 测出站 URL 在插件归属请求上的改写热路径。
-/// Action 与 Route 注入插件标识，Content 把 ~/ 静态资产映射到插件作用域根。
-/// 内层 IUrlHelper 用假实现只回固定串，测的是改写本身的路由值拷贝与前缀拼接，不含真实路由匹配。
+/// 动作与命名路由的改写注入插件标识，内容路径映射到插件作用域根。
+/// 内层 <see cref="IUrlHelper" /> 用假实现，结果不含真实路由匹配。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
@@ -51,14 +50,14 @@ public class ScopedUrlRewriterBenchmarks
     }
 
     /// <summary>
-    /// 改写一个动作 URL，向路由值注入插件标识
+    /// 改写动作 URL，向路由值注入插件标识
     /// </summary>
     /// <returns>改写后的动作 URL</returns>
     [Benchmark(Baseline = true)]
     public string? Action() => _rewriter.Action(new UrlActionContext { Action = "Index", Controller = "Home" });
 
     /// <summary>
-    /// 改写一个静态资产内容路径，映射到插件作用域根
+    /// 改写静态资产内容路径，映射到插件作用域根
     /// </summary>
     /// <returns>改写后的内容路径</returns>
     [Benchmark]
@@ -72,7 +71,7 @@ public class ScopedUrlRewriterBenchmarks
     public string? Link() => _rewriter.Link("plugin-route", new { controller = "Home", action = "Index" });
 
     /// <summary>
-    /// 只回固定串的假 URL 帮助器，测改写本身
+    /// 只回固定串的假 URL 帮助器
     /// </summary>
     private sealed class StubUrlHelper : IUrlHelper
     {

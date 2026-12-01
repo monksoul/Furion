@@ -16,10 +16,9 @@ namespace Furion.Tests;
 public sealed class FurionPluginOperationExceptionTests
 {
     /// <summary>
-    /// 验证操作异常不再暴露分类面
+    /// 验证操作异常没有分类成员
     /// </summary>
     /// <remarks>
-    /// 分类属性与分类枚举随错误码方案收敛一并删除。
     /// 调用方只按错误码分支，不按分类分支。
     /// </remarks>
     [Test]
@@ -30,7 +29,7 @@ public sealed class FurionPluginOperationExceptionTests
     }
 
     /// <summary>
-    /// 验证卸载大脑工厂
+    /// 验证大脑不可卸载的错误码与消息
     /// </summary>
     [Test]
     public async Task BrainNotRemovable_SetsCodeAndMessage()
@@ -42,7 +41,7 @@ public sealed class FurionPluginOperationExceptionTests
     }
 
     /// <summary>
-    /// 验证保留标识工厂
+    /// 验证保留标识的错误码与消息
     /// </summary>
     [Test]
     public async Task IdReserved_SetsCodeAndMessage()
@@ -54,7 +53,7 @@ public sealed class FurionPluginOperationExceptionTests
     }
 
     /// <summary>
-    /// 验证官方命名空间前缀工厂
+    /// 验证保留前缀的错误码与消息
     /// </summary>
     [Test]
     public async Task IdReservedPrefix_SetsCodeAndMessage()
@@ -66,7 +65,7 @@ public sealed class FurionPluginOperationExceptionTests
     }
 
     /// <summary>
-    /// 验证特权挂载槽位保留工厂
+    /// 验证特权挂载槽位保留的错误码与消息
     /// </summary>
     [Test]
     public async Task IdReservedMountSlot_SetsCodeAndMessage()
@@ -78,7 +77,7 @@ public sealed class FurionPluginOperationExceptionTests
     }
 
     /// <summary>
-    /// 验证完整性违规工厂
+    /// 验证完整性违规的错误码与消息
     /// </summary>
     [Test]
     public async Task IntegrityViolated_SetsCodeAndMessage()
@@ -90,7 +89,7 @@ public sealed class FurionPluginOperationExceptionTests
     }
 
     /// <summary>
-    /// 验证看门狗超时工厂
+    /// 验证看门狗超时的错误码与消息
     /// </summary>
     [Test]
     public async Task WatchdogTimeout_SetsCodeAndMessage()

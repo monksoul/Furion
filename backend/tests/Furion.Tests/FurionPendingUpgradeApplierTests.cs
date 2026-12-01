@@ -48,7 +48,7 @@ public sealed class FurionPendingUpgradeApplierTests
     }
 
     /// <summary>
-    /// 验证严格信任策略下未受信升级副本被拒绝并恢复旧版本
+    /// 验证严格信任策略拒绝未受信升级副本并保留旧版本
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -93,11 +93,11 @@ public sealed class FurionPendingUpgradeApplierTests
     }
 
     /// <summary>
-    /// 验证带作者签名的升级副本按安装目录验签并成功落地
+    /// 验证带签名的升级副本按安装目录验签后成功落地
     /// </summary>
     /// <remarks>
     /// 清单里的入口是相对安装目录的写法。
-    /// 验签时若按进程工作目录解析入口文件，入口摘要会算不出来，签名必然失败，升级副本被静默丢弃。
+    /// 入口文件必须按安装目录解析，否则签名失败、升级副本被丢弃。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -176,7 +176,7 @@ public sealed class FurionPendingUpgradeApplierTests
     /// <summary>
     /// 构造测试上下文
     /// </summary>
-    /// <param name="policy">包信任策略</param>
+    /// <param name="policy">包信任策略，默认 <see cref="FurionPackageTrustPolicy.Warn" /></param>
     /// <returns>测试上下文</returns>
     private static ApplierContext CreateContext(FurionPackageTrustPolicy policy = FurionPackageTrustPolicy.Warn)
     {

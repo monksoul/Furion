@@ -10,13 +10,12 @@ namespace Furion.Tests;
 /// 模块装配对宿主服务集合的操作纪律测试
 /// </summary>
 /// <remarks>
-/// 装配器不得清空宿主服务集合并回填，宿主集合是持续累积的共享对象，
-/// 清空会让已持有集合视图的调用方看到空集合，代价也随模块数乘注册数增长。
+/// 装配器不得清空宿主服务集合，否则已持有集合视图的调用方会看到空集合。
 /// </remarks>
 internal sealed class FurionModuleAssemblyCostTests
 {
     /// <summary>
-    /// 服务相位不清空宿主服务集合
+    /// 验证服务相位不清空宿主服务集合
     /// </summary>
     [Test]
     public async Task ServicePhase_DoesNotClearHostCollection()

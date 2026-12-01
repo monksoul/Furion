@@ -14,7 +14,7 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件卸载事件不交出程序集句柄的残留测试
+/// 插件卸载事件不交出程序集句柄测试
 /// </summary>
 /// <remarks>
 /// 用例留存卸载事件对象，断言装载上下文仍可回收。
@@ -33,7 +33,7 @@ public sealed class FurionPluginUninstalledEventResidueTests
     private static FurionPluginUninstalledEvent? s_retained;
 
     /// <summary>
-    /// 验证订阅者留存卸载事件对象不会拿到程序集引用且装载上下文仍可回收
+    /// 验证留存卸载事件不带程序集引用且不阻止回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

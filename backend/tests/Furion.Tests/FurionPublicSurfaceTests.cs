@@ -33,12 +33,13 @@ public sealed class FurionPermissionQualificationTests
 /// 公开面命名空间与可见性测试
 /// </summary>
 /// <remarks>
-/// 命名空间不得跨程序集拆分。internal 类型的成员不得再标 public 制造无效可见性。
+/// 命名空间不得跨程序集拆分。
+/// internal 类型的成员不得再标 public 制造无效可见性。
 /// </remarks>
 public sealed class FurionPublicSurfaceTests
 {
     /// <summary>
-    /// 验证 Furion.Hosting 命名空间不再跨程序集拆分
+    /// 验证 <c>Furion.Hosting</c> 命名空间不跨程序集拆分
     /// </summary>
     [Test]
     public async Task NamespacesAreNotSplitAcrossAssemblies()

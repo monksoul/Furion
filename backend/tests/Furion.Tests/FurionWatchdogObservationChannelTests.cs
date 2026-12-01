@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionWatchdogObservationChannelTests
 {
     /// <summary>
-    /// 验证丢弃计数可观测
+    /// 验证通道满时丢弃计数递增
     /// </summary>
     [Test]
     public async Task DroppedCountIsObservable()

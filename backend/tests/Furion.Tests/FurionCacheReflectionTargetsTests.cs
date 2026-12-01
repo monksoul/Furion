@@ -10,8 +10,8 @@ namespace Furion.Tests;
 /// 缓存锚点剔除的框架类型自检测试
 /// </summary>
 /// <remarks>
-/// 剔除按类型名识别框架内部缓存，原生命名变化没有编译期信号，必须显式自检。
-/// 自检按定义读取类型，internal 类型同样可见。
+/// 剔除按类型名识别框架内部缓存，原生命名变化没有编译期信号。
+/// 自检按类型定义读取，<c>internal</c> 类型同样可见。
 /// </remarks>
 public sealed class FurionCacheReflectionTargetsTests
 {

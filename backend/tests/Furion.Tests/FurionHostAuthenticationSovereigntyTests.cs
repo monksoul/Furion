@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionHostAuthenticationSovereigntyTests
 {
     /// <summary>
-    /// 宿主先设置默认认证方案时，大脑不改写该默认值
+    /// 验证大脑不改写宿主默认认证方案
     /// </summary>
     [Test]
     public async Task FurionDoesNotOverrideHostDefaultScheme()
@@ -35,7 +35,7 @@ public sealed class FurionHostAuthenticationSovereigntyTests
     }
 
     /// <summary>
-    /// 大脑注册的授权策略显式绑定 FurionBearer 方案
+    /// 验证授权策略绑定 FurionBearer 方案
     /// </summary>
     [Test]
     public async Task FurionPolicy_ExplicitlyBindsFurionBearerScheme()
@@ -51,11 +51,10 @@ public sealed class FurionHostAuthenticationSovereigntyTests
     }
 
     /// <summary>
-    /// 插件认证方式方案已注册但不成为宿主默认方案
+    /// 验证插件认证方案注册后默认方案仍为空
     /// </summary>
     /// <remarks>
-    /// 原生认证里只有一个方案时框架会把该方案当作隐式默认，注册第二个方案后这个隐式默认消失。
-    /// 宿主必须显式选择默认方案，大脑注册方案后默认方案保持为空。
+    /// 宿主必须显式选择默认方案。
     /// </remarks>
     [Test]
     public async Task ProviderScheme_IsRegistered_WithoutBecomingHostDefault()

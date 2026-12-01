@@ -33,7 +33,7 @@ public sealed class FurionFaultInjectionTests
     private const string ChildMarkerEnvironmentVariable = "FURION_FAULT_CHILD_MARKER";
 
     /// <summary>
-    /// 验证停止时抛异常的插件仍被完整卸载，异常被记录并归因，宿主继续可用
+    /// 验证停止抛异常时插件仍被卸载且异常被记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -68,7 +68,7 @@ public sealed class FurionFaultInjectionTests
     }
 
     /// <summary>
-    /// 验证后台持续抛异常的插件，异常被自身吞掉且循环可终止，宿主继续可用
+    /// 验证后台异常被插件吞掉且卸载可完成
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -101,7 +101,7 @@ public sealed class FurionFaultInjectionTests
     }
 
     /// <summary>
-    /// 验证插件的事件处理器抛出异常时被事件总线隔离，发布方与宿主都不受影响
+    /// 验证事件处理器抛出异常时被事件总线隔离
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -135,11 +135,8 @@ public sealed class FurionFaultInjectionTests
     }
 
     /// <summary>
-    /// 在限时内读取插件内的异常计数直到达到目标
+    /// 在限时内读取插件异常计数直到达标
     /// </summary>
-    /// <remarks>
-    /// 插件程序集在独立装载上下文里，测试经反射读它的静态计数。
-    /// </remarks>
     /// <param name="host">运行时宿主</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="minimum">期望的最小计数</param>
@@ -179,7 +176,7 @@ public sealed class FurionFaultInjectionTests
     }
 
     /// <summary>
-    /// 验证不可中断的 CPU 死循环插件激活超时失败，宿主进程仍能正常关停退出
+    /// 验证 CPU 死循环插件激活超时后宿主可正常关停
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -300,7 +297,7 @@ public sealed class FurionFaultInjectionTests
     }
 
     /// <summary>
-    /// 启动真实宿主并把插件启动与停止超时设为 3 秒
+    /// 启动插件起停超时各 3 秒的真实宿主
     /// </summary>
     /// <param name="contentRoot">内容根目录</param>
     /// <param name="cancellationToken">取消令牌</param>

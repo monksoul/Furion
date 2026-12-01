@@ -37,17 +37,17 @@ public sealed class FurionScaleBaselineTests
     private sealed record CrossPluginBroadcastEvent;
 
     /// <summary>
-    /// 建一个干净的事件总线
+    /// 创建事件总线
     /// </summary>
     /// <returns>事件总线</returns>
     private static FurionEventBus CreateBus() => new(NullLogger<FurionEventBus>.Instance);
 
     /// <summary>
-    /// 判断事件总线里是否还留着这个事件类型的订阅
+    /// 检查事件总线是否仍保留该事件类型的订阅
     /// </summary>
     /// <param name="bus">事件总线</param>
     /// <param name="eventType">事件类型</param>
-    /// <returns>是否仍留着</returns>
+    /// <returns>是否仍保留</returns>
     private static async Task<bool> SubscriptionTableContains(FurionEventBus bus, Type eventType)
     {
         var field = typeof(FurionEventBus).GetField("_subscriptions", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -56,7 +56,7 @@ public sealed class FurionScaleBaselineTests
     }
 
     /// <summary>
-    /// 十万个订阅者收一次广播，再让一个订阅者连续收一百万次发布，全部到齐后清空订阅
+    /// 验证十万订阅者广播与百万次发布全部投递并清空订阅
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -97,7 +97,7 @@ public sealed class FurionScaleBaselineTests
     }
 
     /// <summary>
-    /// 十万个在途请求一次性全部取消，取消后计数为零且不报错
+    /// 验证十万在途请求全部取消后计数为零
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -126,7 +126,7 @@ public sealed class FurionScaleBaselineTests
     }
 
     /// <summary>
-    /// 一万个插件都订阅同一个事件，发布一次后每个插件都收到，再逐个退订，最后订阅全部清空
+    /// 验证一万插件同事件广播全部投递并逐一退订清空
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -174,7 +174,7 @@ public sealed class FurionScaleBaselineTests
     }
 
     /// <summary>
-    /// 一个源插件向一万个不同目标插件各发一条定向消息，每条只送达目标，逐个退订后订阅全清
+    /// 验证一万目标插件的定向消息只送达目标并退订清空
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 身份插件用户名规范化查询的端到端测试
 /// </summary>
 /// <remarks>
-/// 登录查询走用户表的规范化唯一索引，大小写不同仍命中同一账号。
+/// 登录查询按用户表的规范化用户名匹配账号。
 /// </remarks>
 public sealed class FurionIdentityNormalizedUsernameTests
 {
@@ -26,7 +26,7 @@ public sealed class FurionIdentityNormalizedUsernameTests
     private const string SigningSecret = "q83vSEbT0mUfYaZ4tXQ2rLWlD9KcNpVbGjHnEsAo1Cw=";
 
     /// <summary>
-    /// 大写用户名仍能登录成功
+    /// 验证用户名经规范化查询后登录成功
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -57,7 +57,7 @@ public sealed class FurionIdentityNormalizedUsernameTests
 
             using var login = await client.PostAsync(
                 $"/furion/auth/{PluginId}/login",
-                new StringContent($"{{\"username\":\"furion\",\"password\":\"{password}\"}}", Encoding.UTF8, "application/json"),
+                new StringContent($"{{\"username\":\"FURION\",\"password\":\"{password}\"}}", Encoding.UTF8, "application/json"),
                 cancellationToken);
 
             await Assert.That(login.StatusCode).IsEqualTo(HttpStatusCode.OK);

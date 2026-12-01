@@ -16,8 +16,6 @@ namespace Furion.Benchmarks.Scale;
 /// 万级数据量性能场景的总入口
 /// </summary>
 /// <remarks>
-/// 共六个场景，覆盖事件总线、在途请求登记、并发发布延迟、空闲 CPU、装载上下文回收与故障注入。
-/// ALC 即可回收程序集加载上下文，负责装载和卸载插件程序集。
 /// 每个场景报告总耗时、每秒处理量、各代 GC 次数与结束后仍占着的内存。
 /// 订阅没清空、请求没取消干净或内存涨超上限，整个运行判为失败。
 /// </remarks>
@@ -26,7 +24,7 @@ internal static class ScaleScenarios
     /// <summary>
     /// 运行全部规模场景
     /// </summary>
-    /// <param name="args">规模参数，写法 --events=100000，缺省用内置规模</param>
+    /// <param name="args">规模参数，写法如 <c>--events=100000</c>，缺省用内置规模</param>
     public static void Run(string[] args)
     {
         var options = ScaleOptions.Parse(args);
@@ -62,15 +60,14 @@ internal static class ScaleScenarios
     }
 
     /// <summary>
-    /// 运行一个场景，异常时产出一行失败结果并继续后续场景
+    /// 运行一个场景，异常时产出占位结果并继续
     /// </summary>
     /// <remarks>
-    /// 单个场景崩溃不影响整份报告，失败场景以未通过记入结果。
-    /// 场景未自行采集分配量时按整进程分配量补齐，异步场景也覆盖到。
+    /// 单个场景崩溃不影响整份报告，失败场景记为未通过。
     /// </remarks>
     /// <param name="name">场景名</param>
     /// <param name="scenario">场景执行委托</param>
-    /// <returns>场景结果，异常时为一律未通过的占位结果</returns>
+    /// <returns>场景结果，异常时为未通过的占位结果</returns>
     private static ScaleResult Guard(string name, Func<ScaleResult> scenario)
     {
         var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
@@ -89,7 +86,7 @@ internal static class ScaleScenarios
     }
 
     /// <summary>
-    /// 读取形如 --name=value 的文本参数
+    /// 读取形如 <c>--name=value</c> 的文本参数
     /// </summary>
     /// <param name="args">命令行参数</param>
     /// <param name="name">参数名</param>
@@ -109,7 +106,7 @@ internal static class ScaleScenarios
     }
 
     /// <summary>
-    /// 事件总线订阅大量处理器后广播和定向发布，结束后订阅全部清空
+    /// 批量订阅后广播与定向发布并清空订阅
     /// </summary>
     /// <param name="options">规模参数</param>
     /// <returns>测量结果</returns>
@@ -158,7 +155,7 @@ internal static class ScaleScenarios
     }
 
     /// <summary>
-    /// 登记大量在途请求后整组取消，第二次取消应返回零
+    /// 登记大量请求后整组取消，再次取消返回零
     /// </summary>
     /// <param name="options">规模参数</param>
     /// <returns>测量结果</returns>
@@ -182,7 +179,7 @@ internal static class ScaleScenarios
     }
 
     /// <summary>
-    /// 多线程并发发布事件，统计每次发布的 P50 P95 P99 延迟，结束后订阅全部清空
+    /// 并发发布事件，统计分位延迟并清空订阅
     /// </summary>
     /// <param name="options">规模参数</param>
     /// <returns>测量结果</returns>
@@ -315,7 +312,7 @@ internal static class ScaleScenarios
     /// 规模场景里被订阅和发布的测试事件
     /// </summary>
     /// <remarks>
-    /// 值只用来区分每次发布，事件本身不带业务含义。
+    /// 值只区分每次发布，事件不带业务含义。
     /// </remarks>
     /// <param name="Value">事件序号</param>
     private sealed record ScaleEvent(int Value);

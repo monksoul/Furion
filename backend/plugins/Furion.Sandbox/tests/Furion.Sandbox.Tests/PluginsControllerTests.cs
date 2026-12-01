@@ -25,15 +25,16 @@ using System.Security.Principal;
 namespace Furion.Sandbox.Tests;
 
 /// <summary>
-/// 插件详情控制器测试
+/// 插件管理控制器测试
 /// </summary>
 public sealed class PluginsControllerTests
 {
     /// <summary>
-    /// 上传暂存文件在写入期间只对当前账号开放
+    /// 验证上传暂存文件写入期间不对其他账号开放
     /// </summary>
     /// <remarks>
-    /// Windows 断言 ACL 已断开继承且不含 Users 与 Everyone，Unix 断言属主读写模式。
+    /// Windows 校验 ACL 已断开继承。
+    /// Unix 校验属主读写模式。
     /// </remarks>
     [Test]
     public async Task UploadSpoolFile_IsOwnerOnlyDuringWrite()
@@ -51,8 +52,12 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 断言 Windows 上传暂存文件访问规则只含当前账号、SYSTEM 与管理员组
+    /// 校验 Windows 暂存文件访问规则
     /// </summary>
+    /// <remarks>
+    /// 继承规则已断开。
+    /// 访问规则不含 <c>Users</c> 与 <c>Everyone</c>，且含当前账号。
+    /// </remarks>
     /// <param name="path">暂存文件路径</param>
     [SupportedOSPlatform("windows")]
     private static async Task AssertWindowsOwnerOnlyDaclAsync(string path)
@@ -71,10 +76,10 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 验证没有受信作者权限时不能借 confirmSystem 禁用系统插件
+    /// 验证无受信作者权限时不能禁用系统插件
     /// </summary>
     /// <remarks>
-    /// plugins.disable 只够停普通插件，停系统级插件必须另有 plugins.trust。
+    /// 停用系统级插件必须另有受信作者权限，确认系统参数不能替代。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -91,7 +96,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 列表按 Accept-Language 解析本地化清单
+    /// 验证列表按 <c>Accept-Language</c> 解析本地化清单
     /// </summary>
     [Test]
     public async Task List_PassesAcceptLanguageToManifestLocalizer()
@@ -114,7 +119,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 验证列表的 culture 查询参数优先于 Accept-Language
+    /// 验证 <c>culture</c> 查询参数优先于请求头
     /// </summary>
     [Test]
     public async Task List_CultureQueryOverridesAcceptLanguage()
@@ -136,7 +141,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 验证 ui-culture 查询参数可作为语言别名
+    /// 验证 <c>ui-culture</c> 查询参数可作为语言别名
     /// </summary>
     [Test]
     public async Task List_UiCultureQueryIsSupported()
@@ -157,7 +162,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 验证非法 culture 查询参数被忽略并回退到 Accept-Language
+    /// 验证非法 <c>culture</c> 查询参数回退到请求头
     /// </summary>
     [Test]
     public async Task List_InvalidCultureQueryFallsBackToAcceptLanguage()
@@ -179,7 +184,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 验证详情接口同样传递 culture 查询参数
+    /// 验证详情接口同样传递 <c>culture</c> 查询参数
     /// </summary>
     [Test]
     public async Task Detail_CultureQueryIsPassedToManifestLocalizer()
@@ -200,7 +205,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 残留接口返回持有源、探针覆盖与可能原因
+    /// 验证残留接口返回泄漏源、探针与可疑原因
     /// </summary>
     [Test]
     public async Task Residue_ReturnsLeaksProbesAndSuspectedCauses()
@@ -253,7 +258,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 宿主启用原生请求本地化时优先采用其解析结果
+    /// 验证宿主原生请求本地化优先于 <c>Accept-Language</c>
     /// </summary>
     [Test]
     public async Task List_PrefersNativeRequestCultureFeature()
@@ -275,7 +280,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 列表同时包含已禁用插件，供管理面重新启用
+    /// 验证列表包含已禁用插件且公开路径为空
     /// </summary>
     [Test]
     public async Task List_IncludesDisabledInstalledPlugins()
@@ -297,11 +302,8 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 列表与详情透出清单声明的图标与主页
+    /// 验证列表与详情采用清单声明的图标与主页
     /// </summary>
-    /// <remarks>
-    /// 两个字段只做展示透传，未声明时为空。
-    /// </remarks>
     [Test]
     public async Task ListAndDetail_ExposeIconAndHomepage()
     {
@@ -330,7 +332,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 批准作者时记录当前操作人并回显
+    /// 验证批准作者时记录当前操作者并回显
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -349,7 +351,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 只有安装权限时批准不受信作者被拒绝
+    /// 验证只有安装权限时批准不受信作者被拒绝
     /// </summary>
     /// <remarks>
     /// 批准作者是单独权限，安装权限不能顺带批准。
@@ -376,7 +378,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 持有信任权限时批准作者并重试安装
+    /// 验证持有信任权限时批准作者并重试安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -408,9 +410,6 @@ public sealed class PluginsControllerTests
     /// <summary>
     /// 验证两个上传动作只接受二进制包体
     /// </summary>
-    /// <remarks>
-    /// 浏览器表单提交的 urlencoded 与 multipart 内容类型在模型绑定前就被挡下，不进入包体读取。
-    /// </remarks>
     [Test]
     public async Task PackageUploadActions_RequireBinaryContentTypes()
     {
@@ -427,7 +426,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 上传包超过宿主配置上限时返回 413
+    /// 验证上传包超过宿主配置上限时返回 413
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -455,7 +454,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 分块上传没有长度头时超过上限同样返回 413
+    /// 验证分块上传超过上限同样返回 413
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -483,7 +482,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 宿主选项缺失时上传上限失败关闭，不回退默认 100 MB
+    /// 验证大脑配置缺失时上传上限为 0 并返回 413
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -502,7 +501,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 卸载请求把 removeData 原样传给注册中心
+    /// 验证卸载请求的删除数据选项原样传给管理面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -535,7 +534,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 卸载响应带后台清理状态
+    /// 验证卸载响应返回卸载中状态
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -556,7 +555,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 重载返回启用状态记录
+    /// 验证重载返回插件标识
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -576,10 +575,11 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 详情读取插件根目录的 README/LICENSE/CHANGELOG，缺失时返回空文档
+    /// 验证详情读取插件根目录文档，缺失时返回空
     /// </summary>
     /// <remarks>
-    /// readme.txt 作为 README.md 的回退。三类文档都缺失时 documents 为 null。
+    /// <c>readme.txt</c> 作为 <c>README.md</c> 的回退。
+    /// 三类文档都缺失时文档为空。
     /// </remarks>
     [Test]
     public async Task Detail_IncludesRootDocuments_AndReportsMissingAsNull()
@@ -650,7 +650,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 已签名全字段清单映射为分组详情
+    /// 验证已签名全字段清单映射为分组详情
     /// </summary>
     [Test]
     public async Task Detail_SignedFullManifest_MapsAllGroups()
@@ -736,7 +736,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 未签名空清单给出稳定空集合与空标量
+    /// 验证未签名空清单返回稳定空集合与空值
     /// </summary>
     [Test]
     public async Task Detail_UnsignedEmptyManifest_StableEmpties()
@@ -775,7 +775,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 进程型形状映射为进程标识并置进程标记
+    /// 验证进程形状插件置进程标记且入口为空
     /// </summary>
     [Test]
     public async Task Detail_ProcessShape_ReportsProcessFlags()
@@ -803,7 +803,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 开发直载记录来源标识为 developer
+    /// 验证开发模式直载的来源标识为 <c>developer</c>
     /// </summary>
     [Test]
     public async Task Detail_DeveloperRecord_SourceIsDeveloper()
@@ -826,7 +826,7 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
-    /// 运行面没有的标识返回 404
+    /// 验证运行面未知标识返回 404
     /// </summary>
     [Test]
     public async Task Detail_UnknownId_Returns404()
@@ -845,8 +845,8 @@ public sealed class PluginsControllerTests
     /// <param name="pluginId">插件标识</param>
     /// <param name="manifest">插件清单</param>
     /// <param name="state">运行状态</param>
-    /// <param name="failure">失败摘要</param>
-    /// <param name="installPath">安装目录，为空时用固定测试路径</param>
+    /// <param name="failure">失败摘要，默认空</param>
+    /// <param name="installPath">安装目录，默认空，为空时用固定测试路径</param>
     /// <returns>插件记录</returns>
     private static FurionPluginRecord MakeRecord(string pluginId, FurionPluginManifest manifest, FurionPluginState state, string? failure = null, string? installPath = null) => new()
     {
@@ -888,12 +888,12 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
     }
 
     /// <summary>
-    /// 安装账本标识
+    /// 安装账本里的插件标识
     /// </summary>
     public List<string> InstalledIds { get; init; } = [];
 
     /// <summary>
-    /// 已安装记录，空时从运行记录按 InstalledIds 过滤
+    /// 已安装记录，为空时从运行记录按安装账本过滤
     /// </summary>
     public List<FurionPluginRecord> InstalledRecords { get; init; } = [];
 
@@ -953,12 +953,12 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
     public IReadOnlyList<string> PendingCleanup => [];
 
     /// <summary>
-    /// 卸载返回链
+    /// 卸载返回的记录
     /// </summary>
     public List<FurionPluginRecord> UninstallRecords { get; init; } = [];
 
     /// <summary>
-    /// 重载返回链
+    /// 重载返回的记录
     /// </summary>
     public List<FurionPluginRecord> ReloadRecords { get; init; } = [];
 
@@ -968,7 +968,7 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
     public bool DenyNextInstallWithTrust { get; set; }
 
     /// <summary>
-    /// 模拟安装成功返回的插件链
+    /// 模拟安装成功返回的插件记录
     /// </summary>
     public IReadOnlyList<FurionPluginRecord>? InstallResult { get; set; }
 
@@ -989,7 +989,9 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
         throw new NotSupportedException();
     }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// 最近一次卸载请求的选项
+    /// </summary>
     public FurionUninstallOptions? LastUninstallOptions { get; private set; }
 
     /// <inheritdoc />
@@ -1017,7 +1019,7 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
     public List<FurionAuthorTrustEntry> TrustedAuthorEntries { get; } = [];
 
     /// <summary>
-    /// 最近一次批准的操作人
+    /// 最近一次批准的操作者
     /// </summary>
     public string? LastApprovedBy { get; private set; }
 
@@ -1060,7 +1062,7 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
     public Task<FurionPluginResidueReport?> GetUnloadResidueAsync(string pluginId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     /// <summary>
-    /// 后台清理死信
+    /// 后台清理的死信
     /// </summary>
     public List<FurionPluginCleanupDeadLetter> AbandonedCleanupRecords { get; init; } = [];
 

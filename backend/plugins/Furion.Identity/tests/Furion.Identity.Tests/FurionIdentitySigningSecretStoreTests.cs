@@ -19,7 +19,7 @@ namespace Furion.Identity.Tests;
 public sealed class FurionIdentitySigningSecretStoreTests
 {
     /// <summary>
-    /// 未配置时生成并落盘，重复解析复用同一把密钥
+    /// 验证未配置时生成落盘且重复解析复用
     /// </summary>
     [Test]
     public async Task Resolve_NoConfiguration_GeneratesAndReusesSecret()
@@ -41,7 +41,7 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
-    /// 显式配置优先于持久化文件
+    /// 验证显式配置的密钥被采用
     /// </summary>
     [Test]
     public async Task Resolve_ConfiguredSecret_Wins()
@@ -62,7 +62,7 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
-    /// 持久化文件损坏时抛错并给出路径
+    /// 验证文件损坏时抛错并给出路径
     /// </summary>
     [Test]
     public async Task Resolve_CorruptFile_Throws()
@@ -84,10 +84,10 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
-    /// 生成的签名密钥文件只对当前账号开放
+    /// 验证生成的密钥文件按平台收紧访问权限
     /// </summary>
     /// <remarks>
-    /// Windows 断言 ACL 已断开继承且只含当前账号、SYSTEM 与管理员组，Unix 只允许属主读写。
+    /// Windows 只允许当前账号、SYSTEM 与管理员组，Unix 只允许属主读写。
     /// </remarks>
     [Test]
     public async Task Resolve_GeneratedSecretFile_IsOwnerOnlyOnWindowsAndUnix()
@@ -116,11 +116,8 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
-    /// 并发首次启动时所有调用拿到同一把密钥
+    /// 验证并发首次启动时调用方拿到同一把密钥
     /// </summary>
-    /// <remarks>
-    /// 只有一份密钥成为正式文件，其余调用读取同一份，签发的令牌不会因并发首启而分裂。
-    /// </remarks>
     [Test]
     public async Task Resolve_ConcurrentFirstStart_AllCallersUseSameSecret()
     {
@@ -161,7 +158,7 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
-    /// 断言 Windows 签名密钥文件访问规则只含当前账号、SYSTEM 与管理员组
+    /// 校验密钥文件的 Windows 访问规则
     /// </summary>
     /// <param name="path">签名密钥文件路径</param>
     [SupportedOSPlatform("windows")]
@@ -204,7 +201,7 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
-    /// 删除临时目录
+    /// 删除临时目录，失败时忽略
     /// </summary>
     /// <param name="directory">目录路径</param>
     private static void DeleteDirectory(string directory)

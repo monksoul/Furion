@@ -18,13 +18,13 @@ namespace Furion.Sandbox.Tests;
 /// 管理操作审计测试
 /// </summary>
 /// <remarks>
-/// 管理写操作成功、拒绝与失败都落盘，拒绝也不放过。
+/// 管理写操作成功、拒绝与失败都落盘。
 /// 审计只记非 GET 请求。
 /// </remarks>
 public sealed class FurionSandboxAuditTests
 {
     /// <summary>
-    /// 审计记录按从新到旧读取
+    /// 验证审计记录按从新到旧读取
     /// </summary>
     [Test]
     public async Task AuditStore_RecordAndRecent_ReturnsNewestFirst()
@@ -48,9 +48,8 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
-    /// 被拒绝的管理写操作也落一条持久审计
+    /// 验证被拒绝的管理写操作也落一条持久审计
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task DeniedManagementWrite_WritesPersistentAudit()
     {
@@ -83,9 +82,8 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
-    /// GET 请求不落管理审计
+    /// 验证 GET 请求不落管理审计
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task ReadOnlyRequest_IsNotAudited()
     {
@@ -109,7 +107,7 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
-    /// 审计查询端点返回已落盘记录
+    /// 验证审计查询端点返回已落盘记录
     /// </summary>
     [Test]
     public async Task Audits_ReturnsStoredEntries()
@@ -148,7 +146,7 @@ public sealed class FurionSandboxAuditTests
         => new(DateTimeOffset.UtcNow, "operator-1", action, target, FurionSandboxAuditStore.SucceededOutcome, StatusCodes.Status200OK, "request-1");
 
     /// <summary>
-    /// 生成带审计存储与当前用户的 HTTP 上下文
+    /// 生成带审计存储与操作者的上下文
     /// </summary>
     /// <param name="store">审计存储</param>
     /// <param name="operatorName">操作者</param>
@@ -181,6 +179,9 @@ public sealed class FurionSandboxAuditTests
     /// <summary>
     /// 创建临时目录
     /// </summary>
+    /// <remarks>
+    /// 用完由调用方删除。
+    /// </remarks>
     /// <returns>目录路径</returns>
     private static string CreateTempDirectory()
     {
@@ -192,6 +193,9 @@ public sealed class FurionSandboxAuditTests
     /// <summary>
     /// 删除临时目录
     /// </summary>
+    /// <remarks>
+    /// IO 与权限异常不抛出。
+    /// </remarks>
     /// <param name="directory">目录路径</param>
     private static void DeleteDirectory(string directory)
     {

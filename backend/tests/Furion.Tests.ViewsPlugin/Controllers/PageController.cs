@@ -13,8 +13,8 @@ namespace Furion.Tests.ViewsPlugin.Controllers;
 /// 展示插件视图的页面控制器
 /// </summary>
 /// <remarks>
-/// 继承 Controller 就会被原生路由管线识别。
-/// 动作路由自动挂到 /furion/{插件标识} 前缀下，不用贴 FurionController 特性。
+/// 继承 <see cref="Controller" /> 就会被原生路由管线识别。
+/// 动作路由自动挂到 <c>/furion/{插件标识}</c> 前缀下，不用加 <c>[FurionController]</c> 特性。
 /// </remarks>
 [AllowAnonymous]
 public sealed class PageController : Controller
@@ -31,7 +31,7 @@ public sealed class PageController : Controller
     /// 关于页
     /// </summary>
     /// <remarks>
-    /// 动作上没有路由特性时按约定路径 /furion/{插件标识}/Page/About 暴露。
+    /// 动作上不指定路由模板时按约定路径 <c>/furion/{插件标识}/Page/About</c> 暴露。
     /// </remarks>
     /// <returns>渲染后的关于页</returns>
     [HttpGet]
@@ -56,7 +56,7 @@ public sealed class PageController : Controller
     /// 错误页
     /// </summary>
     /// <remarks>
-    /// 显式按共享视图名渲染 Error，检查 Shared 目录下的错误视图也按插件标识隔离命中。
+    /// 显式按共享视图名渲染 <c>Error</c>，共享目录下的错误视图按插件标识隔离命中。
     /// </remarks>
     /// <returns>渲染后的错误页</returns>
     [HttpGet]
@@ -76,7 +76,7 @@ public sealed class PageController : Controller
     /// 本地重定向样例
     /// </summary>
     /// <remarks>
-    /// 插件里写 ~/ 开头的本地路径，框架自动改写成插件静态资产前缀。
+    /// 插件里写 <c>~/</c> 开头的本地路径，框架自动改写成插件静态资产前缀。
     /// </remarks>
     /// <returns>重定向到插件首页</returns>
     [HttpGet]
@@ -86,7 +86,7 @@ public sealed class PageController : Controller
     /// 链接生成器样例
     /// </summary>
     /// <remarks>
-    /// 直接注入 LinkGenerator 生成动作地址，框架按当前插件作用域自动带上插件标识。
+    /// 直接注入 <see cref="LinkGenerator" /> 生成动作地址，框架按当前插件作用域自动带上插件标识。
     /// </remarks>
     /// <param name="linkGenerator">链接生成器</param>
     /// <returns>生成的关于页 URL</returns>

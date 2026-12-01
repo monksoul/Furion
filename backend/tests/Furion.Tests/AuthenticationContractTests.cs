@@ -16,7 +16,8 @@ namespace Furion.Tests;
 /// 登录契约测试
 /// </summary>
 /// <remarks>
-/// 登录结果只携带原生主体与令牌对，HTTP 响应体是独立公开类型，序列化字段与前端既有解析逐字一致。
+/// 登录结果只携带原生主体与令牌对。
+/// HTTP 响应体是独立公开类型，序列化字段与前端既有解析逐字一致。
 /// 插件认证方式的登录、回调与跳转由原生认证服务驱动，失败语义沿用统一错误码。
 /// </remarks>
 public sealed class AuthenticationContractTests
@@ -27,12 +28,12 @@ public sealed class AuthenticationContractTests
     private const string MinimalPluginId = "acme-minimal-identity";
 
     /// <summary>
-    /// 验证登录结果只携带主体与令牌对，响应体保留既有 wire 形状
+    /// 验证登录结果只携带主体与令牌对，响应体字段保持不变
     /// </summary>
     /// <remarks>
-    /// 主体类型必须是原生 ClaimsPrincipal，响应体 JSON 只含 tokens、username、displayName 与 roles 四个字段。
-    /// 令牌对按 camelCase 展开，额外字段只允许既有到期时刻。
-    /// 响应体不得出现 principal，流程结果与 wire 契约必须隔离。
+    /// 主体类型必须是原生 ClaimsPrincipal。
+    /// 响应体 JSON 只含令牌、用户名、显示名与角色四个字段，不得出现主体。
+    /// 令牌对按 camelCase 展开，只有两个令牌与到期时刻。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -99,9 +100,9 @@ public sealed class AuthenticationContractTests
     /// 验证插件认证方式的登录经原生认证服务驱动
     /// </summary>
     /// <remarks>
-    /// 宿主把 IAuthenticationService 换成计数装饰器后安装最小身份插件并登录。
-    /// 登录成功时必须记录到一次针对插件认证方式原生方案的认证调用，处理器类型必须是插件认证处理器。
-    /// 装饰器不委派而直接返回无结果时登录必须失败关闭，入口绕过原生认证服务就会登录成功。
+    /// 宿主用计数装饰器替换认证服务后安装最小身份插件并登录。
+    /// 登录成功时必须记录到一次原生方案认证调用，处理器类型必须是插件认证处理器。
+    /// 装饰器不委派时登录必须失败关闭。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -221,7 +222,7 @@ public sealed class AuthenticationContractTests
     }
 
     /// <summary>
-    /// 构造指向测试宿主监听地址的 HTTP 客户端
+    /// 构造指向测试宿主的 HTTP 客户端
     /// </summary>
     /// <param name="host">测试宿主</param>
     /// <returns>不自动跟随跳转的 HTTP 客户端</returns>
@@ -261,8 +262,8 @@ public sealed class AuthenticationContractTests
     /// 记录原生认证服务调用的记录器
     /// </summary>
     /// <remarks>
-    /// 记录认证调用拿到的方案名，供断言确认入口是否经原生认证服务驱动。
-    /// 可要求装饰器不委派真实认证服务，用于证明入口不会绕过原生认证服务。
+    /// 记录认证调用拿到的方案名。
+    /// 阻止委派时认证调用返回无结果。
     /// </remarks>
     private sealed class AuthenticationServiceRecorder
     {

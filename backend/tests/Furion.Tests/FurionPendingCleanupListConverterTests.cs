@@ -8,11 +8,11 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 待清理清单 JSON 转换器的双形状兼容测试
+/// 待清理清单 JSON 转换器的兼容测试
 /// </summary>
 /// <remarks>
-/// 旧台账里元素是插件标识字符串，新台账写出对象。
-/// 读取两种形状都要成功，其他形状必须明确失败而不是静默跳过。
+/// 转换器同时接受插件标识字符串与对象两种元素形状。
+/// 其他形状必须明确失败，不得静默跳过。
 /// </remarks>
 public sealed class FurionPendingCleanupListConverterTests
 {
@@ -55,7 +55,7 @@ public sealed class FurionPendingCleanupListConverterTests
     /// 验证登记时刻在读写往返中保留
     /// </summary>
     /// <remarks>
-    /// 清扫依赖登记时刻判断重装，转换器丢字段会把重装误判成待清理。
+    /// 清扫依赖登记时刻判断重装，转换器不得丢这个字段。
     /// </remarks>
     [Test]
     public async Task RoundTrip_PreservesRecordedAt()

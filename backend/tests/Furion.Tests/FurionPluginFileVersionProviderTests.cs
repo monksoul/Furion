@@ -68,7 +68,7 @@ public sealed class FurionPluginFileVersionProviderTests
     }
 
     /// <summary>
-    /// 验证宿主挂载 PathBase 时插件与根前端资产仍补内容版本
+    /// 验证宿主挂载 <c>PathBase</c> 时插件与根前端资产仍补版本
     /// </summary>
     [Test]
     public async Task PathBase_PluginAndRootAssets_AppendVersion()
@@ -102,7 +102,7 @@ public sealed class FurionPluginFileVersionProviderTests
     }
 
     /// <summary>
-    /// 验证同一资产重复调用返回稳定版本号，缓存命中不重算
+    /// 验证同一资产重复调用返回稳定版本号
     /// </summary>
     [Test]
     public async Task CachedVersion_RepeatedCalls_AreStable()
@@ -120,7 +120,7 @@ public sealed class FurionPluginFileVersionProviderTests
     }
 
     /// <summary>
-    /// 验证资产消失后缓存条目被摘除并回退默认实现，不留陈旧版本
+    /// 验证资产消失后回退默认实现且不留陈旧版本
     /// </summary>
     [Test]
     public async Task MissingAsset_EvictsCachedVersion_AndFallsBack()
@@ -191,8 +191,7 @@ public sealed class FurionPluginFileVersionProviderTests
     /// 测试用默认文件版本提供器替身
     /// </summary>
     /// <remarks>
-    /// 替换宿主默认实现，AddFileVersionToPath 只在路径后拼 ?fallback=1。
-    /// 测试断言非插件前缀资产走回退路径。
+    /// 替换宿主默认实现，返回路径固定拼 <c>?fallback=1</c>。
     /// </remarks>
     private sealed class FallbackVersionProvider : IFileVersionProvider
     {

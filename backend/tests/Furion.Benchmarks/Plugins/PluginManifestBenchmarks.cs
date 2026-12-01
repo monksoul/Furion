@@ -8,12 +8,11 @@ using Furion.Plugins.Manifest;
 namespace Furion.Benchmarks.Plugins;
 
 /// <summary>
-/// 插件清单解析基准，测把清单文本解析成清单对象要多久
+/// 插件清单解析基准
 /// </summary>
 /// <remarks>
 /// 清单指插件包里描述自身信息的 JSON 文件，写清标识、版本、入口与端点。
 /// 基准直接解析一段写死的完整清单文本，不含文件读取。
-/// 清单里声明了依赖、联系方式和两个端点，覆盖大多数字段。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]

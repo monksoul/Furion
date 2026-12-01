@@ -9,10 +9,10 @@ using Microsoft.AspNetCore.SignalR.Client;
 namespace Furion.Tests;
 
 /// <summary>
-/// SignalR 服务端推送与分组真实连接测试
+/// SignalR 服务端推送与分组真实连接
 /// </summary>
 /// <remarks>
-/// 用官方客户端建立真实连接，断言客户端真实收到推送。
+/// 客户端建立真实连接，推送必须真实到达客户端。
 /// </remarks>
 public sealed class FurionSignalRPushTests
 {
@@ -22,7 +22,7 @@ public sealed class FurionSignalRPushTests
     private const string PluginId = "signalr-plugin";
 
     /// <summary>
-    /// 插件内注入 IHubContext 向全部连接推送，两个客户端都真实收到
+    /// 验证插件向全部连接推送且两端都真实收到
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -52,7 +52,7 @@ public sealed class FurionSignalRPushTests
     }
 
     /// <summary>
-    /// 调用方、其他连接与按连接标识寻址命中正确连接
+    /// 验证调用方、其他连接与连接标识寻址命中正确连接
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -92,7 +92,7 @@ public sealed class FurionSignalRPushTests
     }
 
     /// <summary>
-    /// 组广播只到组内成员，移出组后不再收到
+    /// 验证组广播只到组内成员且移出组后不再收到
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -129,7 +129,7 @@ public sealed class FurionSignalRPushTests
     }
 
     /// <summary>
-    /// 插件后台任务在 hub 调用栈之外推送也真实送达
+    /// 验证插件后台任务在 hub 调用栈之外推送仍送达
     /// </summary>
     /// <remarks>
     /// 入队发生在 hub 调用内，实际发送发生在插件激活时启动的后台任务里，客户端在无任何新调用时收到。
@@ -158,12 +158,11 @@ public sealed class FurionSignalRPushTests
     }
 
     /// <summary>
-    /// hub 生命周期管理器由插件容器提供且与 IHubContext 同源，容器解析出的管理器直接持有活动连接
+    /// 验证插件容器提供的 hub 生命周期管理器持有活动连接
     /// </summary>
     /// <remarks>
-    /// 容器解析出的 hub 上下文与管理器为同一实例。
-    /// 这个管理器直接发送能到达真实连接，插件内 hub 上下文推送同样到达这条连接。
-    /// 说明承载连接的调度器与推送管理器同源。
+    /// 容器解析出的 hub 上下文与生命周期管理器为同一实例。
+    /// 管理器直接发送与插件内 hub 上下文推送都能到达同一条连接。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

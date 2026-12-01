@@ -11,12 +11,13 @@ namespace Furion.Tests;
 /// 待清理目录长期被占用时的探测预算测试
 /// </summary>
 /// <remarks>
-/// 清扫失败只在前两次触发回收探测，之后只重试删除，长期占用不会让每个周期停顿全进程。
+/// 清扫失败在失败次数为 1、2 或每 4 次时触发回收探测。
+/// 只存在待重启行时清扫不做回收探测。
 /// </remarks>
 public sealed class FurionPendingCleanupProbeBudgetTests
 {
     /// <summary>
-    /// 验证连续五个失败清扫最多触发两次探测
+    /// 验证连续五个失败清扫最多触发三次探测
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -36,12 +37,8 @@ public sealed class FurionPendingCleanupProbeBudgetTests
     }
 
     /// <summary>
-    /// 验证仅存在待重启行时清扫不做额外回收探测
+    /// 验证仅存在待重启行时清扫不做回收探测
     /// </summary>
-    /// <remarks>
-    /// 被 EF/SQLite 钉住的插件会长期保留 unload 待重启行，
-    /// 每轮清扫都强制一次探测会把周期清扫变成周期停顿，一次探测含两次阻塞全量 GC 与最多 5 秒终结器等待。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Sweep_UnloadPendingRestartOnly_DoesNotProbe(CancellationToken cancellationToken)

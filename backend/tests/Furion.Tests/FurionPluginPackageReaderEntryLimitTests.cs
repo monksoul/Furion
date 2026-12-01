@@ -8,13 +8,14 @@ namespace Furion.Tests;
 /// 插件包条目数上限的测试
 /// </summary>
 /// <remarks>
-/// 经典目录声明条目数为 0xFFFF 时必须有 zip64 记录，否则按包非法拒绝。
+/// 经典目录声明条目数为 0xFFFF 时必须带 zip64 记录。
+/// 否则按包非法拒绝。
 /// 合法包照常打开并读出条目。
 /// </remarks>
 public sealed class FurionPluginPackageReaderEntryLimitTests
 {
     /// <summary>
-    /// 验证经典目录声明条目数达到上限值且没有 zip64 记录时拒绝
+    /// 验证经典目录条目数达上限且无 zip64 时拒绝
     /// </summary>
     [Test]
     public async Task EnsureEntryCountWithinLimit_ClassicSentinelWithoutZip64_IsRejected()
@@ -28,7 +29,7 @@ public sealed class FurionPluginPackageReaderEntryLimitTests
     }
 
     /// <summary>
-    /// 验证打开内存归档时同样拒绝没有 zip64 记录的上限值声明
+    /// 验证打开内存归档时拒绝缺 zip64 的上限声明
     /// </summary>
     [Test]
     public async Task OpenArchive_ClassicSentinelWithoutZip64_IsRejected()
@@ -42,7 +43,7 @@ public sealed class FurionPluginPackageReaderEntryLimitTests
     }
 
     /// <summary>
-    /// 验证直接打开可寻址流归档时同样拒绝没有 zip64 记录的上限值声明
+    /// 验证打开可寻址流归档时拒绝缺 zip64 的上限声明
     /// </summary>
     [Test]
     public async Task OpenArchiveDirect_ClassicSentinelWithoutZip64_IsRejected()
@@ -71,7 +72,7 @@ public sealed class FurionPluginPackageReaderEntryLimitTests
     }
 
     /// <summary>
-    /// 把经典目录的条目数写成上限值并清掉 zip64 记录定位
+    /// 把经典目录条目数写成上限值并清掉 zip64 定位
     /// </summary>
     /// <param name="source">原始包流</param>
     /// <returns>改写后的包流</returns>

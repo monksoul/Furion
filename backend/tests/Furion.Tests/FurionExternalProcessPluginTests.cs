@@ -26,7 +26,7 @@ namespace Furion.Tests;
 public sealed class FurionExternalProcessPluginTests
 {
     /// <summary>
-    /// 验证进程代理只把 WebSocket upgrade 识别为不支持能力
+    /// 验证只有 WebSocket 升级头判定为升级请求
     /// </summary>
     [Test]
     public async Task IsWebSocketUpgrade_DistinguishesUpgradeHeaders()
@@ -56,7 +56,7 @@ public sealed class FurionExternalProcessPluginTests
     }
 
     /// <summary>
-    /// 验证安装激活、请求转发连通、禁用无残留与关停全停
+    /// 验证安装激活、请求转发、禁用与关停全流程
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -88,7 +88,7 @@ public sealed class FurionExternalProcessPluginTests
     }
 
     /// <summary>
-    /// 验证进程意外退出收尾为 Failed 并发布失败事件
+    /// 验证进程意外退出后置为失败态并发布失败事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -116,11 +116,8 @@ public sealed class FurionExternalProcessPluginTests
     }
 
     /// <summary>
-    /// 验证事件桥把声明的事件推送到进程且重复投递不超上界
+    /// 验证声明事件只推送一次，未声明事件被过滤
     /// </summary>
-    /// <remarks>
-    /// 未声明的事件名在投递路径同步过滤，绝不落入进程。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Events_DeclaredEvents_ArePushedAtMostOnce(CancellationToken cancellationToken)
@@ -163,8 +160,8 @@ public sealed class FurionExternalProcessPluginTests
     /// 验证二十个进程型插件同批安装、禁用、卸载零残留
     /// </summary>
     /// <remarks>
-    /// 校验记录、进程、安装目录、数据目录。
-    /// 每个 WhenAll 带限期超时。
+    /// 断言记录、进程、安装目录与数据目录均无残留。
+    /// 安装超时上限 180 秒，变更超时上限 60 秒。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -202,7 +199,7 @@ public sealed class FurionExternalProcessPluginTests
     }
 
     /// <summary>
-    /// 验证进程型插件完整声明从文件清单装载后按声明激活
+    /// 验证文件清单完整声明被装载并按声明激活
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -241,7 +238,7 @@ public sealed class FurionExternalProcessPluginTests
     }
 
     /// <summary>
-    /// 用文件清单字节与示例产物构建进程型插件包
+    /// 构建带文件清单与示例产物的插件包
     /// </summary>
     /// <param name="manifestPath">文件清单路径</param>
     /// <returns>包流</returns>
@@ -274,8 +271,8 @@ public sealed class FurionExternalProcessPluginTests
     /// 构造进程型清单
     /// </summary>
     /// <param name="pluginId">插件标识</param>
-    /// <param name="args">追加参数</param>
-    /// <param name="events">事件桥订阅清单</param>
+    /// <param name="args">追加参数，默认空</param>
+    /// <param name="events">事件桥订阅清单，默认空</param>
     private static FurionPluginManifest ExternalManifest(string pluginId, IReadOnlyList<string>? args = null, IReadOnlyList<string>? events = null) => new()
     {
         Id = pluginId,
@@ -328,7 +325,7 @@ public sealed class FurionExternalProcessPluginTests
     /// <remarks>
     /// 进程宿主与文件系统插件存储都用真实实现。
     /// 插件记录放在进程内的存储里。
-    /// 异步释放时先关注册中心，再删临时目录。
+    /// 异步释放会关停注册中心并删除临时目录。
     /// </remarks>
     private sealed class ExternalProcessContext : IAsyncDisposable
     {

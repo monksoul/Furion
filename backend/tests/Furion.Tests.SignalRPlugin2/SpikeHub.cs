@@ -26,6 +26,5 @@ public sealed class SpikeHub(SignalRPushService push) : Hub
     /// 经本插件推送服务向全部连接广播
     /// </summary>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushAll(string message) => push.PushAllAsync(message);
 }

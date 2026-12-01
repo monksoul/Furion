@@ -9,18 +9,16 @@ using System.Text.Json.Nodes;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件清单新增字段的解析与校验测试
+/// 插件清单字段的解析与校验测试
 /// </summary>
 /// <remarks>
-/// 覆盖 platform 与 packages 字段。
-/// 覆盖 targetFrameworks 与 extensions 字段。
-/// 覆盖各字段默认值与非法形态。
+/// 覆盖平台、随包依赖、目标框架与扩展字段。
 /// 根级未知字段拒绝，嵌套结构允许出现未知字段。
 /// </remarks>
 public sealed class FurionPluginManifestFieldTests
 {
     /// <summary>
-    /// 验证完整清单解析出新字段
+    /// 验证完整清单解析全部字段
     /// </summary>
     [Test]
     public async Task Parse_GeneratedFields_ReturnsValues()
@@ -44,7 +42,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证旧包缺失新字段时退回默认值
+    /// 验证缺失可选字段时退回默认值
     /// </summary>
     [Test]
     public async Task Parse_MissingGeneratedFields_ReturnsDefaults()
@@ -60,7 +58,8 @@ public sealed class FurionPluginManifestFieldTests
     /// 验证根级未知字段一律拒绝
     /// </summary>
     /// <remarks>
-    /// 官方键拼错或多余顶层键在安装期失败，自定义数据只能放进 extensions，嵌套结构保持前向宽容。
+    /// 官方键拼错或多余顶层键在安装期失败。
+    /// 自定义数据只能放进 <c>extensions</c>，嵌套结构保持前向宽容。
     /// </remarks>
     /// <param name="unknownKey">未知字段名</param>
     [Test]
@@ -76,7 +75,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证合法平台声明通过校验
+    /// 验证合法平台声明被接受
     /// </summary>
     /// <param name="platform">平台标识</param>
     [Test]
@@ -110,7 +109,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证前端静态资源子路径声明校验
+    /// 验证不安全的前端基路径产生错误
     /// </summary>
     [Test]
     public async Task Validate_FrontendBasePath_CollectsErrorWhenUnsafe()
@@ -129,7 +128,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证合法随包依赖通过校验
+    /// 验证合法随包依赖被接受
     /// </summary>
     /// <param name="packageId">包标识</param>
     /// <param name="version">版本号</param>
@@ -166,7 +165,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证合法目标框架声明通过校验
+    /// 验证合法目标框架声明被接受
     /// </summary>
     /// <param name="targetFramework">目标框架</param>
     [Test]
@@ -200,7 +199,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证重复目标框架层被拒绝
+    /// 验证重复目标框架被拒绝
     /// </summary>
     [Test]
     public async Task Validate_TargetFrameworksDuplicate_CollectsError()
@@ -224,7 +223,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证运行时插件声明入口通过校验
+    /// 验证运行时插件声明入口被接受
     /// </summary>
     [Test]
     public async Task Validate_RuntimePluginWithEntry_Passes()
@@ -235,7 +234,7 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证内容型插件不声明入口通过校验
+    /// 验证内容型插件不声明入口被接受
     /// </summary>
     [Test]
     public async Task Validate_ContentPluginWithoutEntry_Passes()
@@ -265,11 +264,11 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 构建带新字段的清单
+    /// 构建带可选字段的清单
     /// </summary>
-    /// <param name="targetFurionVersion">平台声明</param>
-    /// <param name="nugetPackages">随包依赖清单，键为包标识、值为精确版本</param>
-    /// <param name="targetFrameworks">目标框架清单</param>
+    /// <param name="targetFurionVersion">平台声明，默认空</param>
+    /// <param name="nugetPackages">随包依赖清单，键为包标识、值为精确版本，默认空</param>
+    /// <param name="targetFrameworks">目标框架清单，默认空</param>
     /// <returns>插件清单</returns>
     private static FurionPluginManifest Manifest(string? targetFurionVersion = null, IReadOnlyDictionary<string, string>? nugetPackages = null, IReadOnlyList<string>? targetFrameworks = null) => new()
     {
@@ -283,7 +282,7 @@ public sealed class FurionPluginManifestFieldTests
     };
 
     /// <summary>
-    /// 验证合法 extensions 原样保留
+    /// 验证扩展字段原样保留
     /// </summary>
     [Test]
     public async Task Parse_Extensions_ArePreserved()
@@ -335,10 +334,12 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证进程型形态由 shape 声明且与 process 节一致
+    /// 验证进程型形态需与进程节一致
     /// </summary>
     /// <remarks>
-    /// 形态由 shape 键显式声明，process 节承载载荷，两者必须一致，声明冲突装包拒绝。
+    /// 形态由 <c>shape</c> 键显式声明。
+    /// <c>process</c> 节承载载荷，两者必须一致。
+    /// 声明冲突时装包拒绝。
     /// </remarks>
     [Test]
     public async Task Parse_ProcessDeclaration_RequiresMatchingShape()
@@ -371,7 +372,7 @@ public sealed class FurionPluginManifestFieldTests
     /// 验证声明商业许可时必须同时声明许可证标识
     /// </summary>
     /// <remarks>
-    /// 付费插件不写 license 属声明冲突，装包期显式拒绝。
+    /// 付费插件不写许可证标识属声明冲突，装包期拒绝。
     /// </remarks>
     [Test]
     public async Task Parse_LicensingWithoutLicense_IsRejected()
@@ -402,10 +403,11 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证前端图标与主页字段被解析并在端点规范化后保留
+    /// 验证前端图标与主页经端点规范化后保留
     /// </summary>
     /// <remarks>
-    /// 端点规范化会重建清单对象，新增字段必须一并复制，否则带端点的插件会丢字段。
+    /// 端点规范化会重建清单对象。
+    /// 图标与主页必须一并复制，否则带端点的插件会丢字段。
     /// </remarks>
     [Test]
     public async Task Parse_FrontendIconAndHomepage_ArePreservedWithEndpoints()
@@ -460,11 +462,10 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证根级 icon 按键名未知被拒绝
+    /// 验证根级图标按未知字段拒绝
     /// </summary>
     /// <remarks>
-    /// 图标只能声明在 frontend 内。
-    /// 根级 icon 按未知字段拒绝。
+    /// 图标只能声明在前端节内。
     /// </remarks>
     [Test]
     public async Task Parse_RootLevelIcon_IsRejected()

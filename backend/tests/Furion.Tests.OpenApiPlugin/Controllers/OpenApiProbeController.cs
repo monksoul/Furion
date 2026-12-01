@@ -11,8 +11,8 @@ namespace Furion.Tests.OpenApiPlugin.Controllers;
 /// OpenAPI 文档插件探针控制器
 /// </summary>
 /// <remarks>
-/// 类型允许匿名访问，Ping 返回固定文本。
-/// 用来确认文档生成把本插件控制器算进接口面。
+/// 类型允许匿名访问，<c>Ping</c> 返回固定文本。
+/// 文档生成把本插件控制器算进接口面。
 /// </remarks>
 [AllowAnonymous]
 public sealed class OpenApiProbeController : Controller
@@ -28,6 +28,7 @@ public sealed class OpenApiProbeController : Controller
     /// 回显动作
     /// </summary>
     /// <param name="id">编号参数</param>
+    /// <returns>回显文本</returns>
     [HttpGet]
     public IActionResult Echo(string id) => Content(id);
 }

@@ -37,7 +37,7 @@ public sealed class FurionOptionsResolutionTests
     }
 
     /// <summary>
-    /// 验证服务注册上下文绑定并注册插件选项
+    /// 验证配置节绑定后注册为单例并解析同一实例
     /// </summary>
     [Test]
     public async Task ServicesContext_AddAndGetOptions()
@@ -156,22 +156,21 @@ public sealed class FurionOptionsResolutionTests
     /// </summary>
     /// <remarks>
     /// 带字符串、数字、布尔三种属性，各有默认值。
-    /// 测试用配置类，验证绑定到选项类时缺省值与覆盖值的解析结果。
     /// </remarks>
     private sealed class DemoOptions
     {
         /// <summary>
-        /// 名称
+        /// 名称，默认 default
         /// </summary>
         public string? Name { get; set; } = "default";
 
         /// <summary>
-        /// 重试次数
+        /// 重试次数，默认 3
         /// </summary>
         public int Retry { get; set; } = 3;
 
         /// <summary>
-        /// 是否启用
+        /// 是否启用，默认真
         /// </summary>
         public bool Enabled { get; set; } = true;
     }
@@ -195,7 +194,7 @@ public sealed class FurionOptionsResolutionTests
     }
 
     /// <summary>
-    /// 验证依赖声明 JSON 边界形态
+    /// 验证依赖声明空值与空数组解析为空且非法形态被拒
     /// </summary>
     [Test]
     public async Task Manifest_DependenciesBoundaryForms()

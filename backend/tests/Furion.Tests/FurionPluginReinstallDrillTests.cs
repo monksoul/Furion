@@ -11,13 +11,13 @@ namespace Furion.Tests;
 /// 同版本覆盖安装的端到端演练
 /// </summary>
 /// <remarks>
-/// 覆盖安装走真实文件存储与真实注册中心，先退役旧实例再搬走安装目录。
-/// 退役时点安装目录仍在原位，暂存失败时旧实例与目录都被回滚恢复。
+/// 覆盖安装走真实文件存储与真实注册中心。
+/// 退役旧实例时安装目录仍在原位，暂存失败时旧实例与目录回滚恢复。
 /// </remarks>
 public sealed class FurionPluginReinstallDrillTests
 {
     /// <summary>
-    /// 验证同版本覆盖安装先退役旧实例，退役时安装目录仍在原位
+    /// 验证覆盖安装退役旧实例时安装目录仍在原位
     /// </summary>
     [Test]
     public async Task Reinstall_SameVersion_DeactivatesOldInstanceWhileFilesRemain()
@@ -40,7 +40,7 @@ public sealed class FurionPluginReinstallDrillTests
     }
 
     /// <summary>
-    /// 验证同版本覆盖安装暂存失败时旧实例与安装目录被回滚恢复
+    /// 验证覆盖安装暂存失败时旧实例与目录回滚恢复
     /// </summary>
     [Test]
     public async Task Reinstall_SameVersion_StageFails_RestoresPreviousInstanceAndFiles()

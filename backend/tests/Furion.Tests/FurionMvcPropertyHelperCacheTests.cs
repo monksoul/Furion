@@ -24,10 +24,9 @@ public sealed class FurionMvcPropertyHelperCacheTests
     private const string PropertyHelperTypeName = "Microsoft.Extensions.Internal.PropertyHelper";
 
     /// <summary>
-    /// 按全名查找类型时返回每一个已加载程序集里的副本
+    /// 验证按全名查找类型返回每个已加载程序集的副本
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task FindTypesByName_ReturnsEveryLoadedCopy(CancellationToken cancellationToken)
     {
@@ -56,13 +55,12 @@ public sealed class FurionMvcPropertyHelperCacheTests
     }
 
     /// <summary>
-    /// 静态字典发现保留同名类型在不同程序集里的字段
+    /// 验证静态字典发现保留不同程序集里的同名类型字段
     /// </summary>
     /// <remarks>
     /// 去重只应去掉同一字段的重复枚举，不能把不同程序集的同名副本合成一条。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task GetStaticTypeKeyedDictionaryFields_KeepsEveryAssemblyCopy(CancellationToken cancellationToken)
     {
@@ -78,10 +76,9 @@ public sealed class FurionMvcPropertyHelperCacheTests
     }
 
     /// <summary>
-    /// 静态缓存扫描能报出属性助手缓存里引用了旧装载上下文的条目
+    /// 验证静态缓存扫描报出引用旧装载上下文的属性助手条目
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task FindContextReferences_DetectsPropertyHelperCacheEntries(CancellationToken cancellationToken)
     {
@@ -141,10 +138,9 @@ public sealed class FurionMvcPropertyHelperCacheTests
     }
 
     /// <summary>
-    /// 驱逐属性助手缓存时清理每一个类型副本
+    /// 验证驱逐属性助手缓存时清理每个类型副本
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task EvictPropertyHelperCache_ClearsEveryTypeCopy(CancellationToken cancellationToken)
     {

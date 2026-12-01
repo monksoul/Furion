@@ -18,7 +18,7 @@ namespace Furion.Tests;
 /// 启动横幅内容测试
 /// </summary>
 /// <remarks>
-/// 横幅要能让运维一眼看到监听地址与管理台地址，不能只有版本号与插件数量。
+/// 横幅必须包含监听地址与管理台地址，不能只有版本号与插件数量。
 /// </remarks>
 public sealed class FurionStartupBannerHostTests
 {
@@ -26,7 +26,6 @@ public sealed class FurionStartupBannerHostTests
     /// 验证横幅同时打印监听地址与管理台地址
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_PrintsListenAndConsoleAddresses(CancellationToken cancellationToken)
     {
@@ -69,7 +68,6 @@ public sealed class FurionStartupBannerHostTests
     /// 运维要一眼看出当前是否挂了认证插件、密钥环是不是临时密钥。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_PrintsAuthAndKeysLines(CancellationToken cancellationToken)
     {
@@ -88,13 +86,12 @@ public sealed class FurionStartupBannerHostTests
     }
 
     /// <summary>
-    /// 验证认证插件以作用域动态服务提供守门契约时横幅报告插件守门
+    /// 验证插件作用域注册的守门契约使横幅报告插件守门
     /// </summary>
     /// <remarks>
-    /// 认证守门只在插件作用域里注册，根容器解析不到，必须读动态注册表的归属插件。
+    /// 守门契约注册在插件作用域，根容器解析不到。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_WithPluginAuthenticationGate_PrintsPluginGate(CancellationToken cancellationToken)
     {
@@ -131,7 +128,6 @@ public sealed class FurionStartupBannerHostTests
     /// 验证没有控制台插件时明确写出未挂载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_WithoutConsoleMount_ReportsNotMounted(CancellationToken cancellationToken)
     {
@@ -153,7 +149,6 @@ public sealed class FurionStartupBannerHostTests
     /// 验证根前端插件占用站点根地址
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_RootMount_PrintsRootAddress(CancellationToken cancellationToken)
     {
@@ -187,10 +182,9 @@ public sealed class FurionStartupBannerHostTests
     }
 
     /// <summary>
-    /// 验证有控制台插件但拿不到监听地址时写明未知而不是未挂载
+    /// 验证控制台插件拿不到监听地址时横幅不写地址
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_ConsoleMountedWithoutAddress_ReportsUnknown(CancellationToken cancellationToken)
     {
@@ -228,7 +222,6 @@ public sealed class FurionStartupBannerHostTests
     /// 插件提供的启动通知随启动横幅输出并带插件归属
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task StartAsync_PluginStartupNotices_AreRenderedWithAttribution(CancellationToken cancellationToken)
     {
@@ -248,7 +241,7 @@ public sealed class FurionStartupBannerHostTests
     }
 
     /// <summary>
-    /// 通知收集器按单插件与全局上限截断并丢弃空白行
+    /// 验证通知收集器按单插件与全局上限截断并去除首尾空白
     /// </summary>
     [Test]
     public async Task Collector_AppliesPerPluginAndGlobalCaps()
@@ -269,7 +262,7 @@ public sealed class FurionStartupBannerHostTests
     /// <summary>
     /// 固定地址的服务器替身
     /// </summary>
-    /// <param name="address">监听地址，空表示没有地址特性</param>
+    /// <param name="address">监听地址，为空表示没有地址特性</param>
     private sealed class FakeServer(string? address) : IServer
     {
         /// <inheritdoc />
@@ -311,7 +304,7 @@ public sealed class FurionStartupBannerHostTests
     private sealed class FakeLifetime : IHostApplicationLifetime
     {
         /// <summary>
-        /// 应用启动完成的取消源
+        /// 应用启动事件的取消源
         /// </summary>
         private readonly CancellationTokenSource _started = new();
 
@@ -325,7 +318,7 @@ public sealed class FurionStartupBannerHostTests
         public CancellationToken ApplicationStopped => CancellationToken.None;
 
         /// <summary>
-        /// 触发应用启动完成
+        /// 触发应用启动事件
         /// </summary>
         public void Start() => _started.Cancel();
 

@@ -10,14 +10,14 @@ namespace Furion.Tests;
 /// 插件可释放资源批量释放测试
 /// </summary>
 /// <remarks>
-/// 可释放资源指实现 IDisposable 或 IAsyncDisposable 的对象。
-/// 释放按登记顺序的逆序进行，异步释放先于同步释放。
+/// 可释放资源指实现 <see cref="IDisposable" /> 或 <see cref="IAsyncDisposable" /> 的对象。
+/// 先释放最后登记的资源，同时实现两种释放接口时优先异步释放。
 /// 单个资源失败或挂死不阻断其余资源释放。
 /// </remarks>
 public sealed class FurionPluginResourceLedgerTests
 {
     /// <summary>
-    /// 验证空对象登记返回假，空日志记录器拒绝
+    /// 验证登记为空的对象返回假，日志记录器为空时抛异常
     /// </summary>
     [Test]
     public async Task Register_NullResource_ReturnsFalseAndNullLoggerThrows()
@@ -101,8 +101,8 @@ public sealed class FurionPluginResourceLedgerTests
     {
         var order = new List<string>();
         var resources = new FurionPluginResourceLedger(NullLogger.Instance, TimeSpan.FromSeconds(5), "demo", TimeProvider.System);
-        resources.Register(new ThrowingSync());
         resources.Register(new SyncProbe("after", order));
+        resources.Register(new ThrowingSync());
 
         await resources.DisposeAllAsync(cancellationToken);
 
@@ -110,7 +110,7 @@ public sealed class FurionPluginResourceLedgerTests
     }
 
     /// <summary>
-    /// 验证资源释放响应取消只记为取消结局，卸载时只记录不抛出
+    /// 验证资源释放响应取消记为取消结局且不抛出
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -248,7 +248,7 @@ public sealed class FurionPluginResourceLedgerTests
     /// 释放时抛出取消异常的资源
     /// </summary>
     /// <remarks>
-    /// 验证取消结局只记录，卸载时只记录不抛出。
+    /// 验证取消只记录，释放不抛出。
     /// </remarks>
     private sealed class CancelingAsync : IAsyncDisposable
     {
@@ -260,13 +260,13 @@ public sealed class FurionPluginResourceLedgerTests
     /// 释放后挂死直到手动放行的异步资源
     /// </summary>
     /// <remarks>
-    /// DisposeAsync 等到 Release 放行才返回。
+    /// 异步释放等到 <see cref="Release" /> 放行才返回。
     /// 验证挂死资源被限时放弃且不阻断其余释放。
     /// </remarks>
     private sealed class HangingAsyncResource : IAsyncDisposable
     {
         /// <summary>
-        /// 完成信号，放行后 DisposeAsync 才返回
+        /// 挂死的释放等待的放行信号
         /// </summary>
         private readonly TaskCompletionSource _done = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -296,7 +296,7 @@ public sealed class FurionPluginResourceLedgerTests
     }
 
     /// <summary>
-    /// 验证释放开始后登记被拒绝且不阻塞调用方
+    /// 验证释放后登记被拒绝且不释放新资源
     /// </summary>
     [Test]
     public async Task Register_AfterDispose_ThrowsWithoutBlocking()
@@ -313,7 +313,7 @@ public sealed class FurionPluginResourceLedgerTests
     /// 验证多个挂死资源共享同一份释放预算
     /// </summary>
     /// <remarks>
-    /// 资源数由插件决定，逐个各给满限时会让停用耗时随资源数线性增长。
+    /// 释放总耗时受单份预算约束，不随挂死资源数线性增长。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

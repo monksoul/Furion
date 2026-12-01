@@ -11,13 +11,12 @@ namespace Furion.Tests;
 /// 运行时配置写入路径测试
 /// </summary>
 /// <remarks>
-/// 写入按原地更新，不整表复制。
 /// 读取与写入互斥。
 /// </remarks>
 public sealed class FurionConfigurationProviderTests
 {
     /// <summary>
-    /// 表很大时单键写入不复制整表
+    /// 验证表很大时单键写入不复制整表
     /// </summary>
     [Test]
     public async Task Set_LargeTable_DoesNotCopyTheWholeTable()
@@ -43,7 +42,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 按节整体替换只影响本节
+    /// 验证按节整体替换只影响本节
     /// </summary>
     [Test]
     public async Task ReplaceSection_ReplacesOnlyTheSection()
@@ -77,7 +76,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 删除键后读不到
+    /// 验证删除键后读不到
     /// </summary>
     [Test]
     public async Task Remove_KeyIsGone()
@@ -92,7 +91,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 空白节路径拒绝，不把根节清空
+    /// 验证空白节路径拒绝且不清空根节
     /// </summary>
     [Test]
     public async Task RemoveSection_Whitespace_ThrowsAndKeepsData()
@@ -106,7 +105,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 整节替换时同步清掉显式机密标记
+    /// 验证整节替换时同步清掉显式机密标记
     /// </summary>
     [Test]
     public async Task ReplaceSection_RemovedKey_AlsoDropsSecretMarker()
@@ -123,7 +122,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 受保护键在提供程序层直接拒绝，绕过写入门面同样无效
+    /// 验证提供程序层直接拒绝受保护键写入
     /// </summary>
     [Test]
     public async Task Set_ProtectedKey_Throws()
@@ -137,7 +136,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 整节替换删除受保护键时拒绝，且不产生部分写入
+    /// 验证整节替换删除受保护键时拒绝且无部分写入
     /// </summary>
     [Test]
     public async Task ReplaceSection_RemovingProtectedKey_ThrowsWithoutPartialWrite()
@@ -157,7 +156,7 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
-    /// 重载订阅者抛出时写入已提交且异常不外抛
+    /// 验证订阅者抛出时写入已提交且异常不外抛
     /// </summary>
     [Test]
     public async Task Set_SubscriberThrows_WriteCommitsAndExceptionIsIsolated()

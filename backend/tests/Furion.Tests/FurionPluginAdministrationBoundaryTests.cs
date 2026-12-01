@@ -42,7 +42,7 @@ public sealed class FurionPluginAdministrationBoundaryTests
     }
 
     /// <summary>
-    /// 管理控制台槽位的插件可以解析别的插件声明的管理面契约
+    /// 管理控制台槽位可解析别的插件声明的管理面契约
     /// </summary>
     /// <remarks>
     /// 管理面契约只对管理控制台槽位与声明者自身开放。
@@ -81,7 +81,7 @@ public sealed class FurionPluginAdministrationBoundaryTests
     }
 
     /// <summary>
-    /// 自报认领但从未注册该类型的插件不获得管理面契约豁免
+    /// 自报认领但未提供该服务的插件不获得管理面豁免
     /// </summary>
     /// <remarks>
     /// 未注册所声明服务类型的条目只告警，不登记归属。

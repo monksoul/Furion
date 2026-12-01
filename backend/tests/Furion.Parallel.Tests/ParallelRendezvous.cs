@@ -5,16 +5,16 @@
 namespace Furion.Parallel.Tests;
 
 /// <summary>
-/// 跨测试类并行会合点
+/// 同测试类并行会合点
 /// </summary>
 /// <remarks>
-/// 同一个测试类内的两个用例各自到达后同时放行，任一方未并行执行就会等到上限后失败。
-/// 上限用于把并行度缺失变成明确失败而不是挂起。
+/// 同一个测试类内的两个用例各自到达后同时放行，任一方未并行执行就会在 10 秒后失败。
+/// 上限让并行度缺失变成明确失败而不是挂起。
 /// </remarks>
 internal static class ParallelRendezvous
 {
     /// <summary>
-    /// 双方到达后完成
+    /// 双方到达后放行
     /// </summary>
     private static readonly TaskCompletionSource<bool> s_bothArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -27,7 +27,8 @@ internal static class ParallelRendezvous
     /// 到达并等待另一方
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>会合完成后返回已到达方数</returns>
+    /// <returns>会合后已到达方数</returns>
+    /// <exception cref="TimeoutException">10 秒内另一方未到达时抛出</exception>
     internal static async Task<int> ArriveAsync(CancellationToken cancellationToken)
     {
         var arrived = Interlocked.Increment(ref s_arrived);

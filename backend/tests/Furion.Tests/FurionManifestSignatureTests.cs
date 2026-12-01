@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 包签名值对象校验的测试
 /// </summary>
 /// <remarks>
-/// 作者指纹统一归一化为大写十六进制，非法指纹构造即拒绝。
+/// 作者指纹统一归一化为大写十六进制。
 /// </remarks>
 public sealed class FurionManifestSignatureTests
 {
@@ -16,8 +16,8 @@ public sealed class FurionManifestSignatureTests
     /// 验证作者指纹归一化为大写
     /// </summary>
     /// <remarks>
-    /// 清单校验负责 64 位十六进制格式。
-    /// 本用例只锁定大小写归一化口径。
+    /// 64 位十六进制格式由清单校验覆盖。
+    /// 本用例只锁定大小写归一化。
     /// </remarks>
     [Test]
     public async Task Fingerprint_IsNormalizedToUpperInvariant()

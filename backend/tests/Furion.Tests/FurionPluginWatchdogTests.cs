@@ -525,7 +525,7 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 插件承载的 HTTP 请求不被标记成插件回调上下文
+    /// 验证插件承载的 HTTP 请求不被标记成插件回调上下文
     /// </summary>
     /// <remarks>
     /// 标记只属于生命周期与事件回调。
@@ -636,7 +636,7 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 验证事件处理器在途放弃达到上限后插件被隔离，后续投递快速跳过且只记一次日志
+    /// 验证事件处理器放弃达上限后隔离并只记一次跳过日志
     /// </summary>
     /// <remarks>
     /// 达到上限后跳过后续投递。
@@ -863,10 +863,10 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 验证 HTTP 处理器在线程池上启动，守卫线程不被处理器阻塞
+    /// 验证 HTTP 处理器在线程池上启动
     /// </summary>
     /// <remarks>
-    /// 处理器改到线程池执行后，同步卡在首个 await 之前的处理器也无法阻止守卫按限时回写 504。
+    /// 处理器在线程池执行，守卫线程不被处理器占用。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -955,11 +955,11 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 测试用日志工厂，记录创建记录器时用的类别名
+    /// 记录创建记录器时类别名的测试日志工厂
     /// </summary>
     /// <remarks>
-    /// 替换真实工厂，CreateLogger 把类别名收进 Categories 后返回空日志。
-    /// 测试读 Categories 断言守卫超时日志落在 Furion.Watchdog 类别下。
+    /// 替换真实工厂，创建记录器时收集类别名并返回空日志。
+    /// 用例断言守卫超时日志落在 <c>Furion.Watchdog</c> 类别下。
     /// </remarks>
     private sealed class TrackingLoggerFactory : ILoggerFactory
     {
@@ -987,11 +987,11 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 测试用响应特性，HasStarted 恒报已开始
+    /// 恒报已开始的测试响应特性
     /// </summary>
     /// <remarks>
-    /// 每次读 HasStarted 都采样加一并返回真。
-    /// 断言守卫回写前二次采样发现响应已开始时断开连接，且不回写 504。
+    /// 每次读取是否已开始都采样加一并返回真。
+    /// 用例断言守卫回写前二次采样发现已开始时断开连接且不回写 504。
     /// </remarks>
     private sealed class StartedResponseFeature : HttpResponseFeature
     {
@@ -1010,11 +1010,11 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 测试用请求生命周期特性，记录连接是否被断开
+    /// 记录连接是否断开的测试生命周期特性
     /// </summary>
     /// <remarks>
-    /// 替换真实特性，Abort 只把 Aborted 置真，RequestAborted 可随意赋值。
-    /// 测试读 Aborted 断言守卫超时后断开了连接。
+    /// 替换真实特性，断开只把断开标志置真，请求取消令牌可随意赋值。
+    /// 用例读取断开标志，断言守卫超时后已断开连接。
     /// </remarks>
     private sealed class RecordingLifetimeFeature : IHttpRequestLifetimeFeature
     {
@@ -1031,11 +1031,11 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
-    /// 验证超时交接后处理器立即结束时守卫不再访问已释放的取消源
+    /// 验证超时交接后守卫不访问已释放的取消源
     /// </summary>
     /// <remarks>
-    /// 超时路径先把取消源交给观察器，观察器可在处理器已完成时立即释放它。
-    /// 守卫不能在交接之后再读取消源的 Token。
+    /// 超时路径先把取消源交给观察器，观察器可在处理器已完成时立即释放。
+    /// 守卫不能在交接之后再读取消源的令牌。
     /// </remarks>
     [Test]
     public async Task HttpGuard_HandlerCompletesDuringTimeoutHandoff_NeverThrows()
@@ -1067,8 +1067,8 @@ public sealed class FurionPluginWatchdogTests
     /// 测试用插件记录存储，保存时固定抛异常
     /// </summary>
     /// <remarks>
-    /// 替换真实存储，Load 与 Delete 不实现，SaveAsync 直接抛构造传入的异常。
-    /// 断言记录持久化失败被吞掉且取消照常传播。
+    /// 替换真实存储，读取与删除不实现，保存直接抛构造传入的异常。
+    /// 用例断言记录持久化失败被吞掉且取消照常传播。
     /// </remarks>
     /// <param name="exception">抛出的异常</param>
     private sealed class ThrowingStore(Exception exception) : IFurionPluginStore

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Options;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件登记宿主管线服务选项时的运行期告警测试
+/// 插件登记宿主管线服务选项的告警测试
 /// </summary>
 /// <remarks>
 /// 宿主管线服务选项只在宿主根容器生效，插件里登记不会生效。
@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionHostSurfaceAwarenessTests
 {
     /// <summary>
-    /// 插件登记宿主管线服务选项时发出告警事件与警告日志
+    /// 验证登记宿主管线选项发出告警事件与日志
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -98,7 +98,7 @@ public sealed class FurionHostSurfaceAwarenessTests
     }
 
     /// <summary>
-    /// 插件登记多个宿主管线服务选项时告警使用复数名词
+    /// 验证登记多项时告警文案用复数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -177,7 +177,7 @@ public sealed class FurionHostSurfaceAwarenessTests
     }
 
     /// <summary>
-    /// 框架自带的宿主面选项配置不产生告警
+    /// 验证框架自带的宿主面选项配置不产生告警
     /// </summary>
     [Test]
     public async Task CollectIgnoredRegistrations_FrameworkOptionSetups_AreNotReported()
@@ -192,7 +192,7 @@ public sealed class FurionHostSurfaceAwarenessTests
     }
 
     /// <summary>
-    /// 命中项超过清单上限时渲染短名清单与未列出条数
+    /// 验证超过清单上限时截断并列出未列出条数
     /// </summary>
     [Test]
     public async Task CollectIgnoredRegistrations_BeyondLimit_RendersShortNamesAndTruncationNote()
@@ -234,11 +234,11 @@ public sealed class FurionHostSurfaceAwarenessTests
 }
 
 /// <summary>
-/// 测试用日志提供器，把格式化日志文本收进列表
+/// 收集格式化日志文本的测试日志提供器
 /// </summary>
 /// <remarks>
-/// CreateLogger 产出挂同一个收集列表的记录器，多线程写入加锁。
-/// 测试读 Sink 断言宿主面登记告警日志的文案与错误码。
+/// 创建出的记录器共用同一个收集列表，多线程写入加锁。
+/// 供测试断言告警日志的文案与错误码。
 /// </remarks>
 /// <param name="Sink">日志文本收集目标</param>
 internal sealed class CapturingLoggerProvider(List<string> Sink) : ILoggerProvider
@@ -252,11 +252,10 @@ internal sealed class CapturingLoggerProvider(List<string> Sink) : ILoggerProvid
     }
 
     /// <summary>
-    /// 测试用日志记录器，把格式化文本追加到共享列表
+    /// 把格式化文本追加到共享列表的测试记录器
     /// </summary>
     /// <remarks>
-    /// IsEnabled 恒真，BeginScope 返回空，Log 用锁把 formatter 结果写进 Sink。
-    /// 与提供器配合供测试断言告警日志。
+    /// 所有级别都记录，写入按共享列表加锁。
     /// </remarks>
     /// <param name="Sink">日志文本收集目标</param>
     private sealed class CapturingLogger(List<string> Sink) : ILogger

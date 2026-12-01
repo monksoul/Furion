@@ -8,12 +8,13 @@ namespace Furion.Tests;
 /// 运行配置选项校验测试
 /// </summary>
 /// <remarks>
-/// 保存方式必须显式落在 File 或 Memory，反序列化得到的 Unknown 不得放行。
+/// 保存方式必须显式落在 <c>File</c> 或 <c>Memory</c>。
+/// 反序列化得到的 <c>Unknown</c> 不得放行。
 /// </remarks>
 public sealed class FurionConfigurationOptionsTests
 {
     /// <summary>
-    /// 验证 Unknown 保存方式被拒绝
+    /// 验证未知保存方式被拒绝
     /// </summary>
     [Test]
     public async Task Validate_RejectsUnknownPersistenceValue()
@@ -26,7 +27,7 @@ public sealed class FurionConfigurationOptionsTests
     }
 
     /// <summary>
-    /// 验证 File 与 Memory 保存方式通过校验
+    /// 验证文件与内存保存方式不抛异常
     /// </summary>
     [Test]
     [Arguments(FurionConfigurationPersistence.File)]

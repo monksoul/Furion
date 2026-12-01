@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed partial class FurionErrorCodeContractTests
 {
     /// <summary>
-    /// 验证平台、认证与请求域的错误码跨域唯一且格式合法
+    /// 验证平台、认证与请求域错误码唯一且格式合法
     /// </summary>
     [Test]
     public async Task ErrorCodes_AreUniqueAndWellFormed()
@@ -44,9 +44,9 @@ public sealed partial class FurionErrorCodeContractTests
     /// 从一个常量类型收集错误码字段
     /// </summary>
     /// <param name="codes">收集目标</param>
-    /// <param name="type">常量类型，空时忽略</param>
+    /// <param name="type">常量类型，为空时忽略</param>
     /// <param name="source">来源名称</param>
-    /// <param name="onlyCodeSuffix">是否只收集名称以 Code 结尾的字段</param>
+    /// <param name="onlyCodeSuffix">是否只收集名称以 <c>Code</c> 结尾的字段</param>
     private static void Collect(List<(string Source, string Name, string Value)> codes, Type? type, string source, bool onlyCodeSuffix)
     {
         if (type is null)
@@ -71,7 +71,7 @@ public sealed partial class FurionErrorCodeContractTests
     /// <summary>
     /// 小写蛇形分段错误码语法
     /// </summary>
-    /// <returns>正则</returns>
+    /// <returns>错误码格式正则</returns>
     [GeneratedRegex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$", RegexOptions.CultureInvariant)]
     private static partial Regex ErrorCodeSyntax();
 }

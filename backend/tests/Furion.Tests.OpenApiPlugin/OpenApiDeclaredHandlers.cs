@@ -10,8 +10,7 @@ namespace Furion.Tests.OpenApiPlugin;
 /// 声明式端点处理器
 /// </summary>
 /// <remarks>
-/// 处理器带 Obsolete 标注，只在文档扫描用例里当作已声明端点。
-/// 不要在产品的代码里调用。
+/// 处理器带 <c>[Obsolete]</c> 标注，只在文档扫描用例里使用。
 /// </remarks>
 public static class OpenApiDeclaredHandlers
 {
@@ -29,7 +28,7 @@ public static class OpenApiDeclaredHandlers
 /// 声明式端点载荷
 /// </summary>
 /// <remarks>
-/// 只作为 Echo 的请求体，用来确认请求体形状出现在文档里。
+/// 只作为 <c>Echo</c> 的请求体，其形状出现在文档里。
 /// </remarks>
 /// <param name="Value">载荷值</param>
 public sealed record DeclaredPayload(string Value);

@@ -8,7 +8,7 @@ namespace Furion.Tests.ModuleFixtures.Broken;
 /// 超时后仍尝试登记服务的模块
 /// </summary>
 /// <remarks>
-/// 装配动作故意超过限时，验证晚到的服务登记不会落到宿主集合。
+/// 装配耗时超过限时，晚到的服务登记不会落到宿主集合。
 /// </remarks>
 public sealed class SlowRegistrationModule : IFurionModule
 {
@@ -39,7 +39,7 @@ public sealed class SlowRegisteredService : ISlowRegisteredService;
 /// 读取异步本地值的模块
 /// </summary>
 /// <remarks>
-/// 验证模块装配保留调用方的执行上下文。
+/// 模块装配保留调用方的执行上下文。
 /// </remarks>
 public sealed class AmbientProbeModule : IFurionModule
 {

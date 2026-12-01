@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionUninstallRecordFailureTests
 {
     /// <summary>
-    /// 记录删除失败后重启，清扫删除僵尸记录与安装目录
+    /// 验证记录删除失败后重启清扫删除僵尸记录与目录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -56,7 +56,7 @@ public sealed class FurionUninstallRecordFailureTests
     }
 
     /// <summary>
-    /// 第一次删除失败、之后成功的插件记录存储假件
+    /// 首次删除失败、后续成功的插件记录存储假件
     /// </summary>
     /// <param name="inner">内部插件记录存储</param>
     private sealed class FailingOncePluginStore(IFurionPluginStore inner) : IFurionPluginStore

@@ -17,9 +17,8 @@ namespace Furion.Tests;
 public sealed class FurionAuthenticationBoundaryTests
 {
     /// <summary>
-    /// 插件代码里解析宿主控制面服务得到空，宿主自身解析照常
+    /// 验证插件代码解析宿主控制面服务为空而宿主照常
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task PluginCode_CannotResolveHostControlSurfaceServices()
     {
@@ -45,9 +44,8 @@ public sealed class FurionAuthenticationBoundaryTests
     }
 
     /// <summary>
-    /// 插件代码仍能解析普通宿主服务
+    /// 验证插件代码仍能解析普通宿主服务
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task PluginCode_ResolvesOrdinaryHostServices()
     {
@@ -67,12 +65,11 @@ public sealed class FurionAuthenticationBoundaryTests
     }
 
     /// <summary>
-    /// 看门狗回调里的插件代码不能解析宿主控制面服务
+    /// 验证看门狗回调里的插件代码不能解析控制面服务
     /// </summary>
     /// <remarks>
-    /// 认证方式与门禁都经看门狗回调执行，本用例钉住该路径的边界。
+    /// 认证方式与门禁都经看门狗回调执行。
     /// </remarks>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task WatchdogPluginCallback_CannotResolveHostControlSurfaceServices()
     {
@@ -118,7 +115,6 @@ public sealed class FurionAuthenticationBoundaryTests
         /// <typeparam name="TContext">请求上下文类型</typeparam>
         /// <param name="application">请求处理管道</param>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>完成启动的任务</returns>
         public Task StartAsync<TContext>(IHttpApplication<TContext> application, CancellationToken cancellationToken) where TContext : notnull
             => Task.CompletedTask;
 
@@ -126,7 +122,6 @@ public sealed class FurionAuthenticationBoundaryTests
         /// 停止服务
         /// </summary>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>完成停止的任务</returns>
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
         /// <summary>

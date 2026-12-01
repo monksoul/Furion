@@ -13,9 +13,8 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 协商指连接前向服务端换取连接令牌的请求。
-/// 自己做协商、WebSocket 握手与 JSON 协议帧收发，不依赖官方客户端库。
-/// 连接由调用方关闭。
-/// 供 hub 探针与授权用例共用。
+/// 自行完成协商、WebSocket 握手与协议帧收发，不依赖官方客户端库。
+/// 连接由调用方关闭，供 hub 探针与授权用例共用。
 /// </remarks>
 internal static class SignalRTestClient
 {
@@ -28,7 +27,7 @@ internal static class SignalRTestClient
     /// 单次调用与单帧接收的等待上限
     /// </summary>
     /// <remarks>
-    /// 服务端不回完成帧或只发心跳时，测试在 10 秒内失败而不是挂到程序集超时。
+    /// 服务端不回完成帧或只发心跳时，测试在 10 秒内失败。
     /// </remarks>
     private static readonly TimeSpan s_callTimeout = TimeSpan.FromSeconds(10);
 
@@ -71,7 +70,7 @@ internal static class SignalRTestClient
     }
 
     /// <summary>
-    /// 匿名建立 WebSocket 连接并完成 SignalR JSON 协议握手
+    /// 匿名建立 WebSocket 连接并握手
     /// </summary>
     /// <param name="baseAddress">宿主基地址</param>
     /// <param name="path">hub 路径</param>
@@ -82,7 +81,7 @@ internal static class SignalRTestClient
         ConnectAsync(baseAddress, path, connectionToken, null, cancellationToken);
 
     /// <summary>
-    /// 建立 WebSocket 连接并完成 SignalR JSON 协议握手
+    /// 建立 WebSocket 连接并握手
     /// </summary>
     /// <param name="baseAddress">宿主基地址</param>
     /// <param name="path">hub 路径</param>
@@ -113,7 +112,7 @@ internal static class SignalRTestClient
     /// <param name="target">方法名</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>调用结果</returns>
-    /// <exception cref="InvalidOperationException">调用未成功完成时抛出</exception>
+    /// <exception cref="InvalidOperationException">调用未成功时抛出</exception>
     public static async Task<string> InvokeAsync(ClientWebSocket socket, string target, CancellationToken cancellationToken)
     {
         var (completed, result) = await TryInvokeAsync(socket, target, cancellationToken);
@@ -126,15 +125,15 @@ internal static class SignalRTestClient
     }
 
     /// <summary>
-    /// 调用 hub 方法并观察是否成功完成
+    /// 调用 hub 方法并观察是否成功
     /// </summary>
     /// <remarks>
-    /// 连接被中止、方法返回错误或连接关闭都记为未成功完成，不抛出。
+    /// 接收阶段连接被中止、方法返回错误或连接关闭都记为未成功，不抛出。
     /// </remarks>
     /// <param name="socket">已握手的 WebSocket</param>
     /// <param name="target">方法名</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>成功完成返回真与结果，否则返回假与空</returns>
+    /// <returns>成功返回真与结果，否则返回假与空</returns>
     public static async Task<(bool Completed, string? Result)> TryInvokeAsync(ClientWebSocket socket, string target, CancellationToken cancellationToken)
     {
         var (completed, result, _) = await TryInvokeDetailedAsync(socket, target, cancellationToken);
@@ -142,15 +141,15 @@ internal static class SignalRTestClient
     }
 
     /// <summary>
-    /// 调用 hub 方法并观察是否成功完成，附带错误帧文本
+    /// 调用 hub 方法并观察结果与错误帧
     /// </summary>
     /// <remarks>
-    /// 连接被中止、方法返回错误或连接关闭都记为未成功完成，不抛出。
+    /// 接收阶段连接被中止、方法返回错误或连接关闭都记为未成功，不抛出。
     /// </remarks>
     /// <param name="socket">已握手的 WebSocket</param>
     /// <param name="target">方法名</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>成功完成返回真与结果，否则返回假与错误帧文本</returns>
+    /// <returns>成功返回真与结果，否则返回假与错误帧文本</returns>
     public static async Task<(bool Completed, string? Result, string? Error)> TryInvokeDetailedAsync(ClientWebSocket socket, string target, CancellationToken cancellationToken)
     {
         var invocationId = Guid.NewGuid().ToString("N");
@@ -190,7 +189,7 @@ internal static class SignalRTestClient
     }
 
     /// <summary>
-    /// 接收一条完整 WebSocket 文本消息
+    /// 接收一条完整 WebSocket 消息
     /// </summary>
     /// <param name="socket">WebSocket</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -224,7 +223,6 @@ internal static class SignalRTestClient
     /// </summary>
     /// <param name="socket">WebSocket</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成处理的任务</returns>
     public static async Task CloseAsync(ClientWebSocket socket, CancellationToken cancellationToken)
     {
         if (socket.State is WebSocketState.Open)

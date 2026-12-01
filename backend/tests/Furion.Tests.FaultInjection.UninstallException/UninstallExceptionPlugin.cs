@@ -10,8 +10,8 @@ namespace Furion.Tests.FaultInjection.UninstallException;
 /// 卸载异常插件
 /// </summary>
 /// <remarks>
-/// 停止时始终抛异常，用来验证卸载时捕获异常后继续清理。
-/// 卸载要必须不留残留，也不能让插件异常拖死宿主。
+/// 停止时始终抛异常，验证卸载时捕获异常后继续清理。
+/// 卸载后必须不留残留，插件异常不能拖死宿主。
 /// </remarks>
 public sealed class UninstallExceptionPlugin : IFurionPlugin
 {

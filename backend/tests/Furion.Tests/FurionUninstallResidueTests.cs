@@ -19,12 +19,12 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件卸载后不留下残留的测试
+/// 插件卸载后的残留与待重启测试
 /// </summary>
 /// <remarks>
 /// 与串行宿主资源用例共用一把锁，运行时独占宿主资源。
 /// 用例真实装卸插件包，等装载插件的容器被回收，机器忙时可能等得较久。
-/// 部分用例会人工锚定容器制造不可回收的场面，用来检查待重启登记。
+/// 部分用例人工锚定容器制造不可回收的场面，检查待重启登记。
 /// </remarks>
 public sealed class FurionUninstallResidueTests
 {
@@ -37,7 +37,7 @@ public sealed class FurionUninstallResidueTests
     /// 残留断言使用的事件与请求条数
     /// </summary>
     /// <remarks>
-    /// 只验证卸载后订阅与在飞请求清零，不承担规模压测。
+    /// 只验证卸载后订阅与在途请求清零，不承担规模压测。
     /// 万级规模见规模用例。
     /// </remarks>
     private const int ProbeCount = 100;
@@ -46,13 +46,13 @@ public sealed class FurionUninstallResidueTests
     /// 卸载残留测试用的事件负载
     /// </summary>
     /// <remarks>
-    /// 携带一个序号，验证卸载后事件订阅无残留、消息不再被投递。
+    /// 序号区分多次发布。
     /// </remarks>
     /// <param name="Value">序号</param>
     private sealed record ResidueEvent(int Value);
 
     /// <summary>
-    /// 真实插件卸载后注册中心、事件、执行中请求、目录与装载上下文零残留
+    /// 验证真实插件卸载后注册中心、事件、请求与目录零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -133,7 +133,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 禁用与卸载共用同一条释放路径，三轮装卸零残留
+    /// 验证三轮禁用启用与卸载后零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -179,11 +179,10 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 禁用后立即卸载仍保留装载上下文追踪
+    /// 验证禁用后立即卸载仍保留装载上下文追踪
     /// </summary>
     /// <remarks>
-    /// 禁用后宿主不再提供运行时程序集，卸载必须沿用禁用时登记的弱引用。
-    /// 测试强引用装载上下文，确保它不会被提前回收。
+    /// 禁用后宿主不再提供运行时程序集，卸载沿用禁用时登记的弱引用。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -208,7 +207,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 反复安装、反射调用、卸载，每轮装载上下文都被回收
+    /// 验证反复安装、调用、卸载后每轮装载上下文都被回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -228,7 +227,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 禁用后插件归属事件订阅被清除，再发布事件不到达
+    /// 验证禁用后插件事件订阅被清除且发布不再到达
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -270,7 +269,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 入口程序集未导出插件类型时按契约异常码隔离
+    /// 验证入口程序集未导出插件类型时按契约异常码隔离
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -314,7 +313,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 人工锚定装载上下文制造不可回收根时，卸载登记待重启，释放锚后回收
+    /// 验证锚定装载上下文时卸载登记待重启，释放后回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -356,10 +355,11 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 缓存驱逐不完整时不安卸载装载上下文并登记待重启
+    /// 验证缓存驱逐不完整时不卸载装载上下文并登记待重启
     /// </summary>
     /// <remarks>
-    /// 锚点超时说明仍有后台线程强持装载上下文，此时强行卸载既回收不了，也会让日志谎称已卸载。
+    /// 锚点超时表示仍有后台线程强持装载上下文。
+    /// 强行卸载既回收不了，也会谎报已卸载。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -396,12 +396,12 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 停用被推迟时不由后台回收越权驱逐缓存
+    /// 验证停用推迟时后台回收不越权驱逐缓存
     /// </summary>
     /// <remarks>
-    /// 宿主在停用阶段判定不能安全释放时会跳过缓存驱逐并登记待重启，判定依据是在途请求未在宽限内排空。
-    /// 此时插件代码仍在运行，后台回收再补一次驱逐既违背宿主的判定，也对仍在执行的请求不安全。
-    /// 缓存驱逐只由宿主在释放点执行，后台回收不得越权补做。
+    /// 宿主判定不能安全释放时会跳过缓存驱逐并登记待重启。
+    /// 判据是在途请求未在宽限内排空。
+    /// 缓存驱逐只由宿主在释放点执行。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -458,7 +458,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 永不返回的缓存锚点
+    /// 阻塞缓存驱逐的缓存锚点
     /// </summary>
     private sealed class BlockingCacheAnchor : IFurionCacheAnchor
     {
@@ -468,7 +468,7 @@ public sealed class FurionUninstallResidueTests
         private readonly ManualResetEventSlim _release = new(false);
 
         /// <summary>
-        /// 锚点持有的插件程序集，使装载上下文在释放前保持存活
+        /// 锚点持有的插件程序集，释放时清空
         /// </summary>
         private Assembly? _pinnedAssembly;
 
@@ -508,7 +508,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 执行单轮安装、反射调用、卸载并返回装载上下文弱引用
+    /// 执行单轮安装、调用、卸载并返回装载上下文弱引用
     /// </summary>
     /// <param name="registry">插件注册中心</param>
     /// <param name="host">插件运行宿主</param>
@@ -529,10 +529,10 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 持有装载上下文强引用并执行卸载，回收窗口内人工根存活
+    /// 锚定装载上下文时执行卸载并等待回收窗口结束
     /// </summary>
     /// <remarks>
-    /// 回收在后台推进，调用方保持人工根存活到回收窗口期满，卸载才会对未回收登记待重启。
+    /// 调用方保持人工根存活到回收窗口期满。
     /// </remarks>
     /// <param name="registry">插件注册中心</param>
     /// <param name="anchor">被锚定的插件装载上下文</param>
@@ -576,10 +576,10 @@ public sealed class FurionUninstallResidueTests
         PluginResidueAssertions.CaptureLoadContext(host, PluginId);
 
     /// <summary>
-    /// 反射调用插件入口方法，调用结束不把插件类型留在测试栈帧
+    /// 反射调用插件入口方法并返回结果
     /// </summary>
     /// <param name="host">运行宿主</param>
-    /// <returns>插件 Add 方法的返回值</returns>
+    /// <returns>插件入口方法的返回值</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int InvokePluginAdd(FurionPluginRuntimeHost host)
     {
@@ -588,7 +588,7 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 创建已装载插件装载上下文的强类型弱引用
+    /// 为当前插件装载上下文创建强类型弱引用
     /// </summary>
     /// <param name="host">运行宿主</param>
     /// <returns>装载上下文的强类型弱引用</returns>
@@ -609,7 +609,7 @@ public sealed class FurionUninstallResidueTests
         PluginResidueAssertions.AssertCollectedAsync(loadContext, "The plugin load context was not collected after uninstall.", cancellationToken);
 
     /// <summary>
-    /// 限时重算残留报告，直到装载上下文回收后定为 Clean
+    /// 限时重算残留报告，直到状态为 <see cref="FurionPluginResidueStatus.Clean" />
     /// </summary>
     /// <param name="diagnoser">残留诊断器</param>
     /// <param name="contextReference">装载上下文弱引用</param>
@@ -689,7 +689,7 @@ public sealed class FurionUninstallResidueTests
         private readonly ConcurrentDictionary<string, int> _evictions = new(StringComparer.Ordinal);
 
         /// <inheritdoc />
-        /// <exception cref="ArgumentNullException">context 为 null 时抛出</exception>
+        /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
         public void Evict(FurionCacheEvictionContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
@@ -700,7 +700,7 @@ public sealed class FurionUninstallResidueTests
         /// 读取指定插件被驱逐的次数
         /// </summary>
         /// <param name="pluginId">插件标识</param>
-        /// <returns>已执行次数，没有记录时为零</returns>
+        /// <returns>驱逐次数，没有记录时为零</returns>
         public int Evictions(string pluginId) => _evictions.TryGetValue(pluginId, out var count) ? count : 0;
     }
 

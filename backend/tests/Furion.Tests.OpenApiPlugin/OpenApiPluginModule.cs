@@ -14,13 +14,12 @@ using Microsoft.OpenApi;
 namespace Furion.Tests.OpenApiPlugin;
 
 /// <summary>
-/// OpenApi 测试插件的模块
+/// OpenAPI 测试插件的模块
 /// </summary>
 /// <remarks>
 /// 装配 Swagger 文档生成与 SwaggerUI，再映射三个探测端点。
-/// 接口面是一组已登记的 API 描述，默认只含本插件贡献的接口。
-/// 配置 ApiSurface 为 application 时暴露整个应用的接口。
-/// application 面 Swagger 文档纳入宿主与全部已启用插件的 XML 注释，否则只纳入当前插件的 XML 注释。
+/// 接口面默认只含本插件贡献的接口，配置 <c>ApiSurface</c> 为 <c>application</c> 时含整个应用的接口。
+/// 应用面文档纳入宿主与全部已启用插件的 XML 注释，否则只纳入当前插件的。
 /// </remarks>
 internal sealed class OpenApiPluginModule : IFurionModule
 {

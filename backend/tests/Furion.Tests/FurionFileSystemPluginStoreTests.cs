@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// 文件系统插件记录存储的测试
 /// </summary>
 /// <remarks>
-/// 记录按插件一个 JSON 文件存放，保存同一插件会替换旧记录。
+/// 记录按插件分文件存放，保存同一插件会替换旧记录。
 /// 单个文件损坏时装载会跳过，其余记录照常装载。
 /// 记录里的安装目录不写进文件，装载回来是空字符串。
 /// </remarks>
@@ -99,7 +99,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证签名、是否签名与作者信任状态随记录往返
+    /// 验证签名与信任状态随记录往返
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -139,11 +139,8 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证记录文件以 UTF-8 原样落盘中文与依赖约束
+    /// 验证记录文件以 UTF-8 原样落盘中文与依赖
     /// </summary>
-    /// <remarks>
-    /// 无转义，人眼可检视。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Save_WritesReadableUtf8Chinese(CancellationToken cancellationToken)
@@ -168,7 +165,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证同一插件重复保存只保留最新一条且不影响其他插件
+    /// 验证重复保存只保留最新记录且不影响其他插件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -215,7 +212,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证删除文件内不存在的插件时原样保留全部记录
+    /// 验证删除不存在的插件时保留全部记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -250,7 +247,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证损坏的记录文件装载时被跳过且其余记录照常装载
+    /// 验证损坏记录被跳过且其余记录照常装载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -270,7 +267,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证保存只写自身记录文件，损坏的兄弟文件在装载时被跳过
+    /// 验证保存只写自身记录，损坏兄弟文件被跳过
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -288,7 +285,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证删除只针对目标记录文件，损坏的兄弟文件在装载时被跳过
+    /// 验证删除只动目标记录，损坏兄弟文件被跳过
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -308,7 +305,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证单文件形态只读删除失败时保留并下次重试
+    /// 验证单文件只读时装载返回空且保留文件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -332,10 +329,9 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证装载真实记录往返一致
+    /// 验证保存的真实记录装载后标识一致
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task LoadAsync_RealRecords_RoundTripsAsync(CancellationToken cancellationToken)
     {
@@ -347,10 +343,9 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证内容为 null 的记录文件装载按空清单处理
+    /// 验证内容为空的记录文件装载返回空清单
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task LoadAsync_NullContent_ReturnsEmptyAsync(CancellationToken cancellationToken)
     {
@@ -362,7 +357,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证内容为 null 的记录文件删除时原样保留
+    /// 验证内容为空的记录文件删除时原样保留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -378,7 +373,7 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证内容为 null 的记录文件按空清单装载
+    /// 验证内容为空的记录文件装载返回空清单
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

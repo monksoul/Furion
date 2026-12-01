@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginCallLoopbackTests
 {
     /// <summary>
-    /// 回环主机名别名与 IP 均由统一判定识别
+    /// 验证回环主机名别名与 IP 都被识别
     /// </summary>
     [Test]
     public async Task IsLoopbackHost_RecognizesAliases()
@@ -46,7 +46,7 @@ public sealed class FurionPluginCallLoopbackTests
     }
 
     /// <summary>
-    /// 验证显式回环 http 绑定原样采用
+    /// 验证显式回环 HTTP 绑定原样采用
     /// </summary>
     [Test]
     public async Task ExplicitLoopbackHttp_UsedAsIs()
@@ -102,7 +102,7 @@ public sealed class FurionPluginCallLoopbackTests
     /// 测试用 ASP.NET Core 服务器替身
     /// </summary>
     /// <remarks>
-    /// StartAsync 与 StopAsync 直接完成，只挂地址特征供基址解析读取。
+    /// 启动与停止不做任何事，只挂地址特征供基址解析读取。
     /// </remarks>
     /// <param name="features">地址特征集合</param>
     private sealed class FakeServer(IFeatureCollection features) : IServer

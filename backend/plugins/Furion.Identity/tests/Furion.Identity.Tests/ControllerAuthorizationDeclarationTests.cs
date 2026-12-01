@@ -14,14 +14,13 @@ namespace Furion.Identity.Tests;
 /// 身份插件控制器授权声明的检查
 /// </summary>
 /// <remarks>
-/// 反射扫描全部控制器动作。
-/// 每个动作在类级或动作级必须显式声明权限或显式允许匿名。
+/// 每个动作在类级或动作级必须显式授权或显式允许匿名。
 /// 两者都没有就判失败。
 /// </remarks>
 public sealed class ControllerAuthorizationDeclarationTests
 {
     /// <summary>
-    /// 每个控制器动作都有显式授权声明或显式 AllowAnonymous
+    /// 验证控制器动作都有显式授权或匿名声明
     /// </summary>
     [Test]
     public async Task EveryControllerAction_HasExplicitAuthorizationDeclaration()

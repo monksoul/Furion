@@ -12,7 +12,8 @@ namespace Furion.Tests;
 /// 进程型插件协议默认值的测试
 /// </summary>
 /// <remarks>
-/// 契约默认值、包裹类型默认值与清单 Schema 默认值必须同源，任一处漂移即失败。
+/// 契约默认值、包裹类型默认值与清单 Schema 默认值必须同源。
+/// 任一处漂移即失败。
 /// </remarks>
 public sealed class FurionPluginProcessDefaultsTests
 {
@@ -31,10 +32,11 @@ public sealed class FurionPluginProcessDefaultsTests
     }
 
     /// <summary>
-    /// 验证清单 Schema 的默认值与协议常量一致
+    /// 验证清单 Schema 默认值与协议常量一致
     /// </summary>
     /// <remarks>
-    /// Schema 以 JSON 文本随契约程序集分发，Schema 随契约程序集分发，改协议常量必须同步改 Schema。
+    /// Schema 以 JSON 文本随契约程序集分发。
+    /// 协议常量变化必须同步到 Schema 声明。
     /// </remarks>
     [Test]
     public async Task ManifestSchemaDefaults_MatchProtocolConstants()
@@ -49,7 +51,7 @@ public sealed class FurionPluginProcessDefaultsTests
     }
 
     /// <summary>
-    /// 验证未声明端口的清单可以用主端口名声明健康探针
+    /// 验证未声明端口时健康探针可用主端口名
     /// </summary>
     /// <remarks>
     /// 端口由宿主在激活时自动提供，清单侧只声明名字。
@@ -78,9 +80,9 @@ public sealed class FurionPluginProcessDefaultsTests
     }
 
     /// <summary>
-    /// 读取 Schema 里某个属性声明的默认值
+    /// 读取 Schema 属性的默认值
     /// </summary>
-    /// <param name="definitions">Schema 的 $defs 节点</param>
+    /// <param name="definitions">Schema 的 <c>$defs</c> 节点</param>
     /// <param name="definitionName">定义名</param>
     /// <param name="propertyName">属性名</param>
     /// <returns>默认值字符串</returns>

@@ -10,7 +10,8 @@ namespace Furion.Tests;
 /// SignalR 集成测试的宿主装配入口
 /// </summary>
 /// <remarks>
-/// 测试宿主把 Furion:Security:AllowEphemeralKeys 设为 true，插件超时与包信任策略取统一测试值。
+/// 测试宿主把 <c>Furion:Security:AllowEphemeralKeys</c> 设为真。
+/// 插件启动、停止与卸载上限分别为 10 秒、5 秒、3 秒，包信任策略为警告。
 /// </remarks>
 internal static class SignalRTestHost
 {
@@ -53,7 +54,7 @@ internal static class SignalRTestHost
     }
 
     /// <summary>
-    /// 启动宿主并安装一个已启用的 SignalR 探针插件
+    /// 启动宿主并安装已启用的探针插件
     /// </summary>
     /// <param name="contentRoot">宿主内容根目录</param>
     /// <param name="pluginId">插件标识</param>
@@ -82,7 +83,7 @@ internal static class SignalRTestHost
     }
 
     /// <summary>
-    /// 安装 SignalR 探针插件并确认已启用
+    /// 安装探针插件并确认已启用
     /// </summary>
     /// <param name="services">宿主服务提供器</param>
     /// <param name="pluginId">插件标识</param>

@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 检查语义化版本的解析、大小比较与相等判断。
-/// 构建元数据只影响相等判断，不影响大小比较。
+/// 构建元数据不参与优先级比较，也不参与相等判断。
 /// </remarks>
 public sealed class FurionSemanticVersionTests
 {
@@ -90,7 +90,7 @@ public sealed class FurionSemanticVersionTests
     }
 
     /// <summary>
-    /// 验证解析异常
+    /// 验证解析空文本与非法文本抛异常
     /// </summary>
     [Test]
     public async Task Parse_InvalidText_Throws()

@@ -24,7 +24,7 @@ public sealed class FurionAdministrationContractIsolationTests
     private sealed class AdministrationProbeContract : IAdministrationProbeContract;
 
     /// <summary>
-    /// 键控解析不返回受保护的管理面契约
+    /// 验证键控解析不返回受保护的管理面契约
     /// </summary>
     [Test]
     public async Task GetKeyedService_ProtectedAdministrationContract_ReturnsNull()
@@ -41,7 +41,7 @@ public sealed class FurionAdministrationContractIsolationTests
     }
 
     /// <summary>
-    /// 复数解析不聚合受保护的管理面契约
+    /// 验证复数解析不聚合受保护的管理面契约
     /// </summary>
     [Test]
     public async Task GetService_EnumerableOfProtectedContract_IsEmpty()
@@ -56,7 +56,7 @@ public sealed class FurionAdministrationContractIsolationTests
     }
 
     /// <summary>
-    /// 可解析判定不报告受保护的管理面契约
+    /// 验证可解析判定不报告受保护的管理面契约
     /// </summary>
     [Test]
     public async Task IsService_ProtectedAdministrationContract_ReturnsFalse()
@@ -68,7 +68,7 @@ public sealed class FurionAdministrationContractIsolationTests
     }
 
     /// <summary>
-    /// 已获管理面授权的插件仍可解析受保护契约
+    /// 验证已获管理面授权的插件仍可解析受保护契约
     /// </summary>
     [Test]
     public async Task GetKeyedService_GrantedAdministration_ReturnsInstance()
@@ -89,8 +89,8 @@ public sealed class FurionAdministrationContractIsolationTests
     /// </summary>
     /// <param name="provider">插件自有服务提供器</param>
     /// <param name="isProtected">管理面契约判定</param>
-    /// <param name="granted">是否已获管理面授权</param>
-    /// <param name="crossAll">跨插件复数解析委托</param>
+    /// <param name="granted">是否已获管理面授权，默认假</param>
+    /// <param name="crossAll">跨插件复数解析委托，默认空</param>
     /// <returns>受限视图</returns>
     private static FurionPluginServiceScope CreateScope(IServiceProvider provider, Func<Type, bool> isProtected, bool granted = false, Func<Type, IEnumerable<object>>? crossAll = null) =>
         new(

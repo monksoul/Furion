@@ -15,7 +15,7 @@ namespace Furion.Tests;
 public sealed class FurionDiscoveryStoreBoundsTests
 {
     /// <summary>
-    /// 多插件写入时合计条数不超过全局上限
+    /// 验证多插件写入时合计条数不超过全局上限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -39,7 +39,7 @@ public sealed class FurionDiscoveryStoreBoundsTests
     }
 
     /// <summary>
-    /// 单插件写满后按插件上限淘汰最旧记录
+    /// 验证单插件写满后按插件上限淘汰最旧记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -64,7 +64,7 @@ public sealed class FurionDiscoveryStoreBoundsTests
     }
 
     /// <summary>
-    /// 造一条发现记录
+    /// 创建一条发现记录
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="index">序号</param>

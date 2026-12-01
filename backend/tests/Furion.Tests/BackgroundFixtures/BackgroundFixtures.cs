@@ -229,13 +229,13 @@ public class ScaleBackgroundService : BackgroundService
 /// 按配置规模注册后台服务的夹具模块
 /// </summary>
 /// <remarks>
-/// 注册规模从配置键 Furion:Tests:BackgroundScale 读取。
-/// 缺省 10000，每个实例都注册成独立的 IHostedService。
+/// 注册规模从配置键 <c>Furion:Tests:BackgroundScale</c> 读取。
+/// 默认 10000，每个实例都注册成独立的 IHostedService。
 /// </remarks>
 public sealed class BackgroundScaleModule : IFurionModule
 {
     /// <summary>
-    /// 注册规模缺省值
+    /// 注册规模默认值
     /// </summary>
     private const int DefaultScale = 10_000;
 

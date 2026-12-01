@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginInvocationGuardTests
 {
     /// <summary>
-    /// 验证调用限时元数据同时是可贴到方法与类型上的特性
+    /// 验证限时元数据可标注方法与类型
     /// </summary>
     [Test]
     public async Task InvocationMetadata_IsAttributeForMethodsAndTypes()
@@ -31,7 +31,7 @@ public sealed class FurionPluginInvocationGuardTests
     }
 
     /// <summary>
-    /// 验证连续超时达到阈值后快速失败且不再创建执行任务
+    /// 验证连续超时达阈值后请求失败且不再执行
     /// </summary>
     [Test]
     public async Task InvokeAsync_RepeatedTimeouts_QuarantinesAndStopsSpawning()
@@ -85,7 +85,7 @@ public sealed class FurionPluginInvocationGuardTests
     }
 
     /// <summary>
-    /// 验证持续写出的长响应不会被总时长误杀
+    /// 验证响应已开始后继续写出不受限时终止
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -150,7 +150,7 @@ public sealed class FurionPluginInvocationGuardTests
     }
 
     /// <summary>
-    /// 验证禁用限时的端点直接续行
+    /// 验证禁用限时的端点直接放行
     /// </summary>
     [Test]
     public async Task InvokeAsync_DisableTimeout_RunsWithoutWatchdog()
@@ -195,7 +195,7 @@ public sealed class FurionPluginInvocationGuardTests
     }
 
     /// <summary>
-    /// 验证客户端伪造 Accept 事件流不能绕过终端限时
+    /// 验证伪造 <c>Accept</c> 事件流不能绕过限时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -217,7 +217,7 @@ public sealed class FurionPluginInvocationGuardTests
     }
 
     /// <summary>
-    /// 验证端点声明事件流产出时不套终端限时
+    /// 验证端点声明事件流时跳过终端限时
     /// </summary>
     [Test]
     public async Task InvokeAsync_EndpointProducesEventStream_SkipsWatchdog()
@@ -250,7 +250,7 @@ public sealed class FurionPluginInvocationGuardTests
     /// 创建带插件归属与调用限时元数据的端点
     /// </summary>
     /// <param name="invocation">调用限时元数据</param>
-    /// <param name="pluginId">插件标识</param>
+    /// <param name="pluginId">插件标识，默认 demo</param>
     /// <returns>插件端点</returns>
     private static Endpoint CreateEndpoint(FurionPluginInvocationMetadataAttribute invocation, string pluginId = "demo") => new(
         static _ => Task.CompletedTask,

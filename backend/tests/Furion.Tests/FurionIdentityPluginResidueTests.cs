@@ -20,8 +20,8 @@ namespace Furion.Tests;
 /// 身份插件卸载后不留残留的测试
 /// </summary>
 /// <remarks>
-/// 安装目录要等装载上下文回收后才能删除。
-/// 存在待重启登记时跳过目录删除检查。
+/// Windows 上安装目录与数据目录留到宿主重启清理。
+/// POSIX 上安装目录在卸载时当场删除。
 /// </remarks>
 public sealed class FurionIdentityPluginResidueTests
 {
@@ -48,7 +48,7 @@ public sealed class FurionIdentityPluginResidueTests
     }
 
     /// <summary>
-    /// 验证签名密钥不足 32 个 UTF-8 字节时插件加载即失败
+    /// 验证签名密钥不是 32 字节随机 base64 时插件加载失败
     /// </summary>
     /// <remarks>
     /// 失败发生在模块装配期，不等到首个认证请求。
@@ -81,14 +81,12 @@ public sealed class FurionIdentityPluginResidueTests
     }
 
     /// <summary>
-    /// 卸载身份插件后运行时面全部清空，私有原生依赖钉住装载上下文时按台账待重启
+    /// 验证卸载身份插件后运行时面清空并按台账登记待重启
     /// </summary>
     /// <remarks>
-    /// 安装后认证守门、认证方式、令牌面与用户目录都能解析。
     /// 卸载后服务面、端点与注册记录全部清空。
     /// 私有依赖钉住旧装载上下文时登记待重启与待清理，由宿主重启完成物理清理。
-    /// POSIX 上数据目录可能被已删除的插件重建，由待清理台账与重启清扫处理。
-    /// 其他插件的零残留判据不受影响。
+    /// POSIX 上数据目录可能被已删除插件重建，由待清理台账与重启清扫处理。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

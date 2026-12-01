@@ -15,12 +15,12 @@ using System.Text.Json;
 namespace Furion.Sandbox.Tests;
 
 /// <summary>
-/// 运行时配置检视控制器测试
+/// 运行时配置读写控制器测试
 /// </summary>
 public sealed class SettingsControllerTests
 {
     /// <summary>
-    /// 检视返回分层配置项，机密键值为空
+    /// 验证检视返回分层配置项且机密键值为空
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -38,7 +38,7 @@ public sealed class SettingsControllerTests
     }
 
     /// <summary>
-    /// 只留在内存的保存方式报 memory
+    /// 验证内存保存方式返回 <c>memory</c> 存储标识
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -53,7 +53,7 @@ public sealed class SettingsControllerTests
     }
 
     /// <summary>
-    /// 可用时写入调用管理面并返回已变更
+    /// 验证可用时写入调用管理面并返回已变更
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -72,7 +72,7 @@ public sealed class SettingsControllerTests
     }
 
     /// <summary>
-    /// 配置写入留下管理审计，写入与移除各记一条
+    /// 验证写入与移除各记一条管理审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -99,7 +99,7 @@ public sealed class SettingsControllerTests
     }
 
     /// <summary>
-    /// 空请求体拒绝写入，且不调用管理面
+    /// 验证空请求体拒绝写入且不调用管理面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -115,7 +115,7 @@ public sealed class SettingsControllerTests
     }
 
     /// <summary>
-    /// 空对象缺少 value 属性时拒绝写入，且不调用管理面
+    /// 验证缺少 <c>value</c> 属性时拒绝写入且不调用管理面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -131,7 +131,7 @@ public sealed class SettingsControllerTests
     }
 
     /// <summary>
-    /// 不可用时写入回 503，且不调用管理面
+    /// 验证不可用时写入返回 503 且不调用管理面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -160,7 +160,7 @@ internal sealed class StubSettingsAdministration : IFurionConfigurationAdministr
     public FurionConfigurationPersistence Persistence { get; set; } = FurionConfigurationPersistence.File;
 
     /// <summary>
-    /// 记录写入调用
+    /// 已记录的写入调用
     /// </summary>
     public List<(string Key, string? Value, bool IsSecret)> Sets { get; } = [];
 

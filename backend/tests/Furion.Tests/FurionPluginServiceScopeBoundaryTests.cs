@@ -8,13 +8,14 @@ namespace Furion.Tests;
 /// 插件受限服务视图的边界与枚举包装测试
 /// </summary>
 /// <remarks>
-/// 视图自身就是 IServiceProviderIsService 与 IServiceProviderIsKeyedService 的实现。
-/// IsService 与 GetService 必须对同一批探测类型给出一致答案，跨插件视图也必须一致。
+/// 视图自身就是 <see cref="IServiceProviderIsService" /> 与 <see cref="IServiceProviderIsKeyedService" /> 的实现。
+/// <c>IsService</c> 与 <c>GetService</c> 对同一批探测类型必须给出一致答案。
+/// 跨插件视图的判定也必须一致。
 /// </remarks>
 public sealed class FurionPluginServiceScopeBoundaryTests
 {
     /// <summary>
-    /// 枚举包装返回视图自身且与服务解析判定一致
+    /// 验证枚举包装返回视图自身且判定一致
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -49,7 +50,7 @@ public sealed class FurionPluginServiceScopeBoundaryTests
     }
 
     /// <summary>
-    /// 跨插件视图解析同一宿主框架面时答案一致
+    /// 验证跨插件视图对同一框架面判定一致
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

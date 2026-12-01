@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionModuleContractTests
 {
     /// <summary>
-    /// 验证模块上下文三类空参数各自抛出参数异常
+    /// 验证模块上下文三类空参数各自抛出参数空异常
     /// </summary>
     [Test]
     public async Task ModuleContext_NullArguments_ThrowArgumentNullException()
@@ -70,7 +70,7 @@ public sealed class FurionModuleContractTests
     }
 
     /// <summary>
-    /// 验证构建期上下文空服务集合抛出参数异常
+    /// 验证构建期上下文空服务集合抛出参数空异常
     /// </summary>
     [Test]
     public async Task ModuleBuilderContext_NullServices_ThrowsArgumentNullException()
@@ -82,7 +82,7 @@ public sealed class FurionModuleContractTests
     }
 
     /// <summary>
-    /// 验证构建期上下文空环境抛出参数异常
+    /// 验证构建期上下文空环境抛出参数空异常
     /// </summary>
     [Test]
     public async Task ModuleBuilderContext_NullEnvironment_ThrowsArgumentNullException()
@@ -119,7 +119,7 @@ public sealed class FurionModuleContractTests
     }
 
     /// <summary>
-    /// 验证应用期上下文空应用抛出参数异常
+    /// 验证应用期上下文空管道抛出参数空异常
     /// </summary>
     [Test]
     public async Task ModuleAppContext_NullApp_ThrowsArgumentNullException()
@@ -203,7 +203,7 @@ public sealed class FurionModuleContractTests
     }
 
     /// <summary>
-    /// 验证模块选项空清单抛出参数异常
+    /// 验证模块选项空清单抛出参数空异常
     /// </summary>
     [Test]
     public async Task ModuleOptions_NullAssemblies_ThrowArgumentNullException()

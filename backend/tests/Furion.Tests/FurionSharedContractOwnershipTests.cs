@@ -17,9 +17,8 @@ namespace Furion.Tests;
 public sealed class FurionSharedContractOwnershipTests
 {
     /// <summary>
-    /// 第二个提供者声明同名契约被拒绝，原提供者归属不变
+    /// 验证第二个同名契约提供者被拒且归属不变
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task SecondProviderDeclaringSameContract_IsRejected()
     {
@@ -53,9 +52,8 @@ public sealed class FurionSharedContractOwnershipTests
     }
 
     /// <summary>
-    /// 提供者释放契约名后其他插件可以登记
+    /// 验证提供者释放契约名后其他插件可登记
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task OwnerReleasedContract_AllowsAnotherProvider()
     {
@@ -79,9 +77,8 @@ public sealed class FurionSharedContractOwnershipTests
     }
 
     /// <summary>
-    /// 同一插件重复声明自己已有的契约名照常放行
+    /// 验证同一插件重复声明已有契约名照常放行
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task SameOwnerRefreshingSameContract_IsAccepted()
     {

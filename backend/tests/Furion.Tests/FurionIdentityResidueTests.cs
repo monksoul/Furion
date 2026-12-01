@@ -19,10 +19,8 @@ namespace Furion.Tests;
 /// 身份插件重载与升级后旧装载上下文登记的测试
 /// </summary>
 /// <remarks>
-/// 与串行宿主资源用例共用一把锁，运行时独占宿主资源。
-/// 身份插件的 EF Core、Sqlite 与 IdentityModel 私有依赖随插件装进可回收装载上下文，旧副本停用后无法回收。
-/// 框架对这种情况如实登记待重启台账，宿主重启后完成清理。
-/// 用例锁定三项行为，新副本不被阻断且真实可用、残留探针不把新副本注册误报为泄漏、待重启台账按原因如实登记。
+/// 身份插件的 EF Core、Sqlite 与 IdentityModel 私有依赖随插件装进可回收装载上下文。
+/// 旧副本停用后无法回收，框架按原因登记待重启台账并由宿主重启清理。
 /// </remarks>
 public sealed class FurionIdentityResidueTests
 {
@@ -78,7 +76,7 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
-    /// 验证身份插件旧装载上下文被钉住时重载后新副本继续服务，宿主重启后待重启项清除且身份可用
+    /// 验证重载后新副本继续服务，宿主重启清待重启项后身份仍可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -125,7 +123,7 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
-    /// 验证身份插件升级当场回收不了时暂存待重启、旧版继续提供登录、待重启台账按升级原因登记且零泄漏
+    /// 验证升级当场回收不了时旧版继续登录并暂存待重启包且零泄漏
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -166,18 +164,7 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
-    /// 启动宿主并经登录入口完成真实登录与当前用户读取，确认替换后的身份副本在工作
-    /// </summary>
-    /// <param name="host">测试宿主</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    private static async Task AssertReplacementServesLoginAsync(TestHelpers.FurionTestApp host, CancellationToken cancellationToken)
-    {
-        await host.StartAsync("http://127.0.0.1:0", cancellationToken);
-        await AssertLoginServedAsync(host, cancellationToken);
-    }
-
-    /// <summary>
-    /// 经登录入口完成真实登录与当前用户读取，确认在运行的身份副本在工作
+    /// 经登录入口验证登录与当前用户读取
     /// </summary>
     /// <param name="host">测试宿主</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -249,24 +236,6 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
-    /// 拼出身份插件残留诊断报告的完整文本，供断言失败消息取证
-    /// </summary>
-    /// <param name="host">测试宿主</param>
-    /// <returns>报告文本，无报告时返回占位说明</returns>
-    private static string DescribeReport(TestHelpers.FurionTestApp host)
-    {
-        var report = host.App.Services.GetRequiredService<FurionPluginResidueDiagnoser>().Find(PluginId);
-        if (report is null)
-        {
-            return "<no report>";
-        }
-
-        var leaks = string.Join(" | ", report.Leaks.Select(static leak => $"{leak.Source} (retained={leak.RetainedCount}): {leak.Recommendation}"));
-        var causes = string.Join(" | ", report.SuspectedCauses);
-        return $"Status={report.Status}, Reclaimed={report.LoadContextReclaimed}, Leaks=[{leaks}], Causes=[{causes}]";
-    }
-
-    /// <summary>
     /// 复制身份插件暂存目录并抬升清单版本后打成升级包
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -327,7 +296,7 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
-    /// 创建身份插件测试宿主，启动超时放宽到覆盖数据库初始化
+    /// 创建身份插件测试宿主，启动超时 30 秒
     /// </summary>
     /// <param name="contentRoot">内容根目录</param>
     /// <returns>测试宿主</returns>

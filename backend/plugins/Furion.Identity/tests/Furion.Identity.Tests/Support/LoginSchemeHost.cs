@@ -123,7 +123,7 @@ internal sealed class LoginSchemeHost : IDisposable
     /// </summary>
     /// <param name="username">用户名</param>
     /// <param name="password">明文口令</param>
-    /// <param name="enabled">是否启用，默认 true</param>
+    /// <param name="enabled">是否启用，默认真</param>
     /// <param name="tenantId">所属租户，空表示宿主域用户</param>
     /// <returns>写入的用户</returns>
     public FurionIdentityUser AddUser(string username, string password, bool enabled = true, string? tenantId = null)
@@ -283,7 +283,7 @@ internal sealed class LoginSchemeHost : IDisposable
         /// 与默认规范化器一致的用户名规范化
         /// </summary>
         /// <param name="userName">用户名</param>
-        /// <returns>规范名</returns>
+        /// <returns>规范化用户名</returns>
         private static string Normalize(string userName) => userName.ToUpperInvariant();
 
         /// <inheritdoc />
@@ -334,12 +334,12 @@ internal sealed class LoginSchemeHost : IDisposable
         public bool Locked { get; set; }
 
         /// <summary>
-        /// 登录失败记录次数
+        /// 登录失败次数
         /// </summary>
         public int FailureCount { get; private set; }
 
         /// <summary>
-        /// 登录成功后清零次数
+        /// 登录成功后的清零次数
         /// </summary>
         public int ResetCount { get; private set; }
 
@@ -378,7 +378,7 @@ internal sealed class LoginSchemeHost : IDisposable
         public int IssueCount { get; private set; }
 
         /// <summary>
-        /// 最近一次签发的租户
+        /// 最近一次签发的租户标识
         /// </summary>
         public string? LastTenantId { get; private set; }
 

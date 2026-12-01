@@ -12,13 +12,14 @@ namespace Furion.Tests;
 /// 认证响应契约形状测试
 /// </summary>
 /// <remarks>
-/// 登录结果、登录响应体、续期与当前用户响应是对外契约，成员集合、不可变性与输入校验都不允许悄悄变化。
+/// 令牌对、登录结果、登录响应体、当前用户响应与认证方式响应是对外契约。
+/// 成员集合与不可变约束不允许变化。
 /// 令牌对与登录结果一经构造即合法，其余响应体在构造时校验入参。
 /// </remarks>
 public sealed class FurionAuthenticationContractShapeTests
 {
     /// <summary>
-    /// 令牌对拒绝空令牌
+    /// 验证令牌对拒绝空令牌
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -30,7 +31,7 @@ public sealed class FurionAuthenticationContractShapeTests
     }
 
     /// <summary>
-    /// 登录结果在构造时校验主体与令牌对
+    /// 验证登录结果在构造时校验主体与令牌对
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -45,7 +46,7 @@ public sealed class FurionAuthenticationContractShapeTests
     }
 
     /// <summary>
-    /// 登录响应体在构造时校验令牌与身份字段
+    /// 验证登录响应体在构造时校验令牌与身份字段
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -60,7 +61,7 @@ public sealed class FurionAuthenticationContractShapeTests
     }
 
     /// <summary>
-    /// 认证方式响应拒绝空标识与空显示名
+    /// 验证认证方式响应拒绝空标识与空显示名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -72,7 +73,7 @@ public sealed class FurionAuthenticationContractShapeTests
     }
 
     /// <summary>
-    /// 五个响应类型的公开成员集合固定且不可变
+    /// 验证五个响应类型的公开成员集合固定且不可变
     /// </summary>
     /// <remarks>
     /// 令牌对、登录结果与登录响应体的属性全部只读，with 表达式改不动。

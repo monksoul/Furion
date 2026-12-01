@@ -31,7 +31,7 @@ public sealed class FurionRefreshableChangeTokenTests
     }
 
     /// <summary>
-    /// 验证触发变更后释放旧令牌源
+    /// 验证触发变更后取消并释放上一令牌源
     /// </summary>
     [Test]
     public async Task Notify_DisposesPreviousSource()
@@ -48,7 +48,7 @@ public sealed class FurionRefreshableChangeTokenTests
     }
 
     /// <summary>
-    /// 验证释放后释放旧令牌源
+    /// 验证释放后上一令牌源被释放
     /// </summary>
     [Test]
     public async Task Dispose_ReleasesPreviousSource()
@@ -80,7 +80,7 @@ public sealed class FurionRefreshableChangeTokenTests
     }
 
     /// <summary>
-    /// 验证释放后继续读取返回永不触发的令牌
+    /// 验证释放后取到的令牌永不触发
     /// </summary>
     [Test]
     public async Task Dispose_ReturnsNeverChangingToken()

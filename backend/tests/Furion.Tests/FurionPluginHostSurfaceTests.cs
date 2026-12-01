@@ -21,12 +21,12 @@ namespace Furion.Tests;
 /// <remarks>
 /// 登记期哨兵清单取自生产边界的硬拒绝清单。
 /// 已支持的宿主服务面不被误伤。
-/// 实现 IFurionPluginOptions 的选项包装对插件可见。
+/// 插件受限视图读插件配置的框架选项，大脑控制面选项包装不回退宿主。
 /// </remarks>
 public sealed class FurionPluginHostSurfaceTests
 {
     /// <summary>
-    /// 登记期哨兵类型清单，取生产边界的硬拒绝清单唯一来源
+    /// 登记期哨兵类型清单，取自生产边界的硬拒绝清单
     /// </summary>
     public static IEnumerable<Type> HostPipelineSentinels
     {
@@ -218,7 +218,6 @@ public sealed class FurionPluginHostSurfaceTests
     /// 验证第三方文档库带入的选项配置仍可登记
     /// </summary>
     /// <remarks>
-    /// 插件在容器内挂 Swashbuckle 这类文档库时，库会注册宿主面选项配置。
     /// 选项配置类型不作登记期哨兵，显式宿主面调用由源码门禁拦截。
     /// </remarks>
     [Test]
@@ -268,8 +267,7 @@ public sealed class FurionPluginHostSurfaceTests
     /// 验证插件为框架选项登记过配置时读到自己的值而不是宿主生效值
     /// </summary>
     /// <remarks>
-    /// 框架选项包装默认回退宿主，插件自己 AddOptions 配置过该类型时必须读插件容器的值。
-    /// 用一个未被宿主面收口的框架选项类型验证同一段解析逻辑。
+    /// 框架选项包装默认回退宿主，插件配置过该类型时必须读插件容器的值。
     /// </remarks>
     [Test]
     public async Task PluginServiceView_ReadsPluginConfiguredFrameworkOptions()
@@ -353,7 +351,7 @@ public sealed class FurionPluginHostSurfaceTests
     /// 读取 hub 选项里的过滤器清单
     /// </summary>
     /// <remarks>
-    /// 过滤器清单为框架内部属性，测试经反射读取。
+    /// 过滤器清单为框架内部属性，只能反射读取。
     /// </remarks>
     /// <param name="options">hub 选项</param>
     /// <returns>过滤器清单</returns>
@@ -388,8 +386,8 @@ public sealed class FurionPluginHostSurfaceTests
     /// 测试用托管服务占位
     /// </summary>
     /// <remarks>
-    /// StartAsync 与 StopAsync 直接返回完成任务，不做任何事。
-    /// 用来验证 AddHostedService 登记的托管服务在插件动态注册里不被拒。
+    /// 启动与停止方法都不做事，直接返回已完成的任务。
+    /// AddHostedService 登记的托管服务在插件动态注册里不被拒。
     /// </remarks>
     private sealed class HostSurfaceProbeHostedService : IHostedService
     {
@@ -402,7 +400,7 @@ public sealed class FurionPluginHostSurfaceTests
 }
 
 /// <summary>
-/// 探针选项，验证插件自有选项在插件容器内解析
+/// 插件自有选项的探针类型
 /// </summary>
 /// <remarks>
 /// 选项必须由插件自己的容器绑定，宿主容器不参与插件选项解析。
@@ -427,6 +425,6 @@ public interface IHostSurfaceProbeContract;
 /// 探针服务实现
 /// </summary>
 /// <remarks>
-/// 实现 IHostSurfaceProbeContract，不写任何方法。
+/// 实现 <see cref="IHostSurfaceProbeContract" />，不写任何方法。
 /// </remarks>
 public sealed class HostSurfaceProbeService : IHostSurfaceProbeContract;

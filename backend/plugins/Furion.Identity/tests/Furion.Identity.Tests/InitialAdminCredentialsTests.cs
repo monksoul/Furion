@@ -22,7 +22,7 @@ namespace Furion.Identity.Tests;
 /// 初始管理员凭据文件的加固测试
 /// </summary>
 /// <remarks>
-/// 凭据文件只对当前账号开放，Windows 用 ACL 收紧，Unix 用文件模式收紧。
+/// 凭据文件收紧为属主读写，Windows 另允许系统账号与管理员组。
 /// 删除失败必须记录警告并在下一次启动后重试删除。
 /// 文件超过 24 小时未登录时重新生成口令并同步更新账号散列。
 /// </remarks>
@@ -39,10 +39,10 @@ public sealed class InitialAdminCredentialsTests
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// 凭据文件只对当前账号开放
+    /// 验证凭据文件按平台收紧访问
     /// </summary>
     /// <remarks>
-    /// Windows 断言 ACL 已断开继承且只含当前账号与系统账号。
+    /// Windows 断言 ACL 已断开继承且只含当前账号、系统账号与管理员组。
     /// Unix 断言文件模式只有属主读写。
     /// 两种平台都断言临时文件已经搬走。
     /// </remarks>
@@ -77,11 +77,11 @@ public sealed class InitialAdminCredentialsTests
     }
 
     /// <summary>
-    /// 删除失败记录警告并在重启后重试删除
+    /// 验证删除失败记录警告且重启后重试删除
     /// </summary>
     /// <remarks>
     /// 第一次删除被文件系统拒绝，凭据文件必须保留并记录一条警告。
-    /// 解除占用后新建记录器模拟重启，再删一次必须成功且不再记录警告。
+    /// 解除占用后新建凭据记录器模拟重启，再删一次必须成功且不再记录警告。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -119,7 +119,7 @@ public sealed class InitialAdminCredentialsTests
     }
 
     /// <summary>
-    /// 超过 24 小时未登录的凭据文件重新生成口令
+    /// 验证超过 24 小时未登录的凭据文件重新生成口令
     /// </summary>
     /// <remarks>
     /// 库内已有用户时再次启动，旧文件按生成时间判定过期。
@@ -174,7 +174,7 @@ public sealed class InitialAdminCredentialsTests
     }
 
     /// <summary>
-    /// 静默轮换初始口令时吊销已签发的令牌并写审计
+    /// 验证静默轮换初始口令吊销令牌并写审计
     /// </summary>
     /// <remarks>
     /// 轮换更新口令散列、递增令牌版本、吊销刷新令牌并写一条已吊销审计。
@@ -223,8 +223,11 @@ public sealed class InitialAdminCredentialsTests
     }
 
     /// <summary>
-    /// 断言 Windows 凭据文件访问规则只含当前账号与系统账号
+    /// 断言 Windows 凭据文件访问规则已收紧
     /// </summary>
+    /// <remarks>
+    /// 只允许当前账号、系统账号与管理员组，且已断开继承。
+    /// </remarks>
     /// <param name="path">凭据文件路径</param>
     [SupportedOSPlatform("windows")]
     private static async Task AssertWindowsOwnerOnlyDaclAsync(string path)

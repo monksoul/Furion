@@ -14,7 +14,7 @@ namespace Furion.Tests;
 public sealed class FurionPackageEntryPathsLayerTests
 {
     /// <summary>
-    /// 目标框架过滤命中声明的分层目录
+    /// 验证目标框架过滤命中声明的分层目录
     /// </summary>
     [Test]
     public async Task Resolve_DeclaredFramework_MatchesLayer()
@@ -28,7 +28,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 声明多个目标框架时命中全部对应分层
+    /// 验证声明多个目标框架时命中全部对应分层
     /// </summary>
     [Test]
     public async Task Resolve_MultipleDeclaredFrameworks_MatchesEveryLayer()
@@ -42,7 +42,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 未声明目标框架时接受任意分层目录
+    /// 验证未声明目标框架时接受任意分层目录
     /// </summary>
     [Test]
     public async Task Resolve_NoDeclaredFramework_AcceptsAnyLayer()
@@ -56,7 +56,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 分层目录里的文件名大小写与声明不一致时按包内实际写法返回
+    /// 验证分层文件名大小写不一致时按包内写法返回
     /// </summary>
     [Test]
     public async Task Resolve_LayerLeafCaseDiffers_ReturnsPackageSpelling()
@@ -70,7 +70,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 同一声明同时命中扁平条目与分层条目时两条都返回
+    /// 验证同一声明命中扁平与分层条目时两条都返回
     /// </summary>
     [Test]
     public async Task Resolve_FlatAndLayerBothPresent_ReturnsBothSorted()
@@ -84,7 +84,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 非 lib 根目录下的同名文件不作为分层入口
+    /// 验证非 lib 根目录下的同名文件不作为分层入口
     /// </summary>
     [Test]
     public async Task Resolve_NonLibDirectory_Ignored()
@@ -98,7 +98,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// lib 根下的同名文件不作为分层入口
+    /// 验证 lib 根下的同名文件不作为分层入口
     /// </summary>
     [Test]
     public async Task Resolve_FileDirectlyUnderLibRoot_Ignored()
@@ -109,7 +109,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 反斜杠分隔的包内路径被归一为正斜杠后参与裁决
+    /// 验证反斜杠分隔的路径归一后参与裁决
     /// </summary>
     [Test]
     public async Task Resolve_BackslashSeparatedEntries_Normalized()
@@ -123,7 +123,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 条目集合里的空值与空白项被忽略
+    /// 验证条目集合里的空值与空白项被忽略
     /// </summary>
     [Test]
     public async Task Resolve_BlankEntries_Ignored()
@@ -134,7 +134,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 空白目标框架被忽略，不参与分层过滤
+    /// 验证空白目标框架被忽略且不参与过滤
     /// </summary>
     [Test]
     public async Task Resolve_BlankDeclaredFramework_Ignored()
@@ -148,7 +148,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 反斜杠形态的 entry 声明与正斜杠条目同样命中
+    /// 验证反斜杠形态的入口声明与正斜杠条目同样命中
     /// </summary>
     [Test]
     public async Task Resolve_BackslashDeclaredEntry_MatchesForwardSlashEntry()
@@ -162,7 +162,7 @@ public sealed class FurionPackageEntryPathsLayerTests
     }
 
     /// <summary>
-    /// 条目集合为空引用时拒绝
+    /// 验证条目集合为空引用时拒绝
     /// </summary>
     [Test]
     public async Task Resolve_NullEntries_Throws()

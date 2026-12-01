@@ -102,8 +102,8 @@ public sealed class FurionRequestServiceProviderTests
     /// 任何服务都解析为空的假服务提供器
     /// </summary>
     /// <remarks>
-    /// GetService 永远返回 null，模拟不带键控注册的普通宿主容器。
-    /// 测试用它验证键控解析在普通容器上返回空，必取时抛缺服务异常。
+    /// 解析任何服务类型都返回空，模拟不带键控注册的普通宿主容器。
+    /// 键控解析在普通容器上返回空，必取时抛缺服务异常。
     /// </remarks>
     private sealed class PlainServiceProvider : IServiceProvider
     {
@@ -115,8 +115,8 @@ public sealed class FurionRequestServiceProviderTests
     /// 键控服务共用的测试标记接口
     /// </summary>
     /// <remarks>
-    /// KeyedA、KeyedB、HostMarker、PluginMarker 都实现它。
-    /// 测试用它验证键控解析、复数服务聚合等场景按类型取到正确实现。
+    /// 键控服务与复数服务的测试实现共用这个标记接口。
+    /// 按类型解析时能取到正确实现。
     /// </remarks>
     private interface IMarker;
 
@@ -124,7 +124,7 @@ public sealed class FurionRequestServiceProviderTests
     /// 键控标识 a 的测试实现
     /// </summary>
     /// <remarks>
-    /// 按键 a 解析时应拿到它。
+    /// 按键 a 解析时返回这个实现。
     /// </remarks>
     private sealed class KeyedA : IMarker;
 
@@ -132,7 +132,7 @@ public sealed class FurionRequestServiceProviderTests
     /// 键控标识 b 的测试实现
     /// </summary>
     /// <remarks>
-    /// 按键 b 解析时应拿到它。
+    /// 按键 b 解析时返回这个实现。
     /// </remarks>
     private sealed class KeyedB : IMarker;
 
@@ -170,7 +170,7 @@ public sealed class FurionRequestServiceProviderTests
     }
 
     /// <summary>
-    /// 并发首次解析只创建一个动态作用域
+    /// 验证并发首次解析只创建一个动态作用域
     /// </summary>
     [Test]
     public async Task GetService_ConcurrentFirstResolve_CreatesSingleScope()
@@ -194,7 +194,7 @@ public sealed class FurionRequestServiceProviderTests
     }
 
     /// <summary>
-    /// 同一插件的 Scoped 服务在两个并发请求中各为独立实例，并随各自请求释放
+    /// 验证两个并发请求各拿到独立的作用域服务实例
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -245,7 +245,6 @@ public sealed class FurionRequestServiceProviderTests
     /// 验证创建过程中发生释放时作用域最终仍被释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task DisposeDuringScopeCreation_StillDisposesScope(CancellationToken cancellationToken)
     {
@@ -322,7 +321,7 @@ public sealed class FurionRequestServiceProviderTests
     /// 注册在宿主容器里的复数服务实现
     /// </summary>
     /// <remarks>
-    /// 测试用它验证请求级提供器把宿主与各插件的同类服务聚合成枚举时包含它。
+    /// 请求级提供器把宿主与各插件的同类服务聚合成枚举时包含这个实现。
     /// </remarks>
     private sealed class HostMarker : IMarker;
 
@@ -330,7 +329,7 @@ public sealed class FurionRequestServiceProviderTests
     /// 注册在插件名下的复数服务实现
     /// </summary>
     /// <remarks>
-    /// 测试用它验证插件贡献的同类服务与宿主服务一起出现在枚举结果里。
+    /// 插件贡献的同类服务与宿主服务一起出现在枚举结果里。
     /// </remarks>
     private sealed class PluginMarker : IMarker;
 
@@ -338,8 +337,8 @@ public sealed class FurionRequestServiceProviderTests
     /// 可释放作用域服务的测试契约
     /// </summary>
     /// <remarks>
-    /// 由 DisposableScoped 实现，注册为 scoped 服务。
-    /// 测试用它验证同一请求内复用同一实例，请求结束时被释放。
+    /// 由 <see cref="DisposableScoped" /> 实现，注册为作用域服务。
+    /// 同一请求内复用同一实例，请求结束时被释放。
     /// </remarks>
     private interface IDisposableScoped;
 
@@ -347,8 +346,8 @@ public sealed class FurionRequestServiceProviderTests
     /// 记录自己是否被释放的作用域服务假实现
     /// </summary>
     /// <remarks>
-    /// Dispose 只把 Disposed 置为 true。
-    /// 测试用它验证作用域服务按请求复用、随请求释放，以及并发请求拿到各自独立实例。
+    /// 释放只把释放标志置真。
+    /// 作用域服务按请求复用、随请求释放，并发请求各拿独立实例。
     /// </remarks>
     private sealed class DisposableScoped : IDisposableScoped, IDisposable
     {

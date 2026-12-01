@@ -7,10 +7,10 @@ using Furion.Plugins.Development;
 namespace Furion.Tests;
 
 /// <summary>
-/// 开发模式插件解析器异常隔离的测试
+/// 开发模式插件解析器异常隔离测试
 /// </summary>
 /// <remarks>
-/// 宿主环境路径读取失败时跳过候选并回退生产路径，不阻断宿主启动。
+/// 宿主环境路径读取失败时跳过候选并回退生产路径。
 /// 解析入口兜底隔离未预期异常并回退生产路径。
 /// </remarks>
 public sealed class FurionDeveloperPluginResolverFaultTests : IDisposable
@@ -162,7 +162,7 @@ public sealed class FurionDeveloperPluginResolverFaultTests : IDisposable
         private readonly List<string> _entries = [];
 
         /// <summary>
-        /// 输出同步锁
+        /// 日志条目同步锁
         /// </summary>
         private readonly Lock _gate = new();
 

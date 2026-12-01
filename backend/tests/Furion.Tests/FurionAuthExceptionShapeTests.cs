@@ -21,7 +21,7 @@ namespace Furion.Tests;
 public sealed class FurionAuthExceptionShapeTests
 {
     /// <summary>
-    /// 验证未认证受保护端点回写 401 问题详情，插件未处理异常回写 500 且不含内部细节
+    /// 验证未认证回 401 问题详情，插件异常回 500 不泄露
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -91,13 +91,14 @@ public sealed class ShapeController : Controller
     }
 
     /// <summary>
-    /// 轮询等待端点就绪并返回首个非成功响应
+    /// 轮询等待端点返回期望状态码
     /// </summary>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="url">端点地址</param>
     /// <param name="expected">期望状态码</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>命中期望状态码的响应</returns>
+    /// <exception cref="InvalidOperationException">端点未返回期望状态码时抛出</exception>
     private static async Task<HttpResponseMessage> WaitForStatusAsync(HttpClient client, string url, HttpStatusCode expected, CancellationToken cancellationToken)
     {
         for (var i = 0; i < 50; i++)

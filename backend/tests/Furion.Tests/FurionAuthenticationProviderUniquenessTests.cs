@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionAuthenticationProviderUniquenessTests
 {
     /// <summary>
-    /// 第二个认证插件激活失败并指出冲突插件
+    /// 验证第二个认证插件激活失败并指出冲突插件
     /// </summary>
     /// <remarks>
     /// 第一个插件的守门继续生效，安装动作不能替换已经生效的令牌校验器。
@@ -45,7 +45,7 @@ public sealed class FurionAuthenticationProviderUniquenessTests
     }
 
     /// <summary>
-    /// 不提供认证契约的插件在守门插件之后照常激活
+    /// 验证不提供认证契约的插件在守门插件之后照常激活
     /// </summary>
     /// <remarks>
     /// 唯一性约束只针对提供认证守门、令牌签发与令牌吊销的插件。
@@ -68,7 +68,7 @@ public sealed class FurionAuthenticationProviderUniquenessTests
     }
 
     /// <summary>
-    /// 只有一个认证插件时守门正常解析
+    /// 验证只有一个认证插件时守门正常解析
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionPendingCleanupDeadLetterTests
 {
     /// <summary>
-    /// 验证连续失败达到上界后进入放弃、发布一次放弃事件，且后续清扫不再尝试删除
+    /// 验证失败达到上界后放弃、发布放弃事件且不再删除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -104,7 +104,7 @@ public sealed class FurionPendingCleanupDeadLetterTests
     /// 删除始终失败的插件文件存储假件
     /// </summary>
     /// <remarks>
-    /// 包装真实文件存储，删除插件目录时计数并抛 IOException。
+    /// 包装真实文件存储，删除插件目录时计数并抛 <see cref="IOException" />。
     /// 模拟目录被其他进程占用，验证删除失败的残留进入死信记录。
     /// </remarks>
     private sealed class FailingDeleteStorage : IFurionPluginStorage

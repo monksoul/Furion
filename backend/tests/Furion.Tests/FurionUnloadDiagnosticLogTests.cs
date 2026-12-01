@@ -12,7 +12,7 @@ namespace Furion.Tests;
 /// 卸载诊断日志措辞测试
 /// </summary>
 /// <remarks>
-/// 装载上下文的 Unloading 事件只表示已请求卸载，日志不得写成已回收。
+/// 装载上下文的 <c>Unloading</c> 事件只表示请求卸载，日志不得写成已回收。
 /// </remarks>
 public sealed class FurionUnloadDiagnosticLogTests
 {

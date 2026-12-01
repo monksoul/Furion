@@ -51,10 +51,10 @@ public sealed class FurionRegistryReentrancyTests
     }
 
     /// <summary>
-    /// 验证同一请求流程内继承变更门控标记的嵌套管理调用按重入快速失败
+    /// 验证同流嵌套管理调用按重入快速失败
     /// </summary>
     /// <remarks>
-    /// 子调用在独立流程里启动但继承外层执行上下文，外层持有门控后再次进入必须抛重入异常，不能等待自己已持有的锁。
+    /// 子调用继承外层的变更门控标记，再次进入必须抛重入异常。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -81,10 +81,10 @@ public sealed class FurionRegistryReentrancyTests
     }
 
     /// <summary>
-    /// 第一次读取时在独立流程里再触发一次注册中心初始化的存储假实现
+    /// 首次读取时再触发一次初始化的存储假实现
     /// </summary>
     /// <remarks>
-    /// 子调用继承外层流程的执行上下文，含变更门控标记与 HttpContext，用来验证同流重入按重入快速失败。
+    /// 子调用继承外层执行上下文与变更门控标记，验证同流重入被快速拒绝。
     /// </remarks>
     private sealed class QueueingStore : IFurionPluginStore
     {
@@ -126,8 +126,8 @@ public sealed class FurionRegistryReentrancyTests
     /// 第一次读取时回调注册中心的存储假实现
     /// </summary>
     /// <remarks>
-    /// LoadAsync 首次被调用时反过来调用注册中心的 InitializeAsync。
-    /// 测试用它模拟插件装载期间重入管理锁，验证重入被快速拒绝且同步信号照常释放。
+    /// 首次读取时反过来触发一次注册中心初始化。
+    /// 模拟插件装载期间重入管理锁，重入被快速拒绝且同步信号照常释放。
     /// </remarks>
     private sealed class ReentrantStore : IFurionPluginStore
     {

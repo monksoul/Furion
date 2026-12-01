@@ -8,12 +8,13 @@ namespace Furion.Tests;
 /// 选项形态、单位与分组 setter 的一致性测试
 /// </summary>
 /// <remarks>
-/// 契约变更后的形状守卫，组 setter 不接受 null，时长属性统一 TimeSpan，兄弟选项统一 record。
+/// 分组 setter 拒绝空值，时长属性统一为 TimeSpan。
+/// 兄弟选项统一为 record 形态。
 /// </remarks>
 public sealed class FurionOptionsShapeTests
 {
     /// <summary>
-    /// 验证分组 setter 对 null 抛 ArgumentNullException
+    /// 验证分组 setter 对空值抛出参数空异常
     /// </summary>
     [Test]
     public async Task GroupSetters_ThrowOnNull()
@@ -37,7 +38,7 @@ public sealed class FurionOptionsShapeTests
     }
 
     /// <summary>
-    /// 验证时长类选项统一使用 TimeSpan，不再出现 Seconds 后缀
+    /// 验证时长属性统一为 TimeSpan 且无 Seconds 命名
     /// </summary>
     [Test]
     public async Task DurationProperties_AllUseTimeSpan()
@@ -82,16 +83,13 @@ public sealed class FurionOptionsShapeTests
 /// 缓存驱逐选项的引用稳定性测试
 /// </summary>
 /// <remarks>
-/// DisabledRules 的 getter 每次分配会让调用方比较/缓存引用失效。
+/// DisabledRules 读取必须返回同一引用，替换后才改变。
 /// </remarks>
 public sealed class FurionCacheEvictionOptionsTests
 {
     /// <summary>
     /// 验证选项快照保留禁用规则与稳定只读视图
     /// </summary>
-    /// <remarks>
-    /// 克隆快照时漏掉视图会让插件侧永远看到空规则表。
-    /// </remarks>
     [Test]
     public async Task Snapshot_PreservesDisabledRules()
     {
@@ -109,7 +107,7 @@ public sealed class FurionCacheEvictionOptionsTests
     }
 
     /// <summary>
-    /// 验证 DisabledRules getter 不分配新实例
+    /// 验证禁用规则读取返回同一引用
     /// </summary>
     [Test]
     public async Task DisabledRules_GetterDoesNotAllocate()

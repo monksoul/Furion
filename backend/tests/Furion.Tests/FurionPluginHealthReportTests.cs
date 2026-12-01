@@ -13,7 +13,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 插件提供的检查项集合与数据字典必须在宿主侧复制，报告不得保留插件定义集合类型的引用。
 /// 报告本体用原生模型承载。
-/// 同时固定改名不改变条目与标签表达内置检查两条口径。
+/// 内置检查靠标签区分，不看条目名。
 /// </remarks>
 public sealed class FurionPluginHealthReportTests
 {

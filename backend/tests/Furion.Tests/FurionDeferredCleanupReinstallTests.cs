@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 延后清理与重装交叉路径测试
 /// </summary>
 /// <remarks>
-/// 记录删除失败会登记 removeRecord 清理条目。
+/// 记录删除失败会登记移除记录的清理条目。
 /// 重装之后该条目必须被撤销，不能删除新装的记录与目录。
 /// </remarks>
 public sealed class FurionDeferredCleanupReinstallTests
@@ -20,7 +20,6 @@ public sealed class FurionDeferredCleanupReinstallTests
     /// 验证重装后旧清理条目不再删除新记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="Exception">存在平台专属行为时抛出</exception>
     [Test]
     public async Task RemoveRecordCleanup_DoesNotDeleteReinstalledPlugin(CancellationToken cancellationToken)
     {
@@ -64,7 +63,7 @@ public sealed class FurionDeferredCleanupReinstallTests
     /// 验证清扫遇到重装后重新登记的旧条目时按重装跳过
     /// </summary>
     /// <remarks>
-    /// 模拟安装已写出记录、但撤销条目之前进程崩溃的窗口。
+    /// 安装已写出记录但清理条目尚未撤销时，清扫必须跳过该记录。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

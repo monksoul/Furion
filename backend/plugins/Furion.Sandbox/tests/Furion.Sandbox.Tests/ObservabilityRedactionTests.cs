@@ -15,13 +15,13 @@ namespace Furion.Sandbox.Tests;
 /// 管理控制台观测数据脱敏测试
 /// </summary>
 /// <remarks>
-/// 浏览器只拿异常首行摘要，堆栈与内部类型名留在宿主日志。
+/// 浏览器只拿到异常首行摘要，堆栈不外露。
 /// 日志消息与事件负载里的令牌、口令等敏感键必须在回显前脱敏。
 /// </remarks>
 public sealed class ObservabilityRedactionTests
 {
     /// <summary>
-    /// 验证日志消息里的 Authorization 头被脱敏
+    /// 验证日志消息里的 <c>Authorization</c> 头被脱敏
     /// </summary>
     [Test]
     public async Task Logs_RedactsAuthorizationHeader_InMessage()
@@ -51,7 +51,7 @@ public sealed class ObservabilityRedactionTests
     }
 
     /// <summary>
-    /// 验证事件消息与负载里的令牌被脱敏
+    /// 验证消息与负载里的令牌被脱敏
     /// </summary>
     [Test]
     public async Task Redact_RedactsSensitiveData_InMessageAndPayload()
@@ -81,7 +81,7 @@ public sealed class ObservabilityRedactionTests
     /// 验证异常摘要截断后总长不超过 512 字符
     /// </summary>
     /// <remarks>
-    /// 省略号也算在契约长度里，否则截断结果比契约多一个字符。
+    /// 省略号也计入 512 字符上限。
     /// </remarks>
     [Test]
     public async Task RedactException_TruncatesTo512IncludingEllipsis()
@@ -94,7 +94,7 @@ public sealed class ObservabilityRedactionTests
     }
 
     /// <summary>
-    /// 验证异常堆栈被截掉
+    /// 验证异常只保留首行摘要并去掉堆栈
     /// </summary>
     [Test]
     public async Task RedactException_KeepsFirstLine_AndDropsStack()
@@ -108,7 +108,7 @@ public sealed class ObservabilityRedactionTests
     }
 
     /// <summary>
-    /// 验证空异常返回空
+    /// 验证异常文本为空或只含空白时返回空
     /// </summary>
     [Test]
     public async Task RedactException_NullOrWhitespace_ReturnsNull()
@@ -123,14 +123,10 @@ public sealed class ObservabilityRedactionTests
     /// <param name="message">固定返回的日志消息</param>
     private sealed class FixedLogBuffer(string message) : IFurionLogBuffer
     {
-        /// <summary>
-        /// 缓冲条数
-        /// </summary>
+        /// <inheritdoc />
         public int Count => 1;
 
-        /// <summary>
-        /// 返回固定日志
-        /// </summary>
+        /// <inheritdoc />
         public (IReadOnlyList<FurionLogRecord> Items, int Total) Query(LogLevel? level, string? category, string? search, int page, int pageSize)
             => ([new FurionLogRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, LogLevel.Error, message, "Furion.Sandbox.Tests", null)], 1);
     }

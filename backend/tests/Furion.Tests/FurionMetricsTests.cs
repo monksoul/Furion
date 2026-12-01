@@ -11,10 +11,10 @@ using System.Text;
 namespace Furion.Tests;
 
 /// <summary>
-/// FurionMetrics 运行指标的测试
+/// 运行指标与仪表发布的测试
 /// </summary>
 /// <remarks>
-/// 指标挂在同一个 Meter 上，测量前要等仪表绑定完成。
+/// 指标挂在同一个 <see cref="Meter" /> 上，测量前要等仪表绑定完成。
 /// 绑定存在竞态，监听者按名字限时等待。
 /// </remarks>
 public sealed class FurionMetricsTests
@@ -51,14 +51,12 @@ public sealed class FurionMetricsTests
     ];
 
     /// <summary>
-    /// 挂载只接收 Furion 仪表表的监听者，并等待目标仪表全部绑定
+    /// 挂载 Furion 仪表监听者并等待目标仪表绑定
     /// </summary>
-    /// <remarks>
-    /// 进程级仪表绑定有竞态，用完成源等 InstrumentPublished 回调宣告绑定完成，再断言。
-    /// </remarks>
-    /// <param name="required">测量开始前必须完成绑定的仪表名</param>
+    /// <param name="required">测量开始前必须绑定的仪表名</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>指标监听者与已绑定仪表清单</returns>
+    /// <exception cref="InvalidOperationException">10 秒内目标仪表未全部绑定时抛出</exception>
     private static async Task<(MeterListener Listener, List<Instrument> Instruments)> AttachListenerAsync(string[] required, CancellationToken cancellationToken)
     {
         var instruments = new List<Instrument>();
@@ -339,7 +337,6 @@ public sealed class FurionMetricsTests
     /// 隔离并行用例测量归属的作用域
     /// </summary>
     /// <remarks>
-    /// 用 AsyncLocal 在当前异步流上挂一个测量标记。
     /// 并行用例各自开作用域，结束清空，指标计数不串用例。
     /// </remarks>
     private sealed class MeasurementScope : IDisposable
@@ -368,8 +365,7 @@ public sealed class FurionMetricsTests
     /// 按脚本返回响应的 HTTP 消息处理器假件
     /// </summary>
     /// <remarks>
-    /// 继承 HttpMessageHandler，SendAsync 直接调用构造传入的响应委托。
-    /// 伪造指标推送端点的响应，不发起真实网络请求。
+    /// 用构造传入的委托返回响应，不发起真实网络请求。
     /// </remarks>
     /// <param name="respond">响应工厂</param>
     private sealed class ConfigurableHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler

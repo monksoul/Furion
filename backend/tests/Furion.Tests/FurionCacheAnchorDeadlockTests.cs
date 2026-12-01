@@ -42,7 +42,7 @@ public sealed class FurionCacheAnchorDeadlockTests
     }
 
     /// <summary>
-    /// 记录释放时是否仍持有运行时全局监听器锁的探针监听器
+    /// 探测释放时是否持有运行时全局锁的事件监听器
     /// </summary>
     private sealed class LockProbeEventListener : EventListener
     {

@@ -27,8 +27,8 @@ namespace Furion.Tests;
 /// 缓存锚点与释放器的测试集合
 /// </summary>
 /// <remarks>
-/// 覆盖锚点上下文校验、释放器逐锚点调用、失败与挂死隔离、缺失目标上报，以及插件类型归属判定。
-/// JSON 与 MVC 缓存锚点用例在可回收装载上下文里装载插件，卸载后等垃圾回收确认上下文被回收。
+/// 覆盖上下文校验、逐锚点调用、失败与挂死隔离、缺失目标上报与归属判定。
+/// JSON 与 MVC 用例在可回收上下文里装载插件，卸载后确认上下文被回收。
 /// 本类用例串行执行。
 /// </remarks>
 [ClassDataSource<PluginDtoFixture>(Shared = SharedType.PerClass)]
@@ -86,7 +86,7 @@ public sealed class FurionCacheAnchorTests
     private static int ReadFixtureCount(Type callbacks) => (int)callbacks.GetField("Count")!.GetValue(null)!;
 
     /// <summary>
-    /// 判断对象图里是否还有引用指定装载上下文的类型或程序集
+    /// 判断对象图是否仍引用指定装载上下文
     /// </summary>
     /// <param name="root">对象图根</param>
     /// <param name="context">装载上下文</param>
@@ -240,10 +240,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 构造会把告警收进列表的服务容器
+    /// 构造收集告警日志的服务容器
     /// </summary>
     /// <remarks>
-    /// 锚点通过 ILoggerFactory 写告警，测试据此断言失败在日志里可观测且带插件标识。
+    /// 锚点经 <see cref="ILoggerFactory" /> 写告警，失败可在日志里观测且带插件标识。
     /// </remarks>
     /// <param name="logger">收到的日志记录器</param>
     /// <returns>服务容器</returns>
@@ -288,7 +288,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证诊断监听器锚点摘掉 ActivityListener 上的插件回调
+    /// 验证诊断监听器锚点摘掉 Meter 监听器上的插件回调
     /// </summary>
     [Test]
     public async Task DiagnosticsListenerAnchor_RemovesMeterListenerOwnedByPlugin()
@@ -323,11 +323,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证诊断监听器锚点摘掉 ActivityListener 上的插件回调
+    /// 验证诊断监听器锚点摘掉 Activity 监听器上的插件回调
     /// </summary>
     /// <remarks>
-    /// 监听器挂在只实现泛型 IEnumerable 的集合上时，按泛型枚举读取。
-    /// 把插件的 ShouldListenTo 委托挂在监听器上作为归属证据。
+    /// 把插件的 <c>ShouldListenTo</c> 委托挂在监听器上作为归属证据。
     /// </remarks>
     [Test]
     public async Task DiagnosticsListenerAnchor_RemovesActivityListenerOwnedByPlugin()
@@ -409,10 +408,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证诊断监听器锚点在取不到锁对象时不改写静态表并登记失败
+    /// 验证诊断监听器锚点无锁时不改写静态表并登记失败
     /// </summary>
     /// <remarks>
-    /// 夹具只有监听器集合字段，没有任何可解析的锁对象，模拟运行时字段形状变化。
+    /// 夹具只有监听器集合字段，没有可解析的锁对象。
     /// 锁不可用时锚点不做移除，集合不变，上下文记录失败。
     /// </remarks>
     [Test]
@@ -456,10 +455,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证诊断监听器锚点在集合种类不支持移除时登记失败且不改写集合
+    /// 验证诊断监听器锚点在集合不可移除时登记失败且不改写集合
     /// </summary>
     /// <remarks>
-    /// 夹具提供锁对象，但监听器集合是只读集合，移除会抛 NotSupportedException。
+    /// 夹具提供锁对象，但监听器集合是只读集合，移除会抛 <see cref="NotSupportedException" />。
     /// 结构不匹配计入失败，集合不变，移除数为 0。
     /// </remarks>
     [Test]
@@ -498,11 +497,11 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证事件监听器锚点在取不到锁对象时不释放监听器并登记失败
+    /// 验证事件监听器锚点无锁时不释放监听器并登记失败
     /// </summary>
     /// <remarks>
-    /// 夹具只有 s_Listeners 字段，没有锁访问器。
-    /// 锁不可用时锚点保留链表头，不调用监听器 Dispose，插件监听器仍能收到后续事件。
+    /// 夹具只有 <c>s_Listeners</c> 字段，没有锁访问器。
+    /// 锁不可用时锚点保留链表头，不调用监听器 <c>Dispose</c>，插件监听器仍能收到后续事件。
     /// 上下文与警告日志都记录这次失败。
     /// </remarks>
     [Test]
@@ -556,10 +555,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证事件监听器锚点在链表字段形状不对时登记缺失目标且不释放监听器
+    /// 验证链表字段形状不对时登记缺失目标且不释放监听器
     /// </summary>
     /// <remarks>
-    /// 夹具提供锁对象，但 s_Listeners 字段声明为 object，找不到 m_Next 后继字段。
+    /// 夹具提供锁对象，但 <c>s_Listeners</c> 字段声明为 <c>object</c>，找不到 <c>m_Next</c> 后继字段。
     /// 结构不匹配登记缺失目标，不释放监听器。
     /// </remarks>
     [Test]
@@ -612,11 +611,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证 Json.NET 静态缓存里的普通字典也会剔除归属插件的条目
+    /// 验证 Json.NET 静态缓存的普通字典剔除归属插件条目
     /// </summary>
     /// <remarks>
-    /// 运行时部分静态缓存是普通字典而不是并发字典，
-    /// 只走并发字典专用剔除会让它们永远不清理，并把"清不掉"伪装成"已清掉"。
+    /// 部分静态缓存是普通字典，只按并发字典剔除会漏清。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -647,7 +645,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// Json.NET 静态缓存宿主假件，暴露一张普通字典
+    /// 暴露普通字典的 Json.NET 缓存宿主假实现
     /// </summary>
     private sealed class JsonNetCacheHost
     {
@@ -685,10 +683,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证通用清扫锚点只清配置点名的第三方静态缓存里的插件条目
+    /// 验证通用清扫锚点只清配置点名的第三方缓存插件条目
     /// </summary>
     /// <remarks>
-    /// 配置项是 FurionCacheEvictionOptions.StaticSweepTargets，写成 .NET 类型名。
+    /// 配置项 <see cref="FurionCacheEvictionOptions.StaticSweepTargets" /> 写成 .NET 类型名。
     /// 未配置或点名为空时锚点不扫描任何类型。
     /// </remarks>
     [Test]
@@ -749,7 +747,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证 Json.NET 锚点清掉宿主默认序列化器契约解析器里的插件契约
+    /// 验证 Json.NET 锚点清掉默认序列化器里的插件契约
     /// </summary>
     [Test]
     public async Task JsonNetAnchor_RemovesDefaultSettingsResolverContractOwnedByPlugin()
@@ -807,7 +805,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证 Json.NET 锚点移除插件类型在创建器缓存里的条目
+    /// 验证 Json.NET 锚点移除插件类型的创建器缓存条目
     /// </summary>
     [Test]
     public async Task JsonNetAnchor_RemovesCreatorCacheEntryOwnedByPlugin()
@@ -835,7 +833,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 读取 Json.NET 类型反射缓存里的并发字典
+    /// 读取 Json.NET 反射缓存的并发字典
     /// </summary>
     /// <param name="fieldName">静态字段名或嵌套缓存类型名</param>
     /// <returns>缓存字典</returns>
@@ -852,7 +850,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证构造函数缓存锚点只移除插件类型且不因 TryRemove 重载歧义失败
+    /// 验证构造函数缓存锚点移除插件类型时不抛异常
     /// </summary>
     [Test]
     public async Task ActivatorUtilitiesAnchor_RemovesPluginTypeWithoutAmbiguousMatch()
@@ -1014,7 +1012,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证序列化插件私有类型后动态发射缓存被精准剔除且装载上下文可回收
+    /// 验证动态发射缓存剔除插件类型且上下文可回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1026,7 +1024,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证 JSON 缓存锚点不改写 BCL 共享选项的私有缓存字段
+    /// 验证 JSON 缓存锚点不改写 BCL 共享选项的私有槽
     /// </summary>
     [Test]
     public async Task JsonAnchor_SharedOptions_AreNotRewritten()
@@ -1062,7 +1060,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 快照 BCL 共享 JSON 选项实例与其私有根缓存槽
+    /// 快照共享 JSON 选项实例与私有根缓存槽
     /// </summary>
     /// <returns>三个共享实例与按实例排列的槽值</returns>
     private static (JsonSerializerOptions Default, JsonSerializerOptions Web, JsonSerializerOptions Strict, object?[] Slots) SnapshotSharedJsonRootSlots()
@@ -1082,10 +1080,9 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证平台静态 JSON 选项缓存的插件类型在卸载时被清理并回收装载上下文
+    /// 验证平台静态选项缓存的插件类型被清理且上下文回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task JsonAnchor_ClearsPlatformOptions_AndCollectsContext(CancellationToken cancellationToken)
     {
@@ -1123,12 +1120,11 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证预算在中途耗尽时把所有未执行的锚点计为失败
+    /// 验证预算中途耗尽时把未执行的锚点计为失败
     /// </summary>
     /// <remarks>
-    /// "因规则停用而跳过"与"预算耗尽未执行"是两段互不重叠的锚点，
-    /// 跳过只计已判定禁用的，未执行从当前下标到末尾全部计失败。
-    /// 三种结局之和必须等于锚点总数，否则日志与指标都会少报。
+    /// 跳过只计已判定禁用的锚点。
+    /// 未执行从当前下标到末尾全部计失败，三种结局之和必须等于锚点总数。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1198,7 +1194,7 @@ public sealed class FurionCacheAnchorTests
     /// 验证锚点失败计入释放结局而不是只进日志
     /// </summary>
     /// <remarks>
-    /// 失败数大于零表示缓存可能仍钉住插件类型，调用方据此把卸载与待重启处理链路连起来。
+    /// 失败数大于零表示缓存可能仍钉住插件类型。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1313,10 +1309,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证缓存锚点依赖的框架内部类型全名在当前 TFM 上全部可解析
+    /// 验证锚点依赖的框架类型全名在当前 TFM 可解析
     /// </summary>
     /// <remarks>
-    /// 任一目标改名或迁移必须全部可解析，否则剔除会静默失效并破坏零残留。
+    /// 任一目标改名或迁移后必须仍可解析，否则剔除会静默失效并破坏零残留。
     /// </remarks>
     [Test]
     public async Task AnchorTargets_AllResolveOnCurrentTfm()
@@ -1329,10 +1325,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 解析框架内部类型，先查已加载程序集，再查当前 TFM 的全部平台程序集
+    /// 解析框架内部类型，先查已加载程序集再查平台程序集
     /// </summary>
     /// <param name="fullName">类型全名</param>
-    /// <returns>类型，未找到返回空</returns>
+    /// <returns>类型，未找到返回为空</returns>
     private static Type? ResolveFrameworkTarget(string fullName)
     {
         if (FurionCacheReflection.FindTypeByName(fullName) is { } fromLoaded)
@@ -1374,7 +1370,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 在可回收装载上下文内触发数据注解验证缓存，释放后卸载并返回上下文弱引用
+    /// 在可回收上下文触发数据注解缓存并返回弱引用
     /// </summary>
     /// <returns>装载上下文弱引用</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1397,7 +1393,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 在可回收装载上下文内触发类型描述符缓存，释放后卸载并返回上下文弱引用
+    /// 在可回收上下文触发类型描述符缓存并返回弱引用
     /// </summary>
     /// <returns>装载上下文弱引用</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1418,7 +1414,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 在可回收装载上下文内触发 EF 服务提供者缓存，释放后卸载并返回上下文弱引用
+    /// 在可回收上下文触发 EF 服务提供者缓存并返回弱引用
     /// </summary>
     /// <returns>装载上下文弱引用</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -1449,7 +1445,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 在可回收装载上下文内序列化插件类型，释放缓存后卸载并返回上下文弱引用
+    /// 在可回收上下文序列化插件类型并返回弱引用
     /// </summary>
     /// <remarks>
     /// 禁止内联，方法内不保留局部强引用。
@@ -1483,7 +1479,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 在可回收装载上下文内用平台静态选项序列化插件类型，释放缓存后卸载并返回上下文弱引用
+    /// 在可回收上下文用平台静态选项序列化并返回弱引用
     /// </summary>
     /// <remarks>
     /// 禁止内联，方法内不保留局部强引用。
@@ -1513,7 +1509,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 统计动态发射成员访问器进程级缓存中归属指定装载上下文的键数
+    /// 统计动态发射缓存里归属指定装载上下文的键数
     /// </summary>
     /// <param name="loadContext">插件装载上下文</param>
     /// <returns>归属键数</returns>
@@ -1548,7 +1544,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 判断动态发射缓存键是否引用指定装载上下文中的类型
+    /// 判断动态发射缓存键是否引用指定装载上下文的类型
     /// </summary>
     /// <param name="key">缓存键</param>
     /// <param name="loadContext">插件装载上下文</param>
@@ -1606,10 +1602,11 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 在可回收装载上下文内装载引用宿主 EF 的插件上下文并触发模型构建
+    /// 在可回收上下文装载引用宿主 EF 的插件并构建模型
     /// </summary>
     /// <remarks>
-    /// 宿主已装载 EF 时插件 ALC 经默认上下文共享 EF，ServiceProviderCache 条目上的上下文类型归属插件 ALC。
+    /// 插件装载上下文经默认上下文共享宿主已装载的 EF。
+    /// 服务提供者缓存条目上的上下文类型归属插件装载上下文。
     /// </remarks>
     /// <param name="loader">可回收装载上下文</param>
     /// <returns>插件上下文类型</returns>
@@ -1754,8 +1751,8 @@ public sealed class FurionCacheAnchorTests
     /// 测试用记录型缓存锚点
     /// </summary>
     /// <remarks>
-    /// 替换真实缓存锚点，把 Evict 是否被调用、收到的插件标识与归属判定结果存到公开属性。
-    /// 测试读 Called 与 OwnsPluginType 断言释放器确实调用了锚点。
+    /// 替换真实缓存锚点，把 <c>Evict</c> 是否被调用与收到的插件标识存到公开属性。
+    /// 测试读 <c>Called</c> 与 <c>OwnsPluginType</c> 断言释放器确实调用了锚点。
     /// </remarks>
     /// <param name="pluginType">插件类型</param>
     private sealed class RecordingAnchor(Type pluginType) : IFurionCacheAnchor
@@ -1794,8 +1791,7 @@ public sealed class FurionCacheAnchorTests
     /// 测试用锚点，释放时报告必需剔除目标缺失
     /// </summary>
     /// <remarks>
-    /// 释放时向上下文上报一个不存在的剔除目标 Test.Missing.Target。
-    /// 验证缺失目标计入释放失败数，且不阻断其余锚点执行。
+    /// 释放时向上下文上报一个不存在的剔除目标 <c>Test.Missing.Target</c>。
     /// </remarks>
     private sealed class MissingTargetAnchor : IFurionCacheAnchor
     {
@@ -1810,7 +1806,7 @@ public sealed class FurionCacheAnchorTests
     /// 测试用日志记录器，把每条消息收进列表
     /// </summary>
     /// <remarks>
-    /// 替换空日志，IsEnabled 恒真，Log 只把格式化后的消息追加到 Messages。
+    /// 替换空日志，<c>IsEnabled</c> 恒真，<c>Log</c> 只把格式化后的消息追加到 <c>Messages</c>。
     /// 测试断言日志里是否出现锚点失败或缺失目标的告警文本。
     /// </remarks>
     private sealed class ListLogger : ILogger
@@ -1837,8 +1833,7 @@ public sealed class FurionCacheAnchorTests
     /// 测试用锚点，释放时始终抛异常
     /// </summary>
     /// <remarks>
-    /// 替换正常锚点，Evict 直接抛 InvalidOperationException。
-    /// 验证单个锚点抛异常不阻断其余锚点，且失败计入释放结局。
+    /// 替换正常锚点，<c>Evict</c> 直接抛 <see cref="InvalidOperationException" />。
     /// </remarks>
     private sealed class ThrowingAnchor : IFurionCacheAnchor
     {
@@ -1887,13 +1882,12 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 测试用锚点，释放时在同步信号上阻塞直到显式放行
+    /// 测试用锚点，释放时等同步信号放行
     /// </summary>
     /// <remarks>
-    /// 替换正常锚点，Evict 在内部锁上等待，不调用 Release 就一直挂住。
-    /// 验证挂死锚点被限时放弃，不阻断其余锚点执行。
+    /// 替换正常锚点，<c>Evict</c> 在内部锁上等待，不调用 <c>Release</c> 就一直挂住。
     /// 同步信号最多等 30 秒，测试漏放行时最迟 30 秒自行解除。
-    /// 测试结束必须调用 Release 放行，否则用例挂死。
+    /// 测试结束必须调用 <c>Release</c> 放行，否则用例挂死。
     /// </remarks>
     private sealed class HangingAnchor : IFurionCacheAnchor
     {
@@ -1934,8 +1928,8 @@ public sealed class FurionCacheAnchorTests
     /// 模型绑定器工厂假实现，暴露并发字典供断言
     /// </summary>
     /// <remarks>
-    /// 替换真实模型绑定器工厂，CreateBinder 不实现，返回空。
-    /// Table 是并发字典，锚点释放后断言它被清空。
+    /// 替换真实模型绑定器工厂，<c>CreateBinder</c> 不实现，返回为空。
+    /// <c>Table</c> 是并发字典，释放后应为空。
     /// </remarks>
     private sealed class FakeBinderFactory : IModelBinderFactory
     {
@@ -1952,7 +1946,7 @@ public sealed class FurionCacheAnchorTests
     /// 无锁诊断监听器宿主夹具
     /// </summary>
     /// <remarks>
-    /// 只有监听器集合字段，没有任何可解析的锁对象，模拟运行时锁字段改名或移除。
+    /// 只有监听器集合字段，没有可解析的锁对象，模拟运行时锁字段改名或移除。
     /// 锚点取不到锁时不改写静态表。
     /// </remarks>
     private static class LocklessListenerHost
@@ -1967,8 +1961,7 @@ public sealed class FurionCacheAnchorTests
     /// 锁存在但集合种类不可移除的诊断监听器宿主夹具
     /// </summary>
     /// <remarks>
-    /// 锁字段按锚点的锁字段命名约定可解析，监听器集合却是只读集合，移除必然失败。
-    /// 验证结构不匹配计入失败。
+    /// 锁字段按锚点的命名约定可解析，监听器集合却是只读集合，移除必然失败。
     /// </remarks>
     private static class ReadOnlyListenerHost
     {
@@ -1987,7 +1980,7 @@ public sealed class FurionCacheAnchorTests
     /// 监听器夹具
     /// </summary>
     /// <remarks>
-    /// 委托字段指向插件程序集里的方法，锚点按它判定监听器归属被卸载插件。
+    /// 委托字段指向插件程序集里的方法，锚点按委托判定监听器归属被卸载插件。
     /// </remarks>
     private sealed class FixtureListener
     {
@@ -2001,7 +1994,7 @@ public sealed class FurionCacheAnchorTests
     /// 无锁事件监听器宿主夹具
     /// </summary>
     /// <remarks>
-    /// 只有 s_Listeners 链表头字段，没有锁访问器也没有事件源列表，模拟运行时锁字段改名或移除。
+    /// 只有 <c>s_Listeners</c> 链表头字段，没有锁访问器也没有事件源列表。
     /// 锚点取不到锁时不遍历链表，不释放监听器。
     /// </remarks>
     private static class LocklessEventListenerHost
@@ -2016,8 +2009,7 @@ public sealed class FurionCacheAnchorTests
     /// 链表字段形状不对的事件监听器宿主夹具
     /// </summary>
     /// <remarks>
-    /// 锁字段可解析，但 s_Listeners 声明为 object，找不到 m_Next 后继字段。
-    /// 验证结构不匹配登记缺失目标且不释放监听器。
+    /// 锁字段可解析，但 <c>s_Listeners</c> 声明为 <c>object</c>，找不到 <c>m_Next</c> 后继字段。
     /// </remarks>
     private static class MismatchedEventListenerHost
     {
@@ -2036,7 +2028,7 @@ public sealed class FurionCacheAnchorTests
     /// 把日志转交固定记录器的日志提供器
     /// </summary>
     /// <remarks>
-    /// 测试只需要收集告警文本，不区分类别，CreateLogger 一律返回同一个记录器。
+    /// 测试只需要收集告警文本，不区分类别，<c>CreateLogger</c> 一律返回同一个记录器。
     /// </remarks>
     /// <param name="logger">日志记录器</param>
     private sealed class ListLoggerProvider(ILogger logger) : ILoggerProvider
@@ -2054,9 +2046,9 @@ public sealed class FurionCacheAnchorTests
     /// 测试用可回收程序集加载上下文
     /// </summary>
     /// <remarks>
-    /// ALC 是 .NET 装载插件 dll 的独立容器，卸载插件时整个容器连同里面的程序集一起释放内存。
-    /// 本上下文按可回收创建，Load 返回空，共享运行时程序集由默认上下文解析。
-    /// 测试结束必须调用 Unload，释放后等垃圾回收确认 ALC 被回收。
+    /// ALC 是 .NET 装载插件 dll 的独立容器。
+    /// 按可回收创建，<c>Load</c> 返回为空，共享运行时程序集由默认上下文解析。
+    /// 测试结束必须调用 <c>Unload</c> 并等垃圾回收确认 ALC 被回收。
     /// </remarks>
     private sealed class CollectiblePluginContext : AssemblyLoadContext
     {
@@ -2077,11 +2069,11 @@ public sealed class FurionCacheAnchorTests
 }
 
 /// <summary>
-/// 插件数据传输类型程序集夹具，全类只编译一次
+/// 插件数据传输类型程序集夹具，全类编译一次
 /// </summary>
 /// <remarks>
-/// 在临时目录编译一个只含私有数据传输类型的程序集，供 JSON 与 MVC 锚点用例装载。
-/// 夹具随测试类创建一次，Dispose 时删除编译输出的临时目录。
+/// 在临时目录编译只含私有类型的程序集，供 JSON 与 MVC 用例装载。
+/// 夹具随测试类创建一次，<c>Dispose</c> 时删除编译输出的临时目录。
 /// </remarks>
 public sealed class PluginDtoFixture : IDisposable
 {

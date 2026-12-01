@@ -19,7 +19,7 @@ namespace Furion.Tests;
 /// 根槽插件控制器集成测试
 /// </summary>
 /// <remarks>
-/// 清单里 mountAt 为 root 的控制器端点直接挂宿主根，不加插件前缀。
+/// 清单中挂载槽为根的控制器端点直接挂宿主根，不加插件前缀。
 /// 端点仍归属插件，接入插件服务作用域与调用守门。
 /// 移除插件部件后端点消失，宿主不留残留。
 /// </remarks>
@@ -64,7 +64,7 @@ public sealed class FurionRootControllersIntegrationTests
     }
 
     /// <summary>
-    /// 启动仅经 AddFurion 与 UseFurion 装配的真实宿主
+    /// 按真实装配流程启动的测试宿主
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>应用与基地址</returns>
@@ -82,7 +82,7 @@ public sealed class FurionRootControllersIntegrationTests
     }
 
     /// <summary>
-    /// 编译并在独立插件装载上下文中装载根控制器插件
+    /// 在独立装载上下文中装载根控制器插件
     /// </summary>
     /// <param name="app">宿主应用</param>
     /// <param name="directory">插件安装目录</param>

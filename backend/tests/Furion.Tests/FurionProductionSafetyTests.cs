@@ -13,12 +13,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 开发环境只告警，非开发环境遇到不安全默认值必须拒绝启动。
-/// 拒绝启动是本产品的安全底线，宁可起不来，也不能带着临时密钥对外提供服务。
+/// 拒绝启动必须发生在 Web 服务器绑定地址之前。
 /// </remarks>
 public sealed class FurionProductionSafetyTests
 {
     /// <summary>
-    /// 真实启动中临时密钥在服务器绑定前拒绝启动
+    /// 验证真实启动中临时密钥在绑定前拒绝启动
     /// </summary>
     /// <remarks>
     /// 密钥环路径被文件占住时配置与外部登录都退化为临时密钥。
@@ -61,7 +61,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 非开发环境同时出现两类临时密钥时拒绝启动
+    /// 验证非开发环境两类临时密钥同时出现时拒绝启动
     /// </summary>
     [Test]
     public async Task Production_TemporaryKey_RefusesStartup()
@@ -78,7 +78,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 开发环境同时出现两类临时密钥时告警并继续启动
+    /// 验证开发环境两类临时密钥同时出现时告警并继续启动
     /// </summary>
     [Test]
     public async Task Development_TemporaryKey_WarnsAndStarts()
@@ -96,7 +96,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 非开发环境配置密钥退化为临时密钥时拒绝启动
+    /// 验证非开发环境配置密钥退化时拒绝启动
     /// </summary>
     [Test]
     public async Task Production_EphemeralConfigurationKeys_RefusesStartup()
@@ -114,7 +114,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 非开发环境外部登录 state 密钥退化为临时密钥时拒绝启动
+    /// 验证非开发环境外部登录密钥退化时拒绝启动
     /// </summary>
     [Test]
     public async Task Production_EphemeralExternalLoginKeys_RefusesStartup()
@@ -129,7 +129,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 非开发环境密钥持久化时正常启动
+    /// 验证非开发环境密钥持久化时正常启动
     /// </summary>
     [Test]
     public async Task Production_PersistentKeys_Starts()
@@ -142,7 +142,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 开发环境临时密钥只告警并继续启动
+    /// 验证开发环境临时密钥只告警并继续启动
     /// </summary>
     [Test]
     public async Task Development_EphemeralKeys_LogsWarningAndStarts()
@@ -158,7 +158,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 显式允许临时密钥后非开发环境也能启动
+    /// 验证显式允许临时密钥后非开发环境也能启动
     /// </summary>
     [Test]
     public async Task Production_AllowEphemeralKeys_Starts()
@@ -174,7 +174,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 外部登录密钥环不可写时把退化事实交给安全门
+    /// 验证外部登录密钥环不可写时把退化事实交给安全门
     /// </summary>
     /// <remarks>
     /// 用同名文件占住密钥环目录，让建目录必然失败，模拟只读数据目录。
@@ -207,7 +207,7 @@ public sealed class FurionProductionSafetyTests
     }
 
     /// <summary>
-    /// 同一进程内两个宿主的安全事实与安全门结论互不干扰
+    /// 验证同进程两个宿主的安全事实与结论互不干扰
     /// </summary>
     /// <remarks>
     /// 宿主甲的密钥环目录被文件占住，配置与外部登录都退化为临时密钥。
@@ -215,7 +215,6 @@ public sealed class FurionProductionSafetyTests
     /// 宿主乙的安全门不得认下宿主甲记录的事实。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task TwoHostsInOneProcess_DoNotShareSafetyFacts(CancellationToken cancellationToken)
     {

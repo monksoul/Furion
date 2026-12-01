@@ -18,19 +18,17 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查控制器在框架内按 ASP.NET Core 原生管线提供路由、绑定与卸载行为
+/// 控制器按原生管线的路由、绑定与卸载测试
 /// </summary>
 /// <remarks>
-/// 宿主只调用 AddFurion 与 UseFurion，不手工登记控制器。
-/// 贴 FurionController 标记的类按原生管线提供路由与参数绑定。
-/// 部件装载后路由即时可达，部件卸载后路由与动作描述符立即消失。
-/// 描述符指框架记录每个动作信息的对象。
-/// 残留指卸载后还留在路由表或描述符里的东西。
+/// 宿主只调用 <c>AddFurion</c> 与 <c>UseFurion</c>，不手工登记控制器。
+/// 贴 <c>FurionController</c> 标记的类按原生管线提供路由与参数绑定。
+/// 部件装载后路由即时可达，卸载后路由与动作描述符立即消失。
 /// </remarks>
 public sealed class FurionControllersIntegrationTests
 {
     /// <summary>
-    /// 验证宿主零装配下默认规则生成的路由与谓词可直连，未命中前缀且无默认谓词的动作按原生语义接受任意谓词
+    /// 验证零装配宿主默认路由与谓词直连，无前缀动作接受任意谓词
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -66,7 +64,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证宿主把控制器约定登记为独立选项并即时作用到路由，插件不得读取大脑选项包装
+    /// 验证控制器选项即时作用到路由且插件读不到宿主选项包装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -98,7 +96,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证非公开实例方法、静态方法与 [NonAction] 公开方法不成为端点，与原生控制器发现规则一致
+    /// 验证非公开、静态与 <c>NonAction</c> 标记方法不成为端点
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -128,7 +126,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证按方法名前缀推断的 HEAD 与 OPTIONS 动作经原生管线可达
+    /// 验证方法名前缀推断的 HEAD 与 OPTIONS 动作可达
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -152,7 +150,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证标记控制器继承普通基类时基类公开方法成为动作、基类 [NonAction] 与 object 方法不暴露，与原生发现规则一致
+    /// 验证基类公开方法成为动作，<c>NonAction</c> 与 <c>object</c> 方法不暴露
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -208,7 +206,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证类名尾缀剥离生成路由段且类名与控制器元数据分毫不动
+    /// 验证尾缀只从路由段剥离，类名与控制器元数据不变
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -239,7 +237,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证纯尾缀类名不生成空段而按确定性规则
+    /// 验证纯尾缀类名的路由段回退为完整类名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -263,7 +261,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证 ApiController 语义带来自动 400
+    /// 验证 <c>ApiController</c> 语义自动返回 400
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -341,7 +339,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证 ApiExplorer 可见性
+    /// 验证 <c>ApiExplorer</c> 列出生成的端点
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -403,7 +401,7 @@ public sealed class FurionControllersIntegrationTests
     /// 验证未认领的程序集部件不能被摘除
     /// </summary>
     /// <remarks>
-    /// 未认领的部件不属于这个程序集，摘除请求不生效。
+    /// 程序集没有登记为部件时摘除不生效。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -455,7 +453,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证真实插件控制器获得插件前缀、绝对路由不逃逸且请求可达、移除部件后零残留
+    /// 验证真实插件控制器获得插件前缀且绝对路由不逃逸，移除后无残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -496,7 +494,7 @@ public sealed class FurionControllersIntegrationTests
     }
 
     /// <summary>
-    /// 验证插件控制器异步与同步动作挂死都按同一限时回写 504，宿主控制器动作不受插件调用限时
+    /// 验证插件动作挂死按限时回写 504，宿主动作不受限时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -621,7 +619,7 @@ public sealed class HangController
     }
 
     /// <summary>
-    /// 验证无标记、继承 Controller 的插件控制器，约定动作装载即路由可达
+    /// 验证无标记继承 <c>Controller</c> 的插件控制器装载后可路由
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -714,14 +712,14 @@ public sealed class TokenController
     }
 
     /// <summary>
-    /// 启动仅经 AddFurion 与 UseFurion 装配的真实宿主
+    /// 按 <c>AddFurion</c> 与 <c>UseFurion</c> 最小装配启动宿主
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>应用与基地址</returns>
     private static Task<(WebApplication App, string BaseUrl)> StartAppAsync(CancellationToken cancellationToken) => StartAppAsync(null, cancellationToken);
 
     /// <summary>
-    /// 启动仅经 AddFurion 与 UseFurion 装配的真实宿主
+    /// 按 <c>AddFurion</c> 与 <c>UseFurion</c> 最小装配启动宿主
     /// </summary>
     /// <param name="configure">大脑配置回调，空时不额外配置</param>
     /// <param name="cancellationToken">取消令牌</param>

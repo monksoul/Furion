@@ -12,13 +12,13 @@ namespace Furion.Tests;
 /// 零配置干净环境启动测试
 /// </summary>
 /// <remarks>
-/// 内容根没有 appsettings、进程没有 Furion__* 环境变量时，宿主仍须能启动、提供健康端点、
-/// 安装纯前端插件、调用其静态资源并在卸载后让路由消失。
+/// 内容根没有 appsettings、进程没有 <c>Furion__*</c> 环境变量。
+/// 宿主仍须启动、提供健康端点、安装前端插件并在卸载后让路由消失。
 /// </remarks>
 public sealed class FurionZeroConfigStartupTests
 {
     /// <summary>
-    /// 干净环境启动、健康检查、安装、调用、卸载
+    /// 验证干净环境下启动、安装、调用与卸载全流程
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -122,7 +122,7 @@ public sealed class FurionZeroConfigStartupTests
     }
 
     /// <summary>
-    /// 记录当前进程的 Furion__* 环境变量
+    /// 记录当前进程的 <c>Furion__*</c> 环境变量
     /// </summary>
     /// <returns>环境变量快照</returns>
     private static Dictionary<string, string?> SnapshotFurionEnvironment()
@@ -141,7 +141,7 @@ public sealed class FurionZeroConfigStartupTests
     }
 
     /// <summary>
-    /// 清空当前进程的 Furion__* 环境变量
+    /// 清空当前进程的 <c>Furion__*</c> 环境变量
     /// </summary>
     private static void ClearFurionEnvironment()
     {
@@ -156,7 +156,7 @@ public sealed class FurionZeroConfigStartupTests
     }
 
     /// <summary>
-    /// 恢复启动前的 Furion__* 环境变量
+    /// 恢复启动前的 <c>Furion__*</c> 环境变量
     /// </summary>
     /// <param name="snapshot">环境变量快照</param>
     private static void RestoreFurionEnvironment(Dictionary<string, string?> snapshot)

@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionEventHandlerDeclarationHostTests
 {
     /// <summary>
-    /// 声明登记完成前启动方法不返回
+    /// 验证声明登记完成前启动方法不返回
     /// </summary>
     [Test]
     public async Task StartAsync_WaitsForDeclarationCompletion()
@@ -38,7 +38,7 @@ public sealed class FurionEventHandlerDeclarationHostTests
     }
 
     /// <summary>
-    /// 声明登记失败时启动失败传给调用方
+    /// 验证声明登记失败时启动方法抛出异常
     /// </summary>
     [Test]
     public async Task StartAsync_DeclarationFails_Throws()
@@ -55,7 +55,7 @@ public sealed class FurionEventHandlerDeclarationHostTests
     }
 
     /// <summary>
-    /// 创建用于测试的事件处理器发现声明
+    /// 创建事件处理器发现声明
     /// </summary>
     /// <returns>发现声明</returns>
     private static FurionDiscoveryDeclaration CreateDeclaration()

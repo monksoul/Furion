@@ -123,7 +123,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 验证声明后文档化整个应用接口并按卸载变化
+    /// 验证声明应用面后文档化整个应用并随卸载移除路径
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -198,7 +198,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 验证 OpenAPI 文档首次生成后不会补入新增控制器插件的 XML 注释
+    /// 验证文档生成后新增插件只补路径不补 XML 注释
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -237,7 +237,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 验证重载 OpenAPI 插件会刷新已缓存的 XML 注释
+    /// 验证重载文档插件刷新已缓存 XML 注释
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -271,7 +271,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 验证重载文档插件后回收旧装载上下文
+    /// 验证重载文档插件后旧装载上下文回收且不登记待重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -316,7 +316,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 验证应用面文档按已激活认证方式给出具体登录路径与精确请求体结构
+    /// 验证应用面文档把提供方登录路径具体化并给出请求体结构
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -365,7 +365,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 验证宿主登记与不登记接口描述开关两态的应用面文档路径集合相等
+    /// 验证接口描述开关两态的应用面文档路径集合相等
     /// </summary>
     /// <remarks>
     /// 路径集合必须含全部认证入口与宿主最小 API，声明式端点也在其中。
@@ -399,7 +399,7 @@ public sealed class FurionOpenApiPluginTests
     }
 
     /// <summary>
-    /// 以指定接口描述开关启动宿主并读出应用面文档路径集合
+    /// 按接口描述开关启动宿主并读出文档路径集合
     /// </summary>
     /// <param name="explicitEndpointsApiExplorer">是否在宿主再显式登记一次原生端点接口描述</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -431,7 +431,6 @@ public sealed class FurionOpenApiPluginTests
     /// </summary>
     /// <param name="registry">插件注册中心</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成安装的任务</returns>
     private static async Task InstallDocumentPluginAsync(IFurionPluginRegistry registry, CancellationToken cancellationToken)
     {
         await using var document = await FurionViewsPluginTestHost.PackStagingAsync(FurionOpenApiPluginTestHost.PluginId, cancellationToken: cancellationToken, includeXmlDocs: true);

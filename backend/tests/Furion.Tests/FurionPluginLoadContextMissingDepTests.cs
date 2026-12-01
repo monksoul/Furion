@@ -16,11 +16,11 @@ namespace Furion.Tests;
 public sealed class FurionPluginLoadContextMissingDepTests
 {
     /// <summary>
-    /// 未声明的未知程序集按运行时标准缺失语义处理，不升级为插件级失败
+    /// 验证未声明程序集退回标准缺失异常
     /// </summary>
     /// <remarks>
-    /// 运行时与第三方库会用 Type.GetType 做可选探测，例如 Microsoft.Data.Sqlite 探测 WinRT 投影，
-    /// 探测失败必须返回标准缺失异常，不能抛出插件级异常打断插件激活。
+    /// 运行时与第三方库用 <c>Type.GetType</c> 做可选探测。
+    /// 探测失败必须返回标准缺失异常，不能抛出插件级异常。
     /// </remarks>
     [Test]
     public async Task Load_UndeclaredUnknownAssembly_FallsBackToStandardMissingException()
@@ -43,7 +43,7 @@ public sealed class FurionPluginLoadContextMissingDepTests
     }
 
     /// <summary>
-    /// WinRT 运行时投影探测直接返回空，不当作插件缺私有依赖
+    /// 验证 WinRT 运行时投影探测返回空
     /// </summary>
     [Test]
     public async Task Load_WinRTRuntimeProbe_ReturnsNullWithoutPluginFailure()
@@ -66,7 +66,7 @@ public sealed class FurionPluginLoadContextMissingDepTests
     }
 
     /// <summary>
-    /// 默认上下文版本低于请求版本时拒绝回退
+    /// 验证默认上下文版本不足时拒绝回退
     /// </summary>
     [Test]
     public async Task Load_DefaultContextLowerVersion_ThrowsAssemblyLoadFailed()

@@ -8,7 +8,7 @@ namespace Furion.Tests.HotInstallPlugin;
 /// 热安装演示模块
 /// </summary>
 /// <remarks>
-/// 构建期注册标记服务与后台服务，运行期加响应头并映射两个端点。
+/// 构建期注册标记服务、后台服务与 SignalR，运行期加响应头并映射端点。
 /// 模块随插件安装与卸载一起生效或移除。
 /// </remarks>
 public sealed class HotInstallModule : IFurionModule

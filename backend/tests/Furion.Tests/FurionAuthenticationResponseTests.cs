@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 认证响应数据载体的构造校验测试
 /// </summary>
 /// <remarks>
-/// 登录结果携带已认证的主体与令牌对，时间上不承载用户名与角色。
+/// 登录结果只携带已认证的主体与令牌对，不承载用户名与角色。
 /// 面向客户端的用户名与角色由独立的登录响应体承载。
 /// </remarks>
 public sealed class FurionAuthenticationResponseTests
@@ -29,7 +29,7 @@ public sealed class FurionAuthenticationResponseTests
         new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "user")], "furion"));
 
     /// <summary>
-    /// 主体为空时登录结果抛出参数空异常
+    /// 验证主体为空时登录结果抛出参数空异常
     /// </summary>
     [Test]
     public async Task LoginResponse_NullPrincipal_Throws()
@@ -38,7 +38,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 令牌对为空时登录结果抛出参数空异常
+    /// 验证令牌对为空时登录结果抛出参数空异常
     /// </summary>
     [Test]
     public async Task LoginResponse_NullTokens_Throws()
@@ -47,7 +47,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 主体未认证时登录结果抛出参数异常
+    /// 验证主体未认证时登录结果抛出参数异常
     /// </summary>
     [Test]
     public async Task LoginResponse_UnauthenticatedPrincipal_Throws()
@@ -57,7 +57,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 合法参数构造登录结果并保留主体与令牌
+    /// 验证合法参数构造登录结果并保留主体与令牌
     /// </summary>
     [Test]
     public async Task LoginResponse_ValidArguments_SetsProperties()
@@ -71,37 +71,37 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 令牌对为空时登录响应体抛出参数空异常
+    /// 验证令牌对为空时登录响应体抛出参数空异常
     /// </summary>
     [Test]
     public async Task LoginResponseBody_NullTokens_Throws()
     {
         await Assert.That(() =>
-            new FurionLoginResponse(null!, "user", "display", Array.Empty<string>())).ThrowsExactly<ArgumentNullException>();
+            new FurionLoginResponse(null!, "user", "display", [])).ThrowsExactly<ArgumentNullException>();
     }
 
     /// <summary>
-    /// 用户名为空白时登录响应体抛出参数异常
+    /// 验证用户名为空白时登录响应体抛出参数异常
     /// </summary>
     [Test]
     public async Task LoginResponseBody_BlankUsername_Throws()
     {
         await Assert.That(() =>
-            new FurionLoginResponse(SampleTokens(), " ", "display", Array.Empty<string>())).ThrowsExactly<ArgumentException>();
+            new FurionLoginResponse(SampleTokens(), " ", "display", [])).ThrowsExactly<ArgumentException>();
     }
 
     /// <summary>
-    /// 显示名为空白时登录响应体抛出参数异常
+    /// 验证显示名为空白时登录响应体抛出参数异常
     /// </summary>
     [Test]
     public async Task LoginResponseBody_BlankDisplayName_Throws()
     {
         await Assert.That(() =>
-            new FurionLoginResponse(SampleTokens(), "user", "", Array.Empty<string>())).ThrowsExactly<ArgumentException>();
+            new FurionLoginResponse(SampleTokens(), "user", "", [])).ThrowsExactly<ArgumentException>();
     }
 
     /// <summary>
-    /// 角色清单为空时登录响应体抛出参数空异常
+    /// 验证角色清单为空时登录响应体抛出参数空异常
     /// </summary>
     [Test]
     public async Task LoginResponseBody_NullRoles_Throws()
@@ -111,7 +111,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 合法参数构造登录响应体并保留令牌与身份字段
+    /// 验证合法参数构造登录响应体并保留令牌与身份字段
     /// </summary>
     [Test]
     public async Task LoginResponseBody_ValidArguments_SetsProperties()
@@ -127,7 +127,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 访问令牌或刷新令牌为空白时令牌对抛出参数异常
+    /// 验证访问令牌或刷新令牌为空白时令牌对抛出参数异常
     /// </summary>
     /// <param name="accessToken">访问令牌</param>
     /// <param name="refreshToken">刷新令牌</param>
@@ -142,7 +142,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 访问令牌或刷新令牌为空时令牌对抛出参数空异常
+    /// 验证访问令牌或刷新令牌为空时令牌对抛出参数空异常
     /// </summary>
     /// <param name="accessToken">访问令牌</param>
     /// <param name="refreshToken">刷新令牌</param>
@@ -156,7 +156,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 合法参数构造令牌对并保留令牌与到期时刻
+    /// 验证合法参数构造令牌对并保留令牌与到期时刻
     /// </summary>
     [Test]
     public async Task TokenPair_ValidArguments_SetsProperties()
@@ -171,7 +171,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 构造参数可设置刷新令牌到期时刻
+    /// 验证构造参数可设置刷新令牌到期时刻
     /// </summary>
     [Test]
     public async Task TokenPair_RefreshExpiry_IsSetByConstructor()
@@ -185,7 +185,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 角色清单为空时当前用户响应抛出参数空异常
+    /// 验证角色清单为空时当前用户响应抛出参数空异常
     /// </summary>
     [Test]
     public async Task CurrentUserResponse_NullRoles_Throws()
@@ -195,7 +195,7 @@ public sealed class FurionAuthenticationResponseTests
     }
 
     /// <summary>
-    /// 缺声明字段构造当前用户响应时对应项为空并保留角色
+    /// 验证缺声明字段构造当前用户响应时对应项为空并保留角色
     /// </summary>
     [Test]
     public async Task CurrentUserResponse_MissingClaims_LeavesFieldsNull()

@@ -8,20 +8,19 @@ namespace Furion.Tests;
 /// 看门狗守卫的执行上下文流动测试
 /// </summary>
 /// <remarks>
-/// 请求路径的插件回调必须看得到当前请求与当前活动，插件才能用原生 IHttpContextAccessor 与分布式追踪。
-/// 后台路径的插件回调不得继承宿主执行上下文，宿主与请求级 AsyncLocal 不串入插件工作项。
+/// 请求路径的插件回调能看到当前请求与当前活动。
+/// 后台路径的插件回调不继承宿主执行上下文，宿主与请求级值不串入插件工作项。
 /// </remarks>
 public sealed class FurionPluginGuardContextTests
 {
     /// <summary>
-    /// 静默执行上下文的标记
+    /// 观测上下文流动的异步本地值
     /// </summary>
     private static readonly AsyncLocal<string?> s_ambient = new();
 
     /// <summary>
-    /// 请求路径的插件回调看得到当前请求、活动与宿主 AsyncLocal
+    /// 验证请求路径回调能看到请求、活动与宿主异步本地值
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task RequestBoundCall_SeesHttpContextActivityAndAmbientValue()
     {
@@ -49,9 +48,8 @@ public sealed class FurionPluginGuardContextTests
     }
 
     /// <summary>
-    /// 后台路径的插件回调不继承宿主执行上下文
+    /// 验证后台路径回调不继承宿主执行上下文
     /// </summary>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task BackgroundCall_DoesNotInheritHostExecutionContext()
     {
@@ -70,10 +68,9 @@ public sealed class FurionPluginGuardContextTests
     }
 
     /// <summary>
-    /// 生命周期回调不继承宿主执行上下文
+    /// 验证生命周期回调不继承宿主执行上下文
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task LifecycleCall_DoesNotInheritHostExecutionContext(CancellationToken cancellationToken)
     {

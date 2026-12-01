@@ -17,13 +17,13 @@ namespace Furion.Identity.Tests;
 /// 令牌吊销实现的测试
 /// </summary>
 /// <remarks>
-/// 批量吊销必须真正一次完成。一次装载用户、两条批量更新语句，不能按用户循环。
+/// 批量吊销必须一次性处理，不按用户逐个执行。
 /// 数据库用内存 SQLite，命令计数由拦截器采集。
 /// </remarks>
 public sealed class FurionIdentityTokenRevokerTests
 {
     /// <summary>
-    /// 批量吊销只走一次批量路径
+    /// 验证批量吊销不按用户逐个执行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -95,7 +95,8 @@ public sealed class FurionIdentityTokenRevokerTests
     /// 按语句类型计数数据库命令
     /// </summary>
     /// <remarks>
-    /// 只区分读与写两类。批量路径应各出现一次读装载与两条批量更新。
+    /// 只区分读与写两类。
+    /// 批量路径只做一次读装载与两条批量更新。
     /// </remarks>
     private sealed class CommandCounter : DbCommandInterceptor
     {
@@ -157,7 +158,7 @@ public sealed class FurionIdentityTokenRevokerTests
         }
 
         /// <summary>
-        /// 按语句开头的关键字计数
+        /// 按语句文本中的关键字计数
         /// </summary>
         /// <param name="command">数据库命令</param>
         private void Count(DbCommand command)

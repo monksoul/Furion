@@ -16,7 +16,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 覆盖 zip 长度谎言炸弹、备用数据流条目、穿越变体、符号链接属性与清单注入。
-/// 解包路径以真实字节计数封顶，恶意条目名一律拒绝，不触碰文件系统。
+/// 解包以真实字节计数封顶，不安全条目按包异常拒绝。
 /// </remarks>
 public sealed class FurionAdversarialPackageManifestTests : IDisposable
 {
@@ -437,6 +437,7 @@ public sealed class FurionAdversarialPackageManifestTests : IDisposable
     /// </summary>
     /// <param name="bytes">归档字节</param>
     /// <returns>结束记录偏移</returns>
+    /// <exception cref="InvalidOperationException">未找到结束记录时抛出</exception>
     private static int FindEndOfCentralDirectory(byte[] bytes)
     {
         for (var index = bytes.Length - 22; index >= 0; index--)

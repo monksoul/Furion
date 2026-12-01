@@ -10,12 +10,13 @@ namespace Furion.Tests;
 /// 大脑选项注入面的测试集合
 /// </summary>
 /// <remarks>
-/// 选项在装配期绑定并校验后冻结，三种原生注入面必须给同一个实例，且冻结后拒绝再改。
+/// 选项在装配期绑定校验后冻结。
+/// 三种原生注入面必须给同一个实例，冻结后拒绝再改。
 /// </remarks>
 public sealed class FurionOptionsPipelineTests
 {
     /// <summary>
-    /// 验证 IOptions、IOptionsSnapshot、IOptionsMonitor 给出同一个冻结实例
+    /// 验证三种选项视图共用冻结实例并读到配置值
     /// </summary>
     [Test]
     public async Task Options_ThreeViewsShareFrozenInstance()
@@ -39,7 +40,7 @@ public sealed class FurionOptionsPipelineTests
     }
 
     /// <summary>
-    /// 验证分组选项同样三面一致
+    /// 验证分组选项的两种视图为同一实例并读到配置值
     /// </summary>
     [Test]
     public async Task GroupedOptions_ThreeViewsShareFrozenInstance()
@@ -57,7 +58,7 @@ public sealed class FurionOptionsPipelineTests
     }
 
     /// <summary>
-    /// 验证校验冻结后拒绝再改
+    /// 验证选项冻结后写属性抛不支持异常
     /// </summary>
     [Test]
     public async Task Options_AfterValidation_RejectsMutation()

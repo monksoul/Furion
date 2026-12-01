@@ -12,7 +12,6 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 连续失败达到配置阈值后，正确的口令也必须被 401 拒绝，直到锁定窗口结束。
-/// 修复前 Identity 原生锁定被关闭，正确口令会直接放行。
 /// </remarks>
 public sealed class FurionIdentityLockoutNativeTests
 {
@@ -27,7 +26,7 @@ public sealed class FurionIdentityLockoutNativeTests
     private const string SigningSecret = "q83vSEbT0mUfYaZ4tXQ2rLWlD9KcNpVbGjHnEsAo1Cw=";
 
     /// <summary>
-    /// 锁定后正确口令仍返回 401
+    /// 验证锁定后正确口令仍返回 401
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

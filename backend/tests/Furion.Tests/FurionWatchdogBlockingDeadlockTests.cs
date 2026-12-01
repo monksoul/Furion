@@ -5,7 +5,7 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// 看门狗阻塞路径的死锁回归测试
+/// 看门狗阻塞路径不死锁的测试
 /// </summary>
 /// <remarks>
 /// 在没有消息泵的同步上下文上，阻塞调用必须限时返回。
@@ -70,7 +70,7 @@ public sealed class FurionWatchdogBlockingDeadlockTests
     }
 
     /// <summary>
-    /// 只接收不回投的同步上下文
+    /// 没有消息泵的同步上下文
     /// </summary>
     private sealed class NonPumpingSynchronizationContext : SynchronizationContext
     {

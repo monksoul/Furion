@@ -12,11 +12,12 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 未装配受信库时信任裁决 fail-closed 的测试
+/// 未装配受信库时的信任裁决测试
 /// </summary>
 /// <remarks>
-/// 覆盖 Strict 生产态下未签名与自签名包一律拒绝，Warn 与开发模式放行并警告。
-/// 未装配受信库即无法建立作者信任，缺库视同无法建立信任。
+/// Strict 未装配受信库时未签名与自签名包都被拒绝。
+/// Warn 时放行并分别标记未签名与不受信。
+/// 非通道包占用特权挂载槽仍被拒绝。
 /// </remarks>
 public sealed class FurionPackageTrustFailClosedTests
 {
@@ -26,11 +27,8 @@ public sealed class FurionPackageTrustFailClosedTests
     private static readonly FurionPackageSigner s_signer = new();
 
     /// <summary>
-    /// 验证未显式配置时信任策略默认是 Strict
+    /// 验证默认信任策略为 Strict
     /// </summary>
-    /// <remarks>
-    /// 默认值一旦放宽成 Warn，生产宿主会在无人配置时放行未签名包。
-    /// </remarks>
     [Test]
     public async Task DefaultOptions_TrustPolicy_IsStrict()
     {
@@ -40,7 +38,7 @@ public sealed class FurionPackageTrustFailClosedTests
     }
 
     /// <summary>
-    /// Strict 策略未装配受信库时未签名包被拒
+    /// 验证 Strict 策略未装配受信库时未签名包被拒
     /// </summary>
     /// <param name="environmentName">宿主环境名</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -67,7 +65,7 @@ public sealed class FurionPackageTrustFailClosedTests
     }
 
     /// <summary>
-    /// Strict 生产态未装配受信库时自签名包被拒，不判受信
+    /// 验证 Strict 生产态未装配受信库时自签名包被拒
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -93,7 +91,7 @@ public sealed class FurionPackageTrustFailClosedTests
     }
 
     /// <summary>
-    /// Warn 生产态未装配受信库时未签名包放行并标记未签名
+    /// 验证 Warn 生产态未装配受信库时未签名包放行并标记未签名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -118,7 +116,7 @@ public sealed class FurionPackageTrustFailClosedTests
     }
 
     /// <summary>
-    /// Warn 生产态未装配受信库时自签名包放行但不记为受信
+    /// 验证 Warn 生产态未装配受信库时自签名包放行且不记为受信
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -145,7 +143,7 @@ public sealed class FurionPackageTrustFailClosedTests
     }
 
     /// <summary>
-    /// Warn 策略未装配受信库时非通道插件不得占用特权挂载槽位
+    /// 验证 Warn 未装配受信库时非通道插件不得占用特权挂载槽位
     /// </summary>
     /// <param name="environmentName">宿主环境名</param>
     /// <param name="rootMountId">特权挂载标识</param>

@@ -10,13 +10,11 @@ using Microsoft.AspNetCore.SignalR.Client;
 namespace Furion.Tests;
 
 /// <summary>
-/// SignalR 可观测信息与长连接行为的测试
+/// SignalR 观测信息与长连接行为测试
 /// </summary>
 /// <remarks>
-/// hub 的授权判断由看门狗盯着，看门狗负责发现卡住的调用。
-/// 超时按插件归因，会输出超时事件与指标。
-/// 一次调用被拒绝只让这一次失败，连接还在。
-/// hub 的长连接不会被请求级调用限时中止。
+/// hub 授权判断由看门狗监视，超时按插件归因并输出超时事件与指标。
+/// 一次调用被拒绝只让本次失败，hub 长连接不会被请求级调用限时中止。
 /// </remarks>
 public sealed class FurionSignalRObservabilityTests
 {
@@ -26,7 +24,7 @@ public sealed class FurionSignalRObservabilityTests
     private const string PluginId = "signalr-plugin";
 
     /// <summary>
-    /// hub 授权判定超时输出按插件归因的超时事件与指标
+    /// 验证 hub 授权判定超时按插件归因并输出事件与指标
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -70,7 +68,7 @@ public sealed class FurionSignalRObservabilityTests
     }
 
     /// <summary>
-    /// hub 长连接不会被请求级插件调用限时中止
+    /// 验证 hub 长连接不会被请求级调用限时中止
     /// </summary>
     /// <remarks>
     /// 请求级限时只约束短请求，hub 端点不在其内。
@@ -110,10 +108,11 @@ public sealed class FurionSignalRObservabilityTests
     }
 
     /// <summary>
-    /// hub 方法体超时只让本次调用失败，同一连接随后仍可用
+    /// 验证 hub 方法体超时只让本次调用失败且连接仍可用
     /// </summary>
     /// <remarks>
-    /// 挂起方法在宿主配置的插件调用限时内失败，超时事件与指标按插件归因到 hub 阶段，连接不被中止。
+    /// 挂起方法在插件调用限时内失败。
+    /// 超时事件与指标按插件归因到 hub 阶段，连接不被中止。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -168,10 +167,11 @@ public sealed class FurionSignalRObservabilityTests
     }
 
     /// <summary>
-    /// 服务端流的枚举阶段不在单次调用限时内
+    /// 验证服务端流的枚举阶段不在单次调用限时内
     /// </summary>
     /// <remarks>
-    /// 单次调用限时只覆盖 hub 方法返回流对象之前的执行，枚举由 SignalR 调度器驱动，元素间隔超过限时也照常送达。
+    /// 单次调用限时只覆盖 hub 方法返回流对象之前的执行。
+    /// 枚举由 SignalR 调度器驱动，元素间隔超过限时也照常送达。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -198,10 +198,10 @@ public sealed class FurionSignalRObservabilityTests
     }
 
     /// <summary>
-    /// 挂起调用超时后卸载插件仍零残留
+    /// 验证挂起调用超时后卸载插件仍零残留
     /// </summary>
     /// <remarks>
-    /// 连接关闭后挂起调用完成，卸载后装载上下文回收且不登记待重启。
+    /// 连接关闭后挂起调用结束，卸载后装载上下文回收且不登记待重启。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

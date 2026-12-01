@@ -32,6 +32,7 @@ public sealed class FurionPluginCodeCompositionTests
     /// <summary>
     /// 验证非法插件标识被拒绝
     /// </summary>
+    /// <param name="pluginId">插件标识</param>
     [Test]
     [Arguments("Acme-Orders")]
     [Arguments("acme_orders")]

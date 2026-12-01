@@ -10,12 +10,12 @@ namespace Furion.Tests;
 /// 回收探测节流窗口的折叠计数测试
 /// </summary>
 /// <remarks>
-/// 节流窗口内复用的探测结论没有执行 GC，折叠次数必须落成可观测计数。
+/// 节流窗口内复用的探测结论不执行 GC，折叠次数必须可观测。
 /// </remarks>
 public sealed class FurionUnloadCollectionProbeFoldTests
 {
     /// <summary>
-    /// 验证节流窗口内的探测被折叠并记录真实回收前的折叠次数
+    /// 验证节流探测被折叠并在真实探测时计数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

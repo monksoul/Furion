@@ -14,12 +14,8 @@ namespace Furion.Tests;
 public sealed class NamingTests
 {
     /// <summary>
-    /// 验证契约程序集的全部公开特性都以 Attribute 结尾
+    /// 验证契约程序集的公开特性都以 Attribute 结尾
     /// </summary>
-    /// <remarks>
-    /// 全量扫描契约程序集的导出类型，按是否继承 Attribute 判定特性。
-    /// 继承 Attribute 却不带后缀的类型会让使用方困惑，直接判失败。
-    /// </remarks>
     [Test]
     public async Task PublicAttributes_AllEndWithAttributeSuffix()
     {

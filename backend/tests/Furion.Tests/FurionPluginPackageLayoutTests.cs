@@ -179,7 +179,7 @@ public sealed class FurionPluginPackageLayoutTests : IDisposable
     }
 
     /// <summary>
-    /// 验证安装期不可装载包被拒绝且安装目录不残留
+    /// 验证安装期不可装载包被拒绝且不登记安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

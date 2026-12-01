@@ -8,8 +8,7 @@ namespace Furion.Tests.HotInstallPlugin;
 /// 构建期注册的标记服务
 /// </summary>
 /// <remarks>
-/// 服务没有状态，Id 始终返回同一个固定文本。
-/// 用来确认插件构建期注册的服务能解析到。
+/// 服务没有状态，<c>Id</c> 始终返回同一个固定文本。
 /// </remarks>
 public sealed class HotService
 {

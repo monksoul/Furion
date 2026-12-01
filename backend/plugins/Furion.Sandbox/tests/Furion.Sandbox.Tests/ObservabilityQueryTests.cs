@@ -14,16 +14,16 @@ using Microsoft.Extensions.Logging;
 namespace Furion.Sandbox.Tests;
 
 /// <summary>
-/// 观测控制器查询过滤的测试
+/// 观测控制器查询过滤测试
 /// </summary>
 /// <remarks>
-/// 过滤只允许在缓冲查询里发生一次。控制器不得对查询结果再做二次 Where。
-/// 用计数缓冲断言查询次数与传入过滤条件，并断言缓冲返回的条目原样进入响应。
+/// 过滤只在缓冲查询里发生一次。
+/// 缓冲返回的条目原样进入响应。
 /// </remarks>
 public sealed class ObservabilityQueryTests
 {
     /// <summary>
-    /// 查询过滤只发生一次
+    /// 验证查询过滤只发生一次
     /// </summary>
     [Test]
     public async Task Query_PassesFilterOnce()
@@ -53,7 +53,7 @@ public sealed class ObservabilityQueryTests
     }
 
     /// <summary>
-    /// 事件类型过滤只返回匹配类型的行
+    /// 验证事件类型过滤只返回匹配类型的行
     /// </summary>
     [Test]
     public async Task Events_EventTypeFilter_ReturnsOnlyMatchingRows()
@@ -75,7 +75,7 @@ public sealed class ObservabilityQueryTests
     }
 
     /// <summary>
-    /// 响应带真与假两种采集开关状态
+    /// 验证响应回显采集开关的真假两种状态
     /// </summary>
     [Test]
     public async Task Events_ExposesCaptureEnabled()
@@ -98,7 +98,7 @@ public sealed class ObservabilityQueryTests
     }
 
     /// <summary>
-    /// 响应把发布者与目标插件分开返回
+    /// 验证响应把发布者与目标插件分开返回
     /// </summary>
     [Test]
     public async Task Events_ExposesPublisherAndTargetPlugin()
@@ -122,7 +122,7 @@ public sealed class ObservabilityQueryTests
     /// 记录查询条件并按原样返回固定条目的缓冲
     /// </summary>
     /// <param name="records">固定返回的条目</param>
-    /// <param name="captureEnabled">采集开关状态</param>
+    /// <param name="captureEnabled">采集开关状态，默认真</param>
     private sealed class CountingEventBuffer(IReadOnlyList<FurionEventRecord> records, bool captureEnabled = true) : IFurionEventBuffer
     {
         /// <summary>
@@ -177,10 +177,11 @@ public sealed class ObservabilityQueryTests
     private sealed record QueryCall(string? PluginId, string? EventType, LogLevel? Level, int Page, int PageSize);
 
     /// <summary>
-    /// 只提供已安装清单的生命周期管理面替身
+    /// 只提供已安装清单的生命周期管理面桩
     /// </summary>
     /// <remarks>
-    /// 观测事件动作只读取 Running，默认取 Installed，其余管理能力一律不支持。
+    /// 观测动作只读取运行面记录，未覆盖时取接口默认的已安装记录。
+    /// 其余管理能力一律不支持。
     /// </remarks>
     private sealed class StubLifecycleAdministration : IFurionPluginLifecycleAdministration
     {

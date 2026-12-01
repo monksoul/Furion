@@ -24,12 +24,12 @@ namespace Furion.Sandbox.Tests;
 /// 插件管理端点的权限粒度与操作者审计测试
 /// </summary>
 /// <remarks>
-/// 每个变更动作使用独立权限短码，调用时把操作者写进管理审计日志。
+/// 每个变更动作声明细粒度权限短码，调用时把操作者写进管理审计日志。
 /// </remarks>
 public sealed class PluginsControllerAdministrationTests
 {
     /// <summary>
-    /// 验证每个变更动作使用独立权限短码
+    /// 验证每个变更动作声明细粒度权限短码
     /// </summary>
     [Test]
     public async Task MutatingActions_UseGranularPermissions()
@@ -78,11 +78,8 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 验证每个生命周期变更动作都把操作者写入管理审计日志
+    /// 验证每个生命周期动作把操作者写入管理审计日志
     /// </summary>
-    /// <remarks>
-    /// 审计日志是停用/重载/卸载唯一可追溯记录，漏一条就少一次问责线索。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task LifecycleActions_WriteOperatorToAuditLog(CancellationToken cancellationToken)
@@ -115,7 +112,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 图标路径不得跳出插件前端前缀
+    /// 验证图标路径不得跳出插件前端前缀
     /// </summary>
     [Test]
     public async Task CombineIconUrl_RejectsEscapingPaths()
@@ -127,7 +124,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 受信作者指纹必须为 64 位十六进制
+    /// 验证受信作者指纹必须为 64 字符十六进制
     /// </summary>
     [Test]
     public async Task ApproveTrustedAuthor_InvalidFingerprint_FailsValidation()
@@ -141,7 +138,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 未签名放行必须同时持有受信作者权限
+    /// 验证未签名放行必须同时持有受信作者权限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -156,7 +153,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 保留身份强制放行必须同时持有受信作者权限
+    /// 验证保留身份强制放行必须同时持有受信作者权限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -171,7 +168,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 替换系统插件必须同时持有受信作者权限
+    /// 验证替换系统插件必须同时持有受信作者权限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -186,7 +183,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 清理死信按插件标识排序返回
+    /// 验证清理死信按插件标识排序返回
     /// </summary>
     [Test]
     public async Task CleanupDeadLetters_ReturnsRowsSortedByPluginId()
@@ -213,7 +210,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 没有清理死信时返回空数组
+    /// 验证没有清理死信时返回空数组
     /// </summary>
     [Test]
     public async Task CleanupDeadLetters_Empty_ReturnsEmptyArray()
@@ -228,7 +225,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 清理死信端点继承类级 plugins.view 权限
+    /// 验证清理死信端点继承类级 <c>plugins.view</c> 权限
     /// </summary>
     [Test]
     public async Task CleanupDeadLetters_InheritsClassLevelViewPermission()
@@ -283,7 +280,7 @@ public sealed class PluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 固定插件身份的替身
+    /// 固定插件身份的桩
     /// </summary>
     private sealed class StubIdentity : IFurionPluginIdentity
     {

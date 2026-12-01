@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 序列化异常携带稳定错误码的测试
 /// </summary>
 /// <remarks>
-/// 只检查异常自带的错误码与内部异常，不检查消息文本。
+/// 检查异常自带的错误码、内部异常与消息透传。
 /// 错误码是公开约定，改动会让依赖它的调用方失败。
 /// </remarks>
 public sealed class FurionSerializationExceptionTests
@@ -26,7 +26,7 @@ public sealed class FurionSerializationExceptionTests
     }
 
     /// <summary>
-    /// 验证带内部异常构造
+    /// 验证带内部异常构造同时设置错误码与内部异常
     /// </summary>
     [Test]
     public async Task Ctor_MessageAndInner_SetsCodeAndInner()

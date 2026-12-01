@@ -20,10 +20,9 @@ namespace Furion.Tests;
 public sealed class FurionPluginCollectionExpressionTests
 {
     /// <summary>
-    /// 用集合表达式返回结果的插件卸载后装载上下文可回收
+    /// 验证用集合表达式返回结果的插件卸载后可回收装载上下文
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>完成断言的任务</returns>
     [Test]
     public async Task PluginUsingCollectionExpression_ReclaimsLoadContext(CancellationToken cancellationToken)
     {

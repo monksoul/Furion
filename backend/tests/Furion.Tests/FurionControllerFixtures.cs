@@ -14,7 +14,6 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 名称必填，数量为普通整数。
-/// 测试用控制器，验证请求体绑定与数据校验。
 /// </remarks>
 public sealed class FurionControllerPayload
 {
@@ -34,7 +33,8 @@ public sealed class FurionControllerPayload
 /// 原生控制器默认规则夹具
 /// </summary>
 /// <remarks>
-/// 普通类、无基类、无路由特性、无谓词特性，动词、路由与绑定源全部由大脑自动生成。
+/// 普通类、无基类、无路由特性、无谓词特性。
+/// 动词与路由由大脑自动生成，绑定源按原生规则推断。
 /// </remarks>
 [FurionController]
 public sealed class FurionControllerFixture
@@ -163,7 +163,7 @@ public sealed class FurionControllerFixture
     /// 返回无谓词约束标记
     /// </summary>
     /// <remarks>
-    /// 有意不书写谓词特性，钉住方法名未命中谓词前缀且默认谓词为空时不注入约束的原生语义。
+    /// 方法名不命中谓词前缀且未标注谓词特性，接受任意谓词。
     /// </remarks>
     /// <returns>标记</returns>
     public string Whatever() => "whatever";
@@ -172,13 +172,13 @@ public sealed class FurionControllerFixture
     /// 返回无谓词约束的页面动作标记
     /// </summary>
     /// <remarks>
-    /// 有意不书写谓词特性，钉住页面动作按原生语义接受任意谓词且不注入约束的约定。
+    /// 页面动作未标注谓词特性，按原生语义接受任意谓词。
     /// </remarks>
     /// <returns>标记</returns>
     public string Index() => "index";
 
     /// <summary>
-    /// 供动作内部复用的辅助方法，不对外暴露端点
+    /// 标记为非动作的辅助方法
     /// </summary>
     /// <returns>辅助文本</returns>
     [NonAction]
@@ -206,7 +206,7 @@ public sealed class FurionControllerFixture
     public string PostBody([FromBody] FurionControllerPayload payload) => payload.Name ?? string.Empty;
 
     /// <summary>
-    /// 返回校验通过的数量文本
+    /// 返回请求体计数的文本
     /// </summary>
     /// <param name="payload">请求体负载</param>
     /// <returns>数量文本</returns>
@@ -217,7 +217,7 @@ public sealed class FurionControllerFixture
 /// 原生控制器显式路由夹具
 /// </summary>
 /// <remarks>
-/// 类与方法均显式书写原生特性，大脑一分不改，原生语义原样生效。
+/// 类与方法都显式书写原生特性，大脑不追加路由与谓词约束。
 /// </remarks>
 [FurionController]
 [Route("furion-fixture-explicit")]
@@ -235,7 +235,7 @@ public sealed class FurionControllerExplicitFixture
     /// 返回裸路由标记
     /// </summary>
     /// <remarks>
-    /// 有意只写路由特性不写谓词，钉住显式路由不被干预且动作仍匹配任意谓词的行为。
+    /// 只写路由特性不写谓词，动作仍匹配任意谓词。
     /// </remarks>
     /// <returns>标记</returns>
     [Route("[action]")]
@@ -254,7 +254,7 @@ public sealed class FurionControllerExplicitFixture
 /// 原生控制器名覆盖夹具
 /// </summary>
 /// <remarks>
-/// 标记里写死控制器名 FurionRenamedFixture，覆盖由类名推导的名字。
+/// 标记里写死控制器名，覆盖由类名推导的名字。
 /// </remarks>
 [FurionController("FurionRenamedFixture")]
 public sealed class FurionControllerNamedFixture
@@ -270,7 +270,7 @@ public sealed class FurionControllerNamedFixture
 /// 原生控制器重复标记夹具
 /// </summary>
 /// <remarks>
-/// 显式书写 ApiController 特性时大脑不重复注入。
+/// 显式书写 <c>ApiController</c> 特性时大脑不重复注入。
 /// </remarks>
 [FurionController]
 [ApiController]
@@ -304,8 +304,7 @@ public sealed class FurionControllerFilterFixture
 /// 原生控制器测试筛选器
 /// </summary>
 /// <remarks>
-/// 动作执行时往响应头写入一个固定标记。
-/// 读响应头即可判断筛选器是否运行。
+/// 动作执行前把固定标记写入响应头。
 /// </remarks>
 public sealed class FurionControllerFixtureFilter : Attribute, IActionFilter
 {
@@ -359,7 +358,7 @@ public sealed class FurionControllerGenericFixture<T>
 /// 原生控制器排除夹具
 /// </summary>
 /// <remarks>
-/// 同时贴控制器标记与 NonController 标记，排除标记优先。
+/// 同时贴控制器标记与 <c>NonController</c> 标记，排除标记优先。
 /// </remarks>
 [FurionController]
 [NonController]
@@ -376,8 +375,7 @@ public sealed class FurionControllerExcludedFixture
 /// 贴了控制器标记的内部类夹具
 /// </summary>
 /// <remarks>
-/// 用 internal 修饰而非 public。
-/// 验证非 public 控制器类的发现与路由行为。
+/// 非公开类不进入控制器发现结果。
 /// </remarks>
 [FurionController]
 internal sealed class FurionControllerInternalFixture
@@ -393,7 +391,7 @@ internal sealed class FurionControllerInternalFixture
 /// 原生控制器未标记夹具
 /// </summary>
 /// <remarks>
-/// 不带控制器标记，验证约定不干预未标记的类。
+/// 不带控制器标记，不被识别为控制器。
 /// </remarks>
 public sealed class FurionControllerUnmarkedFixture
 {
@@ -423,7 +421,7 @@ public sealed class FurionControllerClassicFixture : ControllerBase
 /// 原生控制器经典排除夹具
 /// </summary>
 /// <remarks>
-/// 继承 ControllerBase 但贴 NonController 标记，排除标记优先。
+/// 继承 <c>ControllerBase</c> 但贴 <c>NonController</c> 标记，排除标记优先。
 /// </remarks>
 [NonController]
 public sealed class FurionControllerClassicExcludedFixture : ControllerBase
@@ -439,7 +437,7 @@ public sealed class FurionControllerClassicExcludedFixture : ControllerBase
 /// 原生控制器尾缀剥离夹具
 /// </summary>
 /// <remarks>
-/// 类名以 Service 结尾，路由段剥离尾缀，类名与控制器元数据分毫不动。
+/// 类名以 <c>Service</c> 结尾，路由段剥离尾缀，类名与控制器元数据不变。
 /// </remarks>
 [FurionController]
 public sealed class FurionSuffixUserService
@@ -462,7 +460,7 @@ public sealed class FurionSuffixUserService
 /// 原生控制器尾缀剥离复数夹具
 /// </summary>
 /// <remarks>
-/// 类名以 Services 结尾，路由段剥离尾缀得到 FurionSuffixOrder。
+/// 类名以 <c>Services</c> 结尾，路由段剥离尾缀得到 <c>FurionSuffixOrder</c>。
 /// </remarks>
 [FurionController]
 public sealed class FurionSuffixOrderServices
@@ -478,7 +476,7 @@ public sealed class FurionSuffixOrderServices
 /// 原生控制器重复剥离夹具
 /// </summary>
 /// <remarks>
-/// 类名由多个尾缀叠加，重复剥离至无可剥离，OrderServicesController 回退为 Order。
+/// 类名叠加多个尾缀，逐级剥离后路由段为 <c>Order</c>。
 /// </remarks>
 [FurionController]
 public sealed class OrderServicesController
@@ -494,7 +492,7 @@ public sealed class OrderServicesController
 /// 原生控制器尾缀剥离控制器夹具
 /// </summary>
 /// <remarks>
-/// 类名以 Controller 结尾，路由段剥离尾缀得到 FurionSuffixClassic。
+/// 类名以 <c>Controller</c> 结尾，路由段剥离尾缀得到 <c>FurionSuffixClassic</c>。
 /// </remarks>
 [FurionController]
 public sealed class FurionSuffixClassicController
@@ -510,7 +508,7 @@ public sealed class FurionSuffixClassicController
 /// 原生控制器纯尾缀类名夹具
 /// </summary>
 /// <remarks>
-/// 类名由尾缀构成且剥离结果为空，按按确定性规则生成路由段并记警告日志。
+/// 类名由尾缀构成，剥离结果为空，路由段回退为完整类名。
 /// </remarks>
 [FurionController]
 public sealed class ServicesController
@@ -526,7 +524,7 @@ public sealed class ServicesController
 /// 原生控制器显式路由模板夹具
 /// </summary>
 /// <remarks>
-/// 类上显式书写原生路由特性优先于一切由类名推导的约定。
+/// 类上显式书写原生路由特性，路由段不按类名推导。
 /// </remarks>
 [FurionController]
 [Route("furion-route-explicit")]
@@ -543,7 +541,7 @@ public sealed class FurionControllerRouteFixture
 /// 原生控制器同段冲突夹具甲
 /// </summary>
 /// <remarks>
-/// 未贴标记，仅在手工构造的应用模型里以注入标记的方式参与同段冲突验证。
+/// 未贴标记，测试里手工加标记后参与同段冲突验证。
 /// </remarks>
 public sealed class FurionConflictAlphaService
 {
@@ -558,7 +556,7 @@ public sealed class FurionConflictAlphaService
 /// 原生控制器同段冲突夹具乙
 /// </summary>
 /// <remarks>
-/// 与甲剥离出同一路由段，验证同段冲突直接失败。
+/// 与甲剥离出同一路由段，同段冲突直接失败。
 /// </remarks>
 public sealed class FurionConflictAlphaController
 {
@@ -573,7 +571,7 @@ public sealed class FurionConflictAlphaController
 /// 原生控制器尾缀大小写夹具
 /// </summary>
 /// <remarks>
-/// 尾缀匹配只按精确匹配，大小写不同即不剥离。
+/// 尾缀只按精确大小写匹配，大小写不同即不剥离。
 /// </remarks>
 [FurionController]
 public sealed class FurionSuffixCaseSERVICE
@@ -589,7 +587,9 @@ public sealed class FurionSuffixCaseSERVICE
 /// 原生控制器方法可见性夹具
 /// </summary>
 /// <remarks>
-/// 仅 public 实例方法成为动作，私有、受保护、内部、静态方法与标记 [NonAction] 的公开方法一律不暴露端点，与原生控制器发现规则一致。
+/// 仅公开实例方法成为动作。
+/// 私有、受保护、内部与静态方法不暴露端点。
+/// <c>NonAction</c> 标记的公开方法同样不暴露，与原生发现规则一致。
 /// </remarks>
 [FurionController]
 public class FurionControllerVisibilityFixture
@@ -636,7 +636,8 @@ public class FurionControllerVisibilityFixture
 /// 原生控制器继承基类夹具
 /// </summary>
 /// <remarks>
-/// 不贴标记的普通基类，其公开实例方法被派生控制器继承为动作，标记 [NonAction] 的方法不暴露。
+/// 不贴标记的普通基类。
+/// 其公开实例方法被派生控制器继承为动作，<c>NonAction</c> 方法不暴露。
 /// </remarks>
 public abstract class FurionControllerInheritanceBase
 {
@@ -658,7 +659,8 @@ public abstract class FurionControllerInheritanceBase
 /// 原生控制器继承派生夹具
 /// </summary>
 /// <remarks>
-/// 继承普通基类的标记控制器，基类公开方法与自身公开方法同样成为动作，发现规则与原生控制器一致。
+/// 继承普通基类的标记控制器。
+/// 基类公开方法与自身公开方法同样成为动作，发现规则与原生控制器一致。
 /// </remarks>
 [FurionController]
 public sealed class FurionControllerDerivedFixture : FurionControllerInheritanceBase

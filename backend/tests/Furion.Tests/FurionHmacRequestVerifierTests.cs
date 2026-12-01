@@ -14,8 +14,8 @@ namespace Furion.Tests;
 /// 请求签名与插件互调验签的公共载荷矩阵测试
 /// </summary>
 /// <remarks>
-/// 两套协议共用同一份校验机械，但头名、随机串规则、窗口来源、载荷字段顺序与错误码保持冻结。
-/// 每个场景同时驱动两个中间件，抽象后两套协议的线上格式都必须保持不变。
+/// 两套协议共用同一份校验机械，头名、随机串规则、窗口来源、字段顺序与错误码不变。
+/// 每个场景同时驱动两个中间件，两套协议的线上格式必须保持一致。
 /// </remarks>
 public sealed class FurionHmacRequestVerifierTests
 {
@@ -25,7 +25,7 @@ public sealed class FurionHmacRequestVerifierTests
     private const long NowSeconds = 1700000000;
 
     /// <summary>
-    /// 公共载荷矩阵，同一场景在两套协议下各自返回自己的稳定错误码
+    /// 验证同一场景在两套协议下返回各自的稳定错误码
     /// </summary>
     /// <param name="scenario">场景</param>
     /// <param name="requestCode">请求签名协议期望错误码</param>
@@ -73,8 +73,8 @@ public sealed class FurionHmacRequestVerifierTests
     /// 验证两套协议的载荷每个字段都参与签名
     /// </summary>
     /// <remarks>
-    /// 抽公共机械时若漏掉某个字段，对应协议会出现「少一个字段仍通过」。
-    /// 每个字段位改动一个字符后签名必须失效，两套协议各自覆盖全部字段。
+    /// 每个字段位改动一个字符后签名必须失效。
+    /// 两套协议各自覆盖全部字段。
     /// </remarks>
     /// <param name="fieldIndex">载荷字段序号</param>
     [Test]
@@ -100,9 +100,6 @@ public sealed class FurionHmacRequestVerifierTests
     /// <summary>
     /// 验证请求签名被拒时记录安全审计指标
     /// </summary>
-    /// <remarks>
-    /// 插件互调侧早已记录安全拒绝审计，请求签名侧不得缺这一条。
-    /// </remarks>
     [Test]
     public async Task RequestSignature_Denial_RecordsSecurityAudit()
     {
@@ -174,7 +171,7 @@ public sealed class FurionHmacRequestVerifierTests
     /// <param name="context">HTTP 上下文</param>
     /// <param name="clock">时钟</param>
     /// <param name="nonces">随机串记录</param>
-    /// <param name="expectInvoked">是否期望放行</param>
+    /// <param name="expectInvoked">是否期望放行，默认真</param>
     /// <returns>是否放行、状态码与错误码</returns>
     private static async Task<(bool Invoked, int Status, string? Code)> InvokeRequestAsync(DefaultHttpContext context,
         TimeProvider clock, FurionRequestNonceStore nonces, bool expectInvoked = true)
@@ -274,7 +271,7 @@ public sealed class FurionHmacRequestVerifierTests
     }
 
     /// <summary>
-    /// 写入请求签名头并保持 Authorization
+    /// 写入请求签名头与授权头
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="timestamp">时间戳</param>
@@ -295,7 +292,6 @@ public sealed class FurionHmacRequestVerifierTests
     /// <param name="timestamp">时间戳</param>
     /// <param name="nonce">随机串</param>
     /// <param name="mutatedField">签名时故意改动的载荷字段序号，空表示不改动</param>
-    /// <returns>完成签名的任务</returns>
     private static Task SignRequestAsync(DefaultHttpContext context, string token, string body, long timestamp,
         string nonce, int? mutatedField = null)
     {
@@ -343,7 +339,6 @@ public sealed class FurionHmacRequestVerifierTests
     /// <param name="nonce">随机串</param>
     /// <param name="body">请求体</param>
     /// <param name="mutatedField">签名时故意改动的载荷字段序号，空表示不改动</param>
-    /// <returns>完成签名的任务</returns>
     private static async Task SignPluginAsync(DefaultHttpContext context, FurionPluginCallKey key, long timestamp,
         string nonce, string body, int? mutatedField = null)
     {
@@ -363,7 +358,7 @@ public sealed class FurionHmacRequestVerifierTests
     }
 
     /// <summary>
-    /// 把规范化载荷的指定字段末尾追加一个字符
+    /// 在规范化载荷的指定字段末尾追加一个字符
     /// </summary>
     /// <param name="payload">规范化载荷</param>
     /// <param name="fieldIndex">字段序号</param>
@@ -379,7 +374,7 @@ public sealed class FurionHmacRequestVerifierTests
     /// 读取响应稳定错误码
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
-    /// <returns>稳定错误码</returns>
+    /// <returns>稳定错误码，取不到返回空</returns>
     private static async Task<string?> ReadCodeAsync(DefaultHttpContext context)
     {
         context.Response.Body.Position = 0;

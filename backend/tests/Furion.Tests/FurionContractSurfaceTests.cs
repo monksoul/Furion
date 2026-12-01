@@ -7,19 +7,19 @@ using Furion.Web.Authentication;
 namespace Furion.Tests;
 
 /// <summary>
-/// 契约程序集公开面归属的回归测试
+/// 契约程序集公开面归属测试
 /// </summary>
 /// <remarks>
-/// 宿主配置选项只能住在宿主契约包里，插件唯一依赖的契约包不得承载它们。
-/// 已被删除的平行类型必须彻底消失，不能留在任何程序集里。
+/// 宿主配置选项只能住在宿主契约包里，插件依赖的契约包不得承载它们。
+/// 平行类型不得留在任何程序集里。
 /// </remarks>
 public sealed class FurionContractSurfaceTests
 {
     /// <summary>
-    /// 验证宿主配置选项住在插件唯一依赖的契约包里
+    /// 验证宿主配置选项住在插件依赖的契约包里
     /// </summary>
     /// <remarks>
-    /// 平台模块经模块上下文读取这些选项，模块上下文本身在契约包里，因此选项必须与它同包。
+    /// 平台模块经模块上下文读取这些选项，选项必须与模块上下文同包。
     /// </remarks>
     [Test]
     public async Task FurionOptions_Family_Lives_In_Abstractions()
@@ -31,7 +31,7 @@ public sealed class FurionContractSurfaceTests
     }
 
     /// <summary>
-    /// 验证插件选项包装标记已被删除
+    /// 验证插件选项包装标记不存在
     /// </summary>
     [Test]
     public async Task IFurionPluginOptions_Is_Removed()
@@ -45,7 +45,7 @@ public sealed class FurionContractSurfaceTests
     }
 
     /// <summary>
-    /// 验证事件级别镜像枚举已被删除
+    /// 验证事件级别镜像枚举不存在
     /// </summary>
     [Test]
     public async Task FurionEventLevel_Is_Removed()
@@ -85,11 +85,10 @@ public sealed class FurionContractSurfaceTests
     }
 
     /// <summary>
-    /// 安全枚举程序集类型名，跳过加载失败与正在卸载的条目
+    /// 安全枚举类型名并跳过加载失败与失效类型
     /// </summary>
     /// <remarks>
-    /// 被扫描的程序集里可能含只在特定宿主上可加载的开放泛型，反射枚举会抛类型加载异常。
-    /// 可回收装载上下文的类型在上下文卸载后可成为失效对象，读名称会抛异常，这类类型直接跳过。
+    /// 开放泛型与已卸载上下文的类型会抛异常，一律跳过。
     /// </remarks>
     /// <param name="assembly">目标程序集</param>
     /// <param name="fullName">是否返回类型全名，否则返回短名</param>

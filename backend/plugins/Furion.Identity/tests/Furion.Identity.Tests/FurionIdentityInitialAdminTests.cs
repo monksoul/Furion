@@ -19,9 +19,9 @@ namespace Furion.Identity.Tests;
 /// 初始管理员的生成与复用测试
 /// </summary>
 /// <remarks>
-/// 库内没有用户时生成固定用户名 furion 与随机口令，写入插件数据目录并打印一次。
-/// 凭据文件存在而库被重建时按文件口令重建账号，不再打印口令。
-/// 每个用例使用独立的内存 SQLite 数据库与临时目录，用完即释放。
+/// 库内没有用户时生成固定用户名 furion 与随机口令，凭据写入插件数据目录。
+/// 凭据文件存在而库被重建时按文件口令重建账号，不打印口令。
+/// 非开发环境未开启 <see cref="FurionIdentityOptions.SeedInitialAdmin" /> 时不建号也不提升既有账号。
 /// </remarks>
 public sealed class FurionIdentityInitialAdminTests
 {
@@ -36,7 +36,7 @@ public sealed class FurionIdentityInitialAdminTests
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <summary>
-    /// 空库首次启动生成管理员、落盘但不打印口令
+    /// 验证空库首次启动生成管理员且不打印口令
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -74,7 +74,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 启动通知提供者只在生成后返回凭据行
+    /// 验证启动通知只在生成后返回凭据行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -106,7 +106,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 初始管理员首次登录后删除一次性凭据文件
+    /// 验证初始管理员删除凭据文件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -135,7 +135,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 库内已有用户但没有启用的管理员时启动创建管理员
+    /// 验证已有用户但没有管理员时创建管理员
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -167,7 +167,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 用户已保存但角色关系未保存时中断，重启后创建管理员并写出凭据
+    /// 验证用户角色保存中断后重启补齐管理员
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -206,7 +206,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 凭据文件存在而库里的管理员缺少角色关系时启动创建成员关系
+    /// 验证管理员缺角色关系时重启补齐成员关系
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -251,7 +251,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 凭据文件存在而库为空时按文件口令重建账号，不打印口令
+    /// 验证库为空时按凭据文件口令重建且不打印口令
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -285,7 +285,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 凭据文件损坏时拒绝启动
+    /// 验证凭据文件损坏时拒绝启动
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -313,9 +313,9 @@ public sealed class FurionIdentityInitialAdminTests
     /// <param name="db">数据库上下文</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="dataPath">插件数据目录</param>
-    /// <param name="notice">启动时生成的凭据记录</param>
+    /// <param name="notice">启动时生成的凭据记录，默认空</param>
     /// <param name="environment">宿主环境，默认开发环境</param>
-    /// <param name="options">插件选项，默认全默认值</param>
+    /// <param name="options">插件选项，默认空</param>
     /// <returns>引导器</returns>
     private static FurionIdentityBootstrapper CreateBootstrapper(FurionIdentityDbContext db, CapturingLogger logger, string dataPath, FurionIdentityInitialAdminNotice? notice = null, IHostEnvironment? environment = null, FurionIdentityOptions? options = null)
         => new(db, new FurionIdentitySettings(options ?? new FurionIdentityOptions()), logger, s_testHasher, dataPath, environment ?? new TestEnvironment(Environments.Development), notice);
@@ -332,7 +332,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 删除临时目录
+    /// 删除临时目录，失败时忽略
     /// </summary>
     /// <param name="directory">目录路径</param>
     private static void DeleteDirectory(string directory)
@@ -423,7 +423,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 非开发环境空库不建号，也不落盘凭据文件
+    /// 验证非开发环境空库不建号也不写凭据
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -450,7 +450,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 非开发环境显式开启后才建号
+    /// 验证显式开启后才在非开发环境建号
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -476,11 +476,8 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 非开发环境已有用户但没有管理员且没有凭据文件时，不自动建号
+    /// 验证生产环境有用户无管理员时不自动建号
     /// </summary>
-    /// <remarks>
-    /// 生产环境没有凭据文件时不建号，只记错误并返回。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task StartAsync_ProductionUsersWithoutAdmin_DoesNotAutoProvision(CancellationToken cancellationToken)
@@ -516,10 +513,10 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 生产环境已有用户、无管理员且凭据文件指向既有账号时，未开启 SeedInitialAdmin 不提升该账号
+    /// 验证生产环境未开启 <see cref="FurionIdentityOptions.SeedInitialAdmin" /> 时不提升既有账号
     /// </summary>
     /// <remarks>
-    /// 生产环境的自动修复只认 SeedInitialAdmin，凭据文件通过凭据检查也不放行。
+    /// 凭据文件通过口令核对也不提升该账号。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -558,7 +555,7 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
-    /// 生产环境显式开启 SeedInitialAdmin 时，凭据文件指向的既有账号被修复为管理员
+    /// 验证显式开启 <see cref="FurionIdentityOptions.SeedInitialAdmin" /> 时既有账号获得管理员角色
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -602,7 +599,6 @@ public sealed class FurionIdentityInitialAdminTests
     /// <param name="username">用户名</param>
     /// <param name="password">明文口令</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>写入任务</returns>
     private static Task WriteCredentialsAsync(string directory, string username, string password, CancellationToken cancellationToken)
         => File.WriteAllTextAsync(
             Path.Combine(directory, FurionIdentityBootstrapper.InitialAdminFileName),
@@ -623,10 +619,10 @@ public sealed class FurionIdentityInitialAdminTests
             select link.UserId).AnyAsync(cancellationToken);
 
     /// <summary>
-    /// 重启后首次登录仍能删除一次性凭据文件
+    /// 验证重启后仍能删除一次性凭据文件
     /// </summary>
     /// <remarks>
-    /// 新进程没有本次生成记录，只能按数据目录里的凭据文件核对用户名。
+    /// 新进程按数据目录里的凭据文件核对用户名。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

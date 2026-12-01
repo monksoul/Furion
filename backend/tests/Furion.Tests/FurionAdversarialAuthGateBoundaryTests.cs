@@ -31,9 +31,9 @@ public sealed class FurionAdversarialAuthGateBoundaryTests
     }
 
     /// <summary>
-    /// 验证 OPTIONS 预检无论是否带跨域头都直通且不登记
+    /// 验证 OPTIONS 预检声明不同请求方法时都直通且不登记
     /// </summary>
-    /// <param name="requestedMethod">请求方法</param>
+    /// <param name="requestedMethod">预检声明的请求方法</param>
     [Test]
     [Arguments("GET")]
     [Arguments("POST")]
@@ -50,7 +50,7 @@ public sealed class FurionAdversarialAuthGateBoundaryTests
     }
 
     /// <summary>
-    /// 验证非 OPTIONS 带跨域头的普通请求仍登记在飞，结束后释放
+    /// 验证非 OPTIONS 请求带跨域头时登记并释放
     /// </summary>
     [Test]
     public async Task InvokeAsync_OrdinaryRequestWithCorsHeaders_RegistersThenReleases()

@@ -40,7 +40,7 @@ public sealed class FurionPackageEntryPathsTests
     }
 
     /// <summary>
-    /// 验证带子目录的入口按完整相对路径命中，不按文件名误命中其他目录
+    /// 验证带子目录的入口按完整相对路径命中
     /// </summary>
     [Test]
     public async Task Resolve_NestedEntry_MatchesWholeRelativePathOnly()

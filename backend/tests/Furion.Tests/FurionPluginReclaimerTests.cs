@@ -14,17 +14,17 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 文件可删时删除安装目录与数据目录并返回已移除。
-/// 文件持续锁定超过上限返回超时，交给待清理待清理清单处理。
+/// 文件持续锁定返回超时，交给待清理清单处理。
 /// 取消异常向上传播，不吞成超时。
 /// </remarks>
 public sealed class FurionPluginReclaimerTests
 {
     /// <summary>
-    /// 验证不要求删除文件时仍确认装载上下文回收，且不触碰存储
+    /// 验证不要求删除文件时返回无需移除且不碰存储
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Reclaim_EraseInstallFalse_ReclaimsContextWithoutDeletingFiles(CancellationToken cancellationToken)
+    public async Task Reclaim_EraseInstallFalse_ReturnsNothingToRemoveWithoutDeletingFiles(CancellationToken cancellationToken)
     {
         var harness = await Harness.CreateAsync(callDelete: false);
         try
@@ -66,7 +66,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 数据目录存在时直接删除，供待清理清扫复用
+    /// 验证数据目录存在时删除成功返回真
     /// </summary>
     [Test]
     public async Task TryRemoveDataDirectory_DeletesDirectory()
@@ -84,7 +84,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证数据目录删除拒绝越出数据目录的插件标识
+    /// 验证非法插件标识使数据目录删除抛参数异常
     /// </summary>
     [Test]
     public async Task TryRemoveDataDirectory_InvalidPluginId_Throws()
@@ -102,7 +102,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证装载上下文无引用且文件可删时删除安装目录与数据目录并返回已移除
+    /// 验证文件可删时返回已移除并删除安装与数据目录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -149,7 +149,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证文件持续锁定超过上限时返回超时，交由待清理清单处理
+    /// 验证文件持续锁定到上限时返回超时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -206,7 +206,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证文件先锁定后释放时持续重试，释放当轮删除成功并返回已移除
+    /// 验证重试至文件释放后返回已移除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -233,7 +233,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证无装载上下文时立即删除不轮询不等待，安装目录与数据目录同步移除
+    /// 验证立即删除安装与数据目录并返回已移除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -256,7 +256,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证立即删除在有限窗口内持续锁定时重试到上限，返回超时交待清理清单处理
+    /// 验证立即删除锁定到上限时返回超时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -281,7 +281,7 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
-    /// 验证立即删除对瞬时占用重试，占用释放当次删除成功并返回已移除
+    /// 验证立即删除对瞬时占用重试后返回已移除
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -351,8 +351,8 @@ public sealed class FurionPluginReclaimerTests
     /// </summary>
     /// <remarks>
     /// 创建可写临时目录，组装文件存储、假时钟、大脑配置与回收确认器。
-    /// CreateAsync 按需落地插件安装目录与数据目录，Dispose 删除整个临时目录。
-    /// PumpOnceAsync 与 PumpUntilCompletedAsync 推进假时钟驱动轮询。
+    /// <c>CreateAsync</c> 按需创建插件安装目录与数据目录，<c>Dispose</c> 删除整个临时目录。
+    /// <c>PumpOnceAsync</c> 与 <c>PumpUntilCompletedAsync</c> 推进假时钟驱动轮询。
     /// </remarks>
     private sealed class Harness : IDisposable
     {
@@ -428,7 +428,7 @@ public sealed class FurionPluginReclaimerTests
         /// <summary>
         /// 创建夹具并按需落地插件目录与数据目录
         /// </summary>
-        /// <param name="callDelete">是否构造待删除目录</param>
+        /// <param name="callDelete">是否创建待删除目录</param>
         /// <returns>夹具实例</returns>
         public static async Task<Harness> CreateAsync(bool callDelete)
         {
@@ -462,7 +462,7 @@ public sealed class FurionPluginReclaimerTests
         }
 
         /// <summary>
-        /// 推进一个轮询间隔并让出线程，驱动回收任务续体
+        /// 推进一个轮询间隔并让出线程
         /// </summary>
         /// <param name="cancellationToken">取消令牌</param>
         public async Task PumpOnceAsync(CancellationToken cancellationToken = default)
@@ -472,7 +472,7 @@ public sealed class FurionPluginReclaimerTests
         }
 
         /// <summary>
-        /// 逐轮推进假时钟，直到回收任务完成
+        /// 逐轮推进假时钟直到任务结束
         /// </summary>
         /// <param name="task">回收任务</param>
         /// <param name="cancellationToken">取消令牌</param>
@@ -497,8 +497,8 @@ public sealed class FurionPluginReclaimerTests
     /// 测试用文件存储包装，统计删除调用次数
     /// </summary>
     /// <remarks>
-    /// 包一层真实文件存储，DeleteAsync 删除先计数，前若干次抛文件占用异常，之后转给真实存储文件占用异常模拟文件锁定。
-    /// 次数耗尽后走真实删除，测试读 DeleteCallCount 断言删除是否发生。
+    /// 包一层真实文件存储，<c>DeleteAsync</c> 先计数再按预设次数抛文件占用异常。
+    /// 预设次数耗尽后走真实删除。
     /// </remarks>
     /// <param name="inner">被包装的真实文件存储</param>
     private sealed class CountingStorage(IFurionPluginStorage inner) : IFurionPluginStorage
@@ -534,7 +534,7 @@ public sealed class FurionPluginReclaimerTests
         public Task StageAsync(string pluginId, Stream package, CancellationToken cancellationToken) => Inner.StageAsync(pluginId, package, cancellationToken);
 
         /// <inheritdoc />
-        /// <exception cref="IOException">模拟删除失败指定的次数时抛出</exception>
+        /// <exception cref="IOException">删除失败时抛出</exception>
         public async Task DeleteAsync(string pluginId, CancellationToken cancellationToken)
         {
             DeleteCallCount++;
@@ -573,8 +573,7 @@ public sealed class FurionPluginReclaimerTests
     /// 测试用文件存储包装，删除时固定抛异常
     /// </summary>
     /// <remarks>
-    /// 包一层真实文件存储，DeleteAsync 直接抛构造传入的异常，其余方法透传。
-    /// 验证删除遇取消异常时向上传播，不被吞成超时。
+    /// 包一层真实文件存储，删除时直接抛构造传入的异常。
     /// </remarks>
     /// <param name="inner">被包装的真实文件存储</param>
     /// <param name="error">删除时抛出的异常</param>

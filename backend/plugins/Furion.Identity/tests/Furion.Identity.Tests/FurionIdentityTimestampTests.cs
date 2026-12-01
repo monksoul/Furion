@@ -13,8 +13,8 @@ namespace Furion.Identity.Tests;
 /// 身份管理面时间字段口径的测试
 /// </summary>
 /// <remarks>
-/// SQLite 回读的时间没有 Kind，管理面必须统一成 UTC。
-/// 跨插件用户目录已按 UTC 输出，两处语义必须一致。
+/// SQLite 回读的时间不带时区标记，管理面必须统一成 UTC。
+/// 跨插件用户目录也按 UTC 输出，两处语义必须一致。
 /// </remarks>
 public sealed class FurionIdentityTimestampTests
 {
@@ -70,7 +70,7 @@ public sealed class FurionIdentityTimestampTests
     }
 
     /// <summary>
-    /// 创建已完成迁移的内存数据库上下文
+    /// 创建已应用迁移的内存数据库上下文
     /// </summary>
     /// <returns>数据库上下文</returns>
     private static FurionIdentityDbContext CreateContext()

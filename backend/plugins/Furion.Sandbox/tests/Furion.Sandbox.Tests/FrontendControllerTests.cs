@@ -24,7 +24,7 @@ namespace Furion.Sandbox.Tests;
 public sealed class FrontendControllerTests
 {
     /// <summary>
-    /// 引导载荷要求 Furion 策略认证，不再匿名开放
+    /// 验证引导载荷要求 Furion 策略认证且不允许匿名访问
     /// </summary>
     [Test]
     public async Task FrontendController_RequiresFurionPolicy()
@@ -37,7 +37,7 @@ public sealed class FrontendControllerTests
     }
 
     /// <summary>
-    /// 引导载荷要求 plugins.view 权限
+    /// 验证引导载荷要求 <c>plugins.view</c> 权限
     /// </summary>
     /// <remarks>
     /// 载荷暴露插件标识与前端资源前缀，仅认证不足以读取。
@@ -52,7 +52,7 @@ public sealed class FrontendControllerTests
     }
 
     /// <summary>
-    /// 只返回普通插件槽的前端注册并拼出资源基地址
+    /// 验证只返回普通插件槽的前端注册并拼出资源基地址
     /// </summary>
     [Test]
     public async Task Get_FiltersAdminAndFrontendlessPlugins()

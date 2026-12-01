@@ -17,16 +17,15 @@ namespace Furion.Tests;
 /// 真实插件包跨装载上下文互调测试
 /// </summary>
 /// <remarks>
-/// 调用方与被调方是两个真实插件包，各自占一个可回收装载上下文，装在同一个真实宿主里。
-/// 调用走大脑的端点调用客户端与真实 HTTP 回环，被调方读到的是验签通过的调用方标识。
-/// 未列入允许清单的调用方被拒，卸载后两个上下文都可回收，端点与安装目录归零。
-/// 非并行执行，运行时独占宿主资源。
+/// 调用方与被调方是两个真实插件包，各占一个可回收装载上下文，用例非并行执行。
+/// 调用走端点调用客户端与真实 HTTP 回环，被调方读到验签通过的调用方标识。
+/// 未列入允许清单的调用方被拒，卸载后两个上下文都可回收且归零。
 /// </remarks>
 [ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginCrossAlcCallTests
 {
     /// <summary>
-    /// 插件包内随入口程序集一起装载的依赖程序集名
+    /// 插件包内与入口程序集一起打包的文件名
     /// </summary>
     private static readonly string[] s_bundleFiles =
     [
@@ -71,7 +70,7 @@ public sealed class FurionPluginCrossAlcCallTests
     private const string EndpointPath = "/whoami";
 
     /// <summary>
-    /// 三个真实插件包装在同一个宿主里，允许的调用方互调成功并读到自己的标识，未列入清单的调用方被拒，卸载后零残留
+    /// 验证允许的调用方互调成功、清单外调用方被拒且卸载后零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -139,7 +138,7 @@ public sealed class FurionPluginCrossAlcCallTests
     }
 
     /// <summary>
-    /// 断言两个插件分属不同装载上下文且同名标记类型不同一，并返回两个上下文的弱引用
+    /// 断言插件分属不同上下文且同名类型不同一并返回弱引用
     /// </summary>
     /// <remarks>
     /// 程序集与类型对象都只在本方法内使用，方法返回后即可回收，弱引用才不会被人为钉住。
@@ -175,7 +174,7 @@ public sealed class FurionPluginCrossAlcCallTests
             typeof(IFurionPluginEndpointClient), callerPluginId)!;
 
     /// <summary>
-    /// 用真实插件程序集打出插件包，被调方包额外声明一条限定调用方的互调端点
+    /// 用真实插件程序集打出插件包并可声明限定调用方的互调端点
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="interopCallers">允许互调的调用方清单，空表示不声明互调端点</param>

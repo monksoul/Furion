@@ -15,7 +15,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 插件默认只写根视角路径。
 /// 显式宿主根与跨插件链接经标记还原。
-/// 覆盖 Location、Cookie 两个响应通道，LinkGenerator 通道由既有用例覆盖。
+/// 只覆盖 <c>Location</c> 与 <c>Cookie</c> 两个响应通道。
 /// </remarks>
 public sealed class FurionLinkBoundaryTests
 {

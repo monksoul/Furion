@@ -12,7 +12,7 @@ namespace Furion.Identity.Tests;
 public sealed class FurionIdentityPersistentLockoutBackoffTests
 {
     /// <summary>
-    /// 同一账号触发满三次持久锁定后预算耗尽
+    /// 验证同一账号三次持久锁定后预算耗尽
     /// </summary>
     [Test]
     public async Task HasBudget_AfterMaximumLockouts_ReturnsFalse()
@@ -31,7 +31,7 @@ public sealed class FurionIdentityPersistentLockoutBackoffTests
     }
 
     /// <summary>
-    /// 退避窗口过期后预算恢复
+    /// 验证退避窗口过期后预算恢复
     /// </summary>
     [Test]
     public async Task HasBudget_AfterWindowExpires_ReturnsTrue()
@@ -48,7 +48,7 @@ public sealed class FurionIdentityPersistentLockoutBackoffTests
     }
 
     /// <summary>
-    /// 清理后预算恢复
+    /// 验证重置后预算恢复
     /// </summary>
     [Test]
     public async Task Reset_ClearsRecordedLockouts()

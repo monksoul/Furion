@@ -7,10 +7,10 @@ using Furion.Plugins.Registry;
 namespace Furion.Tests.PagesPlugin;
 
 /// <summary>
-/// pages-plugin 页面验收插件入口
+/// pages-plugin 插件入口
 /// </summary>
 /// <remarks>
-/// 入口不做事，页面模型与服务都由模块装配。
+/// 入口只处理生命周期，页面模型与服务由模块装配。
 /// </remarks>
 public sealed class PagesPlugin : IFurionPlugin
 {

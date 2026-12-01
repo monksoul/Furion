@@ -22,7 +22,8 @@ namespace Furion.Tests;
 /// 插件可见面的越界拒绝测试集合
 /// </summary>
 /// <remarks>
-/// 验证插件拿不到大脑内部控制面、HTTP 客户端路径越界被拒、开发插件只进运行面、宿主端点不收窄。
+/// 验证插件拿不到大脑内部控制面，HTTP 客户端路径越界被拒。
+/// 开发插件只进运行面，宿主端点不收窄。
 /// </remarks>
 public sealed class FurionPluginBoundaryTests
 {
@@ -58,10 +59,10 @@ public sealed class FurionPluginBoundaryTests
     }
 
     /// <summary>
-    /// 验证插件容器已释放时仍可回退宿主框架服务，不抛出对象已释放
+    /// 验证插件容器已释放时解析抛对象已释放且不视为可解析
     /// </summary>
     [Test]
-    public async Task PluginServiceView_DisposedPluginProvider_IsVisible()
+    public async Task PluginServiceView_DisposedPluginProvider_ThrowsAndIsNotService()
     {
         using var host = new ServiceCollection()
             .AddLogging()
@@ -79,11 +80,11 @@ public sealed class FurionPluginBoundaryTests
     }
 
     /// <summary>
-    /// 验证装入跨插件解析器后，框架服务仍被构造器选择判定为可解析
+    /// 验证装入跨插件解析器后框架服务仍判定为可解析
     /// </summary>
     /// <remarks>
-    /// 跨插件解析器存在时，IsService 仍应识别 IConfiguration、IMemoryCache 等宿主框架服务。
-    /// 非框架契约不按跨插件视图回退宿主，宿主容器里同名注册也不得泄漏给插件。
+    /// 跨插件解析器存在时仍识别宿主框架服务。
+    /// 非框架契约不回退宿主，宿主容器里的同名注册不泄漏给插件。
     /// </remarks>
     [Test]
     public async Task PluginServiceView_WithCrossPluginResolver_StillReportsFrameworkServices()
@@ -113,7 +114,7 @@ public sealed class FurionPluginBoundaryTests
     }
 
     /// <summary>
-    /// 验证插件受限视图只放行自有注册与框架面，内部控制面一律不可达
+    /// 验证受限视图只放行自有注册与框架面，内部控制面不可达
     /// </summary>
     [Test]
     public async Task PluginServiceView_BlocksRootContainerEscapes()
@@ -186,7 +187,7 @@ public sealed class FurionPluginBoundaryTests
     }
 
     /// <summary>
-    /// 验证插件拿不到宿主生命周期、服务器与启动期控制面
+    /// 验证生命周期只给受限视图且服务器与托管服务不可解析
     /// </summary>
     [Test]
     public async Task PluginServiceView_BlocksHostLifecycleAndTransportSurfaces()
@@ -297,8 +298,8 @@ public sealed class FurionPluginBoundaryTests
     /// 任何服务都解析为空的假服务提供器
     /// </summary>
     /// <remarks>
-    /// GetService 永远返回 null，模拟插件侧没有任何注册的空容器。
-    /// 测试用它验证键控解析一路回退到空，宿主也没有这个键时拿不到服务。
+    /// 任何服务都返回空，模拟插件侧没有任何注册的空容器。
+    /// 测试用它验证键控解析一路回退到空。
     /// </remarks>
     private sealed class PlainServiceProvider : IServiceProvider
     {
@@ -307,7 +308,7 @@ public sealed class FurionPluginBoundaryTests
     }
 
     /// <summary>
-    /// 验证插件管理面按注册中心语义委派并在非法输入上抛冻结异常
+    /// 验证插件管理面委派注册中心并在非法输入上抛异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -432,7 +433,7 @@ public sealed class FurionPluginBoundaryTests
         => new(static id => "furion/" + id, "caller", "http://localhost", new HttpClient(handler), new FurionPluginCallKey(), new FurionPluginCallDepth());
 
     /// <summary>
-    /// 验证宿主把租户上下文换成不可切换的实现时中间件仍正常续行
+    /// 验证租户上下文不可切换时中间件仍正常续行
     /// </summary>
     [Test]
     public async Task TenantMiddleware_NonScopeTenant_ContinuesWithoutSwitching()
@@ -469,19 +470,31 @@ public sealed class FurionPluginBoundaryTests
     }
 
     /// <summary>
-    /// 验证默认接口实现在未重写时按完成返回
+    /// 验证未重写运行面时运行记录取已安装记录
     /// </summary>
+    /// <remarks>
+    /// 接口默认实现返回 <see cref="IFurionPluginQuery.Installed" />。
+    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task PluginAdministration_DefaultInitializeCompletes(CancellationToken cancellationToken)
+    public async Task PluginAdministration_InitializeWithoutOverride_RunningFallsBackToInstalled(CancellationToken cancellationToken)
     {
-        IFurionPluginAdministration administration = new MinimalAdministration();
+        var record = new FurionPluginRecord
+        {
+            PluginId = "demo",
+            Manifest = TestHelpers.Manifest("demo"),
+            State = FurionPluginState.Enabled,
+            InstallPath = "/tmp/demo",
+            InstalledAt = DateTimeOffset.UnixEpoch
+        };
+        IFurionPluginAdministration administration = new MinimalAdministration(record);
         await administration.InitializeAsync(cancellationToken);
-        await Assert.That(administration.Running).IsEmpty();
+        var running = (await Assert.That(administration.Running).HasSingleItem())!;
+        await Assert.That(running).IsEqualTo(record);
     }
 
     /// <summary>
-    /// 验证插件端点请求面只放行框架面，内部控制面一律不可达
+    /// 验证请求面只放行框架面，内部控制面不可达
     /// </summary>
     [Test]
     public async Task RequestScope_BlocksInternalEscapes()
@@ -599,8 +612,8 @@ public sealed class FurionPluginBoundaryTests
     /// 装配并启动插件端点边界测试宿主
     /// </summary>
     /// <param name="declarations">端点声明组，含插件标识、路径、处理器</param>
-    /// <param name="configure">启动前容器配置，可为空</param>
-    /// <param name="hostEndpoints">宿主端点映射，可为空</param>
+    /// <param name="configure">启动前容器配置，默认空</param>
+    /// <param name="hostEndpoints">宿主端点映射，默认空</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>已启动的 Web 应用</returns>
     private static async Task<WebApplication> BootPluginEndpointsAsync((string PluginId, string Path, string Handler)[] declarations, Action<IServiceProvider>? configure = null, Action<WebApplication>? hostEndpoints = null, CancellationToken cancellationToken = default)
@@ -627,7 +640,7 @@ public sealed class FurionPluginBoundaryTests
     /// </summary>
     /// <remarks>
     /// 测试把它注册到 demo 插件名下，验证受限视图先回答插件自己的运行时注册。
-    /// 对照的 UnregisteredMarker 未注册，视图必须返回空。
+    /// 对照的未注册标记类型，视图必须返回空。
     /// </remarks>
     private sealed class PluginOwnedMarker;
 
@@ -660,16 +673,17 @@ public sealed class FurionPluginBoundaryTests
     /// 插件管理面接口的最小空实现替身
     /// </summary>
     /// <remarks>
-    /// 只实现接口要求的属性与方法，写操作一律抛 NotSupportedException。
-    /// 测试用它验证不重写 InitializeAsync 时默认实现能正常完成。
+    /// 只实现接口要求的成员，运行面不重写而用默认回退。
+    /// 写操作一律抛 <see cref="NotSupportedException" />。
     /// </remarks>
-    private sealed class MinimalAdministration : IFurionPluginAdministration
+    /// <param name="installed">已安装记录，默认空</param>
+    private sealed class MinimalAdministration(FurionPluginRecord? installed = null) : IFurionPluginAdministration
     {
         /// <inheritdoc />
         public Task InitializeAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionPluginRecord> Installed => [];
+        public IReadOnlyList<FurionPluginRecord> Installed => installed is null ? [] : [installed];
 
         /// <inheritdoc />
         public IReadOnlyList<FurionPendingRestartInformation> PendingRestarts => [];
@@ -745,7 +759,7 @@ public sealed class FurionPluginBoundaryTests
     /// 永远返回同一个租户的租户解析器替身
     /// </summary>
     /// <remarks>
-    /// ResolveAsync 固定返回标识为 acme 的租户，不读请求也不查库。
+    /// 固定返回标识为 acme 的租户，不读请求也不查库。
     /// 测试用它在租户中间件里稳定提供租户身份。
     /// </remarks>
     private sealed class FixedTenantResolver : IFurionTenantResolver
@@ -759,7 +773,7 @@ public sealed class FurionPluginBoundaryTests
     /// </summary>
     /// <remarks>
     /// 所有成员返回空，限定键与限定路径原样返回，不进租户作用域。
-    /// 测试验证租户中间件遇到不可切换的租户主线请求照常续行。
+    /// 测试验证租户上下文不可切换时请求照常续行。
     /// </remarks>
     private sealed class NonScopeTenant : IFurionTenant
     {
@@ -783,7 +797,7 @@ public sealed class FurionPluginBoundaryTests
     /// 记录发出请求地址的假 HTTP 处理器
     /// </summary>
     /// <remarks>
-    /// SendAsync 把请求地址存进 Requests 列表并返回空 JSON 的 200 响应。
+    /// 把请求地址存进已到达的请求地址列表并返回空 JSON 的 200 响应。
     /// 测试用它验证路径越界的请求在发送前就被拒绝，列表保持空。
     /// </remarks>
     private sealed class RecordingHandler : HttpMessageHandler
@@ -810,7 +824,7 @@ public sealed class FurionPluginBoundaryTests
     /// ASP.NET 框架基础服务的探针实现
     /// </summary>
     /// <remarks>
-    /// 实现 IClientErrorFactory 并返回空，注册在宿主容器里。
+    /// 实现 <see cref="IClientErrorFactory" /> 并返回空，注册在宿主容器里。
     /// 测试用它验证插件受限视图对框架基础设施服务照常回退宿主。
     /// </remarks>
     private sealed class FrameworkSurfaceProbe : IClientErrorFactory
@@ -825,7 +839,7 @@ public sealed class FurionPluginBoundaryTests
 /// </summary>
 /// <remarks>
 /// 携带一个字符串值，测试把它注册到插件运行面。
-/// 端点探针读取 Value 判断请求面是否回答插件自己的注册。
+/// 端点探针读取注册值判断请求面是否回答插件自己的注册。
 /// </remarks>
 /// <param name="value">注册值</param>
 public sealed class FurionRequestScopeMarker(string value)

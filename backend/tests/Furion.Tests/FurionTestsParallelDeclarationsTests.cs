@@ -5,17 +5,17 @@
 namespace Furion.Tests;
 
 /// <summary>
-/// Furion.Tests 并行声明口径的测试
+/// Furion.Tests 并行声明口径
 /// </summary>
 /// <remarks>
-/// TUnit 的 NotInParallelAttribute 是 IScopedAttribute，每个 ScopeType 只保留一个实例。
-/// 类上再声明带键属性会替换程序集级"与所有用例互斥"的声明，使依赖进程级静态状态的用例重新并行。
+/// 每个作用域只保留一个 <c>NotInParallelAttribute</c> 实例。
+/// 类上声明带键属性会替换程序集级声明。
 /// 程序集级只声明一次，类上不声明。
 /// </remarks>
 public sealed class FurionTestsParallelDeclarationsTests
 {
     /// <summary>
-    /// 程序集级声明唯一，类级声明为零
+    /// 验证程序集级声明唯一且类级声明为零
     /// </summary>
     [Test]
     public async Task NotInParallel_DeclaredOnlyAtAssemblyLevel()

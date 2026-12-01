@@ -7,11 +7,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Furion.Tests;
 
 /// <summary>
-/// 同步段停滞监视跨版本回归测试
+/// 同步段停滞监视的跨版本测试
 /// </summary>
-/// <remarks>
-/// 用反射调用监视器，使同一用例可分别在修复前后运行以给出红绿证据。
-/// </remarks>
 public sealed class FurionInvocationStallMonitorRegressionTests
 {
     /// <summary>

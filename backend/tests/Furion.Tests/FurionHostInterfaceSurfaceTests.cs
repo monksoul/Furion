@@ -35,7 +35,7 @@ public sealed class FurionHostInterfaceSurfaceTests
     /// 验证认证入口响应禁止缓存
     /// </summary>
     /// <remarks>
-    /// 登录、续期、当前用户与登出都可能带令牌或用户声明，不得进入共享缓存与浏览器历史。
+    /// 登录、续期、当前用户与登出的响应不得进入共享缓存与浏览器历史。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -61,7 +61,7 @@ public sealed class FurionHostInterfaceSurfaceTests
     }
 
     /// <summary>
-    /// 验证样例宿主形态的接口描述覆盖认证入口与宿主最小 API
+    /// 验证接口描述覆盖认证入口与宿主最小 API
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -92,7 +92,7 @@ public sealed class FurionHostInterfaceSurfaceTests
     }
 
     /// <summary>
-    /// 验证宿主是否再显式登记接口描述，路径集合都相同
+    /// 验证显式登记接口描述不改变路径集合
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -148,7 +148,7 @@ public sealed class FurionHostInterfaceSurfaceTests
         => app.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>().ApiDescriptionGroups.Items.SelectMany(static group => group.Items).ToList();
 
     /// <summary>
-    /// 按 HTTP 方法与规范化路径读出接口操作集合
+    /// 按方法与路径读出接口操作集合
     /// </summary>
     /// <param name="explicitEndpointsApiExplorer">是否在宿主再显式登记一次原生端点接口描述</param>
     /// <param name="cancellationToken">取消令牌</param>

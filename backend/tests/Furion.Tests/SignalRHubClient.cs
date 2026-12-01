@@ -12,10 +12,9 @@ namespace Furion.Tests;
 /// SignalR 官方客户端测试工具
 /// </summary>
 /// <remarks>
-/// 用官方 HubConnection 建立真实连接。
-/// 推送消息按到达顺序入队，用 ReadAsync 限时取一条。
-/// 连接与通道由调用方释放。
-/// 供推送、分组、流式与传输用例断言客户端真实收到的消息。
+/// 用官方 <see cref="HubConnection" /> 建立真实连接。
+/// 推送消息按到达顺序入队，连接由调用方释放。
+/// 推送、分组、流式与传输用例用它断言真实收到的消息。
 /// </remarks>
 internal static class SignalRHubClient
 {
@@ -52,7 +51,7 @@ internal static class SignalRHubClient
     }
 
     /// <summary>
-    /// 创建使用 MessagePack 协议的连接
+    /// 创建 MessagePack 协议连接
     /// </summary>
     /// <param name="baseAddress">宿主基地址</param>
     /// <param name="path">hub 路径</param>
@@ -74,7 +73,7 @@ internal static class SignalRHubClient
     /// </remarks>
     /// <param name="connection">已建连接</param>
     /// <returns>推送内容可读端</returns>
-    /// <exception cref="ArgumentNullException">参数为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">连接为空时抛出</exception>
     public static ChannelReader<string> Collect(HubConnection connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -133,11 +132,11 @@ internal static class SignalRHubClient
     /// 限时启动连接
     /// </summary>
     /// <remarks>
-    /// 插件安装后端点可能稍后才可路由，按固定退避有界重试，超时即失败。
+    /// 插件安装后端点可能稍后才可路由，超过重试上限即失败。
     /// </remarks>
     /// <param name="connection">连接</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="ArgumentNullException">参数为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">连接为空时抛出</exception>
     public static async Task StartAsync(HubConnection connection, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);

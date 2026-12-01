@@ -64,7 +64,7 @@ public sealed class FurionPluginHostVersionTests
     }
 
     /// <summary>
-    /// 验证缺省即未声明一律放行
+    /// 验证未声明平台时一律放行
     /// </summary>
     [Test]
     public async Task IsCompatible_Missing_ReturnsTrue() => await Assert.That(FurionPluginHostVersion.IsCompatible(null)).IsTrue();
@@ -100,14 +100,14 @@ public sealed class FurionPluginHostVersionTests
     public async Task IsCompatible_Invalid_ReturnsFalse() => await Assert.That(FurionPluginHostVersion.IsCompatible("v6")).IsFalse();
 
     /// <summary>
-    /// 验证兼容声明通过守门
+    /// 验证兼容声明不抛异常
     /// </summary>
     [Test]
     public async Task EnsureCompatible_Compatible_Passes()
         => await Assert.That(() => FurionPluginHostVersion.EnsureCompatible("demo", FurionPluginHostVersion.HostMajorVersion.ToString())).ThrowsNothing();
 
     /// <summary>
-    /// 验证不兼容声明抛出平台异常
+    /// 验证不兼容声明抛出插件版本兼容异常
     /// </summary>
     [Test]
     public async Task EnsureCompatible_Incompatible_Throws()
@@ -130,7 +130,6 @@ public sealed class FurionPluginHostVersionTests
 
         await Assert.That(exception.Code).IsEqualTo("plugin.target_framework_incompatible");
         await Assert.That(exception.Code).IsEqualTo(FurionPluginVersionException.RuntimeIncompatibleCode);
-        await Assert.That(exception.Message).Contains("net11.0");
         await Assert.That(exception.Message).Contains("net11.0");
     }
 
@@ -177,7 +176,7 @@ public sealed class FurionPluginHostVersionTests
     }
 
     /// <summary>
-    /// 验证旧包缺失平台声明照常安装
+    /// 验证缺失平台声明的包照常安装
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -191,7 +190,7 @@ public sealed class FurionPluginHostVersionTests
     }
 
     /// <summary>
-    /// 验证打包生成的平台声明往返存活
+    /// 验证平台声明 JSON 往返保留
     /// </summary>
     [Test]
     public async Task Parse_PackagedManifest_KeepsPlatform()

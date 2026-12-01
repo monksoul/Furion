@@ -22,7 +22,7 @@ namespace Furion.Tests;
 public sealed class FurionDynamicServiceRegistryTests
 {
     /// <summary>
-    /// 验证构造与注册接口对空值、空白参数抛出并报出参数名
+    /// 验证构造与注册接口对参数为空、空白时抛出并报出参数名
     /// </summary>
     [Test]
     public async Task InvalidArguments_Throw()
@@ -76,7 +76,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证请求宿主作用域生效时插件作用域服务取到同一个宿主作用域实例
+    /// 验证请求宿主作用域生效时插件作用域服务取到同一宿主实例
     /// </summary>
     [Test]
     public async Task RequestHostScope_PluginScopedHostDependency_UsesRequestProvider()
@@ -117,10 +117,10 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证请求作用域释放后句柄不再持有宿主 provider
+    /// 验证请求作用域释放后句柄不再持有宿主服务提供器
     /// </summary>
     /// <remarks>
-    /// 释放前句柄返回请求作用域 provider，释放后返回空。
+    /// 释放前句柄返回请求作用域的服务提供器，释放后返回空。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -235,7 +235,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 验证并发登记与注销后归属索引与自有容器计数保持一致
     /// </summary>
     /// <remarks>
-    /// 归属索引增量维护，并发登记与移除后不得残留归属、也不得漏摘。
+    /// 并发登记与移除后不得残留归属，也不得漏摘。
     /// </remarks>
     [Test]
     public async Task ConcurrentRegisterAndRemove_KeepsOwnershipIndexConsistent()
@@ -315,9 +315,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 宿主侧作用域服务的空标记类
     /// </summary>
     /// <remarks>
-    /// 宿主指装载并运行插件的进程。
-    /// 作用域指一次请求内共享、请求结束即释放的依赖注入容器范围。
-    /// 测试把它注册成宿主的 scoped 服务，验证插件单例在根容器激活时不能捕获它。
+    /// 宿主侧的作用域服务，根激活时不可被插件单例捕获。
     /// </remarks>
     private sealed class HostScopedDependency;
 
@@ -327,7 +325,7 @@ public sealed class FurionDynamicServiceRegistryTests
     private interface IScopedConsumer;
 
     /// <summary>
-    /// 构造时要求注入宿主作用域服务的插件作用域服务
+    /// 构造时注入宿主作用域日志工厂的插件服务
     /// </summary>
     /// <param name="loggerFactory">宿主侧的作用域日志工厂</param>
     private sealed class ScopedConsumer(ILoggerFactory loggerFactory) : IScopedConsumer
@@ -355,10 +353,6 @@ public sealed class FurionDynamicServiceRegistryTests
     /// <summary>
     /// 插件单例索取宿主服务的测试接口
     /// </summary>
-    /// <remarks>
-    /// 单例指整个应用生命周期内只创建一次、到处共享的服务。
-    /// 测试用它验证插件单例在根容器激活时能否拿到宿主的作用域服务。
-    /// </remarks>
     private interface ISingletonConsumer;
 
     /// <summary>
@@ -366,7 +360,6 @@ public sealed class FurionDynamicServiceRegistryTests
     /// </summary>
     /// <remarks>
     /// 单例生命周期长于作用域，捕获作用域服务会留下过期引用。
-    /// 测试验证这种捕获在根容器激活时被拒绝并报插件激活失败。
     /// </remarks>
     /// <param name="dependency">宿主侧的作用域服务</param>
     private sealed class SingletonConsumer(HostScopedDependency dependency) : ISingletonConsumer
@@ -400,7 +393,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证同一业务契约被多个插件登记时解析明确失败而不是最后登记顶替
+    /// 验证同一业务契约被多个插件登记时解析明确失败
     /// </summary>
     [Test]
     public async Task GetService_MultipleOwners_ThrowsInsteadOfLastWins()
@@ -510,7 +503,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 桥接重建不释放存活插件单例
+    /// 验证桥接重建不释放存活插件单例
     /// </summary>
     [Test]
     public async Task GlobalBridge_Rebuild_DoesNotDisposeSurvivingPluginSingleton()
@@ -530,7 +523,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 桥接重复解析单例返回同一实例
+    /// 验证桥接重复解析单例返回同一实例
     /// </summary>
     [Test]
     public async Task GlobalBridge_TransientForward_ResolvesSameOwnerSingleton()
@@ -545,10 +538,10 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 并发重建全局桥接不释放存活插件单例，也不让桥接解析失稳
+    /// 验证并发重建桥接不释放存活单例且解析稳定
     /// </summary>
     /// <remarks>
-    /// 桥接容器只转发到插件自有容器，旧桥接交给垃圾回收，重建不得释放仍存活插件的单例。
+    /// 重建不得释放仍存活插件的单例。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -578,7 +571,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 按消费方隔离的服务每个消费方一份，工厂返回的可释放对象随提供方卸载释放
+    /// 验证按消费方隔离的服务每个消费方一份并随提供方释放
     /// </summary>
     [Test]
     public async Task PerConsumer_ReturnsCachedInstancePerConsumer_AndDisposesOnOwnerRemoval()
@@ -612,10 +605,10 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 隔离提供方时按消费方缓存的实例同样释放，且只释放一次
+    /// 验证隔离提供方时按消费方缓存的实例只释放一次
     /// </summary>
     /// <remarks>
-    /// 隔离保留自有容器，但按消费方隔离的单例已经从缓存摘除，必须当场释放，否则永久泄漏。
+    /// 隔离时按消费方缓存的单例必须当场释放，否则永久泄漏。
     /// 后续卸载不得重复释放。
     /// </remarks>
     [Test]
@@ -812,7 +805,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证插件单例释放挂死被限时放弃，卸载在限定时间内返回且不影响其他插件
+    /// 验证单例释放挂死时卸载按限时返回且注册表可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -847,7 +840,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证桥接请求作用域内插件 scoped 服务释放挂死时整体在限定时间内返回，不拖死请求收尾
+    /// 验证桥接作用域内服务释放挂死时按限时返回
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -879,7 +872,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证一个插件请求作用域释放抛错不阻断其余插件作用域释放，且异常不外抛
+    /// 验证一个插件作用域释放抛错不阻断其余插件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -909,7 +902,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 桥接请求作用域释放不误放插件单例
+    /// 验证桥接请求作用域释放不误放插件单例
     /// </summary>
     /// <remarks>
     /// 插件单例随插件卸载释放，不随请求结束释放。
@@ -934,7 +927,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 桥接请求作用域支持异步释放且不误放插件单例
+    /// 验证桥接作用域异步释放且不误放插件单例
     /// </summary>
     [Test]
     public async Task CreateScope_AsyncDisposeDoesNotReleasePluginSingleton()
@@ -953,7 +946,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 插件自有作用域异步释放只实现异步释放的服务
+    /// 验证插件作用域异步释放只实现异步释放的服务
     /// </summary>
     [Test]
     public async Task PluginScope_AsyncDispose_ReleasesAsyncOnlyScopedService()
@@ -973,7 +966,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 卸载插件容器时异步释放只实现异步释放的单例
+    /// 验证卸载时异步释放只实现异步释放的单例
     /// </summary>
     [Test]
     public async Task RemovePlugin_AsyncOnlySingleton_IsReleasedAsync()
@@ -989,7 +982,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 请求作用域内 scoped 服务的构造依赖每请求独立并随请求释放
+    /// 验证请求作用域内 scoped 构造依赖每请求独立
     /// </summary>
     [Test]
     public async Task CreateScope_ScopedConstructorDependency_IsPerRequestAndReleasedWithRequest()
@@ -1023,7 +1016,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 插件自有请求作用域内 scoped 构造依赖每请求独立并随作用域释放
+    /// 验证插件作用域内 scoped 构造依赖每请求独立
     /// </summary>
     [Test]
     public async Task PluginScope_ScopedConstructorDependency_IsPerRequestAndDisposedWithScope()
@@ -1051,7 +1044,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 一万个插件各注册同名接口实现，按插件拿时互不串，卸载一个不影响别的插件
+    /// 验证一万个插件各注册同名接口实现时解析互不串
     /// </summary>
     [Test]
     [Category(FurionTestCategories.Scale)]
@@ -1082,7 +1075,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 带键注册按键解析，缺失返回空或抛
+    /// 验证带键注册按键解析，缺失时返回空或抛出
     /// </summary>
     [Test]
     public async Task Register_KeyedServices_ResolveByKey()
@@ -1100,7 +1093,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 同一契约多个实现解析为集合
+    /// 验证同一契约多个实现解析为集合
     /// </summary>
     [Test]
     public async Task Register_MultipleImplementations_ResolvesCollection()
@@ -1120,7 +1113,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 必填服务缺失直接抛
+    /// 验证必填服务缺失直接抛出
     /// </summary>
     [Test]
     public async Task GetRequiredService_Missing_Throws()
@@ -1133,7 +1126,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 原生 TryAdd 与 Replace 经受控集合生效
+    /// 验证原生 <c>TryAdd</c> 与 <c>Replace</c> 经受控集合生效
     /// </summary>
     [Test]
     public async Task NativeExtensions_TryAddAndReplace_ApplyThroughControlledCollection()
@@ -1152,7 +1145,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 第三方扩展 AddHttpClient 原样可用
+    /// 验证第三方扩展 <c>AddHttpClient</c> 原样可用
     /// </summary>
     [Test]
     public async Task ThirdPartyExtensions_AddHttpClient_RegistersThroughControlledCollection()
@@ -1165,7 +1158,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 封存后移除与清空按冻结错误码快速失败
+    /// 验证封存后移除与清空按冻结错误码快速失败
     /// </summary>
     [Test]
     public async Task Remove_AfterSeal_ThrowsFrozenCode()
@@ -1182,7 +1175,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 卸载成组移除带键与多实现注册
+    /// 验证卸载成组移除带键与多实现注册
     /// </summary>
     [Test]
     public async Task RemovePlugin_RemovesKeyedAndCollectionRegistrations()
@@ -1200,7 +1193,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 单例构造失败按插件归因，不因超时隔离而替换容器
+    /// 验证单例构造失败按插件归因且不替换容器
     /// </summary>
     [Test]
     public async Task SingletonConstructor_Throws_IsAttributedWithoutContainerReplacement()
@@ -1306,11 +1299,10 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 构造器同时索取控制面与框架服务的桥接测试服务
+    /// 同时索取控制面与框架服务的桥接服务
     /// </summary>
     /// <remarks>
-    /// 构造时分别取 <see cref="IFurionPluginRegistry"/> 与宿主的只读整数列表。
-    /// 测试验证插件受限视图对控制面返回空，对框架服务照常回退宿主。
+    /// 构造时分别取 <see cref="IFurionPluginRegistry" /> 与宿主的只读整数列表。
     /// </remarks>
     private sealed class BridgedService
     {
@@ -1339,8 +1331,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 能记录自己是否被释放的假单例
     /// </summary>
     /// <remarks>
-    /// 实现 IDisposable，释放时只把 Disposed 置为 true。
-    /// 测试用它判断桥接重建、作用域结束、插件卸载时谁动了这个单例。
+    /// 释放时只把已释放标记置为真。
     /// </remarks>
     private sealed class DisposableMarker : IDisposable
     {
@@ -1376,8 +1367,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 只实现异步释放的假服务
     /// </summary>
     /// <remarks>
-    /// 不实现同步释放接口，释放时走 DisposeAsync 并把 AsyncDisposed 置为 true。
-    /// 测试验证只支持异步释放的服务在作用域结束与插件卸载时被正确异步释放。
+    /// 只实现异步释放，释放时把已异步释放标记置为真。
     /// </remarks>
     private sealed class AsyncOnlyMarker : IAsyncDisposable
     {
@@ -1398,8 +1388,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 作用域构造依赖的释放标记假服务
     /// </summary>
     /// <remarks>
-    /// 注册为 scoped 服务，释放时把 Disposed 置为 true。
-    /// 测试用它验证每个请求拿到独立实例，作用域结束即被释放。
+    /// 注册为作用域服务，释放时把已释放标记置为真。
     /// </remarks>
     private sealed class ScopedDependencyMarker : IDisposable
     {
@@ -1413,11 +1402,10 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 构造时注入作用域依赖的消费者假服务
+    /// 构造时注入作用域依赖的消费者服务
     /// </summary>
     /// <remarks>
-    /// 注册为 scoped 服务，构造函数向容器要一个 ScopedDependencyMarker。
-    /// 测试用它跟踪依赖在多个作用域之间是否各自独立、何时释放。
+    /// 注册为作用域服务，构造时注入 <see cref="ScopedDependencyMarker" />。
     /// </remarks>
     private sealed class ScopedConsumerMarker
     {
@@ -1437,9 +1425,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 释放时一直阻塞的假单例
     /// </summary>
     /// <remarks>
-    /// Dispose 等内部锁被 Release 打开，模拟插件单例释放卡死。
-    /// 测试验证插件卸载与请求收尾都有超时上限，不会被它拖死。
-    /// 同步信号最多等 30 秒，测试漏放行时最迟 30 秒自行解除。
+    /// 释放时最多等待放行信号 30 秒，超时自行解除。
     /// </remarks>
     private sealed class HangingDisposable : IDisposable
     {
@@ -1465,8 +1451,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 释放时直接抛异常的假 scoped 服务
     /// </summary>
     /// <remarks>
-    /// Dispose 固定抛出 InvalidOperationException，模拟释放出故障的服务。
-    /// 测试验证一个插件释放抛错不阻断其他插件释放，异常也不外抛给调用方。
+    /// 释放时固定抛出 <see cref="InvalidOperationException" />。
     /// </remarks>
     private sealed class ThrowingDisposeMarker : IDisposable
     {
@@ -1477,51 +1462,33 @@ public sealed class FurionDynamicServiceRegistryTests
     /// <summary>
     /// 多个实现共用的测试标记接口
     /// </summary>
-    /// <remarks>
-    /// FirstInstance、SecondInstance、ThirdInstance 都实现它。
-    /// 测试用它验证同一契约注册多个实现时解析成集合，带键注册按键取到指定实现。
-    /// </remarks>
     private interface IMultiInstance;
 
     /// <summary>
     /// 多实例契约的第一个空实现
     /// </summary>
-    /// <remarks>
-    /// 空类，只用来区分同一契约下的三个实现。
-    /// </remarks>
     private sealed class FirstInstance : IMultiInstance;
 
     /// <summary>
     /// 多实例契约的第二个空实现
     /// </summary>
-    /// <remarks>
-    /// 空类，只用来区分同一契约下的三个实现。
-    /// </remarks>
     private sealed class SecondInstance : IMultiInstance;
 
     /// <summary>
     /// 多实例契约的第三个空实现
     /// </summary>
-    /// <remarks>
-    /// 空类，只用来区分同一契约下的三个实现。
-    /// </remarks>
     private sealed class ThirdInstance : IMultiInstance;
 
     /// <summary>
     /// 激活失败归因测试用的服务契约
     /// </summary>
-    /// <remarks>
-    /// 由 ThrowingImplementation 与 HealthyImplementation 分别实现。
-    /// 测试验证构造或工厂抛错时异常被包装成插件激活失败，并保留原始异常。
-    /// </remarks>
     private interface IThrowingService;
 
     /// <summary>
     /// 构造函数直接抛异常的实现
     /// </summary>
     /// <remarks>
-    /// 构造函数固定抛出 InvalidOperationException，模拟激活失败。
-    /// 测试验证解析它时错误码归到插件激活失败。
+    /// 构造函数固定抛出 <see cref="InvalidOperationException" />。
     /// </remarks>
     private sealed class ThrowingImplementation : IThrowingService
     {
@@ -1534,18 +1501,13 @@ public sealed class FurionDynamicServiceRegistryTests
     /// <summary>
     /// 正常激活的对照实现
     /// </summary>
-    /// <remarks>
-    /// 空类，构造与工厂都不抛错。
-    /// 测试用它对照验证成功路径返回原实例，不做额外包装。
-    /// </remarks>
     private sealed class HealthyImplementation : IThrowingService;
 
     /// <summary>
     /// 模拟插件注册入口的测试用服务集合
     /// </summary>
     /// <remarks>
-    /// 每次增删改都立刻同步到动态服务注册表，并记到本插件名下。
-    /// 测试用它代替真实插件的安装代码，观察注册、摘除与冻结行为。
+    /// 增删改立刻同步到动态服务注册表，并记在本插件名下。
     /// </remarks>
     private sealed class PluginView : IServiceCollection
     {

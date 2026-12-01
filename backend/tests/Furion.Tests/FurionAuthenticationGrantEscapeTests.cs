@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 授权只属于本次认证调用，随请求作用域释放失效。
-/// 同一请求内的并行分支共享同一份只读状态，取消依赖异步流复制的旧语义。
+/// 同一请求内的多次解析共享同一份只读状态。
 /// </remarks>
 public sealed class FurionAuthenticationGrantEscapeTests
 {
@@ -41,10 +41,10 @@ public sealed class FurionAuthenticationGrantEscapeTests
     }
 
     /// <summary>
-    /// 验证同一请求内的并行分支共享授权状态
+    /// 验证同一请求内两次解析共享同一授权实例
     /// </summary>
     /// <remarks>
-    /// 授权按请求作用域共享，不按异步流复制。
+    /// 授权按请求作用域共享。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

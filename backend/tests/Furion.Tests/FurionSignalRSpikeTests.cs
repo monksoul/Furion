@@ -15,8 +15,8 @@ namespace Furion.Tests;
 /// SignalR 探针测试
 /// </summary>
 /// <remarks>
-/// 用只在测试里存在的 signalr-plugin 夹具做验证。
-/// 检查 hub 端点前缀、插件容器里的实例解析、授权判断与卸载后的容器回收。
+/// 夹具插件标识为 <c>signalr-plugin</c>。
+/// 检查 hub 端点前缀、插件容器实例解析、授权判断与卸载后装载上下文回收。
 /// 只覆盖测试夹具，生产不接入 SignalR。
 /// </remarks>
 public sealed class FurionSignalRSpikeTests
@@ -27,7 +27,7 @@ public sealed class FurionSignalRSpikeTests
     private const string PluginId = "signalr-plugin";
 
     /// <summary>
-    /// 验证 hub 端点前缀、插件容器实例解析、授权口径与卸载装载上下文回收
+    /// 验证 hub 端点前缀、插件实例解析、授权与卸载回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

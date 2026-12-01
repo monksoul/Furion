@@ -88,7 +88,7 @@ public sealed class FurionCacheEvictionContext
     /// <remarks>
     /// 没有记录时返回空集合。
     /// </remarks>
-    public IReadOnlyList<string> MissingTargets => (IReadOnlyList<string>?)_missingTargets ?? Array.Empty<string>();
+    public IReadOnlyList<string> MissingTargets => (IReadOnlyList<string>?)_missingTargets ?? [];
 
     /// <summary>
     /// 已记录的清理失败原因
@@ -118,7 +118,7 @@ public sealed class FurionCacheEvictionContext
     /// <remarks>
     /// 没有记录时返回空集合。
     /// </remarks>
-    public IReadOnlyList<string> Failures => (IReadOnlyList<string>?)_failures ?? Array.Empty<string>();
+    public IReadOnlyList<string> Failures => (IReadOnlyList<string>?)_failures ?? [];
 
     /// <summary>
     /// 判断类型是否来自被卸载插件的装载上下文

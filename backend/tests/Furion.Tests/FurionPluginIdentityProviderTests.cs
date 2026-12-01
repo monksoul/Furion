@@ -10,8 +10,8 @@ namespace Furion.Tests;
 /// 插件身份提供器的构造与查询测试
 /// </summary>
 /// <remarks>
-/// 空服务提供器在构造时抛参数异常。
-/// 空插件标识在查询时抛参数异常。
+/// 服务提供器为空时构造函数抛出参数空异常。
+/// 插件标识为空时查询抛出参数空异常，只含空白时抛出参数异常。
 /// </remarks>
 public sealed class FurionPluginIdentityProviderTests
 {
@@ -26,7 +26,7 @@ public sealed class FurionPluginIdentityProviderTests
     }
 
     /// <summary>
-    /// 验证获取插件身份
+    /// 验证按插件标识获取身份
     /// </summary>
     [Test]
     public async Task Get_ReturnsIdentityWithPluginId()
@@ -41,7 +41,7 @@ public sealed class FurionPluginIdentityProviderTests
     }
 
     /// <summary>
-    /// 验证空插件标识抛出参数异常
+    /// 验证空白插件标识抛出参数异常
     /// </summary>
     [Test]
     public async Task Get_BlankPluginId_ThrowsArgumentException()

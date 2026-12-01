@@ -73,7 +73,7 @@ public sealed class FurionEventOrderingTests
     }
 
     /// <summary>
-    /// 验证分区内失败只影响自身且绝不阻塞后续与其他分区
+    /// 验证分区内失败只影响自身且不阻塞后续投递
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -100,7 +100,7 @@ public sealed class FurionEventOrderingTests
     }
 
     /// <summary>
-    /// 验证分区执行中数量上限明确拒绝而非排队
+    /// 验证分区在途投递满员时明确拒绝而非排队
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -167,7 +167,7 @@ public sealed class FurionEventOrderingTests
     }
 
     /// <summary>
-    /// 验证分区在途计数与停用操作的结果稳定可预期
+    /// 验证分区在途计数与停用操作的状态转换
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -194,7 +194,7 @@ public sealed class FurionEventOrderingTests
     }
 
     /// <summary>
-    /// 验证卸载取消执行中分区投递并释放分区链
+    /// 验证卸载取消执行中的分区投递并清空分区
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

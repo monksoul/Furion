@@ -9,7 +9,6 @@ namespace Furion.TestPlugin.Dependency;
 /// </summary>
 /// <remarks>
 /// 插件把它作为非共享依赖从安装目录加载。
-/// 可收集装载上下文指加载插件后还能整个卸载的加载方式。
 /// 卸载插件时这个依赖随上下文一起释放。
 /// </remarks>
 public static class DependencyHelper

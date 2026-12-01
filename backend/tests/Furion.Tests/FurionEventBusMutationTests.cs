@@ -14,7 +14,7 @@ namespace Furion.Tests;
 public sealed class FurionEventBusMutationTests
 {
     /// <summary>
-    /// 处理器在投递中新增订阅只对后续投递生效
+    /// 验证处理器投递中新增订阅只对后续投递生效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -46,7 +46,7 @@ public sealed class FurionEventBusMutationTests
     }
 
     /// <summary>
-    /// 处理器在投递中释放自身订阅后不再收到后续投递
+    /// 验证处理器投递中释放自身订阅后不再收到后续投递
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

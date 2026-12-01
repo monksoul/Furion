@@ -10,35 +10,33 @@ using System.Text.Json.Serialization;
 namespace Furion.Benchmarks.Scale;
 
 /// <summary>
-/// 规模场景结果基线，把本次结果存下来并与上次结果对比
+/// 规模场景基线记录与比对
 /// </summary>
 /// <remarks>
-/// 基线指上一次跑出来的性能数值，换机器后可以拿新结果与基线比较。
-/// 每次跑完把各场景的耗时、每秒处理量、分配量等写进一个 JSON 文件。
-/// 指定了旧基线时打印当前值相对旧值的倍数，耗时、吞吐、分配与 P99 超过倍数阈值，或驻留内存、2 代回收次数超过绝对增量阈值，都标 DRIFT。
-/// 脚本默认按漂移判失败，直接调用本方法且 enforce 为 false 时只作提示。
-/// 基线文件缺失或不是合法 JSON 时只打印提示，不判失败。
+/// 基线指上一次跑出来的性能数值，本次结果与它比较。
+/// 耗时、P99、吞吐、分配、内存、GC 与 CPU 指标超出容差时标 DRIFT。
+/// 基线文件缺失或不是合法 JSON 时，强制模式判失败，否则只打印提示。
 /// </remarks>
 internal static class ScaleBaseline
 {
     /// <summary>
-    /// 默认漂移提示阈值
+    /// 默认漂移提示阈值，3 倍
     /// </summary>
     private const double DefaultToleranceFactor = 3.0;
 
     /// <summary>
-    /// 驻留内存判定的最小绝对增量
+    /// 驻留内存判定的最小绝对增量，16 MB
     /// </summary>
     /// <remarks>
-    /// 驻留基数很小时比值没有意义，只有绝对增量也超过本值才算漂移。
+    /// 比值超阈值且增量超过此值才算漂移。
     /// </remarks>
     private const long MinResidentGrowthBytes = 16 * 1024 * 1024;
 
     /// <summary>
-    /// 2 代回收次数判定的最小绝对增量
+    /// 2 代回收次数的最小绝对增量，10 次
     /// </summary>
     /// <remarks>
-    /// 回收次数是小整数，比值噪声大，按绝对增量判定。
+    /// 增量超过此值才算漂移。
     /// </remarks>
     private const long MinGen2Growth = 10;
 
@@ -67,9 +65,9 @@ internal static class ScaleBaseline
     /// <param name="results">场景结果</param>
     /// <param name="baselinePath">基线文件路径，为空时不比对</param>
     /// <param name="resultsPath">结果落盘路径，为空时不落盘</param>
-    /// <param name="enforce">为真时把漂移判为失败，默认 false</param>
-    /// <returns>没有漂移、未启用判定或无法比对时返回真</returns>
-    /// <exception cref="ArgumentNullException">results 为 null 时抛出</exception>
+    /// <param name="enforce">为真时把漂移判为失败，默认假</param>
+    /// <returns>没有漂移或未启用强制判定时返回真</returns>
+    /// <exception cref="ArgumentNullException">结果为空时抛出</exception>
     public static bool Compare(IReadOnlyList<ScaleResult> results, string? baselinePath, string? resultsPath, bool enforce = false)
     {
         ArgumentNullException.ThrowIfNull(results);
@@ -231,14 +229,14 @@ internal static class ScaleBaseline
 }
 
 /// <summary>
-/// 一次保存下来的规模场景基线，整体序列化成一个 JSON 文件
+/// 一次保存下来的规模场景基线
 /// </summary>
 /// <remarks>
 /// 一个文件装下所有场景的基线值，下次运行时读出来逐项对比。
 /// </remarks>
 /// <param name="CapturedAt">采集当天日期</param>
 /// <param name="Source">采集来源标记</param>
-/// <param name="ToleranceFactor">漂移提示倍数阈值，默认 3 倍</param>
+/// <param name="ToleranceFactor">漂移提示倍数阈值，3 倍</param>
 /// <param name="Scenarios">场景名到对应场景基线值的映射</param>
 internal sealed record ScaleBaselineDocument(
     string CapturedAt,
@@ -247,10 +245,10 @@ internal sealed record ScaleBaselineDocument(
     Dictionary<string, ScaleBaselineEntry> Scenarios);
 
 /// <summary>
-/// 单个场景在上次机器上测得的各项性能基线值
+/// 单个场景在上次机器上的性能基线值
 /// </summary>
 /// <remarks>
-/// 各列与 ScaleResult 的采集列一一对应，用不到的列留空。
+/// 各列与 <see cref="ScaleResult" /> 的采集列一一对应，用不到的列留空。
 /// </remarks>
 /// <param name="ElapsedSeconds">总耗时秒</param>
 /// <param name="OperationsPerSecond">每秒处理条目数</param>

@@ -40,7 +40,7 @@ public sealed class FurionPluginScopeMarkerTests
     }
 
     /// <summary>
-    /// 验证空上下文被拒绝
+    /// 验证上下文为空时抛出
     /// </summary>
     [Test]
     public async Task TryBegin_NullContext_Throws()

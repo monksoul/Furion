@@ -15,10 +15,9 @@ namespace Furion.Tests;
 /// 真实插件被外部钉住后经锚点清理当场回收的验收
 /// </summary>
 /// <remarks>
-/// 用例装载一个真实插件包，再从宿主侧制造典型钉住。
-/// 进程级静态事件与表达式工厂缓存各一类，卸载后必须清干净。
-/// 卸载时锚点依次清理这些钉住，装载上下文必须在限时内回收，不需要重启宿主。
-/// 插件自身的周期定时器在 StopAsync 里释放，属于插件应尽的义务。
+/// 用例装载真实插件包，再从宿主侧制造典型钉住。
+/// 卸载时锚点清理这些钉住，装载上下文必须在限时内回收，不需要重启宿主。
+/// 插件自身的周期定时器须在 <see cref="IFurionPlugin.StopAsync" /> 里释放。
 /// </remarks>
 public sealed class FurionPinnedPluginUnloadTests
 {
@@ -28,10 +27,9 @@ public sealed class FurionPinnedPluginUnloadTests
     private const string PluginId = "pinned-plugin";
 
     /// <summary>
-    /// 验证被三类外部钉住的真实插件经锚点清理后无需重启即可回收
+    /// 验证被三类外部钉住的插件经锚点清理后无需重启即回收
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task PinnedPlugin_UninstallsWithoutRestart_AfterAnchorsClearExternalPins(CancellationToken cancellationToken)
     {
@@ -100,14 +98,13 @@ public sealed class FurionPinnedPluginUnloadTests
     }
 
     /// <summary>
-    /// 验证插件自己留托管线程时上下文确实回收不了，线程退出后才能回收
+    /// 验证插件自留托管线程时上下文无法回收，线程退出后才回收
     /// </summary>
     /// <remarks>
     /// 负向安全网用例。
     /// 锚点只清宿主侧缓存，插件自己起的线程构成执行栈根，只能等线程退出或重启。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task LeakedPluginThread_KeepsLoadContextAlive_UntilThreadExits(CancellationToken cancellationToken)
     {

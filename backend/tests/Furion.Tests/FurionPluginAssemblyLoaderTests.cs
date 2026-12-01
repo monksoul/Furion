@@ -11,10 +11,9 @@ namespace Furion.Tests;
 /// 插件程序集装载器的测试集合
 /// </summary>
 /// <remarks>
-/// 覆盖入口文件越界、参数校验、入口缺失与入口构造异常四类装载场景，并验证入口构造失败时卸载装载上下文。
-/// 装载失败都包装为携带装载上下文弱引用的装载失败抛激活异常，原始异常保留为内部异常。
-/// 入口构造挂死的用例借助测试挂起门模拟阻塞，看门狗到期后放弃装载并抛出超时异常。
-/// 本类用例串行执行。
+/// 覆盖入口文件越界、参数校验、入口缺失与入口构造异常四类装载场景。
+/// 装载失败包装为携带装载上下文弱引用的激活异常，原始异常保留为内部异常。
+/// 入口构造挂死时看门狗到期后放弃装载，本类用例串行执行。
 /// </remarks>
 [ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginAssemblyLoaderTests
@@ -80,7 +79,7 @@ public sealed class FurionPluginAssemblyLoaderTests
     }
 
     /// <summary>
-    /// 插件入口构造挂死时在激活限时内放弃，抛出看门狗超时且不卡住装载线程
+    /// 验证入口构造挂死时在限时内放弃并抛出看门狗超时
     /// </summary>
     [Test]
     public async Task Load_HangingEntryConstructor_AbandonsWithinTimeout()
@@ -123,7 +122,7 @@ public sealed class FurionPluginAssemblyLoaderTests
         """;
 
     /// <summary>
-    /// 构造函数在测试挂起门上阻塞的插件入口源码，模拟入口构造挂死
+    /// 构造函数在测试挂起门上阻塞的插件入口源码
     /// </summary>
     private const string HangingEntrySource = """
         public sealed class HangingPlugin : Furion.Plugins.Registry.IFurionPlugin

@@ -7,7 +7,7 @@ using Furion.Plugins.Registry;
 namespace Furion.Plugins.Storage;
 
 /// <summary>
-/// 进程内插件记录存储，把插件记录放在内存里
+/// 进程内插件记录存储
 /// </summary>
 /// <remarks>
 /// 进程结束记录就清空，适合测试和不需要持久化的场景。
@@ -40,7 +40,7 @@ internal sealed class FurionInMemoryPluginStore : IFurionPluginStore
     }
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">record 为 null 时抛出</exception>
+    /// <exception cref="ArgumentNullException">插件记录为空时抛出</exception>
     public async Task SaveAsync(FurionPluginRecord record, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -56,8 +56,8 @@ internal sealed class FurionInMemoryPluginStore : IFurionPluginStore
     }
 
     /// <inheritdoc />
-    /// <exception cref="ArgumentNullException">pluginId 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">pluginId 为空或只含空白时抛出</exception>
+    /// <exception cref="ArgumentNullException">插件标识为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
     public async Task DeleteAsync(string pluginId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);

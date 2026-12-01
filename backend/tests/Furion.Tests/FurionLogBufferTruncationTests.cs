@@ -8,12 +8,12 @@ namespace Furion.Tests;
 /// 日志缓冲截断上限契约测试
 /// </summary>
 /// <remarks>
-/// 截断上限由 <see cref="FurionDefaults"/> 公开常量定义，缓冲实现与契约注释共用同一来源。
+/// 截断上限取自 <see cref="FurionDefaults" /> 常量，缓冲实现与契约共用同一来源。
 /// </remarks>
 public sealed class FurionLogBufferTruncationTests
 {
     /// <summary>
-    /// 验证缓冲截断上限与公开契约常量一致且按上限截断
+    /// 验证缓冲截断上限与契约常量一致且按上限截断
     /// </summary>
     [Test]
     public async Task TruncationLimits_MatchContractConstants()

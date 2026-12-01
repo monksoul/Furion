@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionTenantContractTests
 {
     /// <summary>
-    /// 租户契约成员集合最小且固定
+    /// 验证租户契约成员集合最小且固定
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -49,7 +49,7 @@ public sealed class FurionTenantContractTests
     }
 
     /// <summary>
-    /// 标识相等性只看标识，不看展示名
+    /// 验证标识相等性只看标识不看展示名
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -65,7 +65,7 @@ public sealed class FurionTenantContractTests
     }
 
     /// <summary>
-    /// 非法标识在构造期被拒绝
+    /// 验证非法标识在构造期被拒绝
     /// </summary>
     /// <param name="tenantId">非法标识</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -82,7 +82,7 @@ public sealed class FurionTenantContractTests
     }
 
     /// <summary>
-    /// 标识长度边界为 1 至 128
+    /// 验证标识长度边界为 1 至 128
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

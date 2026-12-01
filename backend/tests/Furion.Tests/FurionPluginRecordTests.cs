@@ -12,17 +12,12 @@ namespace Furion.Tests;
 /// <remarks>
 /// 切换状态保留其余字段不变。
 /// 不传失败摘要时清空失败信息。
-/// 换状态与换安装目录都直接用 record 的 with 表达式。
 /// </remarks>
 public sealed class FurionPluginRecordTests
 {
     /// <summary>
-    /// 验证记录不再提供复制包装方法
+    /// 验证记录不提供复制包装方法
     /// </summary>
-    /// <remarks>
-    /// 换安装目录或状态直接用 record 的 with 表达式。
-    /// 复制包装方法属于重复公开面，已删除。
-    /// </remarks>
     [Test]
     public async Task Record_HasNoCopyWithHelperMethods()
     {
@@ -60,7 +55,7 @@ public sealed class FurionPluginRecordTests
     }
 
     /// <summary>
-    /// 验证不传失败摘要时清空失败信息
+    /// 验证失败摘要为空时清空失败信息
     /// </summary>
     [Test]
     public async Task With_WithoutFailure_ClearsFailure()

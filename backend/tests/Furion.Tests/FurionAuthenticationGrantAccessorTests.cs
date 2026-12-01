@@ -9,7 +9,7 @@ using System.Text;
 namespace Furion.Tests;
 
 /// <summary>
-/// 插件受限视图对宿主请求级只读环境契约的解析测试
+/// 插件受限视图解析宿主请求级授权的测试
 /// </summary>
 /// <remarks>
 /// 身份插件的令牌签发器经构造注入读取签发授权。
@@ -18,7 +18,7 @@ namespace Furion.Tests;
 public sealed class FurionAuthenticationGrantAccessorTests
 {
     /// <summary>
-    /// 验证插件服务经受限视图解析到宿主请求级授权，且请求内读到激活状态
+    /// 验证插件经受限视图解析到宿主请求级授权并读到激活状态
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -49,10 +49,10 @@ public sealed class FurionAuthenticationGrantAccessorTests
     }
 
     /// <summary>
-    /// 验证真实身份插件的签发器在请求内读到授权，登录因此成功
+    /// 验证身份插件签发器在请求内读到授权后登录成功
     /// </summary>
     /// <remarks>
-    /// 插件激活期先做认证方式元数据探测，此时没有请求作用域，授权按无处理。
+    /// 插件激活期做认证方式元数据探测时没有请求作用域，授权按无处理。
     /// 请求期签发器读到宿主本请求的授权实例，授权未开启时签发被拒。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>

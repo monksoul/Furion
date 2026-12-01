@@ -8,7 +8,8 @@ namespace Furion.Tests;
 /// 判断配置键名是否算机密的测试
 /// </summary>
 /// <remarks>
-/// 短标记词按词边界命中，无分隔小写复合词按显式长标记词命中，键盘快捷键一类无害键不得误判。
+/// 短标记词按词边界命中，无分隔小写复合词按显式长标记词命中。
+/// 键盘快捷键一类无害键不得误判。
 /// </remarks>
 public sealed class FurionSecretConfigurationKeyTests
 {
@@ -26,7 +27,7 @@ public sealed class FurionSecretConfigurationKeyTests
     }
 
     /// <summary>
-    /// 验证无分隔小写复合词与驼峰写法一律判为机密
+    /// 验证无分隔复合词各大小写写法一律判为机密
     /// </summary>
     /// <param name="key">配置键全路径</param>
     [Test]

@@ -12,8 +12,8 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 默认输出 camelCase，读入不区分大小写，枚举写成字符串。
-/// 非 ASCII 字符原样输出，HTML 敏感字符照旧转义。
-/// 读写失败都包成 FurionSerializationException，错误码是 serialization.operation_failed。
+/// 非 ASCII 字符原样输出，HTML 敏感字符仍转义。
+/// 读写失败都包成 <see cref="FurionSerializationException" />，错误码 <c>serialization.operation_failed</c>。
 /// </remarks>
 public sealed class FurionJsonSerializerTests
 {
@@ -84,7 +84,7 @@ public sealed class FurionJsonSerializerTests
     }
 
     /// <summary>
-    /// 验证空参数校验
+    /// 验证空参数抛出参数空异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -290,7 +290,7 @@ public sealed class FurionJsonSerializerTests
     /// 测试用级别枚举
     /// </summary>
     /// <remarks>
-    /// 只有低与高两个取值，配合枚举模型验证枚举字符串读写。
+    /// 只有低与高两个取值。
     /// </remarks>
     private enum DemoLevel
     {
@@ -306,7 +306,7 @@ public sealed class FurionJsonSerializerTests
     }
 
     /// <summary>
-    /// 值类型目标反序列化 null 时抛平台序列化异常
+    /// 验证值类型目标反序列化空载荷时抛出序列化异常
     /// </summary>
     [Test]
     public async Task Deserialize_NullPayloadForValueType_Throws()
@@ -317,7 +317,7 @@ public sealed class FurionJsonSerializerTests
     }
 
     /// <summary>
-    /// 引用类型目标反序列化 null 时返回空
+    /// 验证引用类型目标反序列化空载荷时返回空
     /// </summary>
     [Test]
     public async Task Deserialize_NullPayloadForReferenceType_ReturnsNull()

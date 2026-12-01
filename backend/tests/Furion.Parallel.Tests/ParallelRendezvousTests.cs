@@ -8,14 +8,13 @@ namespace Furion.Parallel.Tests;
 /// 并行会合测试
 /// </summary>
 /// <remarks>
-/// 同一个测试类内的两个用例不带 [NotInParallel]，按 TUnit 默认并行执行。
-/// 两方会合成功即证明该程序集没有被程序集级串行约束。
+/// 同一个测试类内的两个用例不带 <c>[NotInParallel]</c>，按 TUnit 默认并行执行。
 /// 分片运行时同一个类落在同一分片内，会合不受分片影响。
 /// </remarks>
 public sealed class ParallelRendezvousTests
 {
     /// <summary>
-    /// 会合第一方
+    /// 验证本用例与同测试类另一用例并行会合
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -27,7 +26,7 @@ public sealed class ParallelRendezvousTests
     }
 
     /// <summary>
-    /// 会合第二方
+    /// 验证本用例与同测试类另一用例并行会合
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

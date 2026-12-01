@@ -12,12 +12,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 禁用与卸载共用同一条释放路径。
-/// 释放路径把这两个事件接到同一个回调。
+/// 两个事件都触发同一个释放回调。
 /// </remarks>
 public sealed class FurionPluginReleasePathTests
 {
     /// <summary>
-    /// 验证空事件总线与空释放动作抛出参数空异常
+    /// 验证事件总线与释放动作为空时抛参数异常
     /// </summary>
     [Test]
     public async Task Subscribe_NullArguments_ThrowsArgumentNullException()

@@ -17,7 +17,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginUnloadCollectionTests
 {
     /// <summary>
-    /// 节流窗口内的并发压缩回收请求在有限时间内返回
+    /// 验证并发压缩回收请求在有界时间内返回
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -38,7 +38,7 @@ public sealed class FurionPluginUnloadCollectionTests
     }
 
     /// <summary>
-    /// 终结器等待在限期内返回
+    /// 验证终结器等待在限期内返回
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -51,7 +51,7 @@ public sealed class FurionPluginUnloadCollectionTests
     }
 
     /// <summary>
-    /// 验证一次等待超时后仍可再次等待，不被旧等待标志锁死
+    /// 验证一次等待超时后仍可再次等待
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -65,11 +65,11 @@ public sealed class FurionPluginUnloadCollectionTests
     }
 
     /// <summary>
-    /// 反复超时不会每次新起一个阻塞线程等待终结器
+    /// 验证反复超时不会新起阻塞线程等待终结器
     /// </summary>
     /// <remarks>
-    /// 终结器挂死时，每次探测都新起线程等待会让阻塞线程无限累积。
     /// 同一时刻只允许一个在飞等待，超时只放弃本次等待。
+    /// 终结器挂死时阻塞线程不随探测次数累积。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

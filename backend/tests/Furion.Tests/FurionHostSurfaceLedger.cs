@@ -59,8 +59,7 @@ internal sealed record FurionHostSurfaceLedgerEntry(string ServiceTypeName, Furi
 /// 宿主注册面服务类型归属的硬编码台账
 /// </summary>
 /// <remarks>
-/// 账目键是归一化服务类型全名，泛型只保留定义名与实参名。
-/// 归一化时去掉程序集限定与版本。
+/// 账目键是归一化服务类型全名，泛型只保留定义名与实参名，去掉程序集限定与版本。
 /// 宿主注册面任何新增或移除都会让判据测试失败。
 /// 变化项必须归入既有归属或更新理由。
 /// </remarks>
@@ -88,8 +87,11 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 登记期硬拒绝的宿主面管线服务，与 FurionHostSurfaceBoundary 的硬拒绝清单一致
+    /// 登记期硬拒绝的宿主面管线服务
     /// </summary>
+    /// <remarks>
+    /// 与 <see cref="FurionHostSurfaceBoundary" /> 的硬拒绝清单一致。
+    /// </remarks>
     private static readonly string[] s_runtimeSentinel =
     [
         "Microsoft.AspNetCore.Authentication.IAuthenticationHandlerProvider",
@@ -113,8 +115,12 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// MVC 与 Razor 管线及约定，AddControllers、AddMvc、AddRazorPages 与 Configure 泛型调用命中源码门禁
+    /// MVC 与 Razor 管线类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddMvc</c> 与 <c>AddRazorPages</c> 命中源码门禁。
+    /// <c>AddControllers</c> 与 <c>Configure</c> 泛型调用命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_mvcGate =
     [
         "Microsoft.AspNetCore.Mvc.Abstractions.IActionInvokerProvider",
@@ -236,8 +242,12 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 路由管线，AddRouting 命中源码门禁，AddSignalR 会带入部分路由服务类型，运行期不拦
+    /// 路由管线类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddRouting</c> 命中源码门禁。
+    /// <c>AddSignalR</c> 会带入部分路由服务类型，运行期不拦。
+    /// </remarks>
     private static readonly string[] s_routingGate =
     [
         "Microsoft.AspNetCore.Routing.EndpointDataSource",
@@ -262,8 +272,11 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 认证管线，AddAuthentication 命中源码门禁
+    /// 认证管线类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddAuthentication</c> 命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_authenticationGate =
     [
         "Microsoft.AspNetCore.Authentication.IAuthenticationConfigurationProvider",
@@ -273,8 +286,12 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 授权管线，AddAuthorization 命中源码门禁，AddSignalR 会带入授权服务类型，运行期不拦
+    /// 授权管线类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddAuthorization</c> 命中源码门禁。
+    /// <c>AddSignalR</c> 会带入授权服务类型，运行期不拦。
+    /// </remarks>
     private static readonly string[] s_authorizationGate =
     [
         "Microsoft.AspNetCore.Authorization.IAuthorizationEvaluator",
@@ -291,8 +308,11 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 防伪管线，AddAntiforgery 命中源码门禁
+    /// 防伪管线类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddAntiforgery</c> 命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_antiforgeryGate =
     [
         "Microsoft.AspNetCore.Antiforgery.IAntiforgery",
@@ -306,16 +326,22 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 健康检查管线，AddHealthChecks 命中源码门禁
+    /// 健康检查管线类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddHealthChecks</c> 命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_healthChecksGate =
     [
         "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckServiceOptions]"
     ];
 
     /// <summary>
-    /// 日志提供器与日志选项，AddLogging 命中源码门禁
+    /// 日志提供器与日志选项类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddLogging</c> 命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_loggingGate =
     [
         "Microsoft.Extensions.Logging.Configuration.ILoggerProviderConfigurationFactory",
@@ -336,24 +362,33 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// 限流选项，AddRateLimiter 命中源码门禁
+    /// 限流选项类型
     /// </summary>
+    /// <remarks>
+    /// <c>AddRateLimiter</c> 命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_rateLimiterGate =
     [
         "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.RateLimiting.RateLimiterOptions]"
     ];
 
     /// <summary>
-    /// 通用主机选项，Configure 泛型调用命中源码门禁
+    /// 通用主机选项类型
     /// </summary>
+    /// <remarks>
+    /// <c>Configure</c> 泛型调用命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_hostOptionsGate =
     [
         "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.Extensions.Hosting.HostOptions]"
     ];
 
     /// <summary>
-    /// 应用部件管理，ConfigureApplicationPartManager 命中源码门禁
+    /// 应用部件管理类型
     /// </summary>
+    /// <remarks>
+    /// <c>ConfigureApplicationPartManager</c> 命中源码门禁。
+    /// </remarks>
     private static readonly string[] s_applicationPartsGate =
     [
         "Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartManager"
@@ -580,7 +615,7 @@ internal static class FurionHostSurfaceLedger
     ];
 
     /// <summary>
-    /// Blazor 与 Razor Components
+    /// Blazor 与 Razor 组件面
     /// </summary>
     private static readonly string[] s_blazorNotApplicable =
     [
@@ -941,7 +976,7 @@ internal static class FurionHostSurfaceLedger
     /// </remarks>
     /// <param name="name">归一化服务类型名</param>
     /// <param name="disposition">四态归属</param>
-    /// <returns>登记时发告警时为真</returns>
+    /// <returns>登记时告警返回真</returns>
     private static bool WarnsOnRegistration(string name, FurionHostSurfaceDisposition disposition)
     {
         if (disposition != FurionHostSurfaceDisposition.RejectedSourceGate)

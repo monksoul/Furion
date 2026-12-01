@@ -8,8 +8,8 @@ namespace Furion.TestSupport;
 /// 异常捕获工具
 /// </summary>
 /// <remarks>
-/// 捕获被测代码抛出的异常并把异常实例交回用例，没有抛出时返回 null。
-/// 与断言抛出不同，本工具不要求一定抛出，适合「允许成功也允许失败但两者都要断言」的场景。
+/// 捕获被测代码抛出的异常并把异常实例交回用例，没有抛出时为空。
+/// 与断言抛出不同，本工具不要求一定抛出，允许成功也允许失败，但两者都要断言。
 /// </remarks>
 public static class FurionExceptionCapture
 {
@@ -17,8 +17,8 @@ public static class FurionExceptionCapture
     /// 执行异步委托并捕获异常
     /// </summary>
     /// <param name="action">被测异步委托</param>
-    /// <returns>捕获到的异常，未抛出时为 null</returns>
-    /// <exception cref="ArgumentNullException">action 为 null 时抛出</exception>
+    /// <returns>捕获到的异常，未抛出时为空</returns>
+    /// <exception cref="ArgumentNullException">委托为空时抛出</exception>
     public static async Task<Exception?> CaptureAsync(Func<Task> action)
     {
         ArgumentNullException.ThrowIfNull(action);

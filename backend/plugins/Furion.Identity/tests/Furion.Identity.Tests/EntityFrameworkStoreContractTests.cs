@@ -19,15 +19,14 @@ namespace Furion.Identity.Tests;
 /// 默认存储实现的契约一致性测试
 /// </summary>
 /// <remarks>
-/// 用户写入用原生 UserManager 封装的账号服务验证，角色读取仍按共享契约验证。
-/// 数据库用内存 SQLite，用完即释放。
+/// 用户写入经账号服务验证，角色读取按共享契约验证。
 /// </remarks>
 public sealed class EntityFrameworkStoreContractTests
 {
     /// <summary>
-    /// 创建已完成迁移的内存库上下文
+    /// 创建已迁移的内存库上下文
     /// </summary>
-    /// <param name="interceptor">可选的保存拦截器</param>
+    /// <param name="interceptor">保存拦截器，默认空</param>
     /// <returns>数据库上下文</returns>
     private static FurionIdentityDbContext CreateContext(SaveChangesInterceptor? interceptor = null)
     {
@@ -45,7 +44,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 用真实原生用户管理器组装账号服务
+    /// 用原生用户管理器组装账号服务
     /// </summary>
     /// <param name="db">数据库上下文</param>
     /// <returns>账号服务</returns>
@@ -53,7 +52,7 @@ public sealed class EntityFrameworkStoreContractTests
         => new(CreateUserManager(db), db, new NoopTokenRevoker());
 
     /// <summary>
-    /// 用真实原生组件组装用户管理器
+    /// 用原生组件组装用户管理器
     /// </summary>
     /// <param name="db">数据库上下文</param>
     /// <returns>用户管理器</returns>
@@ -97,7 +96,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证宿主域管理面停用租户用户时，守卫按目标用户所属租户计数
+    /// 验证宿主域停用租户用户时守卫按目标租户计数
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -116,7 +115,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证租户段的用户管理面不能读写其他租户的用户
+    /// 验证租户段管理面不能读写其他租户用户
     /// </summary>
     /// <remarks>
     /// 另一个租户的用户对这个租户不可见，改资料、重设口令、删除都返回假且原行不变。
@@ -142,7 +141,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证租户段不能通过存储契约授予内置 admin
+    /// 验证租户段不能经存储契约授予内置管理员角色
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -163,9 +162,6 @@ public sealed class EntityFrameworkStoreContractTests
     /// <summary>
     /// 验证按名称分配角色不区分大小写
     /// </summary>
-    /// <remarks>
-    /// 角色名解析统一走 Identity 的角色存储，与 RoleManager 的口径保持一致。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task RoleStore_AssignRoles_MatchesRoleNameCaseInsensitively(CancellationToken cancellationToken)
@@ -224,7 +220,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证角色授予与权限汇总按租户隔离
+    /// 验证角色授予与权限汇总
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -312,7 +308,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证原生用户存储的角色读取与移除按租户隔离
+    /// 验证用户存储的角色读取与移除按租户隔离
     /// </summary>
     /// <remarks>
     /// 全局分配的空串角色对所有租户可见，其他租户的分配不可见也不可被本租户移除。
@@ -348,7 +344,7 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证同一角色同时全局分配与本租户分配时角色名只出现一次
+    /// 验证同一角色全局与本租户分配只返回一次
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -367,11 +363,8 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 管理员重置口令一次保存写入新散列
+    /// 验证重置口令一次保存写入新散列
     /// </summary>
-    /// <remarks>
-    /// 分两次保存会在中间崩溃后留下空散列账号，重置必须一次写入。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task AccountService_ResetPassword_WritesNewHashInSingleSave(CancellationToken cancellationToken)
@@ -402,10 +395,10 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 管理员重置口令后清除账号锁定与失败计数
+    /// 验证重置口令后清除账号锁定与失败计数
     /// </summary>
     /// <remarks>
-    /// 被锁定的账号改密后必须能立即登录，否则支持流程失效。
+    /// 改密后账号必须能立即登录。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -437,10 +430,10 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 原生 GetUsersInRoleAsync 无法表达租户范围，直接拒绝
+    /// 验证原生按角色查用户接口直接拒绝
     /// </summary>
     /// <remarks>
-    /// 原生签名不携带租户，返回全部租户的用户会跨租户泄漏。
+    /// 原生签名不含租户，不得返回全部租户的用户。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

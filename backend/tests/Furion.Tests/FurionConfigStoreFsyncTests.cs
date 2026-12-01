@@ -63,10 +63,10 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
     }
 
     /// <summary>
-    /// 验证跨进程锁被占用时写路径不阻塞，降级为原子替换
+    /// 验证跨进程锁被占用时写路径降级为原子替换
     /// </summary>
     /// <remarks>
-    /// 写在请求线程上执行，跨进程锁拿不到只能降级，不能睡等重试。
+    /// 跨进程锁拿不到时直接降级，不能睡等重试。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -127,7 +127,7 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
     /// 计数刷盘接缝调用次数的存储假实现
     /// </summary>
     /// <remarks>
-    /// 重写刷盘接缝递增计数后再走基类真实落盘。
+    /// 刷盘接缝每次调用递增计数，真实落盘仍走基类。
     /// </remarks>
     /// <param name="environment">宿主环境</param>
     /// <param name="options">大脑配置</param>
@@ -140,7 +140,7 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
         public int FlushCalls;
 
         /// <summary>
-        /// 首次进入写临时文件接缝时完成，供测试同步到真实写入点
+        /// 首次进入写临时文件接缝时置位的信号源
         /// </summary>
         public TaskCompletionSource WriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -157,7 +157,7 @@ public sealed class FurionConfigStoreFsyncTests : IDisposable
     /// 测试宿主环境假实现
     /// </summary>
     /// <remarks>
-    /// 内容根取构造参数，环境名固定为 Development，文件提供器用空实现。
+    /// 内容根取构造参数，环境名固定为开发环境，文件提供器用空实现。
     /// </remarks>
     /// <param name="contentRootPath">内容根目录</param>
     private sealed class TestHostEnvironment(string contentRootPath) : IHostEnvironment

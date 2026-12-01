@@ -14,7 +14,7 @@ namespace Furion.Tests;
 /// 身份插件认证守门并发测试
 /// </summary>
 /// <remarks>
-/// 守门按请求作用域解析，并发鉴权时每个请求各用一个 DbContext。
+/// 守门按请求作用域解析，并发鉴权时每个请求各用一个数据库上下文。
 /// 两个并发请求不得共用同一个守门实例。
 /// </remarks>
 public sealed class FurionIdentityConcurrencyTests

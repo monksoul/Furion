@@ -20,12 +20,11 @@ namespace Furion.Identity.Tests;
 /// <remarks>
 /// 用户表的令牌版本与启用状态是并发令牌，两个操作同时改一行时只有一个能成功。
 /// 失败的一方必须拿到身份域冲突异常，而不是把数据库异常漏成 500。
-/// 用临时文件库，让两个上下文真的看到同一份数据。
 /// </remarks>
 public sealed class FurionIdentityConcurrencyTests
 {
     /// <summary>
-    /// 并发写同一用户时翻译成身份域冲突异常
+    /// 验证并发写同一用户时抛身份域冲突异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -66,7 +65,7 @@ public sealed class FurionIdentityConcurrencyTests
     }
 
     /// <summary>
-    /// 用真实原生用户管理器组装账号服务
+    /// 用原生用户管理器组装账号服务
     /// </summary>
     /// <param name="db">数据库上下文</param>
     /// <returns>账号服务</returns>
@@ -86,7 +85,7 @@ public sealed class FurionIdentityConcurrencyTests
     }
 
     /// <summary>
-    /// 创建指向同一个库文件的上下文并完成迁移
+    /// 创建指向库文件的上下文并迁移
     /// </summary>
     /// <param name="databasePath">库文件路径</param>
     /// <returns>数据库上下文</returns>

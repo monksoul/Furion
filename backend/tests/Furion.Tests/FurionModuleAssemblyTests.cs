@@ -30,7 +30,7 @@ namespace Furion.Tests;
 public sealed class FurionModuleAssemblyTests
 {
     /// <summary>
-    /// 平台模块必须显式声明前后依赖，不依赖注册顺序
+    /// 验证平台模块都声明显式先后依赖
     /// </summary>
     [Test]
     public async Task PlatformModules_DeclareExplicitOrdering()
@@ -132,7 +132,7 @@ public sealed class FurionModuleAssemblyTests
     ];
 
     /// <summary>
-    /// 验证平台安全链的顺序由显式约束决定，不依赖类型名字母序
+    /// 验证平台安全链顺序由显式约束决定
     /// </summary>
     /// <remarks>
     /// 跨域必须先于限流，预检请求才不占限流额度。
@@ -160,7 +160,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证零声明模块按类型全名序数排序且重复运行结果一致
+    /// 验证零声明模块按类型全名排序且重复运行一致
     /// </summary>
     [Test]
     public async Task Planner_NoDeclaration_SortsByTypeNameOrdinalAndRepeats()
@@ -296,7 +296,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证空清单与空引用输入
+    /// 验证空清单返回空计划且空引用抛出参数空异常
     /// </summary>
     [Test]
     public async Task Planner_EmptyAndNullInput_ReturnEmptyPlanOrThrow()
@@ -576,9 +576,6 @@ public sealed class FurionModuleAssemblyTests
     /// <summary>
     /// 验证装配期模块在应用期挂的根端点与短路中间件随宿主启动生效
     /// </summary>
-    /// <remarks>
-    /// 装配期端点在宿主根路径生效，宿主停止后消失。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Host_AppPhaseModule_WiresRootEndpointAndMiddleware(CancellationToken cancellationToken)
@@ -624,7 +621,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证无宿主构建器的入口因平台模块恒被发现而拒绝装配
+    /// 验证无宿主构建器的入口拒绝装配平台模块
     /// </summary>
     [Test]
     public async Task Host_ServiceCollectionEntry_WithoutBuilder_RefusesPlatformModules()
@@ -637,7 +634,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证无宿主构建器的入口按发现面明确失败并给出首个模块
+    /// 验证无宿主构建器的入口失败并给出首个模块
     /// </summary>
     [Test]
     public async Task Host_ServiceCollectionEntry_WithDiscoveredModules_FailsReadably()
@@ -854,7 +851,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证百万级服务注册账线性可查且宿主启动零额外成本
+    /// 验证百万级服务注册账按需扫描在 30 秒内完成
     /// </summary>
     [Test]
     [Category(FurionTestCategories.Scale)]
@@ -1075,7 +1072,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证拆分后能力契约在服务账中各登记一次且生命周期为单例
+    /// 验证能力契约在服务账中各登记一次且生命周期为单例
     /// </summary>
     [Test]
     public async Task Entry_ServiceLedger_CapabilityContractsRegisterOnce()
@@ -1191,6 +1188,7 @@ public sealed class FurionModuleAssemblyTests
     /// <param name="port">端口号</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>分发面响应</returns>
+    /// <exception cref="TimeoutException">10 秒内宿主未开始提供端点时抛出</exception>
     private static async Task<HttpResponseMessage> PollServingAsync(HttpClient client, int port, CancellationToken cancellationToken = default)
     {
         for (var attempt = 0; attempt < 100; attempt++)
@@ -1274,8 +1272,8 @@ public sealed class FurionModuleAssemblyTests
     /// <remarks>
     /// 挂死模块在同步门处阻塞，守卫超时后宿主快速失败。
     /// </remarks>
-    /// <param name="arm">武装动作</param>
-    /// <param name="args">宿主命令行参数</param>
+    /// <param name="arm">设置挂死模块的动作</param>
+    /// <param name="args">宿主命令行参数，默认空</param>
     /// <returns>装配失败异常与实际耗时</returns>
     private static async Task<(FurionModuleException Exception, TimeSpan Elapsed)> RunHangingHost(Action arm, string[]? args = null)
     {
@@ -1313,7 +1311,7 @@ public sealed class FurionModuleAssemblyTests
     /// <summary>
     /// 创建装配夹具模块的真实宿主
     /// </summary>
-    /// <param name="configure">附加配置</param>
+    /// <param name="configure">附加配置，默认空</param>
     /// <returns>已装配的宿主</returns>
     private static WebApplication CreateFixtureHost(Action<FurionOptions>? configure = null)
     {
@@ -1341,10 +1339,10 @@ public sealed class FurionModuleAssemblyTests
     /// 构造模块描述符
     /// </summary>
     /// <param name="moduleType">模块类型</param>
-    /// <param name="after">后置依赖</param>
-    /// <param name="before">前置依赖</param>
-    /// <param name="pluginId">插件标识</param>
-    /// <param name="source">来源，默认 Host</param>
+    /// <param name="after">后置依赖，默认空</param>
+    /// <param name="before">前置依赖，默认空</param>
+    /// <param name="pluginId">插件标识，默认空</param>
+    /// <param name="source">来源，默认 <see cref="FurionModuleSource.Host" /></param>
     /// <returns>模块描述符</returns>
     private static FurionModuleDescriptor Descriptor(Type moduleType, Type[]? after = null, Type[]? before = null, string? pluginId = null, FurionModuleSource source = FurionModuleSource.Host)
     {
@@ -1355,7 +1353,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 装配计划释放后仍保留宿主侧模块类型，插件激活期可据此拒绝越界排序
+    /// 验证装配计划释放后仍保留宿主侧模块类型
     /// </summary>
     [Test]
     public async Task Composition_AfterRelease_KeepsHostModuleTypes()
@@ -1453,7 +1451,6 @@ public sealed class FurionModuleAssemblyTests
 /// </summary>
 /// <remarks>
 /// 只有契约没有成员。
-/// 测试夹具把实现登记到服务容器，用来验证宿主的服务账。
 /// </remarks>
 public interface IModuleFixtureLateService;
 

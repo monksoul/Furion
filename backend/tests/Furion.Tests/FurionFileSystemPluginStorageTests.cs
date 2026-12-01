@@ -27,7 +27,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     /// <summary>
     /// 构建文件系统插件存储
     /// </summary>
-    /// <param name="options">测试选项</param>
+    /// <param name="options">存储选项，默认空</param>
     /// <returns>插件文件存储</returns>
     private FurionFileSystemPluginStorage CreateStorage(FurionOptions? options = null) => new(options ?? new FurionOptions(), new TestHelpers.FakeEnvironment(_tempDirectory));
 
@@ -35,7 +35,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     public void Dispose() => Directory.Delete(_tempDirectory, recursive: true);
 
     /// <summary>
-    /// 验证备份里的文件被短暂占用时丢弃备份重试后成功
+    /// 验证备份文件短暂被占用时丢弃重试成功
     /// </summary>
     /// <remarks>
     /// 卸载后文件可能被短暂占用，删除按重试处理。
@@ -72,7 +72,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证构造参数校验
+    /// 验证空构造参数抛出参数空异常
     /// </summary>
     [Test]
     public async Task Constructor_NullArguments_ThrowsArgumentNullException()
@@ -158,7 +158,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证待应用升级只保留该插件的备份，其他插件的备份照常清扫
+    /// 验证待升级插件备份保留而其余被清扫
     /// </summary>
     [Test]
     public async Task SweepUpgradeResidue_WithRetainedUpgrade_KeepsOnlyThatPluginsBackup()
@@ -228,7 +228,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证没有待应用升级时清扫全部待重启副本与备份
+    /// 验证无待应用升级时清扫全部副本与备份
     /// </summary>
     [Test]
     public async Task SweepUpgradeResidue_WithoutRetainedUpgrade_SweepsPendingAndBackups()
@@ -249,7 +249,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证被占用的升级备份先清掉可删文件，释放后由下一次清扫删完
+    /// 验证被占用备份先清可删文件后由下次清扫删完
     /// </summary>
     /// <remarks>
     /// 目录里只留被映射的入口文件，不保留整份备份。
@@ -312,7 +312,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证提交标记对应的备份已不存在时只清理标记
+    /// 验证备份已不存在时只清理提交标记
     /// </summary>
     [Test]
     public async Task SweepCommittedBackups_OrphanMarker_RemovesMarker()
@@ -330,7 +330,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证提交标记备份被占用时只留入口文件并保留标记供下次清扫
+    /// 验证备份被占用时只留入口文件与标记
     /// </summary>
     /// <remarks>
     /// 下一次清扫释放后删除剩余文件与标记。
@@ -609,7 +609,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证覆盖被锁定的残留目录时包装为稳定包异常
+    /// 验证覆盖被锁定残留目录时包装为包异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -632,7 +632,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证覆盖只读残留目录时包装为稳定包异常
+    /// 验证覆盖只读残留目录时包装为包异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

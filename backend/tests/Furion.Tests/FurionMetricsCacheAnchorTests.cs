@@ -26,7 +26,7 @@ public sealed class FurionMetricsCacheAnchorTests
     private readonly PluginDtoFixture _fixture;
 
     /// <summary>
-    /// 创建指标仪表锚点测试
+    /// 初始化指标仪表缓存锚点测试
     /// </summary>
     /// <param name="fixture">插件程序集夹具</param>
     public FurionMetricsCacheAnchorTests(PluginDtoFixture fixture)

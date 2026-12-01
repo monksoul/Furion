@@ -10,9 +10,9 @@ namespace Furion.Tests.SignalRPlugin;
 /// 探针插件的认证与权限判定实现
 /// </summary>
 /// <remarks>
-/// granted 令牌给类型权限，invoke-granted 令牌再加方法权限。
-/// limited 令牌只认证不给权限，其余令牌一律判为非法。
-/// hang-granted 令牌检查方法权限时一直挂起。
+/// <c>granted</c> 令牌给类型权限，<c>invoke-granted</c> 令牌再加方法权限。
+/// <c>limited</c> 令牌只认证不给权限，其余令牌判为非法。
+/// <c>hang-granted</c> 令牌检查方法权限时一直挂起。
 /// </remarks>
 public sealed class SignalRSpikeGate : IFurionAuthenticationGate
 {

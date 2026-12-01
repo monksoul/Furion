@@ -10,7 +10,7 @@ namespace Furion.Tests;
 /// 卸载回收压缩预算测试
 /// </summary>
 /// <remarks>
-/// 普通回收能完成时不得压缩大对象堆，压缩只在普通回收失败后作为后备手段。
+/// 普通回收成功时不压缩大对象堆，失败后才压缩。
 /// </remarks>
 public sealed class FurionUnloadCollectionCompactionTests
 {

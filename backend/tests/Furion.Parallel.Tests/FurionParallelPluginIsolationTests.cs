@@ -12,9 +12,8 @@ namespace Furion.Parallel.Tests;
 /// 并行装载与卸载隔离测试
 /// </summary>
 /// <remarks>
-/// 本程序集不带程序集级 [NotInParallel]，用例与类内任务按默认并行执行。
-/// 每个用例在独立可回收装载上下文里加载同一插件入口程序集，验证上下文之间互不复用程序集实例。
-/// 卸载后通过弱引用确认装载上下文可被回收，证明并行装载与卸载不互相串扰。
+/// 本程序集不带程序集级 <c>[NotInParallel]</c>，用例与类内任务按默认并行执行。
+/// 每个用例各自建立可回收装载上下文装载同一插件入口。
 /// </remarks>
 public sealed class FurionParallelPluginIsolationTests
 {
@@ -96,7 +95,7 @@ public sealed class FurionParallelPluginIsolationTests
     }
 
     /// <summary>
-    /// 验证一个上下文卸载时其他上下文继续加载不受影响
+    /// 验证部分上下文卸载时其他上下文继续加载不受影响
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -220,6 +219,7 @@ public sealed class FurionParallelPluginIsolationTests
     /// 取并行夹具入口程序集路径
     /// </summary>
     /// <returns>入口程序集完整路径</returns>
+    /// <exception cref="FileNotFoundException">夹具程序集未复制到测试输出目录时抛出</exception>
     private static string FixtureEntryPath()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "parallel-plugin", "Furion.TestPlugin.dll");

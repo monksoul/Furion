@@ -10,12 +10,12 @@ namespace Furion.Tests;
 /// 大脑选项与原生 IOptions 管道一致性测试
 /// </summary>
 /// <remarks>
-/// 原始选项单例与 IOptions 视图必须指向同一个实例，不能各建一份。
+/// 大脑选项单例与 IOptions 视图必须指向同一个实例。
 /// </remarks>
 public sealed class FurionOptionsNativePipelineTests
 {
     /// <summary>
-    /// 验证大脑选项、控制器选项与模块选项只存在一个实例
+    /// 验证大脑、控制器、模块与插件宿主选项各只有一个实例
     /// </summary>
     [Test]
     public async Task AddFurion_OptionsAndIOptions_ShareSameInstances()

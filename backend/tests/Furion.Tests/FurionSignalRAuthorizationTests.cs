@@ -7,12 +7,12 @@ using System.Net;
 namespace Furion.Tests;
 
 /// <summary>
-/// SignalR hub 授权判断与调用前权限检查的测试
+/// SignalR hub 授权判断与调用前权限检查
 /// </summary>
 /// <remarks>
-/// 用只在测试里存在的 signalr-plugin 夹具做验证。
-/// hub 的授权判断结果要与控制器保持一致。
-/// 方法级权限在真正调用方法前检查。
+/// 夹具插件标识为 <c>signalr-plugin</c>。
+/// hub 授权判定结果必须与控制器保持一致。
+/// 方法级权限在调用方法前检查。
 /// </remarks>
 public sealed class FurionSignalRAuthorizationTests
 {
@@ -57,7 +57,7 @@ public sealed class FurionSignalRAuthorizationTests
     /// 验证宿主原生全局 hub 配置对插件 hub 逐项生效
     /// </summary>
     /// <remarks>
-    /// 插件在自身容器内 AddSignalR，宿主原生 AddSignalR 配置并入插件可见全局 hub 选项。
+    /// 宿主原生 <c>AddSignalR</c> 配置并入插件可见的全局 hub 选项。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -90,7 +90,7 @@ public sealed class FurionSignalRAuthorizationTests
     /// 验证方法级权限在 hub 调用前生效，有权限时照常放行
     /// </summary>
     /// <remarks>
-    /// 无方法权限时只让本次调用失败并回写错误帧，同连接随后调用仍成功。
+    /// 无方法权限时只让本次调用失败并回写错误帧，同连接再次调用仍成功。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -131,7 +131,7 @@ public sealed class FurionSignalRAuthorizationTests
     /// </summary>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="path">hub 路径</param>
-    /// <param name="bearerToken">Bearer 令牌，空表示匿名</param>
+    /// <param name="bearerToken">Bearer 令牌，为空表示匿名</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>协商响应状态码</returns>
     private static async Task<HttpStatusCode> NegotiateStatusAsync(HttpClient client, string path, string? bearerToken, CancellationToken cancellationToken)
@@ -162,7 +162,7 @@ public sealed class FurionSignalRAuthorizationTests
     /// </summary>
     /// <param name="client">HTTP 客户端</param>
     /// <param name="path">控制器路径</param>
-    /// <param name="bearerToken">Bearer 令牌，空表示匿名</param>
+    /// <param name="bearerToken">Bearer 令牌，为空表示匿名</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>控制器响应状态码</returns>
     private static async Task<HttpStatusCode> ControllerStatusAsync(HttpClient client, string path, string? bearerToken, CancellationToken cancellationToken)

@@ -10,8 +10,7 @@ namespace Furion.Tests;
 /// 测试用可设定时钟
 /// </summary>
 /// <remarks>
-/// GetUtcNow 返回可写的 Now 属性，测试直接改 Now 或调用 Advance 推进。
-/// 供事件测试断言订阅时间戳与超时行为。
+/// 当前时间可写，测试可直接改值或调用推进方法。
 /// </remarks>
 /// <param name="now">初始当前时间</param>
 internal sealed class MutableTimeProvider(DateTimeOffset now) : TimeProvider
@@ -35,8 +34,7 @@ internal sealed class MutableTimeProvider(DateTimeOffset now) : TimeProvider
 /// 测试用事件收件箱
 /// </summary>
 /// <remarks>
-/// 订阅回调把收到的负载入队，WaitForAsync 限时等到指定数量到齐。
-/// 断言广播与定向投递只到目标订阅者。
+/// 订阅回调把收到的负载入队，等待方法限时等到指定数量到齐。
 /// </remarks>
 /// <typeparam name="T">事件类型</typeparam>
 internal sealed class EventInbox<T>
@@ -75,7 +73,7 @@ internal sealed class EventInbox<T>
     /// 限时等到数量到齐
     /// </summary>
     /// <remarks>
-    /// 每次等待上限 10 秒，到点仍未凑齐就返回 false。
+    /// 每次等待上限 10 秒，到点仍未凑齐就返回假。
     /// </remarks>
     /// <param name="count">期望数量</param>
     /// <returns>是否在期限内到达</returns>
@@ -97,18 +95,15 @@ internal sealed class EventInbox<T>
 /// 事件测试的最小装配上下文
 /// </summary>
 /// <remarks>
-/// 一次组装即时发布订阅事件总线、可推进时钟、租户上下文与默认选项。
-/// 租户是一套插件配置与数据的隔离单位，不同租户互不可见。
-/// 大脑是随宿主运行的纯插件运行时，本上下文只覆盖它保留的即时事件，不含定时与持久化。
-/// Dispose 为空操作，测试结束无需清理。
+/// 组装事件总线、可推进时钟、租户上下文与默认选项。
 /// </remarks>
 internal sealed class EventTestContext : IDisposable
 {
     /// <summary>
     /// 初始化事件测试上下文
     /// </summary>
-    /// <param name="now">初始当前时间，为空时取 2026-01-01 零点</param>
-    /// <param name="options">事件总线选项，为空时取缺省选项</param>
+    /// <param name="now">初始当前时间，默认空，为空时取 2026-01-01 零点</param>
+    /// <param name="options">事件总线选项，默认空，为空时取缺省选项</param>
     public EventTestContext(DateTimeOffset? now = null, FurionEventOptions? options = null)
     {
         Clock = new MutableTimeProvider(now ?? new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));

@@ -12,7 +12,7 @@ namespace Furion.Tests;
 public sealed class FurionTokenAuthorityTests
 {
     /// <summary>
-    /// 未注册认证方式时签发给认证插件自己
+    /// 验证未注册认证方式时签发给认证插件自己
     /// </summary>
     [Test]
     public async Task Resolve_NoScheme_FallsBackToProvider()
@@ -23,7 +23,7 @@ public sealed class FurionTokenAuthorityTests
     }
 
     /// <summary>
-    /// 认证方式没有声明时签发给认证插件自己
+    /// 验证认证方式未声明时签发给认证插件自己
     /// </summary>
     [Test]
     public async Task Resolve_NoDeclaration_FallsBackToProvider()
@@ -53,7 +53,7 @@ public sealed class FurionTokenAuthorityTests
     }
 
     /// <summary>
-    /// 容器为空时拒绝
+    /// 验证空服务提供程序抛参数异常
     /// </summary>
     [Test]
     public async Task Resolve_NullServices_Throws()
@@ -62,7 +62,7 @@ public sealed class FurionTokenAuthorityTests
     }
 
     /// <summary>
-    /// 插件标识为空时拒绝
+    /// 验证空白插件标识抛参数异常
     /// </summary>
     [Test]
     public async Task Resolve_BlankProvider_Throws()

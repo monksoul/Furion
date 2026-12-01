@@ -20,12 +20,12 @@ public sealed class FurionPluginRegistryReclamationWaitTests
     /// 被钉住的旧副本入口程序集
     /// </summary>
     /// <remarks>
-    /// 静态字段持有程序集，装载上下文因此无法回收。
+    /// 静态字段持有程序集，装载上下文不随卸载回收。
     /// </remarks>
     private static Assembly? s_pinnedAssembly;
 
     /// <summary>
-    /// 验证重载等待旧副本回收有界，回收不了时登记待重启并继续服务
+    /// 验证重载有界等待旧副本回收并登记待重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -49,7 +49,7 @@ public sealed class FurionPluginRegistryReclamationWaitTests
     }
 
     /// <summary>
-    /// 验证升级等待旧副本回收有界，回收不了时暂存新副本待重启
+    /// 验证升级有界等待旧副本回收并暂存新副本
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -81,7 +81,7 @@ public sealed class FurionPluginRegistryReclamationWaitTests
     /// 创建测试配置
     /// </summary>
     /// <remarks>
-    /// 回收窗口缩到 8 秒，仍然明显长于等待上限。
+    /// 回收窗口 8 秒，明显长于等待上限。
     /// </remarks>
     /// <returns>大脑配置</returns>
     private static FurionOptions CreateOptions() => new()
@@ -94,7 +94,7 @@ public sealed class FurionPluginRegistryReclamationWaitTests
     };
 
     /// <summary>
-    /// 把测试插件装进一个被静态字段钉住的可回收装载上下文
+    /// 把测试插件装入被钉住的可回收装载上下文
     /// </summary>
     /// <returns>清空钉住并卸载上下文的句柄</returns>
     private static PinnedLoadContext PinLoadContext()

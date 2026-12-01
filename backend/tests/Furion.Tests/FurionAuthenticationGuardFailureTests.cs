@@ -33,7 +33,8 @@ public sealed class FurionAuthenticationGuardFailureTests
     /// 验证插件业务异常按提供方插件标识补全错误码
     /// </summary>
     /// <remarks>
-    /// 插件只写业务短码，大脑边界拼 {pluginId}.{短码}，客户端按稳定全码编程。
+    /// 插件只写业务短码，大脑边界拼成插件标识加短码。
+    /// 客户端按稳定全码判断。
     /// </remarks>
     [Test]
     public async Task ResolveGuardFailure_PluginBusinessException_UsesFullPluginCode()

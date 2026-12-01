@@ -7,14 +7,12 @@ using System.Diagnostics;
 namespace Furion.Benchmarks.Scale;
 
 /// <summary>
-/// 测量一段场景的一段场景外面的秒表，计算耗时、GC 次数和内存增量
+/// 测量场景耗时、GC 次数与内存增量
 /// </summary>
 /// <remarks>
 /// 秒表指测量耗时的计时器，GC 指 .NET 回收不再使用内存的动作。
-/// 开始时记下秒表起点与各代 GC 次数，结束时扣出差值产出 ScaleResult。
-/// 结束后托管内存比开始时多出的部分超过 64 MB，就判这个场景有残留泄漏。
-/// 残留指场景结束后本应释放却还占着的内存或引用。
-/// 必须调用 Finish 才会产出结果，漏调只是停表。
+/// 结束后托管内存增长超过 64 MB 时判这个场景有残留泄漏。
+/// 必须调用 <c>Finish</c> 才会产出结果，漏调只是停表。
 /// </remarks>
 internal sealed class ScaleMeasurement : IDisposable
 {
@@ -26,9 +24,6 @@ internal sealed class ScaleMeasurement : IDisposable
     /// <summary>
     /// 开始时各代 GC 次数
     /// </summary>
-    /// <remarks>
-    /// 在基线全量回收之后采样，场景统计不把测量自身的强制回收算进去。
-    /// </remarks>
     private readonly int[] _gcCounts;
 
     /// <summary>
@@ -56,7 +51,7 @@ internal sealed class ScaleMeasurement : IDisposable
     public long Items { get; set; }
 
     /// <summary>
-    /// 通过条件是否成立
+    /// 场景是否通过
     /// </summary>
     public bool Passed { get; set; }
 
@@ -66,8 +61,11 @@ internal sealed class ScaleMeasurement : IDisposable
     public long AllocatedBytes { get; set; }
 
     /// <summary>
-    /// 驻留增量上限，超过即判为残留泄漏，默认 64 MB
+    /// 驻留增量上限，默认 64 MB
     /// </summary>
+    /// <remarks>
+    /// 增量超过上限判为残留泄漏。
+    /// </remarks>
     public long ResidentCeilingBytes { get; set; } = 64L * 1024 * 1024;
 
     /// <summary>
@@ -112,7 +110,7 @@ internal sealed class ScaleMeasurement : IDisposable
     }
 
     /// <summary>
-    /// 未调用 Finish 时只停表
+    /// 未收尾时只停表
     /// </summary>
     public void Dispose()
     {

@@ -18,24 +18,25 @@ namespace Furion.Tests;
 /// 中等数量真实插件包的安装与卸载测试
 /// </summary>
 /// <remarks>
-/// 插件包由真实插件程序集打出，安装后激活并调用端点。
-/// 装载上下文指 .NET 用来隔离程序集的容器，卸载后程序集才能回收。
-/// 卸载后装载上下文、端点与目录都要归零。
-/// 卸载回收等待轮询，单个插件约三秒。
-/// 本条按 Scale 分类运行。
+/// 插件包由真实插件程序集打出，安装后激活并调用端点，卸载后端点与目录都要归零。
+/// 装载上下文是 .NET 隔离程序集的容器，卸载后必须回收。
+/// 按 Scale 分类运行，单个插件卸载回收等待约三秒。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
 [ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginRuntimeChainTests
 {
     /// <summary>
-    /// 真实装载链路的插件数量，可用 FURION_RUNTIME_CHAIN_PLUGINS 覆盖
+    /// 真实装载链路的插件数量
     /// </summary>
     private static readonly int s_chainScale = ReadScale();
 
     /// <summary>
-    /// 读取真实装载链路的插件数量，缺省 256
+    /// 读取装载链路的插件数量
     /// </summary>
+    /// <remarks>
+    /// 可用 <c>FURION_RUNTIME_CHAIN_PLUGINS</c> 覆盖，默认 256。
+    /// </remarks>
     /// <returns>插件数量</returns>
     private static int ReadScale() => TestParameters.GetPositiveInt("runtime-chain-plugins", "FURION_RUNTIME_CHAIN_PLUGINS") ?? 256;
 
@@ -45,7 +46,7 @@ public sealed class FurionPluginRuntimeChainTests
     private const string EntryAssembly = "Furion.TestPlugin.dll";
 
     /// <summary>
-    /// 插件包内随入口程序集一起装载的依赖程序集名
+    /// 插件包内随入口程序集一起打包的文件名
     /// </summary>
     private static readonly string[] s_bundleFiles =
     [
@@ -55,7 +56,7 @@ public sealed class FurionPluginRuntimeChainTests
     ];
 
     /// <summary>
-    /// 规模档真实插件包逐个走创建、打包、安装、激活、调用与卸载，最后装载上下文全部可回收
+    /// 验证规模档真实插件包全链路装卸并回收装载上下文
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -148,11 +149,11 @@ public sealed class FurionPluginRuntimeChainTests
     }
 
     /// <summary>
-    /// 记录空载基数、全部激活就位与卸载回收后的常驻内存
+    /// 验证内存探针报告常驻内存且卸载后回收装载上下文
     /// </summary>
     /// <remarks>
-    /// 由 FURION_MEMORY_PROBE_PLUGINS 指定插件数量，未设置时标记跳过，不参与常规门禁。
-    /// FURION_MEMORY_PROBE_UNINSTALL 为 0 时只测装载侧常驻成本，跳过卸载阶段。
+    /// 由 <c>FURION_MEMORY_PROBE_PLUGINS</c> 指定插件数量，未设置时标记跳过，不参与常规门禁。
+    /// <c>FURION_MEMORY_PROBE_UNINSTALL</c> 为 0 时只测装载侧常驻成本，跳过卸载阶段。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -235,11 +236,11 @@ public sealed class FurionPluginRuntimeChainTests
     }
 
     /// <summary>
-    /// 插件反复装卸循环的常驻内存测量
+    /// 验证反复装卸各轮的常驻内存与装载上下文回收
     /// </summary>
     /// <remarks>
-    /// 由 FURION_MEMORY_LOOP_PLUGINS 指定每轮插件数、FURION_MEMORY_LOOP_ROUNDS 指定轮数，未设置时标记跳过，不参与常规门禁。
-    /// 每轮全部激活就位后与全部卸载回收后各记录一次工作集、私有字节与 GC 指标，帮助判断残留是收敛还是单调增长。
+    /// 由 <c>FURION_MEMORY_LOOP_PLUGINS</c> 指定每轮插件数、<c>FURION_MEMORY_LOOP_ROUNDS</c> 指定轮数，未设置时标记跳过，不参与常规门禁。
+    /// 每轮激活就位与卸载回收后各记录一次工作集、私有字节与 GC 指标。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -354,10 +355,11 @@ public sealed class FurionPluginRuntimeChainTests
     }
 
     /// <summary>
-    /// 输出规模进度，同时追加到 FURION_RUNTIME_CHAIN_LOG 指定的文件
+    /// 输出进度并追加到日志文件
     /// </summary>
     /// <remarks>
-    /// 规模档耗时长，进程被有界终止时仍可从日志读到已完成进度与耗时。
+    /// 日志文件路径取 <c>FURION_RUNTIME_CHAIN_LOG</c>，未设置时只写入测试输出。
+    /// 进程被终止时仍可从日志读到已完成进度与耗时。
     /// </remarks>
     /// <param name="message">进度文本</param>
     private static void Report(string message)

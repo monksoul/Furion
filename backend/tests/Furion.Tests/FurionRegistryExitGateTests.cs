@@ -13,17 +13,17 @@ using System.Text.Json;
 namespace Furion.Tests;
 
 /// <summary>
-/// 外部进程意外退出经同步信号仲裁不复活卸载终态的测试
+/// 外部进程退出信号仲裁测试
 /// </summary>
 /// <remarks>
-/// 进程崩溃信号与卸载同刻时，卸载删除终态不被晚到的 Failed 覆盖。
-/// 用真实子进程验证记录在卸载后保持已删，不复活为 Failed。
+/// 进程崩溃信号与卸载同刻时，卸载删除终态不被晚到的失败状态覆盖。
+/// 用真实子进程验证记录在卸载后保持已删，不复活为失败态。
 /// 用例归入串行集合，同一时间只有一个用例占用宿主资源。
 /// </remarks>
 public sealed class FurionRegistryExitGateTests
 {
     /// <summary>
-    /// 崩溃信号晚于卸载到达时卸载终态不被复活为 Failed
+    /// 验证崩溃信号晚于卸载到达时不复活卸载终态
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

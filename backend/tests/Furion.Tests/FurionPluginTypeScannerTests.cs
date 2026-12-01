@@ -222,7 +222,7 @@ public sealed class FurionPluginTypeScannerTests
     /// </summary>
     /// <remarks>
     /// 依赖程序集只参与编译不参与装载。
-    /// 装载期父类型解析失败即产出 ReflectionTypeLoadException。
+    /// 装载期父类型解析失败即产出 <see cref="ReflectionTypeLoadException" />。
     /// </remarks>
     /// <returns>部分类型可装载的程序集</returns>
     private static async Task<Assembly> CreatePartiallyLoadableAssembly()
@@ -304,8 +304,7 @@ public sealed class FurionPluginTypeScannerTests
     /// </summary>
     /// <remarks>
     /// 实现事件处理器的开放泛型接口。
-    /// HandleAsync 直接返回已完成任务。
-    /// 断言开放泛型契约按事件类型命中处理器。
+    /// 回调直接返回已完成任务。
     /// </remarks>
     private sealed class DiscoveryEventHandler : IFurionEventHandler<FurionPluginInstalledEvent>
     {
@@ -355,7 +354,7 @@ public sealed class FurionPluginTypeScannerTests
     /// 带构造参数与命名参数的标记特性
     /// </summary>
     /// <remarks>
-    /// 构造参数用于验证位置载荷，命名参数用于验证成员名载荷。
+    /// 构造参数承载位置载荷，命名参数承载成员名载荷。
     /// </remarks>
     [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
     private sealed class PayloadMarkerAttribute : Attribute
@@ -364,7 +363,7 @@ public sealed class FurionPluginTypeScannerTests
         /// 初始化标记特性
         /// </summary>
         /// <param name="name">标记名称</param>
-        /// <param name="weight">标记权重</param>
+        /// <param name="weight">标记权重，默认 0</param>
         public PayloadMarkerAttribute(string name, int weight = 0)
         {
             Name = name;
@@ -411,7 +410,7 @@ public sealed class FurionPluginTypeScannerTests
     /// <remarks>
     /// 宿主是装载并运行插件的进程。
     /// 用字典代替真实程序集清单。
-    /// 按插件标识返回预设程序集，激活与停用方法一律抛出 NotSupportedException。
+    /// 按插件标识返回预设程序集，激活与停用方法一律抛出 <see cref="NotSupportedException" />。
     /// </remarks>
     private sealed class FakePluginHost : IFurionPluginHost
     {

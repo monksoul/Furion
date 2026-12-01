@@ -29,7 +29,6 @@ public sealed class SignalRPushService(IHubContext<SpikeHub> context)
     /// 向全部连接广播
     /// </summary>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushAllAsync(string message) => context.Clients.All.SendAsync("Receive", message);
 
     /// <summary>
@@ -37,7 +36,6 @@ public sealed class SignalRPushService(IHubContext<SpikeHub> context)
     /// </summary>
     /// <param name="connectionId">目标连接标识</param>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushClientAsync(string connectionId, string message) => context.Clients.Client(connectionId).SendAsync("Receive", message);
 
     /// <summary>
@@ -45,14 +43,13 @@ public sealed class SignalRPushService(IHubContext<SpikeHub> context)
     /// </summary>
     /// <param name="group">目标组名</param>
     /// <param name="message">推送内容</param>
-    /// <returns>推送完成的任务</returns>
     public Task PushGroupAsync(string group, string message) => context.Clients.Group(group).SendAsync("Receive", message);
 
     /// <summary>
     /// 投递一条后台推送
     /// </summary>
     /// <param name="message">推送内容</param>
-    /// <returns>入队成功返回 true</returns>
+    /// <returns>入队成功返回真</returns>
     public bool EnqueueBackground(string message) => _background.Writer.TryWrite("background:" + message);
 
     /// <summary>

@@ -15,10 +15,9 @@ namespace Furion.Tests;
 public sealed class FurionCacheEvictionReasonFormatTests
 {
     /// <summary>
-    /// 超过展示上限时折叠剩余数量
+    /// 验证超过展示上限时折叠剩余数量
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task FormatEvictionReasons_CapsLongLists(CancellationToken cancellationToken)
     {
@@ -34,10 +33,9 @@ public sealed class FurionCacheEvictionReasonFormatTests
     }
 
     /// <summary>
-    /// 跳过前面已由别的锚点登记的原因
+    /// 验证跳过已登记的原因
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task FormatEvictionReasons_SkipsAlreadyReportedReasons(CancellationToken cancellationToken)
     {
@@ -52,10 +50,9 @@ public sealed class FurionCacheEvictionReasonFormatTests
     }
 
     /// <summary>
-    /// 没有新增原因时返回空串
+    /// 验证没有新增原因时返回空串
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>测试任务</returns>
     [Test]
     public async Task FormatEvictionReasons_ReturnsEmptyWhenNothingNew(CancellationToken cancellationToken)
     {

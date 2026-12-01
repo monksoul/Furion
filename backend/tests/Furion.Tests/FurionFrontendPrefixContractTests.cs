@@ -11,13 +11,13 @@ namespace Furion.Tests;
 /// 前端前缀拼接的单一来源契约测试
 /// </summary>
 /// <remarks>
-/// 普通插件的前端前缀由后端公开前缀追加 frontend.basePath 得到。
-/// 根前端槽与管理槽不消费 basePath，接口默认实现与清单拼接必须给出同一答案。
+/// 普通插件的前端前缀等于公开前缀追加 <c>frontend.basePath</c>。
+/// 根前端槽与管理槽不使用基路径，接口默认实现与清单拼接必须一致。
 /// </remarks>
 public sealed class FurionFrontendPrefixContractTests
 {
     /// <summary>
-    /// 普通插件的前端前缀等于公开前缀追加 basePath
+    /// 验证普通插件前端前缀追加基路径
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -38,7 +38,7 @@ public sealed class FurionFrontendPrefixContractTests
     }
 
     /// <summary>
-    /// 根前端槽与管理槽不消费 basePath
+    /// 验证根前端槽与管理槽不用基路径
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -67,7 +67,7 @@ public sealed class FurionFrontendPrefixContractTests
     }
 
     /// <summary>
-    /// 接口默认实现与清单拼接给出一致的前缀
+    /// 验证接口默认实现与清单拼接给出一致的前缀
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

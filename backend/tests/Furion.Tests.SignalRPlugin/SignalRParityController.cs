@@ -7,11 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace Furion.Tests.SignalRPlugin;
 
 /// <summary>
-/// 对照控制器与 hub 授权结果的 HTTP 接口
+/// 对照 hub 授权结果的 HTTP 接口
 /// </summary>
 /// <remarks>
 /// 接口声明的权限码与同插件 hub 相同。
-/// 比较两边响应就能看出授权判断是否一致。
 /// </remarks>
 [FurionPermission("signalr.spike")]
 [Route("parity")]

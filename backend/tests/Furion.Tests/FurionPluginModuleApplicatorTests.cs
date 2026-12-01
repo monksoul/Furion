@@ -11,7 +11,9 @@ namespace Furion.Tests;
 /// 插件模块应用期装配测试
 /// </summary>
 /// <remarks>
-/// 模块数由插件决定，ConfigureApp 必须共享同一份启动预算，不能每个模块各拿一份完整超时。
+/// 模块数由插件决定。
+/// <c>ConfigureApp</c> 必须共享同一份启动预算。
+/// 不能每个模块各拿一份完整超时。
 /// </remarks>
 public sealed class FurionPluginModuleApplicatorTests
 {

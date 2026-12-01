@@ -13,7 +13,7 @@ namespace Furion.Tests;
 public sealed class FurionExternalProcessLogForwarderTests
 {
     /// <summary>
-    /// 子进程日志头映射类别、级别与事件号
+    /// 验证子进程日志头映射类别、级别与事件号
     /// </summary>
     [Test]
     public async Task Write_ChildLogHeader_UsesChildCategoryLevelAndEventId()
@@ -33,7 +33,7 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 子进程输出里的控制字符被清洗，不能伪造宿主日志行
+    /// 验证子进程输出中的控制字符被清洗
     /// </summary>
     [Test]
     public async Task Write_ControlCharacters_AreSanitized()
@@ -50,12 +50,8 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 持续输出的续行在达到单条上限后分段落盘，单条长度有界
+    /// 验证持续缩进行达到行数上限后分段落盘
     /// </summary>
-    /// <remarks>
-    /// 子进程在 250 毫秒内持续输出缩进行时，续行必须落盘。
-    /// 达到行数上限后必须先落一条，再继续处理后续行。
-    /// </remarks>
     [Test]
     public async Task Write_EndlessContinuation_FlushesAtBound()
     {
@@ -79,7 +75,7 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 多行日志聚合成一条并保留异常堆栈缩进
+    /// 验证多行日志聚合成一条并保留异常堆栈缩进
     /// </summary>
     [Test]
     public async Task Write_MultilineLog_EmitsSingleMessage()
@@ -102,7 +98,7 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 下一条日志头先刷新上一条日志
+    /// 验证下一条日志头先刷新上一条日志
     /// </summary>
     [Test]
     public async Task Write_NextHeader_FlushesPreviousEntry()
@@ -123,7 +119,7 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 无法识别的标准输出与标准错误分开记录
+    /// 验证无法识别的标准输出与标准错误分开记录
     /// </summary>
     [Test]
     public async Task Write_PlainOutput_UsesOutputAndStderrCategories()
@@ -145,7 +141,7 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 空输出不产生日志
+    /// 验证空输出不产生日志
     /// </summary>
     [Test]
     public async Task Write_Null_DoesNotEmitLog()

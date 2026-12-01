@@ -10,7 +10,7 @@ namespace Furion.Tests;
 /// 文件系统插件目录表的测试
 /// </summary>
 /// <remarks>
-/// 覆盖 FurionFileSystemPluginCatalog 的扫描建索引、跳过非法包与按标识取包。
+/// 覆盖 <see cref="FurionFileSystemPluginCatalog" /> 的扫描建索引、跳过非法包与按标识取包。
 /// 目录不存在时不抛错，取包返回空。
 /// 非法包在扫描期被跳过并记警告，不会静默消失。
 /// </remarks>
@@ -102,7 +102,7 @@ public sealed class FurionFileSystemPluginCatalogTests
     }
 
     /// <summary>
-    /// 验证非法包在扫描期被跳过时记录警告，不静默消失
+    /// 验证非法包被跳过时记录警告
     /// </summary>
     [Test]
     public async Task Constructor_InvalidPackages_LogsWarning()
@@ -126,10 +126,6 @@ public sealed class FurionFileSystemPluginCatalogTests
     /// <summary>
     /// 只收集警告的内存日志记录器
     /// </summary>
-    /// <remarks>
-    /// 仅把警告级别的消息追加到公开的 Warnings 列表。
-    /// 供断言检查目录扫描发现坏包时是否记了警告。
-    /// </remarks>
     private sealed class CapturingLogger : ILogger<FurionFileSystemPluginCatalog>
     {
         /// <summary>

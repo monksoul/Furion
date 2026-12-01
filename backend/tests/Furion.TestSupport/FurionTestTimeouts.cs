@@ -9,13 +9,16 @@ namespace Furion.TestSupport;
 /// </summary>
 /// <remarks>
 /// 用例特性统一引用本类。
-/// 规模用例用 <see cref="Scale"/> 放宽上限，仍有封顶，挂死会被判失败。
+/// 规模用例用 <see cref="Scale" /> 放宽上限，仍有封顶，挂死会被判失败。
 /// </remarks>
 public static class FurionTestTimeouts
 {
     /// <summary>
     /// 默认上限，毫秒
     /// </summary>
+    /// <remarks>
+    /// 值为 3 分钟。
+    /// </remarks>
     public const int Default = 180_000;
 
     /// <summary>

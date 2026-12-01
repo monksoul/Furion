@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Furion.Tests.SignalRPlugin2;
 
 /// <summary>
-/// 注册同名 hub 并验证两个插件互不覆盖的模块
+/// 注册同名 hub 并验证互不覆盖的模块
 /// </summary>
 /// <remarks>
 /// hub 类型名和路由与第一个探针插件完全相同。

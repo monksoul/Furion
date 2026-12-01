@@ -17,13 +17,13 @@ namespace Furion.Tests;
 /// 插件作用域 URL 帮助器测试
 /// </summary>
 /// <remarks>
-/// 静态资源地址要带端点归属插件自己的 frontend.basePath。
+/// 静态资源地址要带端点归属插件自己的 <c>frontend.basePath</c>。
 /// 多插件同时在线时不能取到别的插件的身份。
 /// </remarks>
 public sealed class FurionPluginScopedUrlRewriterTests
 {
     /// <summary>
-    /// 验证静态资源按端点归属插件而不是任意插件拼 basePath
+    /// 验证静态资源按端点归属插件拼接 <c>basePath</c>
     /// </summary>
     [Test]
     public async Task Content_MultiplePlugins_UsesEndpointPluginBasePath()
@@ -46,7 +46,7 @@ public sealed class FurionPluginScopedUrlRewriterTests
     }
 
     /// <summary>
-    /// 验证真实插件请求作用域也能读到端点归属插件的 basePath
+    /// 验证插件服务作用域读取端点归属插件的 <c>basePath</c>
     /// </summary>
     [Test]
     public async Task Content_PluginServiceScope_UsesPluginBasePath()
@@ -67,7 +67,7 @@ public sealed class FurionPluginScopedUrlRewriterTests
     }
 
     /// <summary>
-    /// 验证命名路由按归属插件收编路由名，且不注入插件标识路由值
+    /// 验证命名路由按归属插件改写路由名且不注入插件标识
     /// </summary>
     [Test]
     public async Task Link_NamedRoute_QualifiesWithPluginId()
@@ -286,7 +286,7 @@ public sealed class FurionPluginScopedUrlRewriterTests
     }
 
     /// <summary>
-    /// 验证显式出站边界标记解析为宿主根与目标插件的最终地址
+    /// 验证显式出站边界标记解析为最终地址
     /// </summary>
     [Test]
     public async Task BoundaryMarkers_ResolveToFinalHostAndPluginPaths()

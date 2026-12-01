@@ -11,12 +11,12 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 关闭限时只留给框架，插件拿不到写入口。
-/// 读取入口保持公开用于诊断与元数据消费。
+/// 读取入口保持公开，供诊断与元数据读取。
 /// </remarks>
 public sealed class FurionPluginInvocationMetadataAttributeTests
 {
     /// <summary>
-    /// 验证 DisableTimeout 的写入器不是公开成员
+    /// 验证关闭限时的写入器不是公开成员
     /// </summary>
     [Test]
     public async Task DisableTimeout_IsNotSettableFromPlugin()
@@ -30,7 +30,7 @@ public sealed class FurionPluginInvocationMetadataAttributeTests
     }
 
     /// <summary>
-    /// 验证 Timeout 仍可由插件声明
+    /// 验证插件可写入调用限时
     /// </summary>
     [Test]
     public async Task Timeout_IsSettableByPlugin()

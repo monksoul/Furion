@@ -8,7 +8,7 @@ namespace Furion.Tests.PagesPlugin2;
 /// 页面验收插件按请求作用域服务实现
 /// </summary>
 /// <remarks>
-/// Marker 固定为 pages-plugin2，InstanceId 每个实例一个新值。
+/// 标识标记固定为 pages-plugin2，实例标识每个实例一个新值。
 /// </remarks>
 public sealed class PagesPluginScopedService : IPagesPluginScopedService
 {

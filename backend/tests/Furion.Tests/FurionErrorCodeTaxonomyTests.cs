@@ -8,7 +8,7 @@ namespace Furion.Tests;
 /// 契约错误码的类域测试
 /// </summary>
 /// <remarks>
-/// 契约内以常量声明的错误码必须落在声明它的异常类型的类域内。
+/// 契约内声明的错误码常量必须落在所在异常类型的类域内。
 /// 新增异常类型或错误码常量时，必须在这里登记类域，漏登记即失败。
 /// </remarks>
 public sealed class FurionErrorCodeTaxonomyTests
@@ -106,7 +106,7 @@ public sealed class FurionErrorCodeTaxonomyTests
             .OrderBy(static type => type.FullName, StringComparer.Ordinal);
 
     /// <summary>
-    /// 读出异常类型上以 Code 结尾的公开字符串常量
+    /// 读出异常类型上以 <c>Code</c> 结尾的公开字符串常量
     /// </summary>
     /// <param name="exceptionType">异常类型</param>
     /// <returns>常量名与取值</returns>

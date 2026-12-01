@@ -25,7 +25,7 @@ public sealed class FurionRuntimeRiskInspectorTests : IDisposable
     public void Dispose() => TestHelpers.TryDeleteDirectory(_work);
 
     /// <summary>
-    /// 验证进程内插件包含原生导入与动态调用时给出提示
+    /// 验证原生导入、COM 导入与动态调用的进程内插件给出提示
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -11,7 +11,7 @@ namespace Furion.Tests.SignalRPlugin2;
 /// </summary>
 /// <remarks>
 /// 本插件的 hub 类型名和路由与第一个探针插件相同。
-/// 启动与停止都不做任何事，注册动作放在同项目的模块里。
+/// 启动与停止都不做任何事，注册动作在同项目的模块里。
 /// </remarks>
 public sealed class SignalRPlugin2 : IFurionPlugin
 {

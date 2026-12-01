@@ -11,19 +11,17 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 检查自动发现中枢对动态来源的登记、装载、退役与回收
+/// 自动发现中枢的登记、装载与退役测试
 /// </summary>
 /// <remarks>
 /// 自动发现中枢把动态来源里符合条件的类型找出来并登记。
-/// ALC 指程序集加载上下文，是 .NET 装载程序集并支持整体卸载的容器。
 /// 来源指纹是内容标识，指纹不变不重复装载，指纹变化时新内容装载成功后才退役旧内容。
 /// 单个类型装载失败只跳过这个类型，同来源其他类型继续装载。
-/// 来源退役时按登记逆序释放句柄，ALC 随后可被回收。
 /// </remarks>
 public sealed class FurionDiscoveryHubTests
 {
     /// <summary>
-    /// 动态来源内的事件处理器被发现并装载，来源注销后订阅全部撤销
+    /// 验证动态来源装载事件处理器且注销后撤销订阅
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -64,7 +62,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 声明锁被占用时注销立即摘除来源登记，句柄在锁释放后回收
+    /// 验证声明锁被占用时注销立即摘除来源登记
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -109,7 +107,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 事件处理器构造函数挂死时在激活限时内跳过这个类型，同来源其他处理器正常装载
+    /// 验证处理器构造挂死时在激活限时内跳过且其余正常装载
     /// </summary>
     [Test]
     public async Task RegisterSource_HangingHandlerConstructor_SkipsTypeAndLoadsRest()
@@ -179,7 +177,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 事件处理器构造函数抛错时记录装载失败并跳过这个类型，同来源其他处理器正常装载
+    /// 验证处理器构造抛错时记录装载失败并跳过该类型
     /// </summary>
     [Test]
     public async Task RegisterSource_ThrowingHandlerConstructor_LogsFailureAndLoadsRest()
@@ -234,7 +232,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 同一来源指纹不变不重装
+    /// 验证来源指纹不变时不重复装载
     /// </summary>
     [Test]
     public async Task RegisterSource_SameFingerprint_SkipsReload()
@@ -256,7 +254,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 指纹变化先装载新内容，成功后再退役旧内容
+    /// 验证指纹变化时先装载新内容再退役旧内容
     /// </summary>
     [Test]
     public async Task RegisterSource_FingerprintChanged_LoadsNewContentBeforeRetiringOld()
@@ -284,7 +282,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 装载失败时保留已装载内容并把失败写进观测账
+    /// 验证装载失败时保留旧内容并记录失败
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -306,7 +304,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 来源退役按登记顺序逆序释放句柄并回调卸载
+    /// 验证退役时逆序释放句柄并回调卸载
     /// </summary>
     [Test]
     public async Task Retire_ReleasesHandlesInReverseOrderThenUnloads()
@@ -328,7 +326,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 动态产物退役撤销全部登记
+    /// 验证动态产物退役时撤销全部登记
     /// </summary>
     [Test]
     public async Task DynamicRetirement_RetiresAllRegistrations()
@@ -346,10 +344,10 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 退役缘由区分禁用、卸载与动态产物退役并逐条传给撤销面
+    /// 验证退役缘由按禁用、卸载与动态产物逐条传给撤销面
     /// </summary>
     /// <remarks>
-    /// 延后退役在后台投递，逐条排空让三条缘由按登记顺序到达撤销面。
+    /// 回调顺序与释放顺序一致。
     /// </remarks>
     [Test]
     public async Task Retire_CarriesReasonToRevocation()
@@ -373,7 +371,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 单个参与者抛异常不阻断其他参与者
+    /// 验证单个参与者抛异常不阻断其他参与者
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -395,7 +393,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 同一类型多面命中按清单声明、特性、接口依次判定
+    /// 验证多面命中按清单、特性、接口的优先级判定
     /// </summary>
     [Test]
     public async Task Declaration_MultipleFaces_ManifestWinsThenAttributeThenInterface()
@@ -426,7 +424,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 后登记的声明对既有来源补齐装载
+    /// 验证后登记的声明对既有来源补齐装载
     /// </summary>
     [Test]
     public async Task Declare_AfterSourceRegistered_LoadsExistingSources()
@@ -441,7 +439,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 来源退役后动态程序集随可回收装载上下文回收
+    /// 验证来源退役后动态程序集可被回收
     /// </summary>
     [Test]
     public async Task RetiredDynamicSource_ReleasesCollectibleLoadContext()
@@ -505,7 +503,6 @@ public sealed class FurionDiscoveryHubTests
     /// </summary>
     /// <remarks>
     /// 声明匹配只读特性元数据，不实例化插件特性。
-    /// 用例给声明等待另设 2 秒上限，然后放行特性构造。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -535,10 +532,6 @@ public sealed class FurionDiscoveryHubTests
     /// <summary>
     /// 验证装载超时被放弃的句柄在撤销失败时被观察并计入残留诊断
     /// </summary>
-    /// <remarks>
-    /// 装载超时后装载任务继续运行，返回的句柄在任务结束后撤销。
-    /// 撤销失败时记警告并计入残留诊断。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Declaration_LoadCompletesAfterTimeout_HandleReleaseFailureIsObserved(CancellationToken cancellationToken)
@@ -583,7 +576,7 @@ public sealed class FurionDiscoveryHubTests
     }
 
     /// <summary>
-    /// 登记动态来源并在方法帧内退役
+    /// 登记动态来源后立即退役
     /// </summary>
     /// <remarks>
     /// 禁止内联，方法内不保留局部强引用。
@@ -646,11 +639,8 @@ public sealed class FurionDiscoveryHubTests
         """;
 
     /// <summary>
-    /// 装载失败事件在登记锁外发布
+    /// 验证装载失败事件在登记锁外发布
     /// </summary>
-    /// <remarks>
-    /// 失败事件在中枢锁之外发布。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task RegisterSource_FailureEvent_PublishedOutsideHubLock(CancellationToken cancellationToken)
@@ -701,7 +691,6 @@ public sealed class FurionDiscoveryHubTests
     /// </summary>
     /// <remarks>
     /// 构造函数等待静态放行信号。
-    /// 用例按构造次数断言匹配期没有实例化特性。
     /// </remarks>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
     private sealed class HangingMarkerAttribute : Attribute
@@ -747,7 +736,6 @@ public sealed class FurionDiscoveryHubTests
     /// </summary>
     /// <remarks>
     /// 退役释放时把退役缘由传给构造传入的动作。
-    /// 供测试断言中枢释放时给出的退役缘由。
     /// </remarks>
     /// <param name="release">释放时要执行的动作，入参为退役缘由</param>
     private sealed class RecordingHandle(Action<FurionDiscoveryRetireReason> release) : IFurionDiscoveryLoadHandle
@@ -806,10 +794,6 @@ public sealed class FurionDiscoveryHubTests
     /// <summary>
     /// 把日志消息收进列表的内存日志记录器
     /// </summary>
-    /// <remarks>
-    /// 所有日志都追加到公开的 Messages 列表。
-    /// 供断言检查中枢是否记录了装载失败等消息。
-    /// </remarks>
     private sealed class HubRecordingLogger : ILogger<FurionDiscoveryHub>
     {
         /// <summary>

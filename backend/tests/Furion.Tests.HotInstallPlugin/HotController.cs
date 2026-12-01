@@ -12,7 +12,7 @@ namespace Furion.Tests.HotInstallPlugin;
 /// 热安装演示控制器
 /// </summary>
 /// <remarks>
-/// 构造时注入插件自己注册的服务，用来确认插件控制器走宿主 MVC 管线且只拿到本插件服务。
+/// 控制器只拿得到本插件注册的服务。
 /// 路由由大脑按插件前缀拼接，控制器里不写前缀。
 /// </remarks>
 /// <param name="service">插件构建期注册的标记服务</param>
@@ -27,14 +27,14 @@ public sealed class HotController(HotService service) : Controller
     public string Ping() => "hot-pong";
 
     /// <summary>
-    /// 返回插件服务的固定编号，确认控制器拿到本插件注册的服务
+    /// 返回插件服务的固定编号
     /// </summary>
     /// <returns>服务的固定编号</returns>
     [HttpGet("service")]
     public string Service() => service.Id;
 
     /// <summary>
-    /// 需要登录的控制器动作，验证清单匿名不会削弱控制器授权
+    /// 需要登录的控制器动作
     /// </summary>
     /// <returns>固定标记</returns>
     [HttpGet("secure")]
