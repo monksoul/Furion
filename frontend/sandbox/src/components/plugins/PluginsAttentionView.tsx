@@ -6,7 +6,6 @@ import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
-import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Section } from '@astryxdesign/core/Section';
@@ -87,28 +86,39 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
   const restartNowAction = overlays.canRestart && (summary.pendingRestarts > 0 || summary.pendingCleanup > 0) ? (
     <Button label={t('restartNow')} variant="secondary" size="sm" icon={<Icon icon={RotateCcw} size="sm" />} onClick={overlays.requestRestart} />
   ) : undefined;
+  const visibleRestarts = summary.pendingRestarts > 0 || restarts.isLoading || restarts.error !== undefined;
+  const visibleCleanup = summary.pendingCleanup > 0 || cleanup.isLoading || cleanup.error !== undefined;
+  const visibleDeadLetters = !deadLettersUnavailable && (summary.cleanupBlocked > 0 || deadLetters.isLoading || deadLetters.error !== undefined);
+  const visibleResidue = summary.residue > 0 || residue.isLoading || residue.error !== undefined;
+  const hasVisibleSections = visibleRestarts || visibleCleanup || visibleDeadLetters || visibleResidue;
 
   return (
     <>
       <Section variant="transparent" padding={4}>
-        <VStack gap={6} width="100%">
+        <VStack gap={4} width="100%">
           <HStack gap={3} vAlign="center" wrap="wrap">
-            <Text type="supporting" color="secondary">{t('description')}</Text>
             {showTotal ? <Badge variant={summary.total > 0 ? 'warning' : 'success'} label={String(summary.total)} /> : null}
+            <Text type="supporting" color="secondary">{t('description')}</Text>
             {restartNowAction}
           </HStack>
           {allClean ? (
-            <VStack gap={1}>
+            <VStack gap={2} width="100%">
               <EmptyState title={t('cleanTitle')} description={t('cleanDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />
               <Text type="supporting" color="secondary">{t('cleanReportScope')}</Text>
             </VStack>
-          ) : null}
-          <Grid columns={{ minWidth: 360, max: 2, repeat: 'fit' }} gap={8} align="start">
-            <PendingRestartsSection state={sectionState(restarts)} count={summary.pendingRestarts} />
-            <PendingCleanupSection state={sectionState(cleanup)} count={summary.pendingCleanup} />
-            {deadLettersUnavailable ? null : <DeadLettersSection state={sectionState(deadLetters)} count={summary.cleanupBlocked} locale={locale} />}
-            <ResidueSection state={sectionState(residue)} count={summary.residue} onOpenResidue={overlays.openResidue} />
-          </Grid>
+          ) : hasVisibleSections ? (
+            <VStack gap={6} width="100%">
+              {visibleRestarts ? <PendingRestartsSection state={sectionState(restarts)} count={summary.pendingRestarts} /> : null}
+              {visibleCleanup ? <PendingCleanupSection state={sectionState(cleanup)} count={summary.pendingCleanup} /> : null}
+              {visibleDeadLetters ? <DeadLettersSection state={sectionState(deadLetters)} count={summary.cleanupBlocked} locale={locale} /> : null}
+              {visibleResidue ? <ResidueSection state={sectionState(residue)} count={summary.residue} onOpenResidue={overlays.openResidue} /> : null}
+            </VStack>
+          ) : (
+            <VStack gap={2} width="100%">
+              <EmptyState title={t('cleanTitle')} description={t('cleanDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="secondary" />} isCompact />
+              <Text type="supporting" color="secondary">{t('cleanReportScope')}</Text>
+            </VStack>
+          )}
         </VStack>
       </Section>
       {overlays.overlays}

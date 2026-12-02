@@ -298,6 +298,16 @@ describe('待处理抽屉动作分发', () => {
     expect(useUi.getState().attentionOpen).toBe(false);
   });
 
+  it('抽屉底部打开插件工作区跳转到插件列表', async () => {
+    useUi.setState({ attentionOpen: true });
+    renderWithIntl(<AttentionDrawer locale="zh-CN" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.attention.openPlugins }));
+
+    expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/plugins/');
+    expect(useUi.getState().attentionOpen).toBe(false);
+  });
+
   it('关闭抽屉后焦点回到触发元素', async () => {
     function Trigger() {
       return (
@@ -346,12 +356,13 @@ describe('外壳顶栏与一级导航', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('顶栏显示当前工作区与详情标题，并提供命令、刷新、主题、语言与账户控制', async () => {
+  it('顶栏显示产品名与免费标签，并提供命令、刷新、主题、语言与账户控制', async () => {
     renderWithIntl(<LocationProvider><CommandBar locale="zh-CN" /></LocationProvider>);
 
     expect(await screen.findByText(zhCN.app.name)).toBeInTheDocument();
-    expect(await screen.findByText(zhCN.rail.plugins)).toBeInTheDocument();
-    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.app.free)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.rail.plugins)).toBeNull();
+    expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.search })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.common.refresh })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.commandBar.theme })).toBeInTheDocument();
@@ -359,7 +370,7 @@ describe('外壳顶栏与一级导航', () => {
     expect(await screen.findByRole('button', { name: zhCN.plugins.attention.title + ' 1' })).toBeInTheDocument();
   });
 
-  it('窄屏保留命令入口与当前标题，主题、语言与刷新收进账户菜单', async () => {
+  it('窄屏保留命令入口与产品名，主题、语言与刷新收进账户菜单', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
@@ -372,7 +383,9 @@ describe('外壳顶栏与一级导航', () => {
     }));
     renderWithIntl(<LocationProvider><CommandBar locale="zh-CN" /></LocationProvider>);
 
-    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.app.brandShort)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.app.free)).toBeInTheDocument();
+    expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.search })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.commandBar.theme })).toBeNull();
 

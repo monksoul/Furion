@@ -66,7 +66,7 @@ describe('插件待处理页的四个区块', () => {
     expect(screen.getByText(zhCN.plugins.attention.residueMeaningLeakSuspected)).toBeInTheDocument();
   });
 
-  it('残留 clean 行附带报告范围说明，避免当成清理完成的强保证', async () => {
+  it('只有待重启项时 clean 残留不单独成块', async () => {
     stubApi([
       { path: '/plugins/pending-restarts', body: [{ pluginId: 'restart-demo', version: '2.0.0', reason: 'unload' }] },
       { path: '/plugins/pending-cleanup', body: [] },
@@ -75,18 +75,18 @@ describe('插件待处理页的四个区块', () => {
     ]);
     renderView();
 
-    expect(await screen.findByText('clean-demo')).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.statusClean)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.cleanReportScope)).toBeInTheDocument();
+    expect(await screen.findByText('restart-demo')).toBeInTheDocument();
+    expect(screen.queryByText('clean-demo')).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.cleanReportScope)).toBeNull();
   });
 
-  it('残留报告为空时不显示“全部干净”', async () => {
+  it('残留报告为空时只显示一个空的待处理状态', async () => {
     stubApi(EMPTY_LEDGERS);
     renderView();
 
-    expect(await screen.findByText(zhCN.plugins.attention.noResidue)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noResidueScopeDescription)).toBeInTheDocument();
-    expect(screen.queryByText(zhCN.plugins.attention.cleanTitle)).not.toBeInTheDocument();
+    expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.cleanDescription)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.attention.noResidue)).toBeNull();
   });
 
   it('四块都没有待处理项且残留报告全部 clean 时显示正向空态', async () => {

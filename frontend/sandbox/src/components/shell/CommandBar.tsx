@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Bell, ListTodo, RefreshCw, Search } from 'lucide-react';
 import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
-import { Breadcrumbs, BreadcrumbItem } from '@astryxdesign/core/Breadcrumbs';
+import { Token } from '@astryxdesign/core/Token';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -16,7 +16,6 @@ import { BrandMark } from '@/components/common/BrandMark';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { useTasks, activeTaskCount } from '@/stores/tasks';
-import { useConsoleContext } from '@/components/shell/use-console-context';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
 import { CountButton } from '@/components/shell/command-bar/CountButton';
 import { ThemeMenu } from '@/components/shell/command-bar/ThemeMenu';
@@ -41,7 +40,6 @@ export function CommandBar({ locale }: CommandBarProps) {
   const desktop = useDesktop();
   const wide = useWideLayout();
   const base = useAdminBase(locale);
-  const context = useConsoleContext(locale);
   const account = useSession((state) => state.account);
   const setPaletteOpen = useUi((state) => state.setPaletteOpen);
   const setShortcutsOpen = useUi((state) => state.setShortcutsOpen);
@@ -57,24 +55,18 @@ export function CommandBar({ locale }: CommandBarProps) {
   const taskCount = activeTaskCount(tasks);
   const overviewHref = consoleHref(base, locale, 'overview');
   const displayName = account?.user.displayName ?? account?.user.username ?? t('userMenu');
-  const contextLabel = context.detailTitle ?? context.workspaceLabel;
 
   return (
     <TopNav
       label={rail('navigation')}
       heading={
         <TopNavHeading
-          heading={desktop ? app('name') : contextLabel.length > 0 ? contextLabel : app('brandShort')}
+          heading={desktop ? app('name') : app('brandShort')}
           logo={<BrandMark size={24} />}
           headingHref={overviewHref}
+          headerEndContent={<Token size="sm" label={app('free')} />}
         />
       }
-      startContent={desktop && context.workspace !== null ? (
-        <Breadcrumbs variant="supporting" label={t('context')}>
-          <BreadcrumbItem href={consoleHref(base, locale, context.workspace)}>{context.workspaceLabel}</BreadcrumbItem>
-          {context.detailTitle !== null ? <BreadcrumbItem isCurrent>{context.detailTitle}</BreadcrumbItem> : null}
-        </Breadcrumbs>
-      ) : undefined}
       endContent={
         <HStack gap={2} vAlign="center">
           <IconButton

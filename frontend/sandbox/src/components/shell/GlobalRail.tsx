@@ -53,7 +53,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   return (
     <SideNav
       aria-label={t('navigation')}
-      xstyle={desktop ? (collapsed ? railWidth.collapsed : railWidth.expanded) : undefined}
+      xstyle={desktop && !collapsed ? railWidth.expanded : undefined}
       collapsible={{ hasButton: false, isCollapsed: collapsed, onCollapsedChange: setCollapsed }}
       footerIcons={
         <HStack gap={1} vAlign="center" justify={collapsed ? 'center' : 'between'} width="100%">

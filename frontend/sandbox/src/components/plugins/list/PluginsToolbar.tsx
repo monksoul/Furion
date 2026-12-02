@@ -141,11 +141,11 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
               {selectorControls}
             </Grid>
             <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">
+              {countLabel}
               <HStack gap={2} vAlign="center" wrap="wrap">
-                {countLabel}
                 {resetButton}
+                {action}
               </HStack>
-              {action}
             </HStack>
           </VStack>
         )

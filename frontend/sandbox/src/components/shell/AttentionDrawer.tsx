@@ -44,10 +44,10 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
     health: account?.capabilities.healthView === true
   });
 
-  /** 关闭抽屉并打开插件待处理页 */
+  /** 关闭抽屉并打开插件工作区 */
   const openPlugins = (): void => {
     setOpen(false);
-    goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'));
+    goToQueryUrl(consoleHref(base, locale, 'plugins'));
   };
 
 /** 关闭抽屉并执行条目对应的动作 */

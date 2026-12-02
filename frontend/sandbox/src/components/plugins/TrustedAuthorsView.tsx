@@ -30,6 +30,7 @@ import { AsyncSection } from '@/components/common/AsyncSection';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
 import { ErrorState } from '@/components/common/ErrorState';
+import { TableFrame } from '@/components/common/TableFrame';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { TrustedAuthorsMobileList } from '@/components/plugins/TrustedAuthorsMobileList';
 import type { TrustedAuthor } from '@/lib/api/schemas';
@@ -53,19 +54,21 @@ function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
   const pluginsT = useTranslations('plugins');
   const density = useTableDensity();
   return (
-    <Table
-      data={authors}
-      density={density}
-      hasHover
-      textOverflow="truncate"
-      columns={[
+    <TableFrame>
+      <Table
+        data={authors}
+        density={density}
+        hasHover
+        textOverflow="truncate"
+        columns={[
         { key: 'fingerprint', header: pluginsT('fingerprint'), width: pixel(340), renderCell: (row) => (<HStack gap={1} vAlign="center"><Text type="code" maxLines={1}>{String(row.fingerprint ?? '')}</Text><CopyButton text={String(row.fingerprint ?? '')} label={t('copyFingerprint')} /></HStack>) },
         { key: 'label', header: t('label'), renderCell: (row) => row.label === null ? <Text type="supporting" color="secondary">—</Text> : <Text type="body" maxLines={1}>{String(row.label)}</Text> },
         { key: 'source', header: t('source'), width: pixel(110), renderCell: (row) => <Token size="sm" label={row.source === 'config' ? t('sourceConfig') : t('sourceAdmin')} /> },
         { key: 'approvedBy', header: t('approvedBy'), renderCell: (row) => row.approvedBy === null ? <Text type="supporting" color="secondary">—</Text> : <Text type="body" maxLines={1}>{String(row.approvedBy)}</Text> },
         { key: 'actions', header: common('actions'), width: pixel(90), renderCell: (row) => (<Button label={t('revoke')} variant="ghost" size="sm" isDisabled={!canTrust || row.source !== 'admin'} tooltip={row.source === 'config' ? t('configSourceNote') : undefined} onClick={() => { const author = authors.find((entry) => entry.fingerprint === row.fingerprint); if (author !== undefined) onRevoke(author); }} />) }
       ]}
-    />
+      />
+    </TableFrame>
   );
 }
 

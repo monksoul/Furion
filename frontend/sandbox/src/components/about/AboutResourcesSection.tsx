@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { ExternalLink } from 'lucide-react';
-import { Divider } from '@astryxdesign/core/Divider';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -34,7 +33,6 @@ export function AboutResourcesSection() {
             </HStack>
           </Link>
         </HStack>
-        <Divider />
         <VStack gap={1}>
           <Heading level={3}>{t('license')}</Heading>
           <Text type="supporting">{t('licenseValue')}</Text>

@@ -25,11 +25,9 @@ import { useDiscoveryDeclarationLabel, useDiscoveryStatusLabel } from '@/hooks/u
 import { useFocusSearch } from '@/hooks/use-focus-search';
 import type { DotTone } from '@/lib/status-tone';
 import { MetricTile } from '@/components/common/MetricTile';
-import { AsyncSection } from '@/components/common/AsyncSection';
-import { LoadingSection } from '@/components/common/LoadingSection';
 import { CopyButton } from '@/components/common/CopyButton';
 import { StatusLabel } from '@/components/common/StatusLabel';
-import { ObserveToolbar } from '@/components/observe/ObserveToolbar';
+import { PagedBufferView } from '@/components/common/buffer/PagedBufferView';
 
 /** 发现状态对应的状态点语气 */
 function discoveryStatusDotTone(status: string): DotTone {
@@ -69,9 +67,9 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
     <Section variant="transparent" padding={4}>
       <VStack gap={3} width="100%">
         <Text type="supporting" color="secondary">{t('discoveryScopeHint')}</Text>
-        <ObserveToolbar
-          label={t('discoveryTitle')}
-          startContent={(
+        <PagedBufferView
+          title={t('discoveryTitle')}
+          filters={(
             <HStack gap={2} vAlign="center" wrap="wrap">
               <Selector label={t('filterPlugin')} isLabelHidden options={pluginOptions} value={pluginFilter ?? ''} onChange={(value) => setQueryValue('plugin', value.length > 0 ? value : null, 'replace')} width={200} size="sm" />
               <Text type="supporting" color="secondary">
@@ -79,35 +77,34 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
               </Text>
             </HStack>
           )}
-          refreshLabel={common('refresh')}
-          isRefreshing={discovery.isValidating}
-          onRefresh={() => void discovery.mutate()}
-        />
-
-        {pluginFilter !== null ? (
-          <Text type="supporting" color="secondary">{t('discoveryFilterHint', { plugin: pluginLabel(pluginFilter) })}</Text>
-        ) : null}
-
-        {summary !== undefined ? (
-          <Grid columns={{ minWidth: 160, max: 4, repeat: 'fit' }} gap={3}>
-            <MetricTile label={t('summaryTotal')} value={formatNumber(summary.total, locale)} icon={<Icon icon={Layers} size="sm" color="secondary" />} />
-            <MetricTile label={t('summaryActive')} value={formatNumber(summary.active, locale)} icon={<Icon icon={CheckCircle2} size="sm" color={summary.active > 0 ? 'success' : 'secondary'} />} />
-            <MetricTile label={t('summarySuperseded')} value={formatNumber(summary.superseded, locale)} icon={<Icon icon={History} size="sm" color="secondary" />} />
-            <MetricTile label={t('failed')} value={formatNumber(summary.failed, locale)} icon={<Icon icon={AlertTriangle} size="sm" color={summary.failed > 0 ? 'warning' : 'secondary'} />} />
-          </Grid>
-        ) : null}
-
-        <AsyncSection
-          isLoading={discovery.isLoading}
-          isValidating={discovery.isValidating}
-          error={discovery.error}
-          hasData={discovery.data !== undefined}
-          isEmpty={records.length === 0}
-          onRetry={() => void discovery.mutate()}
-          skeleton={<LoadingSection rows={6} compact />}
-          empty={<EmptyState headingLevel={3} title={t('noDiscovery')} description={t('noDiscoveryDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />}
+          refresh={{ label: common('refresh'), isRefreshing: discovery.isValidating, onRefresh: () => void discovery.mutate() }}
+          status={{
+            isLoading: discovery.isLoading,
+            isValidating: discovery.isValidating,
+            error: discovery.error,
+            hasData: discovery.data !== undefined,
+            isEmpty: false,
+            onRetry: () => void discovery.mutate()
+          }}
+          empty={null}
         >
-          {desktop ? (
+          <VStack gap={3} width="100%">
+            {pluginFilter !== null ? (
+              <Text type="supporting" color="secondary">{t('discoveryFilterHint', { plugin: pluginLabel(pluginFilter) })}</Text>
+            ) : null}
+
+            {summary !== undefined ? (
+              <Grid columns={{ minWidth: 160, max: 4, repeat: 'fit' }} gap={3}>
+                <MetricTile label={t('summaryTotal')} value={formatNumber(summary.total, locale)} icon={<Icon icon={Layers} size="sm" color="secondary" />} />
+                <MetricTile label={t('summaryActive')} value={formatNumber(summary.active, locale)} icon={<Icon icon={CheckCircle2} size="sm" color={summary.active > 0 ? 'success' : 'secondary'} />} />
+                <MetricTile label={t('summarySuperseded')} value={formatNumber(summary.superseded, locale)} icon={<Icon icon={History} size="sm" color="secondary" />} />
+                <MetricTile label={t('failed')} value={formatNumber(summary.failed, locale)} icon={<Icon icon={AlertTriangle} size="sm" color={summary.failed > 0 ? 'warning' : 'secondary'} />} />
+              </Grid>
+            ) : null}
+
+            {records.length === 0 ? (
+              <EmptyState headingLevel={3} title={t('noDiscovery')} description={t('noDiscoveryDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />
+            ) : desktop ? (
             <TableFrame>
               <Table
               data={records}
@@ -161,8 +158,9 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
                 />
               ))}
             </List>
-          )}
-        </AsyncSection>
+            )}
+          </VStack>
+        </PagedBufferView>
       </VStack>
     </Section>
   );

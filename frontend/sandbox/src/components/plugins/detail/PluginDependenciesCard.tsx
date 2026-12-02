@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Code } from '@astryxdesign/core/Code';
 import { Heading } from '@astryxdesign/core/Heading';
+import { Link } from '@astryxdesign/core/Link';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -20,6 +21,7 @@ export interface PluginDependenciesCardProps {
 /** 插件依赖与随包 NuGet 组件 */
 export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDependenciesCardProps) {
   const t = useTranslations('plugins');
+  const common = useTranslations('common');
 
   return (
     <PluginDetailCard title={t('dependencies')} description={t('dependenciesDescription')}>
@@ -40,7 +42,19 @@ export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDe
         ) : (
           <List hasDividers density="compact">
             {Object.entries(nugetPackages).map(([id, version]) => (
-              <ListItem key={id} label={id} endContent={<Code>{version}</Code>} />
+              <ListItem
+                key={id}
+                label={(
+                  <Link
+                    href={'https://www.nuget.org/packages/' + encodeURIComponent(id)}
+                    isExternalLink
+                    newTabLabel={common('openInNewTab')}
+                  >
+                    {id}
+                  </Link>
+                )}
+                endContent={<Code>{version}</Code>}
+              />
             ))}
           </List>
         )}

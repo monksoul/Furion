@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
-import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -52,15 +51,17 @@ interface RuntimeItemProps {
 /** 运行状态项：名称、状态、附注、下一步与动作 */
 function RuntimeItem({ label, statusLabel, tone, nextStep, note, action }: RuntimeItemProps) {
   return (
-    <VStack gap={1}>
-      <Text type="supporting">{label}</Text>
-      <HStack gap={2} vAlign="center" wrap="wrap">
-        <StatusLabel label={statusLabel} tone={tone} />
-        {note !== undefined ? <Text type="supporting" hasTabularNumbers>{note}</Text> : null}
-      </HStack>
-      <Text type="supporting" color="secondary">{nextStep}</Text>
+    <HStack gap={3} justify="between" vAlign="center" wrap="wrap" width="100%">
+      <VStack gap={1}>
+        <Text type="supporting">{label}</Text>
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <StatusLabel label={statusLabel} tone={tone} />
+          {note !== undefined ? <Text type="supporting" hasTabularNumbers>{note}</Text> : null}
+        </HStack>
+        <Text type="supporting" color="secondary">{nextStep}</Text>
+      </VStack>
       {action ?? null}
-    </VStack>
+    </HStack>
   );
 }
 
@@ -138,7 +139,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
               ) : null}
             </HStack>
           </HStack>
-          <Grid columns={{ minWidth: 200, max: 4, repeat: 'fit' }} gap={4}>
+          <VStack gap={4} width="100%">
             {healthEntry !== null ? (
               <RuntimeItem
                 label={t('runtimeHealth')}
@@ -174,7 +175,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 action={<Button label={attentionT('viewResidueDiagnostics')} variant="ghost" size="sm" onClick={() => overlays.openResidue(pluginId)} />}
               />
             ) : null}
-          </Grid>
+          </VStack>
         </VStack>
       </Section>
       {overlays.overlays}

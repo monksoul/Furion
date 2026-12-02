@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { Code } from '@astryxdesign/core/Code';
-import { Divider } from '@astryxdesign/core/Divider';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -50,7 +49,6 @@ export function AboutVersionsSection() {
             </MetadataListItem>
           </MetadataList>
         </AsyncSection>
-        <Divider />
         <MetadataList columns={1} label={{ position: 'start' }}>
           <MetadataListItem label={t('sandboxVersion')}>
             <Code>{formatVersion(SANDBOX_VERSION)}</Code>

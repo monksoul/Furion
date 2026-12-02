@@ -2,10 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { RefreshCw } from 'lucide-react';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Selector } from '@astryxdesign/core/Selector';
-import { Toolbar } from '@astryxdesign/core/Toolbar';
 
 /** 审计读取条数可选项 */
 export const AUDIT_LIMITS = [50, 100, 200, 500] as const;
@@ -33,34 +33,28 @@ export function AuditsToolbar({ limit, onLimitChange, isRefreshing, onRefresh }:
   const t = useTranslations('plugins.audits');
   const common = useTranslations('common');
   return (
-    <Toolbar
-      label={t('title')}
-      size="sm"
-      startContent={(
-        <Selector
-          label={t('limitLabel')}
-          isLabelHidden
-          options={AUDIT_LIMITS.map((value) => ({ value: String(value), label: t('limitOption', { count: value }) }))}
-          value={String(limit)}
-          onChange={(value) => {
-            const next = AUDIT_LIMITS.find((candidate) => String(candidate) === value);
-            if (next !== undefined) onLimitChange(next);
-          }}
-          width={160}
-          size="sm"
-        />
-      )}
-      endContent={(
-        <IconButton
-          label={common('refresh')}
-          tooltip={common('refresh')}
-          variant="ghost"
-          size="sm"
-          isLoading={isRefreshing}
-          icon={<Icon icon={RefreshCw} size="sm" />}
-          onClick={onRefresh}
-        />
-      )}
-    />
+    <HStack gap={2} vAlign="center">
+      <IconButton
+        label={common('refresh')}
+        tooltip={common('refresh')}
+        variant="ghost"
+        size="sm"
+        isLoading={isRefreshing}
+        icon={<Icon icon={RefreshCw} size="sm" />}
+        onClick={onRefresh}
+      />
+      <Selector
+        label={t('limitLabel')}
+        isLabelHidden
+        options={AUDIT_LIMITS.map((value) => ({ value: String(value), label: t('limitOption', { count: value }) }))}
+        value={String(limit)}
+        onChange={(value) => {
+          const next = AUDIT_LIMITS.find((candidate) => String(candidate) === value);
+          if (next !== undefined) onLimitChange(next);
+        }}
+        width={150}
+        size="sm"
+      />
+    </HStack>
   );
 }

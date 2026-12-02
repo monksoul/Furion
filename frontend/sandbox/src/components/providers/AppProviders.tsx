@@ -114,7 +114,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
       <InternationalizationProvider locale={locale} messages={locale === 'zh-CN' ? { 'zh-CN': zhCN } : undefined}>
         <Theme theme={themes[defaultThemeSlug]} mode={mode}>
           <AppLinkProvider>
-            <LayerProvider>
+            <LayerProvider toast={{ position: 'bottomEnd' }}>
               <BootstrapPrefixSync />
               {children}
             </LayerProvider>

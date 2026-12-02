@@ -43,7 +43,6 @@ export function LoginBrandPanel() {
           ))}
         </VStack>
       </VStack>
-      <Text type="supporting">{t('auth.panelFooter')}</Text>
     </VStack>
   );
 }

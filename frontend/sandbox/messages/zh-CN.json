@@ -3,7 +3,8 @@
     "name": "Furion Sandbox",
     "tagline": "微内核宿主管理控制台",
     "description": "Furion 6.0 微内核宿主管理控制台",
-    "brandShort": "Furion"
+    "brandShort": "Furion",
+    "free": "免费"
   },
   "common": {
     "systemConfirmTitle": "系统插件操作需确认",
@@ -327,7 +328,6 @@
     "panelFeaturePlugins": "安装、升级、卸载，全程留痕",
     "panelFeatureAttention": "待重启、残留、死信，集中处理",
     "panelFeatureObserve": "事件、日志、指标、配置，一处观测",
-    "panelFooter": "Furion 微内核宿主控制台",
     "securityNote": "会话仅保存在当前浏览器；退出登录会吊销服务端令牌。",
     "revokeFailedDescription": "宿主未确认撤销，令牌可能仍有效到过期。",
     "providerNotFound": "当前认证方式不可用，请刷新后重新选择。",
@@ -901,9 +901,8 @@
     "restartCardTitle": "受管重启",
     "restartCardDescription": "先启动新实例再停止旧实例；连接会中断，结果见任务托盘。",
     "secretNotRevealable": "机密值不可回显；留空表示不修改。",
-    "configRestartHint": "运行时配置写入立即进入当前配置源；是否在重启后保留取决于存储形态与宿主返回的 note。",
+    "configRestartHint": "写入立即生效；重启后是否保留取决于存储形态。",
     "configSectionUnknown": "未知配置节 {section}，已改为显示全部配置。",
-    "configGroupingHint": "按配置键的顶层节分组；搜索会跨全部节筛选。",
     "sectionEntryCount": "{count, plural, other {# 条配置}}",
     "manageForbiddenHint": "当前账号缺少 settings.manage 权限，配置只读。"
   },

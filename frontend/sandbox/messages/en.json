@@ -3,7 +3,8 @@
     "name": "Furion Sandbox",
     "tagline": "Microkernel host admin console",
     "description": "Admin console for the Furion 6.0 microkernel host",
-    "brandShort": "Furion"
+    "brandShort": "Furion",
+    "free": "Free"
   },
   "common": {
     "systemConfirmTitle": "System plugin: confirmation required",
@@ -327,7 +328,6 @@
     "panelFeaturePlugins": "Install, upgrade, uninstall — fully audited",
     "panelFeatureAttention": "Restarts, residue, dead letters — one place",
     "panelFeatureObserve": "Events, logs, metrics, config — one view",
-    "panelFooter": "Furion microkernel host console",
     "securityNote": "Sessions stay in this browser; signing out revokes the server token.",
     "revokeFailedDescription": "The host did not confirm revocation; the token may stay valid until it expires.",
     "providerNotFound": "This provider is unavailable. Refresh and choose another.",
@@ -901,9 +901,8 @@
     "restartCardTitle": "Managed restart",
     "restartCardDescription": "Starts a new instance before stopping the old one. The connection drops; the task tray confirms the result.",
     "secretNotRevealable": "Secret values are never returned; leave blank to keep the current value.",
-    "configRestartHint": "Runtime writes reach the current configuration sources immediately; whether they survive a restart depends on the storage mode and the host note.",
+    "configRestartHint": "Writes apply immediately; persistence across restarts depends on the storage type.",
     "configSectionUnknown": "Unknown configuration section {section}; showing all configuration instead.",
-    "configGroupingHint": "Grouped by the top-level section of each key; search filters across all sections.",
     "sectionEntryCount": "{count, plural, one {# entry} other {# entries}}",
     "manageForbiddenHint": "This account lacks settings.manage, so configuration is read-only."
   },

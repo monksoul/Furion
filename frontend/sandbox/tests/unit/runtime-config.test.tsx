@@ -113,7 +113,7 @@ describe('运行时配置视图', () => {
     expect(screen.getByRole('heading', { name: 'Logging' })).toBeInTheDocument();
     expect(screen.getByText('2 条配置')).toBeInTheDocument();
     expect(screen.getByText('1 条配置')).toBeInTheDocument();
-    expect(screen.getByText(zhCN.runtime.configGroupingHint)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.configRestartHint)).toBeInTheDocument();
     expect(screen.getByText('Furion:PluginHost:InstallDirectory')).toBeInTheDocument();
     expect(screen.getByText('Logging:LogLevel:Default')).toBeInTheDocument();
 
@@ -129,7 +129,7 @@ describe('运行时配置视图', () => {
 
     expect(await screen.findByText('Logging:LogLevel:Default')).toBeInTheDocument();
     expect(screen.queryByText('Furion:PluginHost:InstallDirectory')).toBeNull();
-    expect(screen.queryByText(zhCN.runtime.configGroupingHint)).toBeNull();
+    expect(screen.getByText(zhCN.runtime.configRestartHint)).toBeInTheDocument();
     expect(calls.filter((call) => call.url.includes('/settings'))).toHaveLength(1);
   });
 
@@ -167,9 +167,9 @@ describe('运行时配置视图', () => {
     await screen.findByText('Furion:Identity:SigningKey');
     expect(screen.getAllByText('••••••••').length).toBeGreaterThan(0);
     expect(screen.getAllByText(zhCN.runtime.secret).length).toBeGreaterThan(0);
-    expect(screen.getByText(zhCN.runtime.secretNotRevealable)).toBeInTheDocument();
 
     const dialog = await openEditorByKey('Furion:Identity:SigningKey');
+    expect(within(dialog).getByText(zhCN.runtime.secretNotRevealable)).toBeInTheDocument();
     expect(within(dialog).getByLabelText(zhCN.runtime.newValue)).toHaveAttribute('type', 'password');
     expect(within(dialog).queryByRole('button', { name: /显示|show/i })).toBeNull();
   });

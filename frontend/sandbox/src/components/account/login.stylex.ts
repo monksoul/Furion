@@ -10,8 +10,8 @@ export const loginStyles = stylex.create({
     width: '100%',
     backgroundColor: colorVars['--color-background-body'],
     backgroundImage: [
-      `linear-gradient(color-mix(in srgb, ${colorVars['--color-border']} 22%, transparent) 1px, transparent 1px)`,
-      `linear-gradient(90deg, color-mix(in srgb, ${colorVars['--color-border']} 22%, transparent) 1px, transparent 1px)`,
+      `linear-gradient(color-mix(in srgb, ${colorVars['--color-border']} 28%, transparent) 1px, transparent 1px)`,
+      `linear-gradient(90deg, color-mix(in srgb, ${colorVars['--color-border']} 28%, transparent) 1px, transparent 1px)`,
       `radial-gradient(52% 44% at 50% -6%, ${colorVars['--color-overlay-hover']}, transparent 70%)`
     ].join(', '),
     backgroundSize: `${gridStep} ${gridStep}, ${gridStep} ${gridStep}, 100% 100%`

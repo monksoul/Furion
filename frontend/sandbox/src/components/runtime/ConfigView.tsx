@@ -59,6 +59,11 @@ export function ConfigView() {
     <VStack gap={0} width="100%">
       <Section variant="transparent" padding={4}>
         <VStack gap={3} width="100%">
+          {unknownSection !== null ? (
+            <Text type="supporting" color="secondary">{t('configSectionUnknown', { section: unknownSection })}</Text>
+          ) : null}
+          <Text type="supporting" color="secondary">{t('configRestartHint')}</Text>
+          {canManage ? null : <Text type="supporting" color="secondary">{t('manageForbiddenHint')}</Text>}
           <ConfigToolbar
             sections={sections}
             storageLabel={write.storageLabel}
@@ -66,15 +71,6 @@ export function ConfigView() {
             onRefresh={() => void settings.mutate()}
             isRefreshing={settings.isValidating}
           />
-          <VStack gap={1}>
-            {unknownSection !== null ? (
-              <Text type="supporting" color="secondary">{t('configSectionUnknown', { section: unknownSection })}</Text>
-            ) : null}
-            <Text type="supporting" color="secondary">{t('configRestartHint')}</Text>
-            {section === null ? <Text type="supporting" color="secondary">{t('configGroupingHint')}</Text> : null}
-            {sections.hasSecrets ? <Text type="supporting" color="secondary">{t('secretNotRevealable')}</Text> : null}
-            {canManage ? null : <Text type="supporting" color="secondary">{t('manageForbiddenHint')}</Text>}
-          </VStack>
         </VStack>
       </Section>
 

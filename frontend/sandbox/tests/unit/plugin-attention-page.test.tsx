@@ -73,7 +73,7 @@ describe('插件待处理页', () => {
     expect(screen.queryByText(zhCN.plugins.attention.cleanTitle)).not.toBeInTheDocument();
   });
 
-  it('单块失败只影响该块，其它块照常显示空态；失败块有重试', async () => {
+  it('单块失败显示该块错误，其他没有条目的区块不渲染', async () => {
     stubApi([
       { path: '/plugins/pending-restarts', body: { code: 'server_error' }, status: 500 },
       { path: '/plugins/pending-cleanup', body: [] },
@@ -84,22 +84,23 @@ describe('插件待处理页', () => {
 
     expect(await screen.findByText('宿主处理请求时出错。')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
-    expect(await screen.findByText(zhCN.plugins.attention.noPendingCleanup)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noDeadLetters)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noResidue)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.attention.noPendingCleanup)).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.noDeadLetters)).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.noResidue)).toBeNull();
   });
 
-  it('四个台账都为空时每块显示正向空态，不显示“全部干净”', async () => {
+  it('四个台账都为空时只显示一个空的待处理状态', async () => {
     stubApi(EMPTY_LEDGERS);
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.attention.noPendingRestarts)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noPendingCleanup)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noDeadLetters)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noResidue)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.noResidueScopeDescription)).toBeInTheDocument();
-    expect(screen.queryByText(zhCN.plugins.attention.cleanTitle)).not.toBeInTheDocument();
-    expect(screen.queryByText('宿主处理请求时出错。')).not.toBeInTheDocument();
+    expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.cleanDescription)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.attention.cleanReportScope)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.attention.noPendingRestarts)).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.noPendingCleanup)).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.noDeadLetters)).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.noResidue)).toBeNull();
+    expect(screen.queryByText('宿主处理请求时出错。')).toBeNull();
   });
 
   it('有数据时区块头显示数量、残留按四种状态解释，计数与共用函数一致', async () => {

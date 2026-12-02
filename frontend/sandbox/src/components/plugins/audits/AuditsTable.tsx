@@ -7,6 +7,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '@/lib/format';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
+import { TableFrame } from '@/components/common/TableFrame';
 import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
 import type { AuditEntry } from '@/lib/api/schemas';
 
@@ -24,7 +25,8 @@ export function AuditsTable({ entries, locale }: AuditsTableProps) {
   const density = useTableDensity();
   const rows = entries.map((entry, index) => ({ ...entry, __rowId: index }));
   return (
-    <Table
+    <TableFrame>
+      <Table
       data={rows}
       density={density}
       dividers="rows"
@@ -83,6 +85,7 @@ export function AuditsTable({ entries, locale }: AuditsTableProps) {
             )
         }
       ]}
-    />
+      />
+    </TableFrame>
   );
 }
