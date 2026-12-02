@@ -228,7 +228,7 @@ public sealed class FurionHostSurfaceAwarenessTests
         Manifest = TestHelpers.Manifest(pluginId),
         State = FurionPluginState.Enabled,
         InstallPath = installPath,
-        InstalledAt = DateTimeOffset.UtcNow,
+        InstalledAtUtc = DateTimeOffset.UtcNow,
         Entry = entry
     };
 }

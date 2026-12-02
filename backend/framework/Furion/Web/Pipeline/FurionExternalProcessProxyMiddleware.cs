@@ -21,7 +21,7 @@ namespace Furion.Web.Pipeline;
 /// <param name="host">进程型插件宿主</param>
 /// <param name="httpClientFactory">HTTP 客户端工厂</param>
 /// <param name="logger">运行日志</param>
-/// <param name="options">大脑配置，默认空表示使用默认配置</param>
+/// <param name="options">大脑配置，默认空，为空时使用默认配置</param>
 internal sealed class FurionExternalProcessProxyMiddleware(
     RequestDelegate next,
     FurionExternalProcessHost host,
@@ -380,7 +380,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
     /// <remarks>
     /// 绝对地址与非斜杠开头的地址原样放行。
     /// 本地地址补公开前缀，已在前缀内的不重复前置。
-    /// 根槽空前缀时只给协议相对地址前置斜杠。
+    /// 根槽空前缀时把协议相对地址收敛为同源路径。
     /// </remarks>
     /// <param name="location">子进程返回的地址</param>
     /// <param name="publicPrefix">宿主公开前缀</param>
@@ -394,7 +394,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
 
         if (publicPrefix.Length == 0)
         {
-            return location.StartsWith("//", StringComparison.Ordinal) ? "/" + location : location;
+            return location.StartsWith("//", StringComparison.Ordinal) ? "/" + location.TrimStart('/') : location;
         }
 
         var end = location.IndexOfAny(['?', '#']);

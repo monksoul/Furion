@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using BenchmarkDotNet.Attributes;
+using Furion.Events;
 using Furion.Watchdog;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -63,4 +64,54 @@ public class WatchdogBenchmarks
             NullLogger.Instance,
             TimeProvider.System,
             CancellationToken.None);
+
+    /// <summary>
+    /// 观测存储
+    /// </summary>
+    private FurionWatchdogMonitorStore _store = default!;
+
+    /// <summary>
+    /// 观测绑定句柄
+    /// </summary>
+    private FurionWatchdogObservation.Handle _observation = default!;
+
+    /// <summary>
+    /// 并发守卫数，取值 1、8 或 32
+    /// </summary>
+    [Params(1, 8, 32)]
+    public int Concurrency { get; set; }
+
+    /// <summary>
+    /// 基准开始前创建观测存储并绑定观测目标
+    /// </summary>
+    [GlobalSetup]
+    public void Setup()
+    {
+        _store = new FurionWatchdogMonitorStore(new FurionWatchdogOptions());
+        _observation = FurionWatchdogObservation.Attach(_store, new FurionEventBus(NullLogger<FurionEventBus>.Instance));
+    }
+
+    /// <summary>
+    /// 基准结束后解绑观测
+    /// </summary>
+    [GlobalCleanup]
+    public void Cleanup() => _observation.Dispose();
+
+    /// <summary>
+    /// 并发跑一批立即完成的异步守卫
+    /// </summary>
+    /// <returns>完成的守卫数</returns>
+    [Benchmark]
+    public async Task<int> GuardAsync_Concurrent()
+    {
+        using var scope = _observation.BeginRequestScope();
+        var tasks = new Task[Concurrency];
+        for (var index = 0; index < tasks.Length; index++)
+        {
+            tasks[index] = FurionPluginWatchdog.GuardAsync(static _ => Task.CompletedTask, s_call);
+        }
+
+        await Task.WhenAll(tasks).ConfigureAwait(false);
+        return tasks.Length;
+    }
 }

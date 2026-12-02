@@ -4,6 +4,7 @@
 
 using Furion.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel;
 
 namespace Furion.Identity.Security;
 
@@ -11,10 +12,12 @@ namespace Furion.Identity.Security;
 /// 用户管理面只读查询
 /// </summary>
 /// <remarks>
+/// 内部实现类型，不属于插件契约公开面。
 /// 列表与详情按租户标识过滤，空时查全部用户。
 /// 查询不返回口令散列。
 /// </remarks>
 /// <param name="db">身份域数据库上下文</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class FurionIdentityUserReader(FurionIdentityDbContext db)
 {
     /// <summary>

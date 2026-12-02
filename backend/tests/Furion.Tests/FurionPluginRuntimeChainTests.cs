@@ -18,12 +18,11 @@ namespace Furion.Tests;
 /// 中等数量真实插件包的安装与卸载测试
 /// </summary>
 /// <remarks>
-/// 插件包由真实插件程序集打出，安装后激活并调用端点，卸载后端点与目录都要归零。
+/// 插件包由真实插件程序集打出，安装后激活并调用端点，卸载后端点与安装记录都要归零。
 /// 装载上下文是 .NET 隔离程序集的容器，卸载后必须回收。
 /// 按 Scale 分类运行，单个插件卸载回收等待约三秒。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginRuntimeChainTests
 {
     /// <summary>
@@ -129,6 +128,15 @@ public sealed class FurionPluginRuntimeChainTests
         await Assert.That(registry.Installed).IsEmpty();
         await Assert.That(host.GetAssemblies()).IsEmpty();
         await Assert.That(endpoints.Endpoints).IsEmpty();
+
+        var installRoot = Path.Combine(graph.TempDir, options.PluginHost.InstallDirectory);
+        for (var attempt = 0; attempt < 120 && Enumerable.Range(0, s_chainScale).Any(index => Directory.Exists(Path.Combine(installRoot, PluginId(index)))); attempt++)
+        {
+            await Task.Delay(250, cancellationToken);
+        }
+
+        await Assert.That(Enumerable.Range(0, s_chainScale).All(index => !Directory.Exists(Path.Combine(installRoot, PluginId(index))))).IsTrue()
+            .Because("uninstalling with RemoveData must delete every plugin install directory.");
 
         for (var attempt = 0; attempt < 120 && contexts.Any(static reference => reference.IsAlive); attempt++)
         {

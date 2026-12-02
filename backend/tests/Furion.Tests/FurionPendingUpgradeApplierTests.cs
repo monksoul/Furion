@@ -69,7 +69,7 @@ public sealed class FurionPendingUpgradeApplierTests
     }
 
     /// <summary>
-    /// 撤销受信作者后严格策略拒绝暂存升级
+    /// 验证撤销受信作者后严格策略拒绝暂存升级
     /// </summary>
     /// <remarks>
     /// 暂存副本的受信判定只看当前受信状态，不看旧记录是否受信。
@@ -169,7 +169,7 @@ public sealed class FurionPendingUpgradeApplierTests
             Manifest = new FurionPluginManifest { Id = PluginId, Name = PluginId, Version = previousVersion, Entry = "entry.dll" },
             State = FurionPluginState.Enabled,
             InstallPath = installPath,
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         };
     }
 
@@ -215,7 +215,7 @@ public sealed class FurionPendingUpgradeApplierTests
             Manifest = new FurionPluginManifest { Id = PluginId, Name = PluginId, Version = previousVersion, Entry = "entry.dll" },
             State = FurionPluginState.Enabled,
             InstallPath = installPath,
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         };
     }
 

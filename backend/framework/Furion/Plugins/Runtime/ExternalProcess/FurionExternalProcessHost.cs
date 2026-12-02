@@ -76,6 +76,11 @@ internal sealed partial class FurionExternalProcessHost(
     private readonly Dictionary<string, FurionExternalProcessEntry> _entries = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// 运行中进程条目表与槽位索引的同步锁
+    /// </summary>
+    private readonly Lock _entriesSync = new();
+
+    /// <summary>
     /// 管理槽与根槽的进程条目索引
     /// </summary>
     private readonly Dictionary<FurionPluginMountSlot, FurionExternalProcessEntry> _slotEntries = [];
@@ -111,7 +116,7 @@ internal sealed partial class FurionExternalProcessHost(
             logger.LogWarning("The session leader launcher could not be located; plugin process {PluginId} falls back to the managed whole-tree termination unless its startup hook creates the process group.", record.PluginId);
         }
 
-        lock (_entries)
+        lock (_entriesSync)
         {
             if (_entries.TryGetValue(record.PluginId, out var runningEntry) && !runningEntry.HasExitedSafely())
             {
@@ -147,7 +152,7 @@ internal sealed partial class FurionExternalProcessHost(
         {
             FurionProcessTree.AssignChild(child, entry, logger);
 
-            lock (_entries)
+            lock (_entriesSync)
             {
                 _entries[record.PluginId] = entry;
                 TrackSlot(entry);
@@ -409,13 +414,14 @@ internal sealed partial class FurionExternalProcessHost(
     /// </summary>
     /// <remarks>
     /// 超时终止整棵进程树，可重复调用。
+    /// 进程仍未退出时条目保留在表内，直到观察到退出才移除并释放句柄。
     /// </remarks>
     /// <param name="record">插件记录</param>
     /// <param name="cancellationToken">取消令牌</param>
     public async Task DeactivateAsync(FurionPluginRecord record, CancellationToken cancellationToken)
     {
         FurionExternalProcessEntry? entry;
-        lock (_entries)
+        lock (_entriesSync)
         {
             _entries.TryGetValue(record.PluginId, out entry);
         }
@@ -434,13 +440,16 @@ internal sealed partial class FurionExternalProcessHost(
         }
         finally
         {
-            lock (_entries)
+            if (entry.HasExitedSafely())
             {
-                _entries.Remove(record.PluginId);
-                UntrackSlot(entry);
-            }
+                lock (_entriesSync)
+                {
+                    _entries.Remove(record.PluginId);
+                    UntrackSlot(entry);
+                }
 
-            entry.Dispose();
+                entry.Dispose();
+            }
         }
     }
 
@@ -454,7 +463,7 @@ internal sealed partial class FurionExternalProcessHost(
     public void ForgetEntry(string pluginId)
     {
         FurionExternalProcessEntry? entry;
-        lock (_entries)
+        lock (_entriesSync)
         {
             if (!_entries.Remove(pluginId, out entry))
             {
@@ -486,7 +495,7 @@ internal sealed partial class FurionExternalProcessHost(
     public async Task StopAllAsync(CancellationToken cancellationToken)
     {
         string[] pluginIds;
-        lock (_entries)
+        lock (_entriesSync)
         {
             pluginIds = [.. _entries.Keys];
         }
@@ -499,7 +508,7 @@ internal sealed partial class FurionExternalProcessHost(
                 Manifest = new FurionPluginManifest { Id = pluginId, Name = pluginId, Version = "0.0.0" },
                 State = FurionPluginState.Enabled,
                 InstallPath = string.Empty,
-                InstalledAt = _timeProvider.GetUtcNow()
+                InstalledAtUtc = _timeProvider.GetUtcNow()
             };
             try
             {
@@ -723,7 +732,7 @@ internal sealed partial class FurionExternalProcessHost(
             logger.LogWarning(ex, "Failed to reap the process tree of externally exited plugin {PluginId}.", entry.PluginId);
         }
 
-        lock (_entries)
+        lock (_entriesSync)
         {
             if (_entries.TryGetValue(entry.PluginId, out var current) && ReferenceEquals(current, entry))
             {
@@ -759,7 +768,7 @@ internal sealed partial class FurionExternalProcessHost(
     {
         DetachEventBridge(entry);
         await entry.KillTreeAsync();
-        lock (_entries)
+        lock (_entriesSync)
         {
             _entries.Remove(pluginId);
             UntrackSlot(entry);

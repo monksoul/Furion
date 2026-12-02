@@ -32,7 +32,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
     /// 初始化插件作用域重定向地址改写中间件
     /// </summary>
     /// <param name="next">后续请求委托</param>
-    /// <param name="table">插件中间件前缀登记表，默认空时只处理端点归属请求</param>
+    /// <param name="table">插件中间件前缀登记表，默认空，为空时只处理端点归属请求</param>
     /// <exception cref="ArgumentNullException">后续请求委托为空时抛出</exception>
     public FurionPluginScopedLocationMiddleware(RequestDelegate next, FurionPluginPipelineTable? table = null)
     {
@@ -119,6 +119,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
     /// <remarks>
     /// 只处理用 <see cref="FurionLinkBoundary"/> 显式声明边界的 Cookie。
     /// 未带标记的 Cookie 内核不改写也不删属性。
+    /// 根槽插件的边界 Cookie 同样还原并移除 Domain。
     /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="metadata">插件端点归属信息</param>
@@ -127,9 +128,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(metadata);
-        var rootBody = metadata.ScopeRootBody();
-        if (rootBody.Length == 0
-            || !context.Response.Headers.TryGetValue(HeaderNames.SetCookie, out var values)
+        if (!context.Response.Headers.TryGetValue(HeaderNames.SetCookie, out var values)
             || values.Count == 0)
         {
             return;
@@ -224,7 +223,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
     /// </summary>
     /// <param name="value">位置头的值</param>
     /// <param name="metadata">插件端点归属信息</param>
-    /// <param name="pathBase">宿主请求基址，可为空</param>
+    /// <param name="pathBase">宿主请求基址，为空时不带基址</param>
     /// <returns>改写后的地址，无需改写时原样返回</returns>
     internal static string? Scope(string? value, FurionPluginEndpointMetadata metadata, string? pathBase)
     {
@@ -272,7 +271,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
     /// </summary>
     /// <param name="path">去掉查询与片段的地址路径</param>
     /// <param name="metadata">插件端点归属信息</param>
-    /// <param name="pathBase">宿主请求基址，可为空</param>
+    /// <param name="pathBase">宿主请求基址，为空时只按作用域根判断</param>
     /// <returns>已在作用域内时返回真</returns>
     private static bool IsInScope(string path, FurionPluginEndpointMetadata metadata, string? pathBase)
     {

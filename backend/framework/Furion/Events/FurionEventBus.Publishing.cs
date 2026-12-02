@@ -15,7 +15,7 @@ internal sealed partial class FurionEventBus
     /// <remarks>
     /// 并行投递时单个订阅者挂死只占自己的限时。
     /// 有序分区串行投递，同分区事件按到达顺序处理。
-    /// 无匹配订阅的普通事件不写观测缓冲，可观测事件无订阅者也写入。
+    /// 无匹配订阅的普通事件不写观测缓冲，可观测事件无订阅者也按采样率采集。
     /// </remarks>
     /// <param name="eventType">事件类型</param>
     /// <param name="payload">事件负载</param>
@@ -29,6 +29,7 @@ internal sealed partial class FurionEventBus
     /// <param name="cancellationToken">取消令牌</param>
     private async Task PublishCoreAsync(Type eventType, object payload, string? targetPluginId, string? targetTenantId, string? publishTenantId, string? publisherPluginId, bool propagateSubscriberCancellation = false, bool concurrent = true, string? orderingPartitionKey = null, CancellationToken cancellationToken = default)
     {
+        EnsureSnapshots();
         var tenantId = targetTenantId ?? publishTenantId;
         var typed = _subscriptions.TryGetValue(eventType, out var snapshot) ? snapshot : [];
         var all = _all;
@@ -145,25 +146,25 @@ internal sealed partial class FurionEventBus
         var handlerDepth = _publishDepth.Value;
         var ambientTenant = _tenant.Current;
         var tenantScope = _tenant as IFurionTenantScope;
-        Func<CancellationToken, Task> handler = orderingPartitionKey is null
-            ? handlerToken => subscription.Handler(payload, handlerToken)
-            : async handlerToken =>
+        Func<CancellationToken, Task> depthScopedHandler = orderingPartitionKey is null
+            ? async handlerToken =>
             {
-                var previous = _currentOrderingPartition.Value;
-                _currentOrderingPartition.Value = orderingPartitionKey;
-                try
-                {
-                    await subscription.Handler(payload, handlerToken).ConfigureAwait(false);
-                }
-                finally
-                {
-                    _currentOrderingPartition.Value = previous;
-                }
-            };
-        Func<CancellationToken, Task> depthScopedHandler = async handlerToken =>
+                _publishDepth.Value = handlerDepth;
+                await subscription.Handler(payload, handlerToken).ConfigureAwait(false);
+            }
+        : async handlerToken =>
         {
             _publishDepth.Value = handlerDepth;
-            await handler(handlerToken).ConfigureAwait(false);
+            var previous = _currentOrderingPartition.Value;
+            _currentOrderingPartition.Value = orderingPartitionKey;
+            try
+            {
+                await subscription.Handler(payload, handlerToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _currentOrderingPartition.Value = previous;
+            }
         };
         var outcome = await FurionPluginWatchdog.RunEventHandlerAsync(
             depthScopedHandler,

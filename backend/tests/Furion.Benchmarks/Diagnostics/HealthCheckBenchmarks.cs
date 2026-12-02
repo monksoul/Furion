@@ -64,7 +64,7 @@ public class HealthCheckBenchmarks
                 Manifest = new FurionPluginManifest { Id = pluginId, Name = pluginId, Version = "1.0.0" },
                 State = FurionPluginState.Enabled,
                 InstallPath = pluginId,
-                InstalledAt = DateTimeOffset.UnixEpoch
+                InstalledAtUtc = DateTimeOffset.UnixEpoch
             });
         }
 

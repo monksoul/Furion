@@ -86,7 +86,7 @@ internal sealed partial class FurionPluginRegistry
         {
             lock (_sync)
             {
-                return [.. _records.Values.OrderBy(record => record.InstalledAt).ThenBy(record => record.PluginId, StringComparer.Ordinal)];
+                return [.. _records.Values.OrderBy(record => record.InstalledAtUtc).ThenBy(record => record.PluginId, StringComparer.Ordinal)];
             }
         }
     }
@@ -98,7 +98,7 @@ internal sealed partial class FurionPluginRegistry
         {
             lock (_sync)
             {
-                return [.. _records.Values.Concat(_developerPlugins).OrderBy(record => record.InstalledAt).ThenBy(record => record.PluginId, StringComparer.Ordinal)];
+                return [.. _records.Values.Concat(_developerPlugins).OrderBy(record => record.InstalledAtUtc).ThenBy(record => record.PluginId, StringComparer.Ordinal)];
             }
         }
     }

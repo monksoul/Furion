@@ -32,7 +32,7 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     private readonly ConcurrentDictionary<Type, FurionDynamicRegistrations> _registrationsByType = new();
 
     /// <summary>
-    /// 自有容器自上次构建后发生变更的插件集合
+    /// 自有容器待重建的插件集合
     /// </summary>
     private readonly HashSet<string> _dirtyPlugins = new(StringComparer.Ordinal);
 
@@ -166,6 +166,20 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     private readonly TimeSpan _disposeTimeout;
 
     /// <summary>
+    /// 宿主解析动态服务时的构造限时，取插件启动限时
+    /// </summary>
+    private readonly TimeSpan _activationTimeout;
+
+    /// <summary>
+    /// 已通过限时激活的服务类型到桥接容器的映射
+    /// </summary>
+    /// <remarks>
+    /// 命中同一容器时跳过限时保护。
+    /// 容器重建后引用不同，回到限时保护。
+    /// </remarks>
+    private readonly ConcurrentDictionary<Type, FurionDynamicBridge> _activationChecked = new();
+
+    /// <summary>
     /// 单个请求作用域释放限时
     /// </summary>
     private static readonly TimeSpan s_requestDisposeTimeout = TimeSpan.FromSeconds(2);
@@ -200,6 +214,7 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
         _timeProvider = timeProvider ?? TimeProvider.System;
         var effectiveOptions = options ?? new FurionOptions();
         _disposeTimeout = effectiveOptions.PluginHost.ShutdownTimeout;
+        _activationTimeout = effectiveOptions.PluginHost.StartupTimeout;
         _hostLifetimes = hostLifetimes;
         _provider = RebuildGlobalBridge();
     }
@@ -644,7 +659,7 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     /// 调用前需持有同步锁。
     /// </remarks>
     /// <param name="pluginId">提供方或消费方插件标识</param>
-    /// <param name="serviceTypes">限定服务类型，空表示不限</param>
+    /// <param name="serviceTypes">限定服务类型，为空表示不限</param>
     /// <returns>被摘除的实例清单，无匹配时为空</returns>
     private List<object>? DetachPerConsumerSingletons(string pluginId, IReadOnlyCollection<Type>? serviceTypes)
     {
@@ -675,7 +690,7 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     /// <summary>
     /// 限时释放摘除的按消费方隔离实例
     /// </summary>
-    /// <param name="instances">待释放实例，可为空</param>
+    /// <param name="instances">待释放实例，为空时跳过</param>
     /// <param name="pluginId">归因插件标识</param>
     private void DisposePerConsumerInstances(List<object>? instances, string pluginId)
     {
@@ -699,7 +714,7 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     /// 只统计登记清单，不统计已摘除或隔离的容器。
     /// </remarks>
     /// <param name="pluginId">插件标识</param>
-    /// <param name="assemblyFilter">程序集归属谓词，只统计命中的登记，空表示不过滤</param>
+    /// <param name="assemblyFilter">程序集归属谓词，默认空，为空表示不过滤</param>
     /// <returns>仍登记的动态服务数</returns>
     internal int CountPlugin(string pluginId, Func<Assembly, bool>? assemblyFilter = null)
     {

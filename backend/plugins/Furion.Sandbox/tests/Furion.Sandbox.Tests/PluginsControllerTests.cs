@@ -854,7 +854,7 @@ public sealed class PluginsControllerTests
         Manifest = manifest,
         State = state,
         InstallPath = installPath ?? "/opt/plugins/" + pluginId,
-        InstalledAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+        InstalledAtUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
         Failure = failure
     };
 }

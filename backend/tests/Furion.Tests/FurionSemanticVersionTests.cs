@@ -146,7 +146,7 @@ public sealed class FurionSemanticVersionTests
 
         await Assert.That(withBuild.CompareTo(plain)).IsEqualTo(0);
         await Assert.That(withBuild.Equals(plain)).IsTrue();
-        await Assert.That(withBuild == plain).IsTrue();
+        await Assert.That(withBuild).IsEqualTo(plain);
         await Assert.That(plain.GetHashCode()).IsEqualTo(withBuild.GetHashCode());
     }
 

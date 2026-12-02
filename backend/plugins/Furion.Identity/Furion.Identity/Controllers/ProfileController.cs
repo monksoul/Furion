@@ -55,7 +55,7 @@ public sealed class ProfileController(
     /// <remarks>
     /// 当前口令正确、新口令满足策略才写入。
     /// 当前口令错误计入登录失败限流并写失败审计，限流锁定期间直接拒绝。
-    /// 写入成功后吊销本人全部旧令牌，其他会话立即失效。
+    /// 写入成功后清除必须先修改口令标记，吊销本人全部旧令牌，其他会话立即失效。
     /// </remarks>
     /// <param name="request">改密请求</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -77,20 +77,27 @@ public sealed class ProfileController(
             throw FurionIdentityException.CurrentPasswordIncorrect();
         }
 
-        if (!await userManager.CheckPasswordAsync(user, request.CurrentPassword).ConfigureAwait(false))
+        var mustChangePassword = user.MustChangePassword;
+        if (mustChangePassword)
         {
-            if (throttle is not null)
-            {
-                await throttle.RecordFailureAsync(user.Username, clientAddress, cancellationToken).ConfigureAwait(false);
-            }
-
-            await RecordAuditAsync(user, FurionAuthAuditOutcome.Failed, clientAddress, cancellationToken).ConfigureAwait(false);
-            throw FurionIdentityException.CurrentPasswordIncorrect();
+            user.MustChangePassword = false;
         }
 
         var updated = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword).ConfigureAwait(false);
         if (!updated.Succeeded)
         {
+            user.MustChangePassword = mustChangePassword;
+            if (updated.Errors.Any(static error => error.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
+            {
+                if (throttle is not null)
+                {
+                    await throttle.RecordFailureAsync(user.Username, clientAddress, cancellationToken).ConfigureAwait(false);
+                }
+
+                await RecordAuditAsync(user, FurionAuthAuditOutcome.Failed, clientAddress, cancellationToken).ConfigureAwait(false);
+                throw FurionIdentityException.CurrentPasswordIncorrect();
+            }
+
             if (updated.Errors.Any(static error => error.Code is "user.concurrent_update" or "user.store_write_failed"))
             {
                 throw FurionIdentityException.ConcurrentUpdate();

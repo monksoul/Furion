@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 切换状态保留其余字段不变。
-/// 不传失败摘要时清空失败信息。
+/// 失败摘要为空时清空失败信息。
 /// </remarks>
 public sealed class FurionPluginRecordTests
 {
@@ -37,7 +37,7 @@ public sealed class FurionPluginRecordTests
             Manifest = TestHelpers.Manifest("demo"),
             State = FurionPluginState.Enabled,
             InstallPath = "path",
-            InstalledAt = DateTimeOffset.UtcNow,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
             Entry = "demo.dll"
         };
 
@@ -46,7 +46,7 @@ public sealed class FurionPluginRecordTests
         await Assert.That(failed.PluginId).IsEqualTo("demo");
         await Assert.That(failed.Manifest).IsSameReferenceAs(record.Manifest);
         await Assert.That(failed.InstallPath).IsEqualTo("path");
-        await Assert.That(failed.InstalledAt).IsEqualTo(record.InstalledAt);
+        await Assert.That(failed.InstalledAtUtc).IsEqualTo(record.InstalledAtUtc);
         await Assert.That(failed.Entry).IsEqualTo("demo.dll");
         await Assert.That(failed.State).IsEqualTo(FurionPluginState.Failed);
         await Assert.That(failed.Failure).IsEqualTo("error");
@@ -66,7 +66,7 @@ public sealed class FurionPluginRecordTests
             Manifest = TestHelpers.Manifest("demo"),
             State = FurionPluginState.Failed,
             InstallPath = "path",
-            InstalledAt = DateTimeOffset.UtcNow,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
             Failure = "old"
         };
 
@@ -91,7 +91,7 @@ public sealed class FurionPluginRecordTests
             Manifest = TestHelpers.Manifest("demo"),
             State = FurionPluginState.Enabled,
             InstallPath = "path",
-            InstalledAt = DateTimeOffset.UtcNow,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
             Signature = signature
         };
 

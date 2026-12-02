@@ -34,6 +34,20 @@ public sealed class FurionLinkBoundaryTests
     }
 
     /// <summary>
+    /// 验证跨插件标记统一按插件标识规则拒绝非法标识
+    /// </summary>
+    [Test]
+    public async Task Plugin_InvalidId_Throws()
+    {
+        foreach (var invalid in new[] { "", " ", "Demo", "demo_plugin", "-demo", "demo-", "demo--x", "con", new string('a', 129) })
+        {
+            await Assert.That(() => FurionLinkBoundary.Plugin(invalid, "/users")).ThrowsExactly<ArgumentException>();
+        }
+
+        await Assert.That(FurionLinkBoundary.Plugin("demo-2", "/users")).IsEqualTo("furion-plugin:demo-2:/users");
+    }
+
+    /// <summary>
     /// 验证跨插件标记还原为目标插件槽位地址
     /// </summary>
     [Test]
@@ -62,7 +76,7 @@ public sealed class FurionLinkBoundaryTests
     }
 
     /// <summary>
-    /// 验证未声明边界的 Cookie 不由内核改写
+    /// 验证未声明边界的 <c>Cookie</c> 不由内核改写
     /// </summary>
     [Test]
     public async Task CookiePath_WithoutBoundaryMarker_IsNotRewritten()

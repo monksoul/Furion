@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 运行时配置写入路径测试
 /// </summary>
 /// <remarks>
-/// 读取与写入互斥。
+/// 已提交的读走不可变快照不加锁，遍历期间不受并发写入影响。
 /// </remarks>
 public sealed class FurionConfigurationProviderTests
 {
@@ -39,6 +39,52 @@ public sealed class FurionConfigurationProviderTests
         await Assert.That(seed).IsEqualTo("value");
         await Assert.That(provider.TryGet("Furion:Key63", out var written)).IsTrue();
         await Assert.That(written).IsEqualTo("1");
+    }
+
+    /// <summary>
+    /// 验证并发读写走不可变快照且读路径不分配
+    /// </summary>
+    [Test]
+    public async Task ConcurrentReadsAndWrites_SeeLatestValueWithoutReadAllocation()
+    {
+        var provider = new FurionConfigurationProvider();
+        await Assert.That(provider.Set("App:Name", "v0", null)).IsTrue();
+        _ = provider.TryGet("App:Name", out _);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var index = 0; index < 1024; index++)
+        {
+            _ = provider.TryGet("App:Name", out _);
+        }
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        await Assert.That(allocated).IsLessThan(1024)
+            .Because($"lock-free reads must not allocate, but {allocated} bytes were allocated.");
+
+        var writer = Task.Run(() =>
+        {
+            for (var index = 1; index <= 200; index++)
+            {
+                _ = provider.Set("App:Name", "v" + index.ToString(CultureInfo.InvariantCulture), null);
+            }
+        });
+        var readers = Enumerable.Range(0, 4).Select(worker => Task.Run(() =>
+        {
+            for (var index = 0; index < 2000; index++)
+            {
+                _ = provider.TryGet("App:Name", out var value);
+                _ = provider.GetChildKeys([], "App");
+                if (value is null)
+                {
+                    throw new InvalidOperationException("a committed read must not observe a missing key");
+                }
+            }
+        })).ToArray();
+        await Task.WhenAll([writer, .. readers]);
+
+        await Assert.That(provider.TryGet("App:Name", out var latest)).IsTrue();
+        await Assert.That(latest).IsEqualTo("v200");
+        await Assert.That(provider.GetChildKeys([], "App")).Contains("Name");
     }
 
     /// <summary>

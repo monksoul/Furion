@@ -14,4 +14,4 @@ namespace Furion.Plugins.Registry;
 /// <param name="PluginId">插件标识</param>
 /// <param name="Version">插件版本</param>
 /// <param name="AssemblyName">插件程序集简名</param>
-public sealed record FurionActivePluginInfo(string PluginId, string Version, string AssemblyName);
+public sealed record FurionActivePluginSnapshot(string PluginId, string Version, string AssemblyName);

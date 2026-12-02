@@ -9,12 +9,12 @@ namespace Furion.Plugins.Registry;
 /// </summary>
 /// <remarks>
 /// 管理操作串行执行，重入直接抛出异常。
-/// 等待上限 180 秒，超过即按超时拒绝。
+/// 等待上限默认 180 秒，可由调用方指定。
 /// </remarks>
 internal sealed class FurionPluginGateCoordinator
 {
     /// <summary>
-    /// 变更门控等待上限，固定 180 秒
+    /// 变更门控默认等待上限，180 秒
     /// </summary>
     private static readonly TimeSpan s_changeGateWaitTimeout = TimeSpan.FromSeconds(180);
 
@@ -22,6 +22,11 @@ internal sealed class FurionPluginGateCoordinator
     /// 变更串行锁
     /// </summary>
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>
+    /// 变更门控等待上限
+    /// </summary>
+    private readonly TimeSpan _changeGateWaitTimeout;
 
     /// <summary>
     /// 当前异步流程是否持有变更锁
@@ -53,12 +58,20 @@ internal sealed class FurionPluginGateCoordinator
     /// </summary>
     /// <param name="logger">日志记录器</param>
     /// <param name="httpContextAccessor">当前 HTTP 请求访问器，默认空</param>
+    /// <param name="changeGateWaitTimeout">变更门控等待上限，默认空表示 180 秒</param>
     /// <exception cref="ArgumentNullException">日志记录器为空时抛出</exception>
-    public FurionPluginGateCoordinator(ILogger logger, IHttpContextAccessor? httpContextAccessor = null)
+    /// <exception cref="ArgumentOutOfRangeException">等待上限不为正数时抛出</exception>
+    public FurionPluginGateCoordinator(ILogger logger, IHttpContextAccessor? httpContextAccessor = null, TimeSpan? changeGateWaitTimeout = null)
     {
         ArgumentNullException.ThrowIfNull(logger);
+        if (changeGateWaitTimeout is { } timeout && timeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(changeGateWaitTimeout), timeout, "The change gate wait timeout must be positive.");
+        }
+
         _logger = logger;
         _httpContextAccessor = httpContextAccessor;
+        _changeGateWaitTimeout = changeGateWaitTimeout ?? s_changeGateWaitTimeout;
     }
 
     /// <summary>
@@ -154,7 +167,7 @@ internal sealed class FurionPluginGateCoordinator
     /// <returns>操作结果</returns>
     /// <exception cref="ArgumentNullException">管理操作为空时抛出</exception>
     /// <exception cref="FurionPluginGateReentrancyException">已持有变更锁或从插件代码调用管理操作时抛出</exception>
-    /// <exception cref="TimeoutException">等待门控超过上限时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">等待门控超过上限时抛出，错误码为 <c>plugin.change_gate_busy</c></exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public async Task<T> RunExclusiveAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
     {
@@ -170,7 +183,7 @@ internal sealed class FurionPluginGateCoordinator
         }
 
         using var gateWait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        gateWait.CancelAfter(s_changeGateWaitTimeout);
+        gateWait.CancelAfter(_changeGateWaitTimeout);
         try
         {
             await _gate.WaitAsync(gateWait.Token).ConfigureAwait(false);
@@ -194,8 +207,8 @@ internal sealed class FurionPluginGateCoordinator
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
-            _logger.LogError(exception, "The plugin registry change gate stayed busy for {Timeout}; the management operation was rejected.", s_changeGateWaitTimeout);
-            throw new TimeoutException($"The plugin registry change gate was not acquired within {s_changeGateWaitTimeout}.", exception);
+            _logger.LogError(exception, "The plugin registry change gate stayed busy for {Timeout}; the management operation was rejected.", _changeGateWaitTimeout);
+            throw FurionPluginOperationException.ChangeGateBusy(_changeGateWaitTimeout);
         }
 
         var previousHeld = _gateHeld.Value;

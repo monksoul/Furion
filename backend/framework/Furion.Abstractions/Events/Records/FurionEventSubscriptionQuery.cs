@@ -9,7 +9,7 @@ namespace Furion.Events.Records;
 /// </summary>
 /// <remarks>
 /// 三个条件可以任意组合。
-/// 全部不填时返回当前作用域内的全部订阅。
+/// 全部为空时返回当前作用域内的全部订阅。
 /// </remarks>
 public sealed record FurionEventSubscriptionQuery
 {
@@ -25,7 +25,7 @@ public sealed record FurionEventSubscriptionQuery
     /// 租户标识过滤
     /// </summary>
     /// <remarks>
-    /// 不填表示不过滤。
+    /// 为空表示不过滤。
     /// 插件自己查询时自动限定为当前租户。
     /// </remarks>
     public string? TenantId { get; init; }
@@ -34,8 +34,8 @@ public sealed record FurionEventSubscriptionQuery
     /// 事件类型全名过滤
     /// </summary>
     /// <remarks>
-    /// 不填表示不限事件类型。
+    /// 为空表示不限事件类型。
     /// 值是类型全名，可长期保存。
     /// </remarks>
-    public string? EventTypeName { get; init; }
+    public string? EventType { get; init; }
 }

@@ -23,10 +23,10 @@ internal sealed partial class FurionPluginRuntimeHost
         _runtimes.TryGetValue(pluginId, out var runtime) ? runtime.Assembly : null;
 
     /// <inheritdoc />
-    public IReadOnlyList<FurionActivePluginInfo> GetAssemblies() =>
+    public IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies() =>
     [
         .. _runtimes.Select(static pair =>
-            new FurionActivePluginInfo(pair.Key, pair.Value.Manifest.Version, pair.Value.Assembly.GetName().Name ?? string.Empty))
+            new FurionActivePluginSnapshot(pair.Key, pair.Value.Manifest.Version, pair.Value.Assembly.GetName().Name ?? string.Empty))
     ];
 
     /// <summary>

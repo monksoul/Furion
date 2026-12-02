@@ -114,7 +114,7 @@ public sealed class FurionSemanticVersionBranchTests
         var withoutBuild = FurionSemanticVersion.Parse("1.0.0");
 
         await Assert.That(withBuild.CompareTo(withoutBuild)).IsEqualTo(0);
-        await Assert.That(withBuild == withoutBuild).IsTrue();
+        await Assert.That(withBuild).IsEqualTo(withoutBuild);
         await Assert.That(withoutBuild.GetHashCode()).IsEqualTo(withBuild.GetHashCode());
     }
 
@@ -140,7 +140,7 @@ public sealed class FurionSemanticVersionBranchTests
         var first = FurionSemanticVersion.Parse("1.2.3-rc.1+build.9");
         var second = FurionSemanticVersion.Parse("1.2.3-rc.1+build.9");
 
-        await Assert.That(first == second).IsTrue();
+        await Assert.That(first).IsEqualTo(second);
         await Assert.That(second.GetHashCode()).IsEqualTo(first.GetHashCode());
         await Assert.That(second.ToString()).IsEqualTo(first.ToString());
     }

@@ -143,10 +143,10 @@ internal static class FurionPluginDependencyResolver
             }
         }
 
-        var queue = new PriorityQueue<string, (DateTimeOffset InstalledAt, string Id)>();
+        var queue = new PriorityQueue<string, (DateTimeOffset InstalledAtUtc, string Id)>();
         foreach (var kv in indegree.Where(kv => kv.Value == 0))
         {
-            queue.Enqueue(kv.Key, (byId[kv.Key].InstalledAt, kv.Key));
+            queue.Enqueue(kv.Key, (byId[kv.Key].InstalledAtUtc, kv.Key));
         }
 
         var sorted = new List<FurionPluginRecord>();
@@ -158,7 +158,7 @@ internal static class FurionPluginDependencyResolver
             {
                 if (--indegree[next] == 0)
                 {
-                    queue.Enqueue(next, (byId[next].InstalledAt, next));
+                    queue.Enqueue(next, (byId[next].InstalledAtUtc, next));
                 }
             }
         }

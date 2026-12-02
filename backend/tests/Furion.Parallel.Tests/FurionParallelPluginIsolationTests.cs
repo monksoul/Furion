@@ -18,12 +18,12 @@ namespace Furion.Parallel.Tests;
 public sealed class FurionParallelPluginIsolationTests
 {
     /// <summary>
-    /// 并行加载数
+    /// 并行装载数
     /// </summary>
     private const int ParallelLoads = 8;
 
     /// <summary>
-    /// 验证并行加载同一插件入口时每个上下文各自装载
+    /// 验证并行装载同一插件入口时每个上下文各自装载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -59,7 +59,7 @@ public sealed class FurionParallelPluginIsolationTests
     }
 
     /// <summary>
-    /// 验证并发加载同名插件标识时上下文互不覆盖
+    /// 验证并发装载同名插件标识时上下文互不覆盖
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -95,7 +95,7 @@ public sealed class FurionParallelPluginIsolationTests
     }
 
     /// <summary>
-    /// 验证部分上下文卸载时其他上下文继续加载不受影响
+    /// 验证部分上下文卸载时其他上下文继续装载不受影响
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -133,7 +133,7 @@ public sealed class FurionParallelPluginIsolationTests
 
         await Assert.That(upcoming).Count().IsEqualTo(4);
         await Assert.That(survivors.Skip(2).Select(static pair => pair.Assembly).Distinct().Count()).IsEqualTo(2);
-        await Assert.That(survivors.Skip(2).SelectMany(static pair => pair.Assembly.GetTypes()).Any()).IsTrue();
+        await Assert.That(survivors.Skip(2).SelectMany(static pair => pair.Assembly.GetTypes())).IsNotEmpty();
 
         foreach (var (context, _) in survivors.Skip(2))
         {
@@ -159,7 +159,7 @@ public sealed class FurionParallelPluginIsolationTests
     }
 
     /// <summary>
-    /// 并发加载后立即并发卸载并返回上下文弱引用
+    /// 并发装载后依次卸载并返回上下文弱引用
     /// </summary>
     /// <param name="entry">插件入口路径</param>
     /// <param name="cancellationToken">取消令牌</param>

@@ -36,7 +36,7 @@ public sealed class FurionAdversarialPackageManifestTests : IDisposable
     private readonly string _tempDirectory = TestHelpers.CreateTempDirectory();
 
     /// <inheritdoc />
-    public void Dispose() => Directory.Delete(_tempDirectory, recursive: true);
+    public void Dispose() => TestHelpers.TryDeleteDirectory(_tempDirectory);
 
     /// <summary>
     /// 验证存储型条目谎报未压缩大小时按真实字节封顶
@@ -330,7 +330,7 @@ public sealed class FurionAdversarialPackageManifestTests : IDisposable
     /// <param name="publicKey">公钥 Base64</param>
     /// <param name="fingerprint">公钥指纹</param>
     /// <param name="value">签名值 Base64</param>
-    /// <param name="algorithm">算法名，默认 IFurionPackageSignature.AlgorithmName</param>
+    /// <param name="algorithm">算法名，默认 RSA-SHA256</param>
     /// <returns>作者签名</returns>
     private static FurionPluginSignature Signed(string publicKey, string fingerprint, string value, string algorithm = IFurionPackageSignature.AlgorithmName) => new()
     {

@@ -9,6 +9,8 @@
     <Description>Furion 插件开发包：开发插件所需的公开接口与模型。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
   </PropertyGroup>
 
   <ItemGroup>

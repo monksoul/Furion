@@ -25,7 +25,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 宿主配置后备策略后，未标注的插件端点需登录，显式匿名端点放行。
-/// 大脑认证入口的匿名端点必须逐项标注 AllowAnonymous。
+/// 大脑认证入口的匿名端点必须逐项标注 <c>[AllowAnonymous]</c>。
 /// </remarks>
 public sealed class FurionAuthorizationPolarityTests
 {
@@ -231,10 +231,10 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 验证裸 [Authorize] 端点有效令牌放行，其余回 401
+    /// 验证裸 <c>[Authorize]</c> 端点有效令牌放行，其余回 401
     /// </summary>
     /// <remarks>
-    /// 裸 [Authorize] 端点由 FurionBearer 方案认证。
+    /// 裸 <c>[Authorize]</c> 端点由 <c>FurionBearer</c> 方案认证。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -287,6 +287,63 @@ public sealed class FurionAuthorizationPolarityTests
             }
 
             await Assert.That(gate.ValidateCalls).IsEqualTo(2);
+        }
+        finally
+        {
+            if (app is not null)
+            {
+                await app.StopBoundedAsync(cancellationToken: cancellationToken);
+            }
+
+            loadContext?.Unload();
+            TestHelpers.TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证裸 <c>[Authorize]</c> 端点同样执行租户一致性校验
+    /// </summary>
+    /// <remarks>
+    /// 裸 <c>[Authorize]</c> 归一为 <c>Furion</c> 策略后，请求租户与令牌租户不一致必须回 403 问题信封。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task BareAuthorize_TenantMismatch_ReturnsProblemJson(CancellationToken cancellationToken)
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        WebApplication? app = null;
+        AssemblyLoadContext? loadContext = null;
+        try
+        {
+            var (started, baseUrl, context) = await StartWithPluginAsync(
+                directory,
+                gate: new TenantMismatchGate(),
+                tenant: new StubTenantResolver("tenant-b"));
+            app = started;
+            loadContext = context;
+            using var client = new HttpClient();
+            var url = baseUrl + "/furion/auth-polarity/bare/Index";
+
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(15);
+            var status = HttpStatusCode.NotFound;
+            var body = string.Empty;
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "any-token");
+                using var response = await client.SendAsync(request, cancellationToken);
+                status = response.StatusCode;
+                body = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (status != HttpStatusCode.NotFound)
+                {
+                    break;
+                }
+
+                await Task.Delay(100, cancellationToken);
+            }
+
+            await Assert.That(status).IsEqualTo(HttpStatusCode.Forbidden);
+            await Assert.That(body).Contains(FurionAuthenticationErrorCodes.Forbidden);
         }
         finally
         {
@@ -360,7 +417,7 @@ public sealed class FurionAuthorizationPolarityTests
                 },
                 State = FurionPluginState.Enabled,
                 InstallPath = adminRoot,
-                InstalledAt = DateTimeOffset.UtcNow
+                InstalledAtUtc = DateTimeOffset.UtcNow
             };
 
             var (started, baseUrl, context) = await StartWithPluginAsync(directory, adminMount);
@@ -402,7 +459,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 验证管理台前端未声明 no-store 时保持默认缓存
+    /// 验证管理台前端未声明 <c>no-store</c> 时保持默认缓存
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -430,7 +487,7 @@ public sealed class FurionAuthorizationPolarityTests
                 },
                 State = FurionPluginState.Enabled,
                 InstallPath = adminRoot,
-                InstalledAt = DateTimeOffset.UtcNow
+                InstalledAtUtc = DateTimeOffset.UtcNow
             };
 
             var (started, baseUrl, context) = await StartWithPluginAsync(directory, adminMount);
@@ -455,7 +512,7 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 验证大脑入口匿名端点逐项标注 AllowAnonymous
+    /// 验证大脑入口匿名端点逐项标注 <c>[AllowAnonymous]</c>
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

@@ -58,6 +58,32 @@ public sealed class FurionIdentityTokenRevokerTests
     }
 
     /// <summary>
+    /// 验证吊销后同步跟踪实体的并发令牌，后续保存不误报并发冲突
+    /// </summary>
+    /// <remarks>
+    /// 吊销用原子自增改令牌版本，跟踪实体里的旧版本会让后续整行保存撞并发令牌。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RevokeAll_SynchronizesTrackedConcurrencyToken(CancellationToken cancellationToken)
+    {
+        var now = new DateTimeOffset(2032, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        db.Users.Add(new FurionIdentityUser { Id = 1, Username = "u1", DisplayName = "U1", PasswordHash = "x" });
+        await db.SaveChangesAsync(cancellationToken);
+
+        var revoker = new FurionIdentityTokenRevoker(db, new FakeTimeProvider(now));
+        await revoker.RevokeAllAsync("1", cancellationToken);
+
+        var tracked = await db.Users.SingleAsync(user => user.Id == 1, cancellationToken);
+        tracked.DisplayName = "Renamed";
+        await db.SaveChangesAsync(cancellationToken);
+
+        await Assert.That(tracked.TokenVersion).IsEqualTo(1);
+    }
+
+    /// <summary>
     /// 创建带命令计数器的内存数据库
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

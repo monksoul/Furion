@@ -20,8 +20,7 @@ public sealed class FurionCacheEvictionOptions
     /// 是否在插件卸载时释放宿主缓存锚点，默认真
     /// </summary>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
-    [ConfigurationKeyName("Enabled")]
-    public bool CacheEvictionEnabled
+    public bool Enabled
     {
         get => _enabled;
         set
@@ -77,11 +76,12 @@ public sealed class FurionCacheEvictionOptions
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
     public IReadOnlyList<string> StaticSweepTargets
     {
-        get => _staticSweepTargets.AsReadOnly();
+        get => _staticSweepTargetsView;
         set
         {
             ThrowIfFrozen();
             _staticSweepTargets = value is null ? [] : [.. value];
+            _staticSweepTargetsView = _staticSweepTargets.AsReadOnly();
         }
     }
 
@@ -89,6 +89,11 @@ public sealed class FurionCacheEvictionOptions
     /// 第三方静态缓存清扫目标的存储字段
     /// </summary>
     private List<string> _staticSweepTargets = [];
+
+    /// <summary>
+    /// 第三方静态缓存清扫目标的只读视图
+    /// </summary>
+    private ReadOnlyCollection<string> _staticSweepTargetsView = new List<string>().AsReadOnly();
 
     /// <summary>
     /// 冻结标记
@@ -106,7 +111,8 @@ public sealed class FurionCacheEvictionOptions
             _enabled = _enabled,
             _disabledRules = [.. _disabledRules],
             _disabledRulesView = new List<string>(_disabledRules).AsReadOnly(),
-            _staticSweepTargets = StaticSweepTargets is null ? [] : [.. StaticSweepTargets]
+            _staticSweepTargets = [.. _staticSweepTargets],
+            _staticSweepTargetsView = new List<string>(_staticSweepTargets).AsReadOnly()
         };
     }
 

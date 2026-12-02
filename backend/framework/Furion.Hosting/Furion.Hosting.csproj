@@ -9,6 +9,8 @@
     <Description>Furion 宿主扩展包：提供插件管理面、受管重启与包签名的宿主侧接口。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
   </PropertyGroup>
 
   <ItemGroup>

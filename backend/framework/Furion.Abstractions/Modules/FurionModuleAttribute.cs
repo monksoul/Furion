@@ -16,12 +16,36 @@ namespace Furion.Modules;
 public sealed class FurionModuleAttribute : Attribute
 {
     /// <summary>
-    /// 本模块必须排在这些模块后面
+    /// 本模块必须排在其后的模块类型，未声明时为空
     /// </summary>
-    public Type[]? After { get; init; }
+    /// <remarks>
+    /// 赋值时复制一份，改动传入的数组不影响本特性。
+    /// </remarks>
+    public Type[]? After
+    {
+        get => _after;
+        init => _after = value is null ? null : [.. value];
+    }
 
     /// <summary>
-    /// 本模块必须排在这些模块前面
+    /// 本模块必须排在其前的模块类型，未声明时为空
     /// </summary>
-    public Type[]? Before { get; init; }
+    /// <remarks>
+    /// 赋值时复制一份，改动传入的数组不影响本特性。
+    /// </remarks>
+    public Type[]? Before
+    {
+        get => _before;
+        init => _before = value is null ? null : [.. value];
+    }
+
+    /// <summary>
+    /// 后置依赖类型数组
+    /// </summary>
+    private Type[]? _after;
+
+    /// <summary>
+    /// 前置依赖类型数组
+    /// </summary>
+    private Type[]? _before;
 }

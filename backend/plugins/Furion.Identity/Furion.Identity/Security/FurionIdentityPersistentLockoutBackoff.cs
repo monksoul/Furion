@@ -35,6 +35,25 @@ internal sealed class FurionIdentityPersistentLockoutBackoff
     public const int MaxLockoutHours = 24;
 
     /// <summary>
+    /// 进程内最多跟踪的账号数
+    /// </summary>
+    public const int MaxTrackedAccounts = 1024;
+
+    /// <summary>
+    /// 当前跟踪的账号数
+    /// </summary>
+    public int TrackedCount
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _persistentLockouts.Count;
+            }
+        }
+    }
+
+    /// <summary>
     /// 统计账号在退避窗口内的持久锁定次数
     /// </summary>
     /// <param name="normalizedUserName">规范化用户名</param>
@@ -85,6 +104,15 @@ internal sealed class FurionIdentityPersistentLockoutBackoff
         {
             if (!_persistentLockouts.TryGetValue(normalizedUserName, out var occurrences))
             {
+                if (_persistentLockouts.Count >= MaxTrackedAccounts)
+                {
+                    EvictUnderLock(nowUtc);
+                    if (_persistentLockouts.Count >= MaxTrackedAccounts)
+                    {
+                        return;
+                    }
+                }
+
                 occurrences = [];
                 _persistentLockouts[normalizedUserName] = occurrences;
             }
@@ -95,30 +123,39 @@ internal sealed class FurionIdentityPersistentLockoutBackoff
     }
 
     /// <summary>
-    /// 判断账号在退避窗口内是否还有持久锁定预算
+    /// 清理过期账号并淘汰最久未记录的账号
     /// </summary>
-    /// <param name="normalizedUserName">规范化用户名</param>
+    /// <remarks>
+    /// 过期账号清完后仍然满额时淘汰最久未记录的账号。
+    /// </remarks>
     /// <param name="nowUtc">当前时刻</param>
-    /// <returns>还有预算时为真</returns>
-    /// <exception cref="ArgumentNullException">规范化用户名为空时抛出</exception>
-    public bool HasBudget(string normalizedUserName, DateTimeOffset nowUtc)
+    private void EvictUnderLock(DateTimeOffset nowUtc)
     {
-        ArgumentNullException.ThrowIfNull(normalizedUserName);
-        lock (_sync)
+        var expired = new List<string>();
+        string? oldestKey = null;
+        var oldestAt = DateTimeOffset.MaxValue;
+        foreach (var pair in _persistentLockouts)
         {
-            if (!_persistentLockouts.TryGetValue(normalizedUserName, out var occurrences))
+            pair.Value.RemoveAll(at => nowUtc - at >= s_window);
+            if (pair.Value.Count == 0)
             {
-                return true;
+                expired.Add(pair.Key);
             }
-
-            occurrences.RemoveAll(at => nowUtc - at >= s_window);
-            if (occurrences.Count == 0)
+            else if (pair.Value[^1] < oldestAt)
             {
-                _persistentLockouts.Remove(normalizedUserName);
-                return true;
+                oldestAt = pair.Value[^1];
+                oldestKey = pair.Key;
             }
+        }
 
-            return occurrences.Count < MaxPersistentLockoutsPerWindow;
+        foreach (var key in expired)
+        {
+            _ = _persistentLockouts.Remove(key);
+        }
+
+        if (_persistentLockouts.Count >= MaxTrackedAccounts && oldestKey is not null)
+        {
+            _ = _persistentLockouts.Remove(oldestKey);
         }
     }
 

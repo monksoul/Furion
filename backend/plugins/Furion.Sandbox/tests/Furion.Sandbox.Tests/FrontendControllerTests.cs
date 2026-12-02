@@ -110,6 +110,6 @@ public sealed class FrontendControllerTests
         Manifest = manifest,
         State = FurionPluginState.Enabled,
         InstallPath = "/opt/plugins/" + pluginId,
-        InstalledAt = DateTimeOffset.UnixEpoch
+        InstalledAtUtc = DateTimeOffset.UnixEpoch
     };
 }

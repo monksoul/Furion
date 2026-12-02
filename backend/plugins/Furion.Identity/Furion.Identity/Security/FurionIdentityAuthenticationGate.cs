@@ -30,6 +30,11 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
     public const string TokenVersionClaimType = "furion:token_version";
 
     /// <summary>
+    /// 必须先修改口令的声明类型
+    /// </summary>
+    public const string MustChangePasswordClaimType = "furion:must_change_password";
+
+    /// <summary>
     /// 通配权限标识，持有时放行全部权限检查
     /// </summary>
     public const string WildcardPermission = FurionDefaults.WildcardPermission;
@@ -80,7 +85,7 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
             return null;
         }
 
-        var current = await _db.Users.AsNoTracking().Where(user => user.Id == userId).Select(user => new { user.TokenVersion, user.IsEnabled, user.DisplayName, user.Email }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var current = await _db.Users.AsNoTracking().Where(user => user.Id == userId).Select(user => new { user.TokenVersion, user.IsEnabled, user.DisplayName, user.Email, user.MustChangePassword }).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (current is null || !current.IsEnabled || current.TokenVersion != tokenVersion)
         {
             return null;
@@ -108,6 +113,11 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
             claims.Add(new Claim(FurionDefaults.TenantClaimType, tenantId));
         }
 
+        if (current.MustChangePassword)
+        {
+            claims.Add(new Claim(MustChangePasswordClaimType, bool.TrueString));
+        }
+
         var identity = new ClaimsIdentity(claims, "furion");
         return new ClaimsPrincipal(identity);
     }
@@ -115,12 +125,28 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
     /// <inheritdoc />
     /// <remarks>
     /// 所需权限标识为空时仅要求已登录。
+    /// 必须先修改口令的账号对所有非空权限检查返回假。
     /// 持有精确权限码、通配 <c>*</c> 或父级 <c>manage</c> 时放行。
     /// </remarks>
     /// <exception cref="ArgumentNullException">主体为空时抛出</exception>
     public Task<bool> CheckPermissionAsync(ClaimsPrincipal principal, string permission, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(principal);
-        return principal.Identity?.IsAuthenticated != true ? Task.FromResult(false) : Task.FromResult(string.IsNullOrEmpty(permission) || FurionPermissionMatcher.Grants(principal, permission, PermissionClaimType));
+        if (principal.Identity?.IsAuthenticated != true)
+        {
+            return Task.FromResult(false);
+        }
+
+        if (string.IsNullOrEmpty(permission))
+        {
+            return Task.FromResult(true);
+        }
+
+        if (principal.HasClaim(static claim => claim.Type == MustChangePasswordClaimType))
+        {
+            return Task.FromResult(false);
+        }
+
+        return Task.FromResult(FurionPermissionMatcher.Grants(principal, permission, PermissionClaimType));
     }
 }

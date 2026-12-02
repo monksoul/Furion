@@ -15,6 +15,7 @@ namespace Furion.Plugins.Runtime;
 /// </summary>
 /// <remarks>
 /// 插件数量含开发模式插件。
+/// 失败插件逐条输出失败摘要与修复建议。
 /// 关闭启动横幅开关后不输出。
 /// </remarks>
 internal sealed class FurionStartupBannerHost : IHostedService
@@ -60,7 +61,7 @@ internal sealed class FurionStartupBannerHost : IHostedService
     private readonly IServiceProvider? _services;
 
     /// <summary>
-    /// 宿主服务器，空时不打印监听地址
+    /// 宿主服务器，为空时不打印监听地址
     /// </summary>
     private readonly IServer? _server;
 
@@ -84,9 +85,9 @@ internal sealed class FurionStartupBannerHost : IHostedService
     /// <param name="state">启动横幅计时状态</param>
     /// <param name="facts">启动期已观测到的安全事实</param>
     /// <param name="lifetime">宿主生命周期，应用启动完成后才输出横幅</param>
-    /// <param name="server">宿主服务器，默认空时不打印监听地址</param>
-    /// <param name="notices">启动通知收集器，默认空时使用空收集器</param>
-    /// <param name="services">宿主服务容器，默认空时不声明认证口径</param>
+    /// <param name="server">宿主服务器，默认空，为空时不打印监听地址</param>
+    /// <param name="notices">启动通知收集器，默认空，为空时使用空收集器</param>
+    /// <param name="services">宿主服务容器，默认空，为空时不声明认证口径</param>
     /// <exception cref="ArgumentNullException">任一非可选依赖为空时抛出</exception>
     public FurionStartupBannerHost(IFurionPluginRegistry registry, ILogger<FurionStartupBannerHost> logger, IHostEnvironment environment, FurionOptions options, FurionStartupBannerState state,
         FurionProductionSafetyFacts facts, IHostApplicationLifetime lifetime, IServer? server = null, FurionStartupNoticeCollector? notices = null, IServiceProvider? services = null)
@@ -146,6 +147,26 @@ internal sealed class FurionStartupBannerHost : IHostedService
         _logger.LogInformation(
             "Furion {Version} ready\n      runtime      {Runtime}\n      environment  {Environment}\n      auth         {Auth}\n      keys         {Keys}\n      listen       {Listen}\n      root         {Root}\n      console      {Console}\n      route        {RoutePrefix}\n      plugins      {ActivatedCount} activated, {FailedCount} failed, {TotalCount} installed\n      pending      {RestartCount} plugin(s) need a host restart to release residue\n      startup      {StartupMilliseconds:0.0} ms{NoticeLines}",
             version, RuntimeInformation.FrameworkDescription, _environment.EnvironmentName, auth, keys, listen, root, console, _options.RoutePrefix, activatedCount, failedCount, records.Count, restartCount, _state.Elapsed.TotalMilliseconds, FormatNoticeLines());
+
+        foreach (var record in records)
+        {
+            if (record.State is FurionPluginState.Failed)
+            {
+                _logger.LogError(
+                    "plugin       {PluginId} {Version} failed to activate\n      failure      {Failure}\n      remedy       fix the reported cause, then reload the plugin from the admin console or restart the host",
+                    record.PluginId,
+                    record.Manifest.Version,
+                    record.Failure ?? "unknown");
+            }
+            else if (record.State is FurionPluginState.Enabled && _logger.IsEnabled(LogLevel.Debug))
+            {
+                _logger.LogDebug(
+                    "plugin       {PluginId} {Version} activated from {InstallPath}",
+                    record.PluginId,
+                    record.Manifest.Version,
+                    record.InstallPath);
+            }
+        }
     }
 
     /// <summary>

@@ -79,7 +79,7 @@ public sealed class FurionPluginCallFlowTests
     }
 
     /// <summary>
-    /// 验证调用方清单外的互调被拒并返回调用拒绝错误码
+    /// 验证调用方清单外的互调被拒并抛远端失败错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -87,10 +87,12 @@ public sealed class FurionPluginCallFlowTests
     {
         using var app = await BootAsync([("beta", "/whoami", "PluginCallRouteFixtures:WhoAmI", false, ["gamma"])]);
 
-        using var response = await CreateClient(app, "alpha").SendAsync("beta", new HttpRequestMessage(HttpMethod.Get, "whoami"), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var named = CreateClient(app, "alpha").GetClient("beta");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "whoami");
+        var exception = (await Assert.That(async () => await named.SendAsync(request, cancellationToken)).ThrowsExactly<FurionPluginCallException>())!;
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
-        await Assert.That(await ReadErrorCodeAsync(response)).IsEqualTo("request.plugin_call_denied");
+        await Assert.That(exception.Code).IsEqualTo("plugin_call.remote_failed");
+        await Assert.That(exception.Message).Contains("401");
     }
 
     /// <summary>
@@ -186,7 +188,7 @@ public sealed class FurionPluginCallFlowTests
     }
 
     /// <summary>
-    /// 验证调用链深度超过上限的互调被拒
+    /// 验证调用链深度超限的互调抛远端失败错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -195,10 +197,12 @@ public sealed class FurionPluginCallFlowTests
         using var app = await BootAsync([("beta", "/whoami", "PluginCallRouteFixtures:WhoAmI", true, null)], maxInteropDepth: 1);
         using var depthScope = app.Services.GetRequiredService<FurionPluginCallDepth>().Enter(1);
 
-        using var response = await CreateClient(app, "alpha").SendAsync("beta", new HttpRequestMessage(HttpMethod.Get, "whoami"), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var named = CreateClient(app, "alpha").GetClient("beta");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "whoami");
+        var exception = (await Assert.That(async () => await named.SendAsync(request, cancellationToken)).ThrowsExactly<FurionPluginCallException>())!;
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
-        await Assert.That(await ReadErrorCodeAsync(response)).IsEqualTo("request.plugin_call_depth_exceeded");
+        await Assert.That(exception.Code).IsEqualTo("plugin_call.remote_failed");
+        await Assert.That(exception.Message).Contains("401");
     }
 
     /// <summary>

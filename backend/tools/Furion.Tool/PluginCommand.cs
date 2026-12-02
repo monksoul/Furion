@@ -293,14 +293,17 @@ internal static class PluginCommand
     /// <summary>
     /// 按宿主拒绝码给出修复建议
     /// </summary>
+    /// <remarks>
+    /// 修复建议为英文一句话，有可执行命令时一并给出。
+    /// </remarks>
     /// <param name="code">宿主返回的错误码</param>
-    /// <returns>修复建议与建议命令，无命令时为空</returns>
-    private static (string Remediation, string? Command) ResolveHostRejectionRemediation(string? code) => code switch
+    /// <returns>修复建议与可执行命令，无命令时为空</returns>
+    internal static (string Remediation, string? Command) ResolveHostRejectionRemediation(string? code) => code switch
     {
-        FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", "furion plugin upgrade --http <management-base> --token $env:FURION_TOKEN --allow-downgrade <package.fpkg>"),
-        "plugin.unsigned_denied" => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", "furion plugin install --http <management-base> --token $env:FURION_TOKEN --allow-unsigned <package.fpkg>"),
-        "plugin.reserved_identity_conflict" => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", "furion plugin install --http <management-base> --token $env:FURION_TOKEN --override-reserved-identity <package.fpkg>"),
-        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", "furion plugin uninstall --http <management-base> --token $env:FURION_TOKEN --confirm-system <plugin-id>"),
+        FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", "furion upgrade --http <management-base> --token $env:FURION_TOKEN --allow-downgrade <package.fpkg>"),
+        FurionDefaults.PluginTrustUnsignedCode => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", "furion install --http <management-base> --token $env:FURION_TOKEN --allow-unsigned <package.fpkg>"),
+        FurionDefaults.PluginIdReservedCode => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", "furion install --http <management-base> --token $env:FURION_TOKEN --override-reserved-identity <package.fpkg>"),
+        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", "furion uninstall --http <management-base> --token $env:FURION_TOKEN --confirm-system <plugin-id>"),
         _ => ("Inspect the host logs for the attributed error code, then retry.", null)
     };
 
@@ -563,8 +566,11 @@ internal static class PluginCommand
     private sealed class PluginSettings
     {
         /// <summary>
-        /// 管理面连接选项，令牌默认取 <c>FURION_TOKEN</c>
+        /// 管理面连接选项
         /// </summary>
+        /// <remarks>
+        /// 令牌默认取 <c>FURION_TOKEN</c>。
+        /// </remarks>
         public CliConnectionOptions Connection { get; } = CliConnectionOptions.Create();
 
         /// <summary>

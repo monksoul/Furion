@@ -218,7 +218,7 @@ public sealed class FurionPluginInstallCrashWindowTests
         Manifest = new FurionPluginManifest { Id = pluginId, Name = pluginId, Version = version, Entry = pluginId + ".dll" },
         State = FurionPluginState.Enabled,
         InstallPath = Path.Combine("install", pluginId),
-        InstalledAt = DateTimeOffset.UnixEpoch,
+        InstalledAtUtc = DateTimeOffset.UnixEpoch,
         Entry = pluginId + ".dll"
     };
 

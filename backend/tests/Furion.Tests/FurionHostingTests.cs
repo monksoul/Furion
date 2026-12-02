@@ -477,7 +477,7 @@ public sealed class FurionHostingTests
                 Manifest = new FurionPluginManifest { Id = "fixture", Name = "fixture", Version = "1.0.0" },
                 State = FurionPluginState.Enabled,
                 InstallPath = pluginDirectory,
-                InstalledAt = DateTimeOffset.UnixEpoch,
+                InstalledAtUtc = DateTimeOffset.UnixEpoch,
                 Entry = "Furion.Tests.StartupFixtures.dll"
             }, cancellationToken);
 

@@ -311,7 +311,7 @@ internal sealed class FurionPluginPendingUpgradeApplier
                 Manifest = manifest,
                 State = previous.State,
                 InstallPath = installPath,
-                InstalledAt = previous.InstalledAt,
+                InstalledAtUtc = previous.InstalledAtUtc,
                 Entry = entry,
                 Failure = previous.Failure,
                 Signature = manifest.Signature,

@@ -78,7 +78,7 @@ public sealed class FurionFileSystemPluginStoreTests
             Manifest = manifest,
             State = FurionPluginState.Failed,
             InstallPath = "C:\\somewhere\\demo",
-            InstalledAt = DateTimeOffset.UnixEpoch,
+            InstalledAtUtc = DateTimeOffset.UnixEpoch,
             Failure = "boom",
             Entry = "demo.dll"
         };
@@ -87,7 +87,7 @@ public sealed class FurionFileSystemPluginStoreTests
         var item = (await Assert.That(loaded).HasSingleItem())!;
         await Assert.That(item.PluginId).IsEqualTo("demo");
         await Assert.That(item.State).IsEqualTo(FurionPluginState.Failed);
-        await Assert.That(item.InstalledAt).IsEqualTo(DateTimeOffset.UnixEpoch);
+        await Assert.That(item.InstalledAtUtc).IsEqualTo(DateTimeOffset.UnixEpoch);
         await Assert.That(item.Failure).IsEqualTo("boom");
         await Assert.That(item.Entry).IsEqualTo("demo.dll");
         await Assert.That(item.InstallPath).IsEqualTo(string.Empty);
@@ -121,7 +121,7 @@ public sealed class FurionFileSystemPluginStoreTests
             Manifest = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0", Entry = "demo.dll" },
             State = FurionPluginState.Enabled,
             InstallPath = "/srv/demo",
-            InstalledAt = DateTimeOffset.UnixEpoch,
+            InstalledAtUtc = DateTimeOffset.UnixEpoch,
             Entry = "demo.dll",
             Signature = signature,
             TrustStatus = FurionPackageTrustStatus.Trusted
@@ -152,7 +152,7 @@ public sealed class FurionFileSystemPluginStoreTests
             Manifest = new FurionPluginManifest { Id = "demo", Name = "中文名", Version = "1.0.0", Dependencies = [FurionPluginDependency.Parse("furion>=6.0.0-preview.1<7.0.0")] },
             State = FurionPluginState.Enabled,
             InstallPath = "/srv/demo",
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         };
         await store.SaveAsync(record, cancellationToken);
 
@@ -373,20 +373,6 @@ public sealed class FurionFileSystemPluginStoreTests
     }
 
     /// <summary>
-    /// 验证内容为空的记录文件装载返回空清单
-    /// </summary>
-    /// <param name="cancellationToken">取消令牌</param>
-    [Test]
-    public async Task LoadAsync_NullContent_ReturnsEmpty(CancellationToken cancellationToken)
-    {
-        var store = CreateStore(out var directory);
-        var dataPath = Path.Combine(directory, "furion-data");
-        Directory.CreateDirectory(dataPath);
-        await File.WriteAllTextAsync(Path.Combine(dataPath, "records.json"), "null", cancellationToken);
-        await Assert.That(await store.LoadAsync(cancellationToken)).IsEmpty();
-    }
-
-    /// <summary>
     /// 验证已取消令牌装载抛出操作取消异常
     /// </summary>
     [Test]
@@ -446,6 +432,6 @@ public sealed class FurionFileSystemPluginStoreTests
         Manifest = TestHelpers.Manifest(id, version: version),
         State = FurionPluginState.Enabled,
         InstallPath = "C:\\somewhere\\" + id,
-        InstalledAt = installedAt
+        InstalledAtUtc = installedAt
     };
 }

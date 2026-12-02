@@ -158,7 +158,7 @@ internal sealed class FurionOwnedEventBus : IFurionEventBus, IDisposable
         var scoped = new FurionEventSubscriptionQuery
         {
             PluginId = _ownerPluginId,
-            EventTypeName = query?.EventTypeName
+            EventType = query?.EventType
         };
 
         return [.. _inner.GetSubscriptions(scoped).Where(info => string.Equals(info.TenantId, tenantId, StringComparison.Ordinal))];

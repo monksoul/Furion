@@ -63,7 +63,7 @@ internal sealed class FurionDiscoveryGate
             _sharedWaiters.Enqueue(waiter);
         }
 
-        return await WaitAsync(waiter, timeout).ConfigureAwait(false) ? new Lease(this, true) : null;
+        return await WaitAsync(waiter, timeout, _sharedWaiters, exclusive: false).ConfigureAwait(false) ? new Lease(this, true) : null;
     }
 
     /// <summary>
@@ -87,16 +87,22 @@ internal sealed class FurionDiscoveryGate
             _exclusiveWaiters.Enqueue(waiter);
         }
 
-        return await WaitAsync(waiter, timeout).ConfigureAwait(false) ? new Lease(this, false) : null;
+        return await WaitAsync(waiter, timeout, _exclusiveWaiters, exclusive: true).ConfigureAwait(false) ? new Lease(this, false) : null;
     }
 
     /// <summary>
-    /// 等待凭据就绪，超时后把等待项标记取消
+    /// 等待凭据就绪，超时后取消等待项并移出队列
     /// </summary>
+    /// <remarks>
+    /// 超时与授权同时发生时授权优先。
+    /// 取消失败说明等待项已被授权，调用方必须按取得凭据处理。
+    /// </remarks>
     /// <param name="waiter">等待项</param>
     /// <param name="timeout">等待上限</param>
-    /// <returns>超时内取得返回真</returns>
-    private static async Task<bool> WaitAsync(TaskCompletionSource<bool> waiter, TimeSpan timeout)
+    /// <param name="queue">该等待项所属的队列</param>
+    /// <param name="exclusive">是否为独占闸等待项</param>
+    /// <returns>取得凭据返回真，超时返回假</returns>
+    private async Task<bool> WaitAsync(TaskCompletionSource<bool> waiter, TimeSpan timeout, Queue<TaskCompletionSource<bool>> queue, bool exclusive)
     {
         try
         {
@@ -104,8 +110,42 @@ internal sealed class FurionDiscoveryGate
         }
         catch (TimeoutException)
         {
-            waiter.TrySetCanceled();
+            if (!waiter.TrySetCanceled())
+            {
+                return true;
+            }
+
+            RemoveQueuedWaiter(queue, waiter, exclusive);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// 把超时的等待项移出队列
+    /// </summary>
+    /// <param name="queue">等待项所属的队列</param>
+    /// <param name="waiter">超时的等待项</param>
+    /// <param name="exclusive">是否为独占闸等待项</param>
+    private void RemoveQueuedWaiter(Queue<TaskCompletionSource<bool>> queue, TaskCompletionSource<bool> waiter, bool exclusive)
+    {
+        lock (_sync)
+        {
+            if (!queue.Contains(waiter))
+            {
+                return;
+            }
+
+            var remaining = queue.Where(item => !ReferenceEquals(item, waiter)).ToArray();
+            queue.Clear();
+            foreach (var item in remaining)
+            {
+                queue.Enqueue(item);
+            }
+
+            if (exclusive)
+            {
+                _exclusivePending = queue.Count > 0;
+            }
         }
     }
 

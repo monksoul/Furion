@@ -179,7 +179,7 @@ public sealed class FurionIdentitySigningSecretStoreTests
 
         await Assert.That(security.AreAccessRulesProtected).IsTrue().Because("inherited access rules must be removed from the signing secret file.");
         await Assert.That(rules).IsNotEmpty();
-        await Assert.That(rules.All(rule => rule.AccessControlType == AccessControlType.Allow)).IsTrue();
+        await Assert.That(rules).All(rule => rule.AccessControlType == AccessControlType.Allow);
 
         var identities = rules.Select(rule => (SecurityIdentifier)rule.IdentityReference).ToArray();
         await Assert.That(identities).Contains(currentUser!);

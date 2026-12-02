@@ -235,19 +235,19 @@ public sealed class UsersController(
     /// 要求目标用户的权限不超过调用者当前权限
     /// </summary>
     /// <remarks>
-    /// 无请求上下文时跳过。
+    /// 无请求上下文时失败关闭。
     /// 未认证按零权限比较，目标带任何权限即拒绝。
     /// 持有通配或父级 <c>manage</c> 权限时视为持有。
     /// </remarks>
     /// <param name="id">目标用户标识</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="FurionIdentityException">目标用户权限超出调用者权限时抛出</exception>
+    /// <exception cref="FurionIdentityException">目标用户权限超出调用者权限或取不到请求上下文时抛出</exception>
     private async Task EnsureTargetWithinCallerAsync(int id, CancellationToken cancellationToken)
     {
         var httpContext = httpContextAccessor.HttpContext;
         if (httpContext is null)
         {
-            return;
+            throw FurionIdentityException.RoleAssignmentEscalation();
         }
 
         var targetRoles = await directory.GetAllUserRolesAsync(id, cancellationToken).ConfigureAwait(false);
@@ -262,17 +262,17 @@ public sealed class UsersController(
     /// 校验待分配角色的权限不超过调用者
     /// </summary>
     /// <remarks>
-    /// 未认证时跳过校验。
+    /// 无请求上下文或未认证时失败关闭。
     /// </remarks>
     /// <param name="roleIds">待分配角色标识</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="FurionIdentityException">角色权限超出调用者权限时抛出</exception>
+    /// <exception cref="FurionIdentityException">角色权限超出调用者权限或取不到已认证调用方时抛出</exception>
     private async Task EnsureRoleAssignmentAllowedAsync(IReadOnlyList<int> roleIds, CancellationToken cancellationToken)
     {
         var httpContext = httpContextAccessor.HttpContext;
         if (httpContext?.User.Identity?.IsAuthenticated != true)
         {
-            return;
+            throw FurionIdentityException.RoleAssignmentEscalation();
         }
 
         var granted = await roles.GetPermissionsForRoleIdsAsync(roleIds, cancellationToken).ConfigureAwait(false);

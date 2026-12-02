@@ -21,7 +21,6 @@ namespace Furion.Tests;
 /// 装载上下文是 .NET 隔离程序集的容器，卸载后程序集才能回收。
 /// 覆盖激活、停用、端点注册、资源释放与装载上下文回收。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginRuntimeHostTests
 {
     /// <summary>
@@ -99,7 +98,7 @@ public sealed class FurionPluginRuntimeHostTests
             Manifest = TestHelpers.Manifest("deferred-plugin"),
             State = FurionPluginState.Enabled,
             InstallPath = context.TempDirectory,
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         };
         await context.Store.SaveAsync(record, cancellationToken);
         var pluginAssembly = loadContext.LoadFromAssemblyPath(Path.Combine(AppContext.BaseDirectory, "Furion.TestPlugin.dll"));
@@ -389,7 +388,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 验证模块构建回调抛异常时报 module.failed 并带插件与模块标识
+    /// 验证模块构建回调抛异常时报 <c>module.failed</c> 并带插件与模块标识
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -649,7 +648,7 @@ public sealed class FurionPluginRuntimeHostTests
             },
             State = FurionPluginState.Enabled,
             InstallPath = dir.Path,
-            InstalledAt = DateTimeOffset.UtcNow,
+            InstalledAtUtc = DateTimeOffset.UtcNow,
             Entry = "Furion.TestPlugin.dll"
         };
 
@@ -1600,7 +1599,7 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
         Manifest = TestHelpers.Manifest("test-plugin"),
         State = FurionPluginState.Enabled,
         InstallPath = installPath,
-        InstalledAt = DateTimeOffset.UtcNow,
+        InstalledAtUtc = DateTimeOffset.UtcNow,
         Entry = entry
     };
 

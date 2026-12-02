@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Storage;
 using System.Diagnostics;
 
 namespace Furion.Tool;
@@ -409,9 +410,149 @@ internal static class NewCommand
         }
 
         settings.Name = positional[0];
+        if (!IsValidProjectName(settings.Name))
+        {
+            error = $"The project name '{settings.Name}' is not valid: use letters, digits, '_' or '.', start with a letter or '_', do not start a segment with a digit, and avoid C# keywords.";
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(settings.PluginId) && !IsValidPluginId(settings.PluginId))
+        {
+            error = $"The plugin id '{settings.PluginId}' is not valid: use lowercase letters and digits joined by single hyphens, at most 128 characters, and avoid reserved ids.";
+            return false;
+        }
+
         error = null;
         return true;
     }
+
+    /// <summary>
+    /// C# 保留关键字
+    /// </summary>
+    private static readonly HashSet<string> s_csharpKeywords = new(StringComparer.Ordinal)
+    {
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked",
+        "class", "const", "continue", "decimal", "default", "delegate", "do", "double", "else",
+        "enum", "event", "explicit", "extern", "false", "finally", "fixed", "float", "for",
+        "foreach", "goto", "if", "implicit", "in", "int", "interface", "internal", "is", "lock",
+        "long", "namespace", "new", "null", "object", "operator", "out", "override", "params",
+        "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short",
+        "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true",
+        "try", "typeof", "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual",
+        "void", "volatile", "while"
+    };
+
+    /// <summary>
+    /// 校验项目名符合命名空间字符规则并避开 C# 关键字
+    /// </summary>
+    /// <param name="name">项目名</param>
+    /// <returns>合法返回真</returns>
+    private static bool IsValidProjectName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name[0] == '.')
+        {
+            return false;
+        }
+
+        for (var index = 0; index < name.Length; index++)
+        {
+            var character = name[index];
+            if (character == '.')
+            {
+                if (index == 0 || index == name.Length - 1 || name[index - 1] == '.')
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            if (!char.IsAsciiLetterOrDigit(character) && character != '_')
+            {
+                return false;
+            }
+
+            if (index == 0 && char.IsAsciiDigit(character))
+            {
+                return false;
+            }
+
+            if (index > 0 && name[index - 1] == '.' && char.IsAsciiDigit(character))
+            {
+                return false;
+            }
+        }
+
+        foreach (var segment in name.Split('.'))
+        {
+            if (s_csharpKeywords.Contains(segment))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 校验插件标识符合命名规则
+    /// </summary>
+    /// <remarks>
+    /// 合法标识由小写字母、数字与单个连字符组成，最长 128 个字符。
+    /// 保留标识、官方前缀与 Windows 保留设备名不能用。
+    /// </remarks>
+    /// <param name="pluginId">插件标识</param>
+    /// <returns>合法返回真</returns>
+    private static bool IsValidPluginId(string pluginId)
+    {
+        if (pluginId.Length is 0 or > 128 || s_reservedPluginIds.Contains(pluginId)
+            || pluginId.StartsWith("furion-", StringComparison.Ordinal)
+            || FurionReservedDeviceNames.IsReservedPortName(pluginId))
+        {
+            return false;
+        }
+
+        var previousHyphen = false;
+        for (var index = 0; index < pluginId.Length; index++)
+        {
+            var character = pluginId[index];
+            if (character == '-')
+            {
+                if (index == 0 || index == pluginId.Length - 1 || previousHyphen)
+                {
+                    return false;
+                }
+
+                previousHyphen = true;
+                continue;
+            }
+
+            if (!char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character))
+            {
+                return false;
+            }
+
+            previousHyphen = false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 不能作为插件标识的保留名
+    /// </summary>
+    /// <remarks>
+    /// 大脑标识、认证路由段与大脑数据目录下的保留目录名。
+    /// </remarks>
+    private static readonly HashSet<string> s_reservedPluginIds = new(StringComparer.Ordinal)
+    {
+        "furion",
+        "auth",
+        "records",
+        "licenses",
+        "trust",
+        "integrity"
+    };
 
     /// <summary>
     /// dotnet 命令等待上限，5 分钟

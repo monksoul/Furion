@@ -131,6 +131,39 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
+    /// 验证数据目录锁被占时变更等锁不阻塞读路径
+    /// </summary>
+    /// <remarks>
+    /// 变更等锁期间读路径不得被阻塞。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ConcurrentMutations_DoNotBlockCallerThread(CancellationToken cancellationToken)
+    {
+        var ledger = CreateLedger(out var directory);
+        ledger.RegisterRestart("seed", "1.0.0", "install");
+        var ledgerDirectory = Path.GetDirectoryName(Directory.GetFiles(directory, "pending.json", SearchOption.AllDirectories).Single())!;
+        using var heldLock = new FileStream(
+            Path.Combine(ledgerDirectory, ".furion-data.lock"),
+            FileMode.OpenOrCreate,
+            FileAccess.ReadWrite,
+            FileShare.None);
+
+        var mutation = Task.Run(() => ledger.RegisterRestart("demo", "2.0.0", "upgrade"), cancellationToken);
+        await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken); // furion-wait-discipline-ignore: 20ms startup window so the mutation task reaches the cross-process lock wait | 为何有界: 固定 20 毫秒一次，随后等待由取消令牌与用例超时兜底
+        var stopwatch = Stopwatch.StartNew();
+        var restarts = ledger.GetRestarts();
+        stopwatch.Stop();
+
+        await Assert.That(restarts).Contains(entry => entry.PluginId == "seed");
+        await Assert.That(stopwatch.Elapsed).IsLessThan(TimeSpan.FromMilliseconds(150))
+            .Because("holding the cross-process data lock must not block the in-process read path.");
+
+        await mutation;
+        await Assert.That(ledger.GetRestarts()).Contains(entry => entry.PluginId == "demo");
+    }
+
+    /// <summary>
     /// 验证禁用登记不覆盖同插件的待重启升级条目
     /// </summary>
     [Test]

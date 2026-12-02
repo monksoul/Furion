@@ -138,6 +138,12 @@ internal sealed partial class FurionPluginRegistry
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                if (contextReference is not null)
+                {
+                    _ledger.RegisterRestart(pluginId, version, FurionDefaults.PendingRestartReasonUnload);
+                    _ = _reclamation.Schedule(pluginId, version, contextReference, eraseInstall: false, eraseData: false, FurionDefaults.PendingRestartReasonUnload);
+                }
+
                 await RecoverReloadAsync(record);
                 await PublishReloadFailedAsync(pluginId, ex.Message, CancellationToken.None);
                 throw;
@@ -149,6 +155,10 @@ internal sealed partial class FurionPluginRegistry
             }
 
             _reclamation.TryGetHandle(pluginId, out var reclamationTail, out var unloadedContext);
+            if (unloadedContext is null)
+            {
+                _ = _reclamation.TryGetContext(pluginId, out unloadedContext);
+            }
             var deferredSelfRelease = _host is FurionPluginRuntimeHost selfReleasingHost && selfReleasingHost.HasPendingDeferredSelfRelease(pluginId);
             if (!deferredSelfRelease && (reclamationTail is not null || FurionPluginLoadContextProbe.IsAlive(unloadedContext)))
             {
@@ -360,51 +370,70 @@ internal sealed partial class FurionPluginRegistry
         var disabledAssembly = _host.GetAssembly(pluginId);
         var contextReference = CreateContextReference(disabledAssembly);
         var deactivated = false;
+        ExceptionDispatchInfo? deactivationError = null;
         try
         {
-            await DeactivateEntryAsync(record, FurionDiscoveryRetireReason.Disabled, cancellationToken);
-            deactivated = true;
-            FurionSharedContracts.Remove(pluginId);
-            var deactivationDeferred = _ledger.GetRestarts().Any(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
-                                                                          && (string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonDisable, StringComparison.Ordinal)
-                                                                              || string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUnload, StringComparison.Ordinal)));
-
-            var disabled = record with { State = FurionPluginState.Disabled, Failure = null };
             try
             {
-                await _store.SaveAsync(disabled, cancellationToken);
+                await DeactivateEntryAsync(record, FurionDiscoveryRetireReason.Disabled, cancellationToken);
+                deactivated = true;
             }
-            catch
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _ = await ActivateRecordAsync(record, CancellationToken.None).ConfigureAwait(false);
-                throw;
+                deactivationError = ExceptionDispatchInfo.Capture(ex);
+                if (contextReference is not null)
+                {
+                    _ledger.RegisterRestart(pluginId, record.Manifest.Version, FurionDefaults.PendingRestartReasonDisable);
+                }
             }
 
-            lock (_sync)
+            if (deactivationError is null)
             {
-                _records[pluginId] = disabled;
-            }
+                FurionSharedContracts.Remove(pluginId);
+                var deactivationDeferred = _ledger.GetRestarts().Any(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
+                                                                              && (string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonDisable, StringComparison.Ordinal)
+                                                                                  || string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUnload, StringComparison.Ordinal)));
 
-            if (!deactivationDeferred
-                && !_ledger.GetRestarts().Any(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
-                    && string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUpgrade, StringComparison.Ordinal)))
-            {
-                _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonUnload);
-                _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonDisable);
-            }
+                var disabled = record with { State = FurionPluginState.Disabled, Failure = null };
+                try
+                {
+                    await _store.SaveAsync(disabled, cancellationToken);
+                }
+                catch
+                {
+                    _ = await ActivateRecordAsync(record, CancellationToken.None).ConfigureAwait(false);
+                    throw;
+                }
 
-            RefreshMountCaches();
-            await _eventBus.PublishAsync(new FurionPluginDisabledEvent(pluginId), CancellationToken.None);
-            return [disabled];
+                lock (_sync)
+                {
+                    _records[pluginId] = disabled;
+                }
+
+                if (!deactivationDeferred
+                    && !_ledger.GetRestarts().Any(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
+                        && string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUpgrade, StringComparison.Ordinal)))
+                {
+                    _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonUnload);
+                    _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonDisable);
+                }
+
+                RefreshMountCaches();
+                await _eventBus.PublishAsync(new FurionPluginDisabledEvent(pluginId), CancellationToken.None);
+                return [disabled];
+            }
         }
         finally
         {
             disabledAssembly = null;
-            if (deactivated)
+            if (deactivated || contextReference is not null)
             {
                 _ = _reclamation.Schedule(pluginId, record.Manifest.Version, contextReference, eraseInstall: false, eraseData: false, FurionDefaults.PendingRestartReasonDisable);
             }
         }
+
+        deactivationError?.Throw();
+        return [];
     }
 
     /// <summary>

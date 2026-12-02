@@ -232,7 +232,7 @@ public sealed class FurionRootMountTests
     public async Task Load_PersistedRootMount_SetsActiveOccupier(CancellationToken cancellationToken)
     {
         using var testContext = new RegistryTestContext();
-        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "site", Manifest = RootManifest("site"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAt = DateTimeOffset.UtcNow }, cancellationToken);
+        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "site", Manifest = RootManifest("site"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAtUtc = DateTimeOffset.UtcNow }, cancellationToken);
 
         await testContext.Registry.InitializeAsync(cancellationToken);
 
@@ -333,7 +333,7 @@ public sealed class FurionRootMountTests
             Manifest = new FurionPluginManifest { Id = "site", Name = "site", Version = "1.0.0", MountAt = FurionPluginMountSlot.Root },
             State = FurionPluginState.Enabled,
             InstallPath = string.Empty,
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         }, cancellationToken);
         using var testContext = new RegistryTestContext(store: store);
         await ((IFurionPluginRegistryLifecycle)testContext.Registry).InitializeAsync(cancellationToken);

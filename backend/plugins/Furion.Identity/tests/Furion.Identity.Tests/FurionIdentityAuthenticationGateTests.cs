@@ -46,6 +46,50 @@ public sealed class FurionIdentityAuthenticationGateTests
     }
 
     /// <summary>
+    /// 验证必须先修改口令的用户仍能认证但权限检查失败关闭
+    /// </summary>
+    /// <remarks>
+    /// 认证仍成功并带必须先修改口令标记。
+    /// 权限检查对非空权限返回假，所需权限为空时返回真。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CheckPermissionAsync_MustChangePassword_DeniesPermissions(CancellationToken cancellationToken)
+    {
+        var tokens = new FurionIdentityTokenService(Secret("gate-token-signing"), NullLogger<FurionIdentityTokenService>.Instance, issuer: "furion-identity");
+        using var db = CreateContext(9);
+        var user = db.Users.Single(candidate => candidate.Id == 1);
+        user.MustChangePassword = true;
+        await db.SaveChangesAsync(cancellationToken);
+        var gate = new FurionIdentityAuthenticationGate(tokens, db, new HostTenant());
+
+        var principal = await gate.ValidateTokenAsync(tokens.Issue(1, "a", ["admin"], ["identity.users.view"]), cancellationToken);
+
+        await Assert.That(principal!.FindFirst(FurionIdentityAuthenticationGate.MustChangePasswordClaimType)).IsNotNull()
+            .Because("the bearer principal must carry the password-change-required flag.");
+        await Assert.That(await gate.CheckPermissionAsync(principal, "identity.users.view", cancellationToken)).IsFalse()
+            .Because("management permissions must stay closed until the initial password is replaced.");
+        await Assert.That(await gate.CheckPermissionAsync(principal, string.Empty, cancellationToken)).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证无需修改口令的用户权限检查照常放行
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CheckPermissionAsync_PasswordChanged_AllowsPermissions(CancellationToken cancellationToken)
+    {
+        var tokens = new FurionIdentityTokenService(Secret("gate-token-signing"), NullLogger<FurionIdentityTokenService>.Instance, issuer: "furion-identity");
+        using var db = CreateContext(9);
+        var gate = new FurionIdentityAuthenticationGate(tokens, db, new HostTenant());
+
+        var principal = await gate.ValidateTokenAsync(tokens.Issue(1, "a", ["admin"], ["identity.users.view"]), cancellationToken);
+
+        await Assert.That(principal!.FindFirst(FurionIdentityAuthenticationGate.MustChangePasswordClaimType)).IsNull();
+        await Assert.That(await gate.CheckPermissionAsync(principal, "identity.users.view", cancellationToken)).IsTrue();
+    }
+
+    /// <summary>
     /// 验证非法令牌不返回主体
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -203,7 +203,7 @@ public sealed class FurionPluginRegistryRestartTests
         var chain = await testContext.InstallAsync(TestHelpers.Manifest("a"));
         var record = (await Assert.That(chain).HasSingleItem())!;
         await Assert.That(record.State).IsEqualTo(FurionPluginState.Failed);
-        await Assert.That(record.Failure).IsEqualTo("boom");
+        await Assert.That(record.Failure).IsEqualTo(FurionDefaults.PluginActivationFailedCode + ": boom");
         await Assert.That(failed).IsEqualTo(1);
     }
 
@@ -614,7 +614,7 @@ public sealed class FurionPluginRegistryRestartTests
         public Assembly? GetAssembly(string pluginId) => null;
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetAssemblies() => [];
+        public IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies() => [];
 
         /// <inheritdoc />
         public object? GetPlugin(string pluginId) => null;

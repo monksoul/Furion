@@ -28,7 +28,6 @@ namespace Furion.Tests;
 /// Release 跑全量，Debug 跑缩小档，耗时只在 Release 判定。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginScaleLifecycleTests
 {
     /// <summary>
@@ -1020,7 +1019,7 @@ public sealed class FurionPluginScaleLifecycleTests
                 PluginId = id,
                 Manifest = new FurionPluginManifest { Id = id, Name = id, Version = "1.0.0", Dependencies = dependencies },
                 State = FurionPluginState.Enabled,
-                InstalledAt = DateTimeOffset.UtcNow,
+                InstalledAtUtc = DateTimeOffset.UtcNow,
                 InstallPath = "/scale/" + id
             });
         }
@@ -1045,7 +1044,7 @@ public sealed class FurionPluginScaleLifecycleTests
                 PluginId = id,
                 Manifest = new FurionPluginManifest { Id = id, Name = id, Version = "1.0.0", Dependencies = index == 0 ? [] : [root] },
                 State = FurionPluginState.Enabled,
-                InstalledAt = DateTimeOffset.UtcNow,
+                InstalledAtUtc = DateTimeOffset.UtcNow,
                 InstallPath = "/scale/" + id
             });
         }
@@ -1063,7 +1062,7 @@ public sealed class FurionPluginScaleLifecycleTests
         PluginId = record.PluginId,
         Manifest = new FurionPluginManifest { Id = record.PluginId, Name = record.Manifest.Name, Version = record.Manifest.Version, Dependencies = [FurionPluginDependency.Parse("chain-" + (s_scale - 1).ToString("D6") + ">=1.0.0")] },
         State = record.State,
-        InstalledAt = record.InstalledAt,
+        InstalledAtUtc = record.InstalledAtUtc,
         InstallPath = record.InstallPath
     };
 

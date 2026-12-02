@@ -140,6 +140,25 @@ public sealed class InMemoryAuthAuditStore : IFurionAuthAuditStore
             return Task.FromResult(result);
         }
     }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<FurionAuthAuditEntry>> GetRecentAsync(int take, string? tenantId, CancellationToken cancellationToken = default)
+    {
+        lock (_sync)
+        {
+            IReadOnlyList<FurionAuthAuditEntry> result = take <= 0
+                ? []
+                : _entries
+                    .Where(entry => string.IsNullOrEmpty(tenantId) || string.Equals(entry.TenantId, tenantId, StringComparison.Ordinal))
+                    .Select((entry, index) => (Entry: entry, Index: index))
+                    .OrderByDescending(item => item.Entry.TimestampUtc)
+                    .ThenByDescending(item => item.Index)
+                    .Take(take)
+                    .Select(item => item.Entry)
+                    .ToArray();
+            return Task.FromResult(result);
+        }
+    }
 }
 
 /// <summary>

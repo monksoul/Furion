@@ -22,7 +22,6 @@ namespace Furion.Tests;
 /// 规模与构建配置挂钩，Release 一万次，Debug 缩小档。
 /// </remarks>
 [Category(FurionTestCategories.Scale)]
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginRealAlcChurnTests
 {
     /// <summary>

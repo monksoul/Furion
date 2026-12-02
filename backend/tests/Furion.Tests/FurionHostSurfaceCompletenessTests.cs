@@ -115,7 +115,7 @@ public sealed class FurionHostSurfaceCompletenessTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = root.Path, EnvironmentName = "Production" });
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
         });
         var services = builder.Services;

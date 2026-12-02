@@ -43,7 +43,7 @@ public sealed class FurionNamingTests
     }
 
     /// <summary>
-    /// 验证布尔成员读起来像布尔值
+    /// 验证布尔成员按角色命名且配置键开关默认真
     /// </summary>
     [Test]
     public async Task BooleanMembersReadAsBooleans()
@@ -53,12 +53,21 @@ public sealed class FurionNamingTests
             .Where(static type => type.IsClass && type.Name.EndsWith("Options", StringComparison.Ordinal))
             .ToArray();
 
+        var configurationKeySwitches = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Furion.FurionCacheEvictionOptions.Enabled",
+            "Furion.Discovery.FurionDiscoveryOptions.Enabled",
+            "Furion.Watchdog.FurionWatchdogOptions.Enabled",
+            "Furion.Modules.FurionModuleOptions.LogOrder"
+        };
         var bare = new List<string>();
         foreach (var type in optionTypes)
         {
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             {
-                if (property.PropertyType == typeof(bool) && (property.Name == "Enabled" || property.Name == "LogOrder"))
+                if (property.PropertyType == typeof(bool)
+                    && (property.Name == "Enabled" || property.Name == "LogOrder")
+                    && !configurationKeySwitches.Contains($"{type.FullName}.{property.Name}"))
                 {
                     bare.Add($"{type.FullName}.{property.Name}");
                 }
@@ -66,10 +75,10 @@ public sealed class FurionNamingTests
         }
 
         await Assert.That(bare).IsEmpty().Because(string.Join(Environment.NewLine, bare));
-        await Assert.That(new FurionModuleOptions().LogOrderEnabled).IsTrue();
-        await Assert.That(new FurionCacheEvictionOptions().CacheEvictionEnabled).IsTrue();
-        await Assert.That(new FurionDiscoveryOptions().DiscoveryEnabled).IsTrue();
-        await Assert.That(new FurionWatchdogOptions().WatchdogEnabled).IsTrue();
+        await Assert.That(new FurionModuleOptions().LogOrder).IsTrue();
+        await Assert.That(new FurionCacheEvictionOptions().Enabled).IsTrue();
+        await Assert.That(new FurionDiscoveryOptions().Enabled).IsTrue();
+        await Assert.That(new FurionWatchdogOptions().Enabled).IsTrue();
     }
 
     /// <summary>

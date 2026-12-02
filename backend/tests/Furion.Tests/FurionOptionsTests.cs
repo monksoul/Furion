@@ -169,8 +169,8 @@ public sealed class FurionOptionsTests
         await Assert.That(() => options.DeveloperPaths = ["/tmp/plugin"]).ThrowsExactly<NotSupportedException>();
         var furionOptions = new FurionOptions();
         furionOptions.Validate();
-        await Assert.That(furionOptions.CacheEviction.CacheEvictionEnabled).IsTrue();
-        await Assert.That(() => furionOptions.CacheEviction.CacheEvictionEnabled = false).ThrowsExactly<NotSupportedException>();
+        await Assert.That(furionOptions.CacheEviction.Enabled).IsTrue();
+        await Assert.That(() => furionOptions.CacheEviction.Enabled = false).ThrowsExactly<NotSupportedException>();
         await Assert.That(() => ((IList<string>)furionOptions.CacheEviction.DisabledRules).Add("mvc")).ThrowsExactly<NotSupportedException>();
         await Assert.That(() => ((IList<string>)furionOptions.CacheEviction.StaticSweepTargets).Add("Demo.Cache")).ThrowsExactly<NotSupportedException>();
     }
@@ -179,7 +179,7 @@ public sealed class FurionOptionsTests
     /// 验证选项校验入口只对程序集内部可见
     /// </summary>
     /// <remarks>
-    /// Validate 执行冻结副作用，只对程序集内部可见。
+    /// <c>Validate</c> 执行冻结副作用，只对程序集内部可见。
     /// </remarks>
     [Test]
     public async Task Validate_IsInternalOnly()

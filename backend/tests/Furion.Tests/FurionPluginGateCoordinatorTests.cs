@@ -200,4 +200,50 @@ public sealed class FurionPluginGateCoordinatorTests
         await Assert.That(captured).IsTypeOf<FurionPluginGateReentrancyException>();
         await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue().Because($"Reentrancy must fail fast but took {elapsed}.");
     }
+
+    /// <summary>
+    /// 验证非正数等待上限在构造时抛出参数越界异常
+    /// </summary>
+    /// <param name="seconds">等待上限秒数</param>
+    [Test]
+    [Arguments(0)]
+    [Arguments(-1)]
+    public async Task Constructor_NonPositiveTimeout_ThrowsArgumentOutOfRangeException(int seconds)
+    {
+        var exception = (await Assert.That(() => new FurionPluginGateCoordinator(NullLogger.Instance, changeGateWaitTimeout: TimeSpan.FromSeconds(seconds))).ThrowsExactly<ArgumentOutOfRangeException>())!;
+        await Assert.That(exception.ParamName).IsEqualTo("changeGateWaitTimeout");
+    }
+
+    /// <summary>
+    /// 验证门控等待超过上限时抛出带稳定错误码的操作异常
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusiveAsync_GateBusyBeyondTimeout_ThrowsStableCode(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance, changeGateWaitTimeout: TimeSpan.FromMilliseconds(100));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var holder = gate.RunExclusiveAsync(async () =>
+        {
+            entered.TrySetResult();
+            await release.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            return 1;
+        }, cancellationToken);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+
+        try
+        {
+            var rejected = await FurionExceptionCapture.CaptureAsync(() => gate.RunExclusiveAsync(() => Task.FromResult(2), cancellationToken));
+
+            await Assert.That(rejected).IsTypeOf<FurionPluginOperationException>();
+            await Assert.That(((FurionPluginOperationException)rejected!).Code).IsEqualTo(FurionDefaults.PluginChangeGateBusyCode);
+        }
+        finally
+        {
+            release.TrySetResult();
+            await holder.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+    }
 }

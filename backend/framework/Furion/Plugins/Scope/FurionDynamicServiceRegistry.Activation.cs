@@ -411,7 +411,7 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <remarks>
     /// 作用域存续期间宿主回退面取句柄里的服务提供器，释放后还原。
     /// </remarks>
-    /// <param name="handle">本次请求的宿主作用域句柄，空表示不切换宿主回退面</param>
+    /// <param name="handle">本次请求的宿主作用域句柄，为空表示不切换宿主回退面</param>
     /// <returns>还原作用域的句柄，入参为空时返回空</returns>
     internal IDisposable? BeginRequestHostScope(FurionRequestHostHandle? handle) =>
         handle is null ? null : new RequestHostScope(_requestHostServices, handle);
@@ -565,12 +565,17 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// 服务类型的动态登记视图
     /// </summary>
     /// <param name="Entries">按登记顺序排列的归属插件标识与生存期</param>
-    private sealed record FurionDynamicRegistrations(ImmutableArray<(string PluginId, ServiceLifetime Lifetime)> Entries)
+    private sealed record FurionDynamicRegistrations(ImmutableList<(string PluginId, ServiceLifetime Lifetime)> Entries)
     {
         /// <summary>
         /// 归属插件标识，按登记顺序去重
         /// </summary>
-        public string[] Owners { get; } = BuildOwners(Entries);
+        public string[] Owners => _owners.Value;
+
+        /// <summary>
+        /// 归属清单的延迟初始化
+        /// </summary>
+        private readonly Lazy<string[]> _owners = new(() => BuildOwners(Entries));
 
         /// <summary>
         /// 最后一次登记的生存期
@@ -602,10 +607,10 @@ internal sealed partial class FurionDynamicServiceRegistry
         /// </summary>
         /// <param name="entries">登记项</param>
         /// <returns>归属插件标识清单</returns>
-        private static string[] BuildOwners(ImmutableArray<(string PluginId, ServiceLifetime Lifetime)> entries)
+        private static string[] BuildOwners(ImmutableList<(string PluginId, ServiceLifetime Lifetime)> entries)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            var owners = new List<string>(entries.Length);
+            var owners = new List<string>(entries.Count);
             foreach (var (pluginId, _) in entries)
             {
                 if (seen.Add(pluginId))

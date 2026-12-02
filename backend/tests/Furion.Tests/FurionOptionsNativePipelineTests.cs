@@ -7,10 +7,10 @@ using Microsoft.Extensions.Options;
 namespace Furion.Tests;
 
 /// <summary>
-/// 大脑选项与原生 IOptions 管道一致性测试
+/// 大脑选项与原生 <see cref="IOptions{T}" /> 管道一致性测试
 /// </summary>
 /// <remarks>
-/// 大脑选项单例与 IOptions 视图必须指向同一个实例。
+/// 大脑选项单例与 <see cref="IOptions{T}" /> 视图必须指向同一个实例。
 /// </remarks>
 public sealed class FurionOptionsNativePipelineTests
 {
@@ -21,7 +21,7 @@ public sealed class FurionOptionsNativePipelineTests
     public async Task AddFurion_OptionsAndIOptions_ShareSameInstances()
     {
         var builder = WebApplication.CreateBuilder();
-        builder.AddFurion(static options => options.Modules.LogOrderEnabled = false);
+        builder.AddFurion(static options => options.Modules.LogOrder = false);
         using var app = builder.Build();
 
         var brain = app.Services.GetRequiredService<FurionOptions>();

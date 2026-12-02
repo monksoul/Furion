@@ -95,7 +95,7 @@ internal static class FurionModuleAssembler
         }
 
         ObserveHostServiceLifetimes(services);
-        var assembly = new FurionModuleComposition(services, options, seed?.Builder?.Configuration ?? FurionHostConfiguration.ResolveConfiguration(services), loggerFactory, plan, ranges, constructorCache);
+        var assembly = new FurionModuleComposition(services, options, seed?.Builder?.Configuration ?? FurionHostConfiguration.ResolveConfiguration(services), loggerFactory, plan, ranges, constructorCache, seed);
         services.TryAddSingleton<IFurionModuleSnapshot>(assembly.Snapshot);
         services.TryAddSingleton(assembly);
         return assembly;
@@ -166,6 +166,7 @@ internal static class FurionModuleAssembler
             assembly.Release();
         }
 
+        app.Lifetime.ApplicationStopped.Register(assembly.Dispose);
         FurionRestartReadinessHost.SignalPrepared(app.Logger);
         WaitForPreviousInstanceExit(app);
     }
@@ -263,7 +264,7 @@ internal static class FurionModuleAssembler
     /// <param name="steps">装配步骤</param>
     private static void LogOrder(FurionOptions options, ILogger logger, IReadOnlyList<FurionModuleStep> steps)
     {
-        if (!options.Modules.LogOrderEnabled || steps.Count == 0)
+        if (!options.Modules.LogOrder || steps.Count == 0)
         {
             return;
         }

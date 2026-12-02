@@ -72,7 +72,7 @@ public sealed class FurionBackgroundScaleTests
         builder.AddFurion(options =>
         {
             options.Modules.Assemblies = [s_fixtureAssembly];
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
         });
 
         var app = builder.Build();

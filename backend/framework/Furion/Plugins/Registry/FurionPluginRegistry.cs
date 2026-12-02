@@ -399,6 +399,10 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// 停用失败时仍继续完成卸载，完成后把停用异常抛给调用方。
+    /// 调用方拿到异常时插件已从注册中心移除，重试按插件不存在处理。
+    /// </remarks>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
     public async Task<IReadOnlyList<FurionPluginRecord>> UninstallAsync(string pluginId,
@@ -618,7 +622,20 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
             contextReference = trackedContext;
         }
 
-        await DeactivateEntryAsync(record, FurionDiscoveryRetireReason.Uninstalled, cancellationToken);
+        ExceptionDispatchInfo? deactivationError = null;
+        try
+        {
+            await DeactivateEntryAsync(record, FurionDiscoveryRetireReason.Uninstalled, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            deactivationError = ExceptionDispatchInfo.Capture(ex);
+            if (contextReference is not null)
+            {
+                _ledger.RegisterRestart(record.PluginId, record.Manifest.Version, FurionDefaults.PendingRestartReasonUnload);
+            }
+        }
+
         var deactivationDeferred = _ledger.GetRestarts().Any(entry =>
             string.Equals(entry.PluginId, record.PluginId, StringComparison.Ordinal)
             && string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUnload, StringComparison.Ordinal));
@@ -685,6 +702,7 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
                 removeData, FurionDefaults.PendingRestartReasonUnload);
         }
 
+        deactivationError?.Throw();
         return [record];
     }
 

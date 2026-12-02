@@ -193,12 +193,12 @@ public sealed class FurionModuleContractTests
     /// 验证模块选项默认值
     /// </summary>
     [Test]
-    public async Task ModuleOptions_Defaults_AreEmptyAndLogOrderEnabled()
+    public async Task ModuleOptions_Defaults_AreEmptyAndLogOrder()
     {
         var options = new FurionModuleOptions();
 
         await Assert.That(options.Assemblies).IsEmpty();
-        await Assert.That(options.LogOrderEnabled).IsTrue();
+        await Assert.That(options.LogOrder).IsTrue();
         await Assert.That(typeof(FurionModuleOptions).GetProperty("Enabled")).IsNull();
     }
 

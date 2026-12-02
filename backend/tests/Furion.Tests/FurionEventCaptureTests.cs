@@ -32,9 +32,9 @@ public sealed class FurionEventCaptureTests
         var record = (await Assert.That(page.Items).HasSingleItem())!;
         await Assert.That(SharedContractPayload.GetterCalls).IsEqualTo(0)
             .Because("the payload getter must not run on the publishing thread");
-        await Assert.That(record.Data).IsNotNull();
-        await Assert.That(record.Data!).Contains(typeof(SharedContractPayload).FullName!);
-        await Assert.That(record.Data!).DoesNotContain("secret-value");
+        await Assert.That(record.Payload).IsNotNull();
+        await Assert.That(record.Payload!).Contains(typeof(SharedContractPayload).FullName!);
+        await Assert.That(record.Payload!).DoesNotContain("secret-value");
     }
 
     /// <summary>
@@ -52,7 +52,7 @@ public sealed class FurionEventCaptureTests
 
         var page = buffer.Query(null, null, null, 1, 10);
         var record = (await Assert.That(page.Items).HasSingleItem())!;
-        await Assert.That(record.Data).IsEqualTo("{\"k\":\"v\"}");
+        await Assert.That(record.Payload).IsEqualTo("{\"k\":\"v\"}");
     }
 
     /// <summary>

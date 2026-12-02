@@ -246,7 +246,7 @@ public sealed class FurionPluginModulePipelineTests
     }
 
     /// <summary>
-    /// 验证最小 API 授权补 Furion 策略且空授权保持原样
+    /// 验证最小 API 授权补 <c>Furion</c> 策略与 <c>FurionBearer</c> 方案
     /// </summary>
     [Test]
     public async Task MinimalApi_AuthorizationMetadata_IsNormalized()
@@ -271,8 +271,9 @@ public sealed class FurionPluginModulePipelineTests
         var authorize = endpoints["/furion/acme/authorize"];
         var authorizeData = authorize.Metadata.GetOrderedMetadata<IAuthorizeData>();
         await Assert.That(authorizeData).HasSingleItem();
-        await Assert.That(string.IsNullOrEmpty(authorizeData[0].Policy)).IsTrue().Because("An empty Authorize written by a plugin must stay untouched, so the host default policy decides the scheme.");
-        await Assert.That(authorizeData).DoesNotContain(static data => data.Policy == FurionDefaults.FurionPolicyName);
+        await Assert.That(authorizeData[0].Policy).IsEqualTo(FurionDefaults.FurionPolicyName)
+            .Because("a bare Authorize written by a plugin must bind the Furion policy so the gate and tenant consistency checks apply; the host default scheme is never used.");
+        await Assert.That(authorizeData[0].AuthenticationSchemes).IsEqualTo(FurionDefaults.BearerAuthenticationScheme);
 
         var anonymous = endpoints["/furion/acme/anonymous"];
         await Assert.That(anonymous.Metadata.GetMetadata<FurionPluginEndpointMetadata>()!.Anonymous).IsTrue();
@@ -301,7 +302,7 @@ public sealed class FurionPluginModulePipelineTests
             },
             State = FurionPluginState.Enabled,
             InstallPath = Path.GetTempPath(),
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         };
 
         await using var host = await StartHostAsync(
@@ -345,7 +346,7 @@ public sealed class FurionPluginModulePipelineTests
         builder.Services.AddSingleton<IFurionPluginHost>(new TestHelpers.FakePluginHost());
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             configureOptions?.Invoke(options);
         });
         var app = builder.Build();

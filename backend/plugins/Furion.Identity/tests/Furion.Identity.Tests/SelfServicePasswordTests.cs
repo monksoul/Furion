@@ -28,6 +28,26 @@ namespace Furion.Identity.Tests;
 public sealed class SelfServicePasswordTests
 {
     /// <summary>
+    /// 验证一次成功的改密只校验一次当前口令
+    /// </summary>
+    /// <remarks>
+    /// 当前口令只校验一次，重复校验会让 PBKDF2 开销翻倍。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ChangePassword_ValidRequest_VerifiesCurrentPasswordOnce(CancellationToken cancellationToken)
+    {
+        var countingHasher = new CountingPasswordHasher();
+        using var fixture = await Fixture.CreateAsync("Valid1!Password", hasher: countingHasher);
+
+        var result = await fixture.Controller.ChangePassword(new ChangePasswordRequest("Valid1!Password", "Another1!Password"), cancellationToken);
+
+        await Assert.That(result).IsTypeOf<NoContentResult>();
+        await Assert.That(countingHasher.VerifyCalls).IsEqualTo(1)
+            .Because("the current password must be verified once per change; a pre-check doubles the PBKDF2 cost.");
+    }
+
+    /// <summary>
     /// 验证当前口令不正确时按冻结码拒绝且不改口令
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -74,6 +94,25 @@ public sealed class SelfServicePasswordTests
         await Assert.That(fixture.Revoker.Calls).IsEqualTo(1);
         await Assert.That(await fixture.UserManager.CheckPasswordAsync(fixture.User, "Another1!Password")).IsTrue();
         await Assert.That(await fixture.UserManager.CheckPasswordAsync(fixture.User, "Valid1!Password")).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证必须先修改口令的账号改密后清除标记并吊销令牌
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ChangePassword_MustChangePasswordUser_ClearsFlagAndRevokesTokens(CancellationToken cancellationToken)
+    {
+        using var fixture = await Fixture.CreateAsync("Valid1!Password");
+        fixture.User.MustChangePassword = true;
+        _ = await fixture.UserManager.UpdateAsync(fixture.User);
+
+        var result = await fixture.Controller.ChangePassword(new ChangePasswordRequest("Valid1!Password", "Another1!Password"), cancellationToken);
+
+        await Assert.That(result).IsTypeOf<NoContentResult>();
+        await Assert.That(fixture.User.MustChangePassword).IsFalse()
+            .Because("a successful self-service password change must clear the forced-change flag.");
+        await Assert.That(fixture.Revoker.Calls).IsEqualTo(1);
     }
 
     /// <summary>
@@ -234,11 +273,17 @@ public sealed class SelfServicePasswordTests
         /// <param name="password">初始口令</param>
         /// <param name="identifier">令牌里的用户标识，空表示未认证，默认 7</param>
         /// <param name="withSecurityTrail">是否装配登录限流与审计，默认假</param>
+        /// <param name="hasher">口令哈希器，默认空表示用原生实现</param>
         /// <returns>夹具</returns>
-        public static Task<Fixture> CreateAsync(string password, string? identifier = "7", bool withSecurityTrail = false)
+        public static Task<Fixture> CreateAsync(string password, string? identifier = "7", bool withSecurityTrail = false, IPasswordHasher<FurionIdentityUser>? hasher = null)
         {
             var services = new ServiceCollection();
             services.AddLogging();
+            if (hasher is not null)
+            {
+                services.AddSingleton(hasher);
+            }
+
             services.AddIdentityCore<FurionIdentityUser>();
             services.AddScoped<IPasswordValidator<FurionIdentityUser>, FurionIdentityPasswordHardLimitValidator>();
             var store = new InMemoryUserStore();
@@ -246,10 +291,10 @@ public sealed class SelfServicePasswordTests
             services.AddSingleton<IUserPasswordStore<FurionIdentityUser>>(store);
             var provider = services.BuildServiceProvider();
             var userManager = provider.GetRequiredService<UserManager<FurionIdentityUser>>();
-            var hasher = provider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
+            var passwordHasher = provider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
 
             var user = new FurionIdentityUser { Id = 7, Username = "furion" };
-            user.PasswordHash = hasher.HashPassword(user, password);
+            user.PasswordHash = passwordHasher.HashPassword(user, password);
             store.User = user;
 
             var principal = new ClaimsPrincipal(new ClaimsIdentity(
@@ -285,6 +330,32 @@ public sealed class SelfServicePasswordTests
         {
             get => context;
             set => throw new NotSupportedException();
+        }
+    }
+
+    /// <summary>
+    /// 记录校验次数的口令哈希器
+    /// </summary>
+    private sealed class CountingPasswordHasher : IPasswordHasher<FurionIdentityUser>
+    {
+        /// <summary>
+        /// 原生哈希实现
+        /// </summary>
+        private readonly PasswordHasher<FurionIdentityUser> _inner = new();
+
+        /// <summary>
+        /// 校验调用次数
+        /// </summary>
+        public int VerifyCalls { get; private set; }
+
+        /// <inheritdoc />
+        public string HashPassword(FurionIdentityUser user, string password) => _inner.HashPassword(user, password);
+
+        /// <inheritdoc />
+        public PasswordVerificationResult VerifyHashedPassword(FurionIdentityUser user, string hashedPassword, string providedPassword)
+        {
+            VerifyCalls++;
+            return _inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
         }
     }
 

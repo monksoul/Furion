@@ -69,7 +69,7 @@ public sealed class ObservabilityController(
                 item.EventType,
                 item.Level.ToString().ToLowerInvariant(),
                 FurionSandboxRedaction.Redact(item.Message)!,
-                FurionSandboxRedaction.Redact(item.Data)))
+                FurionSandboxRedaction.Redact(item.Payload)))
             .ToArray();
         var plugins = pluginQuery.Running
             .Select(static record => record.PluginId)

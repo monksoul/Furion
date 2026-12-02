@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using System.Globalization;
+
 namespace Furion.Watchdog;
 
 /// <summary>
@@ -19,7 +21,7 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
     private readonly FurionWatchdogOptions _options;
 
     /// <summary>
-    /// 分桶同步锁
+    /// 同步锁，保护超时记录、计数与守卫清理
     /// </summary>
     private readonly Lock _sync = new();
 
@@ -31,7 +33,12 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
     /// <summary>
     /// 监控守卫登记表
     /// </summary>
-    private readonly Dictionary<string, FurionWatchdogGuardRecord> _guards = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, FurionWatchdogGuardRecord> _guards = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 执行中守卫数量
+    /// </summary>
+    private int _activeGuards;
 
     /// <summary>
     /// 全局超时记录总数
@@ -99,7 +106,7 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentException.ThrowIfNullOrWhiteSpace(record.PluginId);
-        if (!_options.WatchdogEnabled)
+        if (!_options.Enabled)
         {
             return;
         }
@@ -185,22 +192,25 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
         ArgumentNullException.ThrowIfNull(guard);
         ArgumentException.ThrowIfNullOrWhiteSpace(guard.PluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(guard.Scope);
-        if (!_options.WatchdogEnabled)
+        if (!_options.Enabled)
         {
             return null;
         }
 
-        lock (_sync)
+        if (!ReserveGuardSlot())
         {
-            if (_guards.Count >= _options.ActiveGuardLimit)
-            {
-                return null;
-            }
-
-            var key = GuardKey(guard.PluginId, guard.Scope, Interlocked.Increment(ref _guardSequence));
-            _guards[key] = guard;
-            return key;
+            return null;
         }
+
+        var sequence = Interlocked.Increment(ref _guardSequence);
+        var key = GuardToken(sequence);
+        if (!_guards.TryAdd(key, guard))
+        {
+            ReleaseGuardSlot();
+            return null;
+        }
+
+        return key;
     }
 
     /// <inheritdoc />
@@ -211,20 +221,43 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
             return;
         }
 
-        lock (_sync)
+        if (_guards.TryRemove(guardToken, out _))
         {
-            _guards.Remove(guardToken);
+            ReleaseGuardSlot();
         }
     }
 
     /// <inheritdoc />
     public IReadOnlyList<FurionWatchdogGuardRecord> GetGuards(string? pluginId)
     {
-        lock (_sync)
+        return [.. _guards.Values.Where(guard => pluginId is null || string.Equals(guard.PluginId, pluginId, StringComparison.Ordinal)).OrderBy(static guard => guard.StartedAtUtc)];
+    }
+
+    /// <summary>
+    /// 预留守卫槽位
+    /// </summary>
+    /// <returns>仍有槽位返回真</returns>
+    private bool ReserveGuardSlot()
+    {
+        while (true)
         {
-            return [.. _guards.Values.Where(guard => pluginId is null || string.Equals(guard.PluginId, pluginId, StringComparison.Ordinal)).OrderBy(static guard => guard.StartedAtUtc)];
+            var current = Volatile.Read(ref _activeGuards);
+            if (current >= _options.ActiveGuardLimit)
+            {
+                return false;
+            }
+
+            if (Interlocked.CompareExchange(ref _activeGuards, current + 1, current) == current)
+            {
+                return true;
+            }
         }
     }
+
+    /// <summary>
+    /// 归还守卫槽位
+    /// </summary>
+    private void ReleaseGuardSlot() => Interlocked.Decrement(ref _activeGuards);
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
@@ -239,9 +272,12 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
                 _total -= records.Count;
             }
 
-            foreach (var key in _guards.Keys.Where(key => key.StartsWith(pluginId + "|", StringComparison.Ordinal)).ToList())
+            foreach (var (key, guard) in _guards)
             {
-                _guards.Remove(key);
+                if (string.Equals(guard.PluginId, pluginId, StringComparison.Ordinal) && _guards.TryRemove(key, out _))
+                {
+                    ReleaseGuardSlot();
+                }
             }
         }
     }
@@ -249,7 +285,7 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
     /// <summary>
     /// 判断文本过滤是否命中
     /// </summary>
-    /// <param name="filter">过滤值，空表示不过滤</param>
+    /// <param name="filter">过滤值，为空表示不过滤</param>
     /// <param name="value">记录值</param>
     /// <returns>是否命中</returns>
     private static bool Same(string? filter, string value) => filter is null || string.Equals(filter, value, StringComparison.Ordinal);
@@ -323,11 +359,9 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
     }
 
     /// <summary>
-    /// 计算守卫登记键
+    /// 计算守卫登记令牌
     /// </summary>
-    /// <param name="pluginId">归属插件标识</param>
-    /// <param name="scope">归因范围</param>
     /// <param name="sequence">请求唯一序号</param>
-    /// <returns>登记键</returns>
-    private static string GuardKey(string pluginId, string scope, int sequence) => pluginId + "|" + scope + "|" + sequence;
+    /// <returns>不透明令牌</returns>
+    private static string GuardToken(int sequence) => sequence.ToString(CultureInfo.InvariantCulture);
 }

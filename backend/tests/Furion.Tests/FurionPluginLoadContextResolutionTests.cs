@@ -17,7 +17,6 @@ namespace Furion.Tests;
 /// 插件自带同名依赖各自装载，互不可见。
 /// 未自带依赖回退默认上下文。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginLoadContextResolutionTests
 {
     /// <summary>

@@ -42,7 +42,7 @@ public sealed class FurionUnloadDiagnosticLogTests
                 Manifest = TestHelpers.Manifest("unload-log-probe"),
                 State = FurionPluginState.Enabled,
                 InstallPath = directory,
-                InstalledAt = DateTimeOffset.UtcNow,
+                InstalledAtUtc = DateTimeOffset.UtcNow,
                 Entry = "Furion.TestPlugin.dll"
             };
 

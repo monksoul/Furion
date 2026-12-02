@@ -76,12 +76,30 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <summary>
     /// 按事件类型分组的订阅快照
     /// </summary>
-    private readonly ConcurrentDictionary<Type, FurionEventSubscription[]> _subscriptions = new();
+    /// <remarks>
+    /// 快照在发布与读取前按需重建，登记期只追加列表。
+    /// </remarks>
+    private volatile Dictionary<Type, FurionEventSubscription[]> _subscriptions = [];
 
     /// <summary>
     /// 订阅登记与清理同步锁
     /// </summary>
     private readonly Lock _registrySync = new();
+
+    /// <summary>
+    /// 登记期按事件类型分组的订阅列表
+    /// </summary>
+    private readonly Dictionary<Type, List<FurionEventSubscription>> _registered = new();
+
+    /// <summary>
+    /// 登记期的全部事件订阅列表
+    /// </summary>
+    private readonly List<FurionEventSubscription> _registeredAll = [];
+
+    /// <summary>
+    /// 快照是否需要重建，0 干净，1 脏
+    /// </summary>
+    private int _snapshotDirty;
 
     /// <summary>
     /// 全部事件订阅快照
@@ -107,6 +125,11 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// 订阅标识序列
     /// </summary>
     private int _sequence;
+
+    /// <summary>
+    /// 观测采集采样序号
+    /// </summary>
+    private long _captureSequence;
 
     /// <summary>
     /// 当前有序投递所在的分区键
@@ -176,9 +199,9 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         lock (_registrySync)
         {
             subscription = CreateSubscription((payload, cancellationToken) => handler((T)payload, cancellationToken), pluginId, false, ownerAssembly, tenantId);
-            _subscriptions[typeof(T)] = Append(_subscriptions.GetValueOrDefault(typeof(T)) ?? [], subscription);
         }
 
+        Register(typeof(T), subscription);
         return new FurionEventUnsubscriber(this, typeof(T), subscription);
     }
 
@@ -200,9 +223,9 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         lock (_registrySync)
         {
             subscription = CreateSubscription((payload, cancellationToken) => handler((T)payload, cancellationToken), pluginId, false, handler.Method.DeclaringType?.Assembly, _tenant.TenantId);
-            _subscriptions[typeof(T)] = Append(_subscriptions.GetValueOrDefault(typeof(T)) ?? [], subscription);
         }
 
+        Register(typeof(T), subscription);
         return new FurionEventUnsubscriber(this, typeof(T), subscription);
     }
 
@@ -223,9 +246,9 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         lock (_registrySync)
         {
             subscription = CreateSubscription(handler, pluginId, true, handler.Method.DeclaringType?.Assembly, _tenant.TenantId);
-            _all = Append(_all, subscription);
         }
 
+        Register(null, subscription);
         return new FurionEventUnsubscriber(this, null, subscription);
     }
 
@@ -267,10 +290,11 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <inheritdoc />
     public IReadOnlyList<FurionEventSubscriptionSnapshot> GetSubscriptions(FurionEventSubscriptionQuery? query = null)
     {
+        EnsureSnapshots();
         var results = new List<FurionEventSubscriptionSnapshot>();
         foreach (var (type, list) in _subscriptions)
         {
-            if (query?.EventTypeName is { Length: > 0 } filter
+            if (query?.EventType is { Length: > 0 } filter
                 && !string.Equals(type.FullName ?? type.Name, filter, StringComparison.Ordinal))
             {
                 continue;
@@ -324,24 +348,23 @@ internal sealed partial class FurionEventBus : IFurionEventBus
                 cancellation = ownership;
             }
 
-            _all = RemoveOwned(_all, pluginId);
-            foreach (var (type, list) in _subscriptions)
+            _registeredAll.RemoveAll(subscription => string.Equals(subscription.PluginId, pluginId, StringComparison.Ordinal));
+            var emptyTypes = new List<Type>();
+            foreach (var (type, list) in _registered)
             {
-                var next = RemoveOwned(list, pluginId);
-                if (ReferenceEquals(next, list))
+                list.RemoveAll(subscription => string.Equals(subscription.PluginId, pluginId, StringComparison.Ordinal));
+                if (list.Count == 0)
                 {
-                    continue;
-                }
-
-                if (next.Length == 0)
-                {
-                    _subscriptions.TryRemove(type, out _);
-                }
-                else
-                {
-                    _subscriptions[type] = next;
+                    emptyTypes.Add(type);
                 }
             }
+
+            foreach (var type in emptyTypes)
+            {
+                _registered.Remove(type);
+            }
+
+            Volatile.Write(ref _snapshotDirty, 1);
         }
 
         if (cancellation is not null)
@@ -389,6 +412,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <returns>订阅数</returns>
     internal int SubscriptionCount(Type? type = null)
     {
+        EnsureSnapshots();
         if (type is not null)
         {
             return _subscriptions.TryGetValue(type, out var list) ? list.Length : 0;
@@ -406,7 +430,14 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <summary>
     /// 全部事件订阅数
     /// </summary>
-    internal int AllSubscriptionCount => _all.Length;
+    internal int AllSubscriptionCount
+    {
+        get
+        {
+            EnsureSnapshots();
+            return _all.Length;
+        }
+    }
 
     /// <summary>
     /// 统计指定插件仍登记的事件订阅数
@@ -420,6 +451,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <returns>仍登记的订阅数</returns>
     internal int CountPluginSubscriptions(string pluginId, Func<Assembly, bool>? assemblyFilter = null)
     {
+        EnsureSnapshots();
         var count = _all.Count(subscription => SubscriptionMatches(subscription, pluginId, assemblyFilter));
         foreach (var (_, list) in _subscriptions)
         {
@@ -468,6 +500,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
 
         Interlocked.Increment(ref Counters(publisherPluginId).Published);
         FurionMetrics.EventPublished.Add(1);
+        EnsureSnapshots();
         if (!_subscriptions.ContainsKey(eventType) && _all.Length == 0 && payload is not IFurionObservableEvent)
         {
             return;
@@ -574,6 +607,20 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         if (buffer is null || !buffer.CaptureEnabled)
         {
             return;
+        }
+
+        if (level < LogLevel.Warning)
+        {
+            var sampleRate = _options.CaptureSampleRate;
+            if (sampleRate <= 0)
+            {
+                return;
+            }
+
+            if (sampleRate < 1 && ((Interlocked.Increment(ref _captureSequence) - 1) % 1000) >= sampleRate * 1000)
+            {
+                return;
+            }
         }
 
         var payloadType = payload.GetType();
@@ -685,82 +732,69 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     }
 
     /// <summary>
-    /// 追加一条订阅并返回新快照
+    /// 登记一条订阅
     /// </summary>
-    /// <param name="source">原订阅快照</param>
+    /// <remarks>
+    /// 登记期只追加列表并标记快照待重建。
+    /// </remarks>
+    /// <param name="type">事件类型，空表示全部事件订阅</param>
     /// <param name="subscription">新订阅</param>
-    /// <returns>新订阅快照</returns>
-    private static FurionEventSubscription[] Append(FurionEventSubscription[] source, FurionEventSubscription subscription)
+    private void Register(Type? type, FurionEventSubscription subscription)
     {
-        var next = new FurionEventSubscription[source.Length + 1];
-        Array.Copy(source, next, source.Length);
-        next[^1] = subscription;
-        return next;
+        lock (_registrySync)
+        {
+            if (type is null)
+            {
+                _registeredAll.Add(subscription);
+            }
+            else
+            {
+                if (!_registered.TryGetValue(type, out var list))
+                {
+                    list = [];
+                    _registered[type] = list;
+                }
+
+                list.Add(subscription);
+            }
+
+            Volatile.Write(ref _snapshotDirty, 1);
+        }
     }
 
     /// <summary>
-    /// 按引用移除一条订阅并返回新快照
+    /// 按需重建订阅快照
     /// </summary>
-    /// <param name="source">原订阅快照</param>
-    /// <param name="subscription">待移除订阅</param>
-    /// <returns>新订阅快照，未命中时返回原快照</returns>
-    private static FurionEventSubscription[] Remove(FurionEventSubscription[] source, FurionEventSubscription subscription)
+    /// <remarks>
+    /// 重建后发布与读取看到同一份快照。
+    /// </remarks>
+    private void EnsureSnapshots()
     {
-        var index = Array.IndexOf(source, subscription);
-        if (index < 0)
+        if (Volatile.Read(ref _snapshotDirty) == 0)
         {
-            return source;
+            return;
         }
 
-        if (source.Length == 1)
+        lock (_registrySync)
         {
-            return [];
-        }
-
-        var next = new FurionEventSubscription[source.Length - 1];
-        Array.Copy(source, next, index);
-        Array.Copy(source, index + 1, next, index, source.Length - index - 1);
-        return next;
-    }
-
-    /// <summary>
-    /// 移除归属指定插件的全部订阅并返回新快照
-    /// </summary>
-    /// <param name="source">原订阅快照</param>
-    /// <param name="pluginId">归属插件标识</param>
-    /// <returns>新订阅快照，无归属条目时返回原快照</returns>
-    private static FurionEventSubscription[] RemoveOwned(FurionEventSubscription[] source, string pluginId)
-    {
-        var kept = 0;
-        foreach (var subscription in source)
-        {
-            if (!string.Equals(subscription.PluginId, pluginId, StringComparison.Ordinal))
+            if (Volatile.Read(ref _snapshotDirty) == 0)
             {
-                kept++;
+                return;
             }
-        }
 
-        if (kept == source.Length)
-        {
-            return source;
-        }
-
-        if (kept == 0)
-        {
-            return [];
-        }
-
-        var next = new FurionEventSubscription[kept];
-        var index = 0;
-        foreach (var subscription in source)
-        {
-            if (!string.Equals(subscription.PluginId, pluginId, StringComparison.Ordinal))
+            var map = new Dictionary<Type, FurionEventSubscription[]>(_registered.Count);
+            foreach (var (type, list) in _registered)
             {
-                next[index++] = subscription;
+                if (list.Count > 0)
+                {
+                    map[type] = [.. list];
+                }
             }
-        }
 
-        return next;
+            _subscriptions = map;
+            _all = [.. _registeredAll];
+            Volatile.Write(ref _snapshotDirty, 0);
+        }
     }
 
     /// <summary>
@@ -839,6 +873,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <returns>处理器数量</returns>
     private int HandlerCount(string? pluginId)
     {
+        EnsureSnapshots();
         var count = 0;
         foreach (var (_, list) in _subscriptions)
         {
@@ -940,29 +975,18 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         {
             if (type is null)
             {
-                _all = Remove(_all, subscription);
-                return;
+                _ = _registeredAll.Remove(subscription);
+            }
+            else if (_registered.TryGetValue(type, out var list))
+            {
+                _ = list.Remove(subscription);
+                if (list.Count == 0)
+                {
+                    _registered.Remove(type);
+                }
             }
 
-            if (!_subscriptions.TryGetValue(type, out var list))
-            {
-                return;
-            }
-
-            var next = Remove(list, subscription);
-            if (ReferenceEquals(next, list))
-            {
-                return;
-            }
-
-            if (next.Length == 0)
-            {
-                _subscriptions.TryRemove(type, out _);
-            }
-            else
-            {
-                _subscriptions[type] = next;
-            }
+            Volatile.Write(ref _snapshotDirty, 1);
         }
     }
 }

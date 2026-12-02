@@ -157,13 +157,25 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// 用单条原子自增更新失败次数。
+    /// </remarks>
     /// <exception cref="ArgumentNullException">用户为空时抛出</exception>
     public async Task<int> IncrementAccessFailedCountAsync(FurionIdentityUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        user.AccessFailedCount++;
-        await SaveAsync(cancellationToken).ConfigureAwait(false);
-        return user.AccessFailedCount;
+        var userId = user.Id;
+        await _db.Users
+            .Where(candidate => candidate.Id == userId)
+            .ExecuteUpdateAsync(setter => setter.SetProperty(candidate => candidate.AccessFailedCount, candidate => candidate.AccessFailedCount + 1), cancellationToken)
+            .ConfigureAwait(false);
+        var count = await _db.Users.AsNoTracking()
+            .Where(candidate => candidate.Id == userId)
+            .Select(candidate => candidate.AccessFailedCount)
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        user.AccessFailedCount = count;
+        return count;
     }
 
     /// <inheritdoc />
@@ -383,7 +395,8 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
     /// 取用户的角色租户作用域
     /// </summary>
     /// <remarks>
-    /// 宿主域用户取空串。全局分配的空串角色对任何租户可见，其他租户的分配互不可见。
+    /// 宿主域用户取空串。
+    /// 全局分配的空串角色对任何租户可见，其他租户的分配互不可见。
     /// </remarks>
     /// <param name="user">用户实体</param>
     /// <returns>租户作用域</returns>

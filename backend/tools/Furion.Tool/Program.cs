@@ -53,6 +53,11 @@ public static class Program
             return CliExitCodes.Success;
         }
 
+        if (withoutGlobals.Length >= 2 && withoutGlobals[0] == "help")
+        {
+            withoutGlobals = [withoutGlobals[1], "--help"];
+        }
+
         if (withoutGlobals.Length == 0 || withoutGlobals[0] is "-h" or "--help" or "help")
         {
             PrintUsage();
@@ -147,14 +152,21 @@ public static class Program
     /// <summary>
     /// 读取当前工具版本
     /// </summary>
-    /// <returns>语义化版本，缺失时回退程序集版本</returns>
+    /// <remarks>
+    /// 取不到信息版本时回退程序集版本。
+    /// </remarks>
+    /// <returns>版本号，不含构建元数据</returns>
     private static string GetVersion()
     {
         var assembly = typeof(Program).Assembly;
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        return string.IsNullOrWhiteSpace(informational)
-            ? assembly.GetName().Version?.ToString() ?? "0.0.0"
-            : informational;
+        if (string.IsNullOrWhiteSpace(informational))
+        {
+            return assembly.GetName().Version?.ToString() ?? "0.0.0";
+        }
+
+        var metadata = informational.IndexOf('+', StringComparison.Ordinal);
+        return metadata < 0 ? informational : informational[..metadata];
     }
 
     /// <summary>

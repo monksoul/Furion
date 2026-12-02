@@ -92,7 +92,7 @@ public sealed class FurionDataDirectoryConcurrencyTests
         Manifest = new FurionPluginManifest { Id = "demo", Name = "demo", Version = version, Entry = "demo.dll" },
         State = FurionPluginState.Enabled,
         InstallPath = $"install/demo-{version}",
-        InstalledAt = DateTimeOffset.UnixEpoch,
+        InstalledAtUtc = DateTimeOffset.UnixEpoch,
         Entry = "demo.dll"
     };
 }

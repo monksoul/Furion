@@ -23,13 +23,13 @@ public sealed class FurionPluginOptionsVisibilityTests
         using var host = TestHelpers.CreateApp(configure: options =>
         {
             options.Modules.Assemblies = ["Furion.Tests"];
-            options.Modules.LogOrderEnabled = true;
+            options.Modules.LogOrder = true;
         });
 
         var options = host.App.Services.GetRequiredService<IOptions<FurionModuleOptions>>().Value;
 
         await Assert.That(options.Assemblies).IsEquivalentTo(["Furion.Tests"], CollectionOrdering.Matching);
-        await Assert.That(options.LogOrderEnabled).IsTrue();
+        await Assert.That(options.LogOrder).IsTrue();
     }
 
     /// <summary>

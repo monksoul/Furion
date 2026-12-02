@@ -2,104 +2,111 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using Furion.Health;
-using Furion.Plugins.Manifest;
-using Furion.Plugins.Registry;
-using Furion.Plugins.Runtime;
-using Furion.Web.Pipeline;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.Runtime.Loader;
 
 namespace Furion.Tests;
 
 /// <summary>
-/// 停用与卸载收尾的簿记清理测试
+/// 停用失败时的待重启登记与装载上下文跟踪
 /// </summary>
 /// <remarks>
-/// 停用后健康检查索引不得继续持有插件的检查项，否则宿主单例会钉住插件类型。
-/// 卸载后调用超时隔离标记必须清理，供同标识重新安装使用。
+/// 停用抛错时插件仍在运行，必须保留装载上下文弱引用并登记待重启。
+/// 否则清扫会把仍在运行的插件当成已回收。
 /// </remarks>
-internal sealed class FurionPluginDeactivationBookkeepingTests
+public sealed class FurionPluginDeactivationBookkeepingTests
 {
     /// <summary>
-    /// 非释放路径停用后健康检查索引不再持有插件条目
+    /// 被钉住的插件入口程序集副本
+    /// </summary>
+    private static Assembly? s_pinnedAssembly;
+
+    /// <summary>
+    /// 验证卸载时停用抛错后仍跟踪装载上下文并登记待重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Disable_RemovesChecksFromSnapshot(CancellationToken cancellationToken)
+    public async Task Uninstall_WhenHostDeactivationThrows_KeepsLoadContextTracked(CancellationToken cancellationToken)
     {
-        using var app = CreateApp();
-        const string PluginId = "bookkeeping-probe";
-        var registry = app.Services.GetRequiredService<FurionPluginHealthCheckRegistry>();
-        registry.RegisterPlugin(PluginId, typeof(DeactivationProbeHealthCheck).Assembly, app.Services, null);
-        await Assert.That(registry.Snapshot(PluginId).Count).IsGreaterThan(0);
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(TestHelpers.Manifest("demo"), cancellationToken: cancellationToken);
+        using var pinned = PinLoadContext();
+        testContext.Host.AssemblyResolver = _ => s_pinnedAssembly;
+        testContext.Host.DeactivateError = new InvalidOperationException("injected deactivation failure");
 
-        var tracker = app.Services.GetRequiredService<FurionPluginRequestTracker>();
-        var handle = tracker.Register(PluginId, new DefaultHttpContext());
-        try
-        {
-            var host = app.Services.GetRequiredService<IFurionPluginHost>();
-            await host.DeactivateAsync(CreateRecord(PluginId), FurionDiscoveryRetireReason.Disabled, cancellationToken);
+        await Assert.That(async () => await testContext.Registry.UninstallAsync("demo", null, cancellationToken)).ThrowsExactly<InvalidOperationException>();
 
-            await Assert.That(registry.Snapshot(PluginId).Count).IsEqualTo(0);
-        }
-        finally
-        {
-            tracker.Release(PluginId, handle);
-        }
+        await Assert.That(testContext.Registry.TryGetTrackedLoadContext("demo", out var contextReference)).IsTrue()
+            .Because("a failed uninstall must keep the live load context tracked so the pending restart is truthful.");
+        await Assert.That(contextReference).IsNotNull();
+        await Assert.That(testContext.Ledger.GetRestarts()).Contains(entry =>
+            entry.PluginId == "demo" && entry.Reason == FurionDefaults.PendingRestartReasonUnload);
     }
 
     /// <summary>
-    /// 卸载成功后调用超时隔离标记被清理
+    /// 验证禁用时停用抛错后仍跟踪装载上下文并登记待重启
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Uninstall_PrunesInvocationTimeoutQuarantine(CancellationToken cancellationToken)
+    public async Task Disable_WhenHostDeactivationThrows_KeepsLoadContextTracked(CancellationToken cancellationToken)
     {
-        using var app = CreateApp();
-        const string PluginId = "bookkeeping-quarantine";
-        FurionInvocationTimeoutQuarantine.Quarantine(PluginId);
-        await Assert.That(FurionInvocationTimeoutQuarantine.IsQuarantined(PluginId)).IsTrue();
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(TestHelpers.Manifest("demo"), cancellationToken: cancellationToken);
+        using var pinned = PinLoadContext();
+        testContext.Host.AssemblyResolver = _ => s_pinnedAssembly;
+        testContext.Host.DeactivateError = new InvalidOperationException("injected deactivation failure");
 
-        var host = app.Services.GetRequiredService<IFurionPluginHost>();
-        await host.DeactivateAsync(CreateRecord(PluginId), FurionDiscoveryRetireReason.Uninstalled, cancellationToken);
+        await Assert.That(async () => await testContext.Registry.DisableAsync("demo", null, cancellationToken)).ThrowsExactly<InvalidOperationException>();
 
-        await Assert.That(FurionInvocationTimeoutQuarantine.IsQuarantined(PluginId)).IsFalse();
+        await Assert.That(testContext.Registry.TryGetTrackedLoadContext("demo", out var contextReference)).IsTrue()
+            .Because("a failed disable must keep the live load context tracked so the pending restart is truthful.");
+        await Assert.That(contextReference).IsNotNull();
+        await Assert.That(testContext.Ledger.GetRestarts()).Contains(entry =>
+            entry.PluginId == "demo" && entry.Reason == FurionDefaults.PendingRestartReasonDisable);
     }
 
     /// <summary>
-    /// 创建最小宿主
+    /// 验证重载时停用抛错后仍跟踪装载上下文
     /// </summary>
-    /// <returns>已装配大脑的宿主</returns>
-    private static WebApplication CreateApp()
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Reload_WhenHostDeactivationThrows_KeepsLoadContextTracked(CancellationToken cancellationToken)
     {
-        var builder = WebApplication.CreateBuilder();
-        builder.AddFurion(options => options.PluginHost.ShutdownTimeout = TimeSpan.FromMilliseconds(200));
-        var app = builder.Build();
-        app.UseFurion();
-        return app;
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(TestHelpers.Manifest("demo"), cancellationToken: cancellationToken);
+        using var pinned = PinLoadContext();
+        testContext.Host.AssemblyResolver = _ => s_pinnedAssembly;
+        testContext.Host.DeactivateError = new InvalidOperationException("injected deactivation failure");
+
+        await Assert.That(async () => await testContext.Registry.ReloadAsync("demo", null, cancellationToken)).ThrowsExactly<InvalidOperationException>();
+
+        await Assert.That(testContext.Registry.TryGetTrackedLoadContext("demo", out var contextReference)).IsTrue()
+            .Because("a failed reload must keep the live load context tracked so the pending restart is truthful.");
+        await Assert.That(contextReference).IsNotNull();
     }
 
     /// <summary>
-    /// 创建插件记录
+    /// 把测试插件装入被钉住的可回收装载上下文
     /// </summary>
-    /// <param name="pluginId">插件标识</param>
-    /// <returns>插件记录</returns>
-    private static FurionPluginRecord CreateRecord(string pluginId) => new()
+    /// <returns>清空钉住并卸载上下文的句柄</returns>
+    private static PinnedLoadContext PinLoadContext()
     {
-        PluginId = pluginId,
-        Manifest = new FurionPluginManifest { Id = pluginId, Name = "簿记探针", Version = "1.0.0" },
-        State = FurionPluginState.Enabled,
-        InstallPath = AppContext.BaseDirectory,
-        InstalledAt = DateTimeOffset.UtcNow
-    };
-}
+        var loadContext = new AssemblyLoadContext("pinned-deactivation-bookkeeping", isCollectible: true);
+        s_pinnedAssembly = loadContext.LoadFromAssemblyPath(
+            Path.Combine(AppContext.BaseDirectory, "Furion.TestPlugin.dll"));
+        return new PinnedLoadContext(loadContext);
+    }
 
-/// <summary>
-/// 供健康检查索引扫描的探针检查项
-/// </summary>
-public sealed class DeactivationProbeHealthCheck : IHealthCheck
-{
-    /// <inheritdoc />
-    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
-        => Task.FromResult(HealthCheckResult.Healthy());
+    /// <summary>
+    /// 被钉住的装载上下文句柄
+    /// </summary>
+    /// <param name="Context">装载上下文</param>
+    private sealed record PinnedLoadContext(AssemblyLoadContext Context) : IDisposable
+    {
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            s_pinnedAssembly = null;
+            Context.Unload();
+        }
+    }
 }

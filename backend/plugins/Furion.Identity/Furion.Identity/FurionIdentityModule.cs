@@ -12,6 +12,7 @@ using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -31,15 +32,24 @@ internal sealed class FurionIdentityModule : IFurionModule
     /// <inheritdoc />
     public void ConfigureBuilder(FurionModuleBuilderContext context)
     {
-        var services = context.Services;
         var environment = context.PluginEnvironment!;
-        var pluginId = environment.PluginId;
+        ConfigureIdentityServices(context.Services, environment.PluginId, environment.DataPath, environment.Configuration);
+    }
+
+    /// <summary>
+    /// 登记身份域全部服务
+    /// </summary>
+    /// <param name="services">服务集合</param>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="dataPath">插件数据目录</param>
+    /// <param name="configuration">插件配置节</param>
+    internal static void ConfigureIdentityServices(IServiceCollection services, string pluginId, string dataPath, IConfiguration configuration)
+    {
         var identityOptions = services.AddOptions<FurionIdentityOptions>().ValidateDataAnnotations();
-        identityOptions.Bind(environment.Configuration);
+        identityOptions.Bind(configuration);
 
         services.TryAddSingleton(static sp => new FurionIdentitySettings(sp.GetRequiredService<IOptions<FurionIdentityOptions>>().Value));
 
-        var dataPath = environment.DataPath;
         services.AddDbContextFactory<FurionIdentityDbContext>((sp, options) =>
         {
             var identityOptions = sp.GetRequiredService<IOptions<FurionIdentityOptions>>().Value;
@@ -164,7 +174,6 @@ internal sealed class FurionIdentityModule : IFurionModule
         });
         services.AddOptions<PasswordHasherOptions>().Configure<IOptions<FurionIdentityOptions>>(static (hasher, plugin) => hasher.IterationCount = plugin.Value.PasswordHashIterations);
         services.TryAddScoped<IUserClaimsPrincipalFactory<FurionIdentityUser>, UserClaimsPrincipalFactory<FurionIdentityUser>>();
-        services.TryAddScoped<IUserConfirmation<FurionIdentityUser>, DefaultUserConfirmation<FurionIdentityUser>>();
         services.Replace(ServiceDescriptor.Singleton<ILookupNormalizer, FurionIdentityLookupNormalizer>());
         services.TryAddScoped<IUserStore<FurionIdentityUser>, FurionIdentityUserStore>();
         services.TryAddScoped<IRoleStore<FurionIdentityRole>, FurionIdentityRoleStore>();

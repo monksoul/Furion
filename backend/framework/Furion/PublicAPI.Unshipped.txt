@@ -10,5 +10,5 @@ static Furion.FurionApplicationBuilderExtensions.AddFurion(this Microsoft.AspNet
 static Furion.FurionApplicationBuilderExtensions.AddFurion(this Microsoft.AspNetCore.Builder.WebApplicationBuilder! builder, System.Action<Furion.FurionOptions!>? configure) -> Microsoft.AspNetCore.Builder.WebApplicationBuilder!
 static Furion.FurionApplicationBuilderExtensions.UseFurion(this Microsoft.AspNetCore.Builder.WebApplication! app) -> Microsoft.AspNetCore.Builder.WebApplication!
 static Furion.FurionApp.Run() -> void
-static Furion.FurionApp.Run(System.Action<Furion.FurionOptions!>? configure, System.Threading.CancellationToken cancellationToken) -> void
+static Furion.FurionApp.Run(System.Action<Furion.FurionOptions!>? configure, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 static Furion.FurionApp.Run(Microsoft.AspNetCore.Builder.WebApplicationOptions! options, System.Action<Furion.FurionOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void

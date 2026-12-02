@@ -18,13 +18,12 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件健康检查注册表与执行器的单元测试
+/// 插件健康检查注册表与执行器的单元测试
 /// </summary>
 /// <remarks>
 /// 覆盖检查项注册、聚合评估与内核健康检查。
 /// 检查项挂死按超时记为不健康，卸载后装载上下文必须可回收。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginHealthCheckTests
 {
     /// <summary>
@@ -1256,7 +1255,7 @@ public sealed class FurionPluginHealthCheckTests
         Manifest = TestHelpers.Manifest(pluginId),
         State = state,
         InstallPath = "path",
-        InstalledAt = DateTimeOffset.UtcNow
+        InstalledAtUtc = DateTimeOffset.UtcNow
     };
 
     /// <summary>
@@ -1277,7 +1276,7 @@ public sealed class FurionPluginHealthCheckTests
         },
         State = FurionPluginState.Enabled,
         InstallPath = "path",
-        InstalledAt = DateTimeOffset.UtcNow
+        InstalledAtUtc = DateTimeOffset.UtcNow
     };
 
     /// <summary>

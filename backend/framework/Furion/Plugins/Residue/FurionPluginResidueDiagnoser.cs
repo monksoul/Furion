@@ -135,7 +135,7 @@ internal sealed class FurionPluginResidueDiagnoser
             await PublishAsync(clean, cancellationToken).ConfigureAwait(false);
             return clean;
         }
-        var probeResult = RunProbes(pluginId, contextReference, cancellationToken);
+        var probeResult = await RunProbesAsync(pluginId, contextReference, cancellationToken).ConfigureAwait(false);
         var leaks = probeResult.Leaks;
         var probes = probeResult.Probes;
         var elapsed = _timeProvider.GetElapsedTime(started);
@@ -258,7 +258,7 @@ internal sealed class FurionPluginResidueDiagnoser
         }
         else
         {
-            var probeResult = RunProbes(pluginId, contextReference, cancellationToken);
+            var probeResult = await RunProbesAsync(pluginId, contextReference, cancellationToken).ConfigureAwait(false);
             var leaks = probeResult.Leaks;
             var probes = probeResult.Probes;
             var elapsed = _timeProvider.GetElapsedTime(started);
@@ -340,40 +340,65 @@ internal sealed class FurionPluginResidueDiagnoser
     }
 
     /// <summary>
-    /// 限时枚举全部探针并收集残留
+    /// 限时并发枚举全部探针并收集残留
     /// </summary>
+    /// <remarks>
+    /// 全部探针并发执行，总耗时由最慢的探针决定。
+    /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <param name="unloadedContext">已卸载装载上下文弱引用，探针按这个引用过滤新旧副本</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>残留列表、失败探针来源与全部探针结果</returns>
-    private (List<FurionPluginResidueLeak> Leaks, List<string> Failures, List<FurionPluginResidueProbeResult> Probes) RunProbes(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
+    private async Task<(List<FurionPluginResidueLeak> Leaks, List<string> Failures, List<FurionPluginResidueProbeResult> Probes)> RunProbesAsync(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
     {
+        var probeSources = _services.GetServices<IFurionPluginResidueProbe>().ToArray();
+        if (probeSources.Length == 0)
+        {
+            return ([], [], []);
+        }
+
+        var outcomes = await Task.WhenAll(probeSources
+            .Select(probe => Task.Run(() => RunProbe(probe, pluginId, unloadedContext, cancellationToken), CancellationToken.None)))
+            .ConfigureAwait(false);
+
         var leaks = new List<FurionPluginResidueLeak>();
         var failures = new List<string>();
         var probes = new List<FurionPluginResidueProbeResult>();
-        foreach (var probe in _services.GetServices<IFurionPluginResidueProbe>())
+        foreach (var outcome in outcomes)
         {
-            FurionPluginResidueLeak? found = null;
-            var call = new FurionPluginGuardCall(pluginId, FurionDefaults.WatchdogDisposePhase, _probeTimeout, _logger, _timeProvider, CancellationToken: cancellationToken);
-            var outcome = FurionPluginWatchdog.GuardBlocking(() => found = probe.Inspect(pluginId, unloadedContext), call);
-            if (outcome.Succeeded)
+            if (!outcome.Succeeded)
             {
-                if (found is not null)
-                {
-                    leaks.Add(found);
-                }
+                failures.Add(outcome.Source);
+                probes.Add(new FurionPluginResidueProbeResult(outcome.Source, FurionPluginResidueProbeStatus.Failed));
+                _logger.LogWarning("Residue probe {Source} for plugin {PluginId} timed out or failed and was skipped; the probe result is unknown, not clean.", outcome.Source, pluginId);
+                continue;
+            }
 
-                probes.Add(new FurionPluginResidueProbeResult(probe.Source, found is null ? FurionPluginResidueProbeStatus.Clean : FurionPluginResidueProbeStatus.Leak));
-            }
-            else
+            if (outcome.Found is not null)
             {
-                failures.Add(probe.Source);
-                probes.Add(new FurionPluginResidueProbeResult(probe.Source, FurionPluginResidueProbeStatus.Failed));
-                _logger.LogWarning("Residue probe {Source} for plugin {PluginId} timed out or failed and was skipped; the probe result is unknown, not clean.", probe.Source, pluginId);
+                leaks.Add(outcome.Found);
             }
+
+            probes.Add(new FurionPluginResidueProbeResult(outcome.Source, outcome.Found is null ? FurionPluginResidueProbeStatus.Clean : FurionPluginResidueProbeStatus.Leak));
         }
 
         return (leaks, failures, probes);
+    }
+
+    /// <summary>
+    /// 限时执行单个探针
+    /// </summary>
+    /// <param name="probe">残留探针</param>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="unloadedContext">已卸载装载上下文弱引用</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>探针来源、找到的残留与是否成功</returns>
+    private (string Source, FurionPluginResidueLeak? Found, bool Succeeded) RunProbe(IFurionPluginResidueProbe probe, string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
+    {
+        FurionPluginResidueLeak? found = null;
+        var call = new FurionPluginGuardCall(pluginId, FurionDefaults.WatchdogDisposePhase, _probeTimeout, _logger, _timeProvider, CancellationToken: cancellationToken);
+        var outcome = FurionPluginWatchdog.GuardBlocking(() => found = probe.Inspect(pluginId, unloadedContext), call);
+        return (probe.Source, found, outcome.Succeeded);
     }
 
     /// <summary>

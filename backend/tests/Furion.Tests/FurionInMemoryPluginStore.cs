@@ -31,7 +31,7 @@ internal sealed class FurionInMemoryPluginStore : IFurionPluginStore
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            return [.. _records.Values.OrderBy(record => record.InstalledAt).ThenBy(record => record.PluginId, StringComparer.Ordinal)];
+            return [.. _records.Values.OrderBy(record => record.InstalledAtUtc).ThenBy(record => record.PluginId, StringComparer.Ordinal)];
         }
         finally
         {

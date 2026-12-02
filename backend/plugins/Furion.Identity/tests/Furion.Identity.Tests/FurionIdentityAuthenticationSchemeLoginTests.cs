@@ -2,9 +2,11 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Identity.Data;
 using Furion.Identity.Models;
 using Furion.Identity.Security;
 using Furion.Identity.Tests.Support;
+using Microsoft.AspNetCore.Identity;
 using System.Globalization;
 using System.Security.Claims;
 
@@ -106,6 +108,31 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
         await Assert.That(response).IsNull();
         await Assert.That(host.Throttle.FailureCount).IsEqualTo(0);
         await Assert.That(await host.RecentOutcomesAsync()).IsEquivalentTo([FurionAuthAuditOutcome.LockedOut], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证锁定账号被拒时校验一次口令并写锁定审计
+    /// </summary>
+    /// <remarks>
+    /// 锁定账号与未知账号必须消耗同样次数的口令校验，否则响应耗时会泄露账号状态。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task AuthenticateAsync_UserLockedOut_ConsumesVerificationTime(CancellationToken cancellationToken)
+    {
+        var hasher = new CountingPasswordHasher();
+        using var host = LoginSchemeHost.Create(hasher);
+        var user = host.AddUser("locked", "Passw0rd!");
+        _ = await host.Users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(5));
+        var context = host.CreateContext();
+        var before = hasher.VerifyCalls;
+
+        var response = await host.Scheme.AuthenticateAsync(context, new IdentityCredentials("locked", "Passw0rd!"), cancellationToken);
+
+        await Assert.That(response).IsNull();
+        await Assert.That(hasher.VerifyCalls - before).IsEqualTo(1)
+            .Because("a locked account must consume the same verification time as an unknown account.");
+        await Assert.That(await host.RecentOutcomesAsync(cancellationToken)).IsEquivalentTo([FurionAuthAuditOutcome.LockedOut], CollectionOrdering.Matching);
     }
 
     /// <summary>
@@ -243,5 +270,31 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
         await Assert.That(response).IsNull();
         await Assert.That(host.Issuer.IssueCount).IsEqualTo(1);
         await Assert.That(await host.RecentOutcomesAsync()).IsEquivalentTo([FurionAuthAuditOutcome.Failed], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 记录校验次数的口令哈希器
+    /// </summary>
+    private sealed class CountingPasswordHasher : IPasswordHasher<FurionIdentityUser>
+    {
+        /// <summary>
+        /// 原生哈希实现
+        /// </summary>
+        private readonly PasswordHasher<FurionIdentityUser> _inner = new();
+
+        /// <summary>
+        /// 校验调用次数
+        /// </summary>
+        public int VerifyCalls { get; private set; }
+
+        /// <inheritdoc />
+        public string HashPassword(FurionIdentityUser user, string password) => _inner.HashPassword(user, password);
+
+        /// <inheritdoc />
+        public PasswordVerificationResult VerifyHashedPassword(FurionIdentityUser user, string hashedPassword, string providedPassword)
+        {
+            VerifyCalls++;
+            return _inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
+        }
     }
 }

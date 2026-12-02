@@ -9,11 +9,13 @@ using Furion.Identity.Security;
 using Furion.Identity.Tests.Support;
 using Furion.Tenancy;
 using Furion.Web.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
 using System.Text;
@@ -254,7 +256,14 @@ public sealed class UserAdministrationNativeTests
             await connection.OpenAsync(cancellationToken);
             var services = new ServiceCollection();
             services.AddLogging();
-            services.AddHttpContextAccessor();
+            var accessor = new FixedContextAccessor();
+            services.AddSingleton<IHttpContextAccessor>(accessor);
+            accessor.HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, FurionDefaults.WildcardPermission)],
+                    "test"))
+            };
             services.AddDbContextFactory<FurionIdentityDbContext>((_, options) => options.UseSqlite(connection));
             FurionIdentityModule.AddStores(services);
             services.AddSingleton<IFurionTenant, NullTenant>();
@@ -400,5 +409,17 @@ public sealed class UserAdministrationNativeTests
 
         /// <inheritdoc />
         public string QualifyPath(string path) => path;
+    }
+
+    /// <summary>
+    /// 固定返回同一上下文的访问器
+    /// </summary>
+    /// <remarks>
+    /// 夹具在异步边界外也能读到同一上下文。
+    /// </remarks>
+    private sealed class FixedContextAccessor : IHttpContextAccessor
+    {
+        /// <inheritdoc />
+        public HttpContext? HttpContext { get; set; }
     }
 }

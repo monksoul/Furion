@@ -10,16 +10,15 @@ namespace Furion.Samples.PluginDemo;
 /// 问候事件处理器
 /// </summary>
 /// <remarks>
-/// 实现 IFurionEventHandler 即被自动订阅，插件卸载时随之退订。
+/// 实现 <see cref="IFurionEventHandler{DemoPingEvent}" /> 即被自动订阅，插件卸载时随之退订。
 /// </remarks>
 public sealed class DemoPingEventHandler : IFurionEventHandler<DemoPingEvent>
 {
     /// <summary>
     /// 处理问候事件
     /// </summary>
-    /// <param name="context">事件上下文，里面是事件负载</param>
+    /// <param name="context">事件处理上下文，里面是事件负载</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>处理完成的任务</returns>
     public Task HandleAsync(FurionEventHandlerContext<DemoPingEvent> context, CancellationToken cancellationToken = default)
     {
         DemoState.TickPing();

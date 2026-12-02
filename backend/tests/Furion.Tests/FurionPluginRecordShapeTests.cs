@@ -47,7 +47,7 @@ public sealed class FurionPluginRecordShapeTests
         Manifest = TestHelpers.Manifest("demo"),
         State = FurionPluginState.Enabled,
         InstallPath = "/srv/demo",
-        InstalledAt = DateTimeOffset.UnixEpoch
+        InstalledAtUtc = DateTimeOffset.UnixEpoch
     };
 
     /// <summary>

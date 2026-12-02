@@ -6,6 +6,7 @@ using Furion.Identity.Data;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel;
 using System.Globalization;
 
 namespace Furion.Identity.Security;
@@ -14,14 +15,15 @@ namespace Furion.Identity.Security;
 /// 用户账号管理写入口
 /// </summary>
 /// <remarks>
+/// 内部实现类型，不属于插件契约公开面。
 /// 创建、改资料与启停、删除、口令重置全部经 <see cref="UserManager{TUser}" />。
-/// 口令重置的校验与写入在同一事务里，失败回滚。
 /// 重置成功与停用账号都会吊销全部令牌，重置成功也会复位登录限流。
 /// </remarks>
 /// <param name="userManager">原生用户管理器</param>
 /// <param name="db">身份域数据库上下文，与用户管理器同一作用域</param>
 /// <param name="tokenRevoker">令牌吊销服务</param>
 /// <param name="loginThrottle">登录失败限流，默认空时不复位限流</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class FurionIdentityAccountService(
     UserManager<FurionIdentityUser> userManager,
     FurionIdentityDbContext db,
@@ -115,8 +117,8 @@ public sealed class FurionIdentityAccountService(
     /// 管理员重置用户口令
     /// </summary>
     /// <remarks>
-    /// 口令策略校验与写入在同一事务里，任一步失败都回滚。
-    /// 成功后清除锁定与失败计数，吊销全部令牌并复位登录限流。
+    /// 口令策略校验、写入与令牌吊销在同一事务里，任一步失败都回滚。
+    /// 成功后标记必须先修改口令，清除锁定与失败计数，吊销全部令牌并复位登录限流。
     /// </remarks>
     /// <param name="userId">用户标识</param>
     /// <param name="tenantId">租户标识，空表示不按租户过滤</param>
@@ -146,6 +148,7 @@ public sealed class FurionIdentityAccountService(
         user.PasswordHash = userManager.PasswordHasher.HashPassword(user, newPassword);
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
+        user.MustChangePassword = true;
         var updated = await userManager.UpdateAsync(user).ConfigureAwait(false);
         if (!updated.Succeeded)
         {
@@ -153,8 +156,8 @@ public sealed class FurionIdentityAccountService(
             throw FurionIdentityException.StoreWriteFailed("the new password hash could not be persisted during the password reset");
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         await tokenRevoker.RevokeAllAsync(userId.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         if (loginThrottle is not null)
         {
             await loginThrottle.ResetAsync(user.Username, cancellationToken).ConfigureAwait(false);

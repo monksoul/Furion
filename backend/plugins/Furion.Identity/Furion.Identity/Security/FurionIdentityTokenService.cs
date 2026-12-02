@@ -52,7 +52,7 @@ internal sealed class FurionIdentityTokenService
     /// 校验令牌时允许的时钟偏差，值为零
     /// </summary>
     /// <remarks>
-    /// 令牌时间严格校验，不留额外偏差。
+    /// 有效期只由 <see cref="TokenValidationParameters.LifetimeValidator" /> 按注入时钟判定。
     /// </remarks>
     private static readonly TimeSpan s_allowedClockSkew = TimeSpan.Zero;
 
@@ -298,7 +298,6 @@ internal sealed class FurionIdentityTokenService
                 ValidateAudience = true,
                 ValidAudience = _audience,
                 ValidateLifetime = true,
-                ClockSkew = s_allowedClockSkew,
                 LifetimeValidator = (notBefore, expires, _, _) =>
                 {
                     var utcNow = _timeProvider.GetUtcNow().UtcDateTime;

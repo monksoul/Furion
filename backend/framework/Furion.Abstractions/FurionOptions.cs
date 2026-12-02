@@ -9,7 +9,7 @@ namespace Furion;
 /// </summary>
 /// <remarks>
 /// 插件目录、超时、限流与观测面的默认取值。
-/// 配置节 Furion，具体分组见各分组属性。
+/// 配置节 <c>Furion</c>，具体分组见各分组属性。
 /// </remarks>
 public sealed class FurionOptions
 {
@@ -38,7 +38,7 @@ public sealed class FurionOptions
     /// </summary>
     /// <remarks>
     /// 目录、包信任、开发来源、生命周期与健康检查的配置面。
-    /// 配置节 Furion:PluginHost。
+    /// 配置节 <c>Furion:PluginHost</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
     /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
@@ -62,8 +62,9 @@ public sealed class FurionOptions
     /// 缓存驱逐选项
     /// </summary>
     /// <remarks>
-    /// 插件卸载时清理宿主静态缓存的配置面，含总开关、逐条关闭的规则与第三方静态缓存清扫目标。
-    /// 配置节 Furion:CacheEviction。
+    /// 插件卸载时清理宿主静态缓存的配置面。
+    /// 含总开关、逐条关闭的规则与第三方静态缓存清扫目标。
+    /// 配置节 <c>Furion:CacheEviction</c>。
     /// </remarks>
     /// <exception cref="ArgumentNullException">赋值为空时抛出</exception>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
@@ -88,7 +89,7 @@ public sealed class FurionOptions
     /// </summary>
     /// <remarks>
     /// 请求签名与限流的配置面。
-    /// 配置节 Furion:RequestSecurity。
+    /// 配置节 <c>Furion:RequestSecurity</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
     /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
@@ -113,7 +114,7 @@ public sealed class FurionOptions
     /// </summary>
     /// <remarks>
     /// 端点客户端、调用限时与调用深度的配置面。
-    /// 配置节 Furion:PluginCall。
+    /// 配置节 <c>Furion:PluginCall</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
     /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
@@ -138,7 +139,7 @@ public sealed class FurionOptions
     /// </summary>
     /// <remarks>
     /// 事件与日志缓冲、日志采集与启动横幅的配置面。
-    /// 配置节 Furion:Observability。
+    /// 配置节 <c>Furion:Observability</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
     /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
@@ -187,7 +188,7 @@ public sealed class FurionOptions
     /// </summary>
     /// <remarks>
     /// 模块发现与装配顺序的配置面，含额外扫描程序集与顺序日志开关。
-    /// 配置节 Furion:Modules。
+    /// 配置节 <c>Furion:Modules</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
     /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
@@ -261,25 +262,17 @@ public sealed class FurionOptions
     /// </summary>
     /// <exception cref="ArgumentException">路由前缀非法或任一分组选项的取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">任一分组选项的取值超出允许范围时抛出</exception>
-    /// <exception cref="ArgumentNullException">任一分组选项、控制器选项或模块选项为空时抛出</exception>
     internal void Validate()
     {
         _ = NormalizeRoutePrefix(RoutePrefix);
 
-        ArgumentNullException.ThrowIfNull(PluginHost);
         PluginHost.Validate();
-        ArgumentNullException.ThrowIfNull(CacheEviction);
         CacheEviction.Validate();
         CacheEviction.Freeze();
-        ArgumentNullException.ThrowIfNull(RequestSecurity);
         RequestSecurity.Validate();
-        ArgumentNullException.ThrowIfNull(PluginCall);
         PluginCall.Validate();
-        ArgumentNullException.ThrowIfNull(Observability);
         Observability.Validate();
-        ArgumentNullException.ThrowIfNull(Controllers);
         Controllers.Validate();
-        ArgumentNullException.ThrowIfNull(Modules);
         Modules.Validate();
         _frozen = true;
     }

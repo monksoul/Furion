@@ -57,7 +57,7 @@ public sealed class FurionPluginEndpoint
     /// 端点处理器
     /// </summary>
     /// <remarks>
-    /// 写法是类型全名加成员名，中间用一个冒号连接，如 "Demo.Endpoints:Hello"。
+    /// 写法是类型全名后接冒号再接成员名，如 <c>Demo.Endpoints</c> 与 <c>Hello</c> 拼接。
     /// 方法必须是公开静态方法。
     /// 与 <see cref="File" />、<see cref="Text" /> 三者只能选一个。
     /// </remarks>
@@ -128,6 +128,22 @@ public sealed class FurionPluginEndpoint
     public bool InteropOnly { get; init; }
 
     /// <summary>
+    /// 端点载荷来源
+    /// </summary>
+    /// <remarks>
+    /// 三种来源恰好声明一种时给出对应来源。
+    /// 未声明来源或声明多种来源时返回 <see cref="FurionPluginEndpointKind.Unknown" />。
+    /// </remarks>
+    [JsonIgnore]
+    public FurionPluginEndpointKind Kind => (Handler is not null ? 1 : 0) + (File is not null ? 1 : 0) + (Text is not null ? 1 : 0) == 1
+        ? Handler is not null
+            ? FurionPluginEndpointKind.Handler
+            : File is not null
+                ? FurionPluginEndpointKind.File
+                : FurionPluginEndpointKind.Text
+        : FurionPluginEndpointKind.Unknown;
+
+    /// <summary>
     /// 端点标签
     /// </summary>
     /// <remarks>
@@ -146,4 +162,18 @@ public sealed class FurionPluginEndpoint
     /// </remarks>
     [JsonPropertyName("interopCallers")]
     public IReadOnlyList<string> InteropCallers { get; init; } = [];
+
+    /// <summary>
+    /// 校验端点载荷来源互斥且恰好一种
+    /// </summary>
+    /// <exception cref="InvalidOperationException">未声明来源或同时声明多种来源时抛出</exception>
+    internal void Validate()
+    {
+        var declarations = (Handler is not null ? 1 : 0) + (File is not null ? 1 : 0) + (Text is not null ? 1 : 0);
+        if (declarations != 1)
+        {
+            throw new InvalidOperationException(
+                $"Endpoint '{Method} {Path}' must declare exactly one of handler, file or text; it declares {declarations} sources.");
+        }
+    }
 }

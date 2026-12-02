@@ -18,7 +18,6 @@ namespace Furion.Tests;
 /// 覆盖构造校验、原生库探测与同名依赖隔离。
 /// 原生库按插件目录与运行时目录探测，未命中交回默认探测。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginLoadContextTests
 {
     /// <summary>

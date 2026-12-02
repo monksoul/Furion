@@ -4,6 +4,7 @@
 
 using Furion.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel;
 
 namespace Furion.Identity.Security;
 
@@ -11,10 +12,12 @@ namespace Furion.Identity.Security;
 /// 角色权限码管理
 /// </summary>
 /// <remarks>
+/// 内部实现类型，不属于插件契约公开面。
 /// 权限码按角色维护，替换时自动去重，角色不存在时不写入。
 /// 角色实体由原生角色管理器创建、修改与删除。
 /// </remarks>
 /// <param name="db">身份域数据库上下文</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class FurionIdentityRolePermissionService(FurionIdentityDbContext db)
 {
     /// <summary>

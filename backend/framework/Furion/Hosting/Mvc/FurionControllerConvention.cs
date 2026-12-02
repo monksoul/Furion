@@ -584,7 +584,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     /// <remarks>
     /// 匿名动作补 <see cref="AllowAnonymousAttribute" />。
     /// 没有授权标注且未声明权限的动作不注入授权要求，登录要求由宿主配置决定。
-    /// 声明权限的动作补 Furion 策略，空 <see cref="AuthorizeAttribute" /> 补 <c>FurionBearer</c> 认证方案。
+    /// 声明权限的动作补 Furion 策略，空 <see cref="AuthorizeAttribute" /> 补 <c>FurionBearer</c> 认证方案与 <c>Furion</c> 策略。
     /// </remarks>
     /// <param name="controller">控制器模型</param>
     /// <param name="action">动作模型</param>

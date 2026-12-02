@@ -15,6 +15,7 @@ using System.Text.Json;
 
 var sleep = args.Contains("--sleep");
 var spew = args.Contains("--spew");
+var hugeLine = args.Contains("--huge-line");
 var slowHook = args.Contains("--slow-hook");
 var hangHook = args.Contains("--hang-hook");
 var earlyStatus = args.Contains("--early-status");
@@ -137,6 +138,12 @@ app.MapPost("/furion-shutdown", async () =>
     });
     return Results.Accepted();
 });
+
+if (hugeLine)
+{
+    Console.WriteLine(new string('x', 2 * 1024 * 1024));
+    Console.WriteLine("huge-line-done");
+}
 
 if (spew)
 {

@@ -32,15 +32,20 @@ public sealed class FurionProxyProtocolRelativeLocationTests
     }
 
     /// <summary>
-    /// 验证根槽空前缀下协议相对地址被中和
+    /// 验证根槽空前缀下协议相对地址被中和为同源路径
     /// </summary>
+    /// <remarks>
+    /// 断言以浏览器解析相对地址的结果为准。
+    /// </remarks>
     [Test]
     public async Task ProtocolRelativeLocation_RootSlot_IsNeutralized()
     {
         var result = FurionExternalProcessProxyMiddleware.RewriteLocation("//evil.com/x", string.Empty);
+        var resolved = new Uri(new Uri("http://host:8080/page"), result);
 
-        await Assert.That(new Uri("http://host" + result).Host).IsEqualTo("host");
-        await Assert.That(result.StartsWith("//evil", StringComparison.Ordinal)).IsFalse();
+        await Assert.That(resolved.Host).IsEqualTo("host");
+        await Assert.That(resolved.PathAndQuery).IsEqualTo("/evil.com/x");
+        await Assert.That(result.StartsWith("//", StringComparison.Ordinal)).IsFalse();
     }
 
     /// <summary>

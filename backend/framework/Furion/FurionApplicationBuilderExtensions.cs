@@ -22,7 +22,7 @@ public static class FurionApplicationBuilderExtensions
     /// <summary>
     /// <c>UseFurion</c> 幂等标记键
     /// </summary>
-    private const string UseFurionMarkerKey = "Furion.UseFurion.Marker";
+    internal const string UseFurionMarkerKey = "Furion.UseFurion.Marker";
 
     /// <summary>
     /// 注册大脑服务并装配模块图
@@ -43,7 +43,7 @@ public static class FurionApplicationBuilderExtensions
     /// <remarks>
     /// 重复调用只第一次生效。
     /// 配置回调在宿主配置节 <c>Furion</c> 之后生效，可覆盖已有值。
-    /// 调用前已注册的大脑服务会保留。
+    /// 调用前已注册的大脑服务会保留，装配失败时本次新增的服务会移除。
     /// </remarks>
     /// <param name="builder">原生宿主构建器</param>
     /// <param name="configure">大脑配置</param>
@@ -81,6 +81,7 @@ public static class FurionApplicationBuilderExtensions
             return services;
         }
 
+        var initialCount = services.Count;
         try
         {
             return AddFurionCore(services, configure, seed);
@@ -88,6 +89,11 @@ public static class FurionApplicationBuilderExtensions
         catch
         {
             seed?.Dispose();
+            while (services.Count > initialCount)
+            {
+                services.RemoveAt(services.Count - 1);
+            }
+
             throw;
         }
     }
@@ -118,9 +124,6 @@ public static class FurionApplicationBuilderExtensions
         (seed?.Builder?.Configuration ?? FurionHostConfiguration.ResolveConfiguration(services)).GetSection(FurionDefaults.ConfigurationSectionName).Bind(options);
         configure?.Invoke(options);
         options.Validate();
-
-        services.AddOptions<FurionControllerOptions>().Configure(configured => configured.ReplaceWith(options.Controllers));
-        services.AddOptions<FurionModuleOptions>().Configure(configured => configured.ReplaceWith(options.Modules));
 
         services.TryAddSingleton(options.Controllers);
         services.TryAddSingleton(options.Modules);
@@ -155,6 +158,7 @@ public static class FurionApplicationBuilderExtensions
     /// <remarks>
     /// 选项在装配期冻结，冻结后不随配置源变化，也不接受再配置。
     /// 三个视图共用同一个实例，各注入点读到同一个值。
+    /// 宿主登记原生 Configure 或 PostConfigure 时首次读取即抛出。
     /// </remarks>
     /// <typeparam name="T">选项类型</typeparam>
     /// <param name="services">服务集合</param>
@@ -162,10 +166,10 @@ public static class FurionApplicationBuilderExtensions
     private static void AddFrozenOptions<T>(IServiceCollection services, T value)
         where T : class
     {
-        var view = new FurionFrozenOptions<T>(value);
-        services.TryAddSingleton<IOptions<T>>(view);
-        services.TryAddScoped<IOptionsSnapshot<T>>(_ => view);
-        services.TryAddSingleton<IOptionsMonitor<T>>(view);
+        services.TryAddSingleton(sp => new FurionFrozenOptions<T>(value, sp));
+        services.TryAddSingleton<IOptionsMonitor<T>>(static sp => sp.GetRequiredService<FurionFrozenOptions<T>>());
+        services.TryAddSingleton<IOptions<T>>(static sp => sp.GetRequiredService<FurionFrozenOptions<T>>());
+        services.TryAddScoped<IOptionsSnapshot<T>>(static sp => sp.GetRequiredService<FurionFrozenOptions<T>>());
     }
 
     /// <summary>
@@ -173,10 +177,13 @@ public static class FurionApplicationBuilderExtensions
     /// </summary>
     /// <remarks>
     /// 重复调用直接返回原应用，不会重复挂载管道。
+    /// 应用期装配失败时不置幂等标记，重试仍会执行装配。
     /// </remarks>
     /// <param name="app">宿主 Web 应用</param>
     /// <returns>宿主 Web 应用</returns>
     /// <exception cref="ArgumentNullException">宿主 Web 应用为空时抛出</exception>
+    [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
+    [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
     public static WebApplication UseFurion(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -186,9 +193,9 @@ public static class FurionApplicationBuilderExtensions
             return app;
         }
 
-        properties[UseFurionMarkerKey] = new object();
         FurionModuleAssembler.RunAppPhase(app);
         app.Services.GetService<FurionRootRouteTable>()?.SetSources([.. ((IEndpointRouteBuilder)app).DataSources]);
+        properties[UseFurionMarkerKey] = new object();
         return app;
     }
 }

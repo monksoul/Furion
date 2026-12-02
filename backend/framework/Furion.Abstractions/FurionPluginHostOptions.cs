@@ -9,7 +9,7 @@ namespace Furion;
 /// </summary>
 /// <remarks>
 /// 含目录、包信任、开发来源、生命周期与健康检查。
-/// 配置节 Furion:PluginHost。
+/// 配置节 <c>Furion:PluginHost</c>。
 /// </remarks>
 public sealed class FurionPluginHostOptions
 {
@@ -502,7 +502,6 @@ public sealed class FurionPluginHostOptions
             throw new ArgumentOutOfRangeException(nameof(PackageTrustPolicy), "PackageTrustPolicy must be either Strict or Warn; any other value is rejected so a bad configuration cannot relax package trust.");
         }
 
-        ArgumentNullException.ThrowIfNull(TrustedAuthors);
         foreach (var fingerprint in TrustedAuthors)
         {
             if (fingerprint is null

@@ -14,7 +14,8 @@ namespace Furion.Web.Endpoints;
 /// </summary>
 /// <remarks>
 /// 无授权标注不加授权要求，是否匿名由宿主后备策略决定。
-/// 只标裸授权特性时补 FurionBearer 认证方案，策略交宿主默认。
+/// 只标裸授权特性时补 FurionBearer 认证方案并归一为 Furion 策略。
+/// 策略内的守门与租户一致性校验随之生效。
 /// </remarks>
 internal static class FurionPluginEndpointAuthorization
 {
@@ -23,8 +24,8 @@ internal static class FurionPluginEndpointAuthorization
     /// </summary>
     /// <remarks>
     /// 显式匿名一律优先，权限声明被忽略。
-    /// 类型声明权限时返回完整权限码，仅方法声明权限时返回空但仍要求登录。
-    /// 声明权限或 hub 方法带权限且缺 Furion 策略时补一条，插件自己的授权特性照旧。
+    /// 类型声明权限返回完整码，仅方法声明权限返回空但仍要求登录。
+    /// 声明权限或 hub 方法带权限且缺 Furion 策略时补一条，不改插件特性。
     /// </remarks>
     /// <param name="metadata">端点元数据，可能被就地补充授权元数据</param>
     /// <param name="pluginId">归属插件标识</param>

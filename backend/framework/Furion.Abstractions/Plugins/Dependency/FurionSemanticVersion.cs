@@ -71,7 +71,7 @@ public sealed class FurionSemanticVersion : IComparable<FurionSemanticVersion>, 
     /// 解析语义化版本
     /// </summary>
     /// <remarks>
-    /// 不抛异常的解析用 <c>TryParse</c>。
+    /// 不抛异常的解析用 <see cref="TryParse(string, out FurionSemanticVersion)" />。
     /// </remarks>
     /// <param name="text">版本文本，如 1.2.3-beta.1+build.5</param>
     /// <returns>解析出的版本</returns>

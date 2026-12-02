@@ -323,7 +323,7 @@ public sealed class FurionPluginRegistryTests
     }
 
     /// <summary>
-    /// 验证开发模式插件随停机代停
+    /// 验证开发模式插件随停机停用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1478,7 +1478,7 @@ public sealed class FurionPluginRegistryTests
             Manifest = TestHelpers.Manifest("a", ["ghost"]),
             State = FurionPluginState.Disabled,
             InstallPath = "path",
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         }, cancellationToken);
         await testContext.Registry.InitializeAsync(cancellationToken);
 
@@ -1604,7 +1604,7 @@ public sealed class FurionPluginRegistryTests
             Manifest = TestHelpers.Manifest("other", version: "1.0.0"),
             State = FurionPluginState.Enabled,
             InstallPath = Path.Combine("install", "other"),
-            InstalledAt = DateTimeOffset.UnixEpoch,
+            InstalledAtUtc = DateTimeOffset.UnixEpoch,
             Entry = "other.dll"
         }, cancellationToken);
         await testContext.InstallAsync(TestHelpers.Manifest("demo"));
@@ -1752,13 +1752,13 @@ public sealed class FurionPluginRegistryTests
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Installed_OrdersByInstalledAt(CancellationToken cancellationToken)
+    public async Task Installed_OrdersByInstalledAtUtc(CancellationToken cancellationToken)
     {
         using var testContext = new RegistryTestContext();
         var later = new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero);
         var earlier = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "a", Manifest = TestHelpers.Manifest("a"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAt = later }, cancellationToken);
-        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "b", Manifest = TestHelpers.Manifest("b"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAt = earlier }, cancellationToken);
+        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "a", Manifest = TestHelpers.Manifest("a"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAtUtc = later }, cancellationToken);
+        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "b", Manifest = TestHelpers.Manifest("b"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAtUtc = earlier }, cancellationToken);
         await testContext.Registry.InitializeAsync(cancellationToken);
 
         await Assert.That(testContext.Registry.Installed.Select(record => record.PluginId)).IsEquivalentTo(["b", "a"], CollectionOrdering.Matching);
@@ -1769,12 +1769,12 @@ public sealed class FurionPluginRegistryTests
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Installed_SameInstalledAt_OrdersById(CancellationToken cancellationToken)
+    public async Task Installed_SameInstalledAtUtc_OrdersById(CancellationToken cancellationToken)
     {
         using var testContext = new RegistryTestContext();
         var time = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "b", Manifest = TestHelpers.Manifest("b"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAt = time }, cancellationToken);
-        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "a", Manifest = TestHelpers.Manifest("a"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAt = time }, cancellationToken);
+        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "b", Manifest = TestHelpers.Manifest("b"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAtUtc = time }, cancellationToken);
+        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "a", Manifest = TestHelpers.Manifest("a"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAtUtc = time }, cancellationToken);
         await testContext.Registry.InitializeAsync(cancellationToken);
 
         await Assert.That(testContext.Registry.Installed.Select(record => record.PluginId)).IsEquivalentTo(["a", "b"], CollectionOrdering.Matching);
@@ -1816,7 +1816,7 @@ public sealed class FurionPluginRegistryTests
     public async Task InitializeAsync_Twice_LoadsRecordsOnce(CancellationToken cancellationToken)
     {
         using var testContext = new RegistryTestContext();
-        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "a", Manifest = TestHelpers.Manifest("a"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAt = DateTimeOffset.UtcNow }, cancellationToken);
+        await testContext.Store.SaveAsync(new FurionPluginRecord { PluginId = "a", Manifest = TestHelpers.Manifest("a"), State = FurionPluginState.Enabled, InstallPath = "p", InstalledAtUtc = DateTimeOffset.UtcNow }, cancellationToken);
 
         await testContext.Registry.InitializeAsync(cancellationToken);
         await testContext.Registry.InitializeAsync(cancellationToken);

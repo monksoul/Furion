@@ -3,12 +3,17 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel;
 
 namespace Furion.Identity.Data;
 
 /// <summary>
 /// 身份域数据库上下文
 /// </summary>
+/// <remarks>
+/// 内部实现类型，不属于插件契约公开面。
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class FurionIdentityDbContext : DbContext
 {
     /// <summary>

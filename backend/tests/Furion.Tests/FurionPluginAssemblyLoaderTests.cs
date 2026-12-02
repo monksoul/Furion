@@ -13,13 +13,12 @@ namespace Furion.Tests;
 /// <remarks>
 /// 覆盖入口文件越界、参数校验、入口缺失与入口构造异常四类装载场景。
 /// 装载失败包装为携带装载上下文弱引用的激活异常，原始异常保留为内部异常。
-/// 入口构造挂死时看门狗到期后放弃装载，本类用例串行执行。
+/// 入口构造挂死时看门狗到期后放弃装载。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginAssemblyLoaderTests
 {
     /// <summary>
-    /// 入口文件越出安装目录时抛出参数异常
+    /// 验证入口文件越出安装目录时抛参数异常
     /// </summary>
     [Test]
     public async Task Load_EscapingEntryFile_ThrowsArgumentException()
@@ -33,7 +32,7 @@ public sealed class FurionPluginAssemblyLoaderTests
     }
 
     /// <summary>
-    /// 插件标识、安装路径或入口文件为空时抛出参数异常
+    /// 验证插件标识、安装路径或入口文件为空时抛参数异常
     /// </summary>
     [Test]
     public async Task Load_InvalidArguments_Throw()
@@ -49,7 +48,7 @@ public sealed class FurionPluginAssemblyLoaderTests
     }
 
     /// <summary>
-    /// 入口文件不存在时抛出文件未找到异常
+    /// 验证入口文件不存在时抛文件未找到异常
     /// </summary>
     [Test]
     public async Task Load_MissingEntryFile_ThrowsFileNotFoundException()
@@ -62,7 +61,7 @@ public sealed class FurionPluginAssemblyLoaderTests
     }
 
     /// <summary>
-    /// 插件入口构造失败时抛出原异常并卸载装载上下文
+    /// 验证入口构造失败时包装为激活异常并卸载装载上下文
     /// </summary>
     [Test]
     public async Task Load_EntryConstructorFailure_UnloadsContext()

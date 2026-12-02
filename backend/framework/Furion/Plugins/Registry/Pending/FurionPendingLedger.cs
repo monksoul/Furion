@@ -62,7 +62,7 @@ internal sealed class FurionPendingLedger
     /// <summary>
     /// 清理失败计数尚未落盘
     /// </summary>
-    private bool _cleanupFailureDirty;
+    private volatile bool _cleanupFailureDirty;
 
     /// <summary>
     /// 上一次写入失败时保留的完整文档
@@ -70,10 +70,17 @@ internal sealed class FurionPendingLedger
     private FurionPendingLedgerDocument? _pendingWrite;
 
     /// <summary>
+    /// 获取待办台账的数据目录写锁
+    /// </summary>
+    /// <returns>目录写锁句柄，未获取时为空</returns>
+    private IDisposable? AcquireDataLock() =>
+        FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
+
+    /// <summary>
     /// 数据目录锁等待上限，250 毫秒
     /// </summary>
     /// <remarks>
-    /// 拿不到锁时仍按原子替换写入。
+    /// 超时未拿到锁时不再阻塞调用方，写入由原子写入器按同样的有界等待重试一次。
     /// </remarks>
     private static readonly TimeSpan s_dataLockWaitLimit = TimeSpan.FromMilliseconds(250);
 
@@ -138,10 +145,10 @@ internal sealed class FurionPendingLedger
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
@@ -149,7 +156,7 @@ internal sealed class FurionPendingLedger
             document.Restarts.RemoveAll(entry => entry.PluginId == pluginId
                 && string.Equals(entry.Reason, reason, StringComparison.Ordinal));
             document.Restarts.Add(new FurionPendingRestartEntry { PluginId = pluginId, Version = version, Reason = reason });
-            Save(document, dataLockHeld: true);
+            Save(document, dataLockHeld: dataLock is not null);
         }
     }
 
@@ -167,17 +174,17 @@ internal sealed class FurionPendingLedger
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
             }
             if (document.Restarts.RemoveAll(entry => entry.PluginId == pluginId && string.Equals(entry.Reason, reason, StringComparison.Ordinal)) > 0)
             {
-                Save(document, dataLockHeld: true);
+                Save(document, dataLockHeld: dataLock is not null);
             }
         }
     }
@@ -187,10 +194,10 @@ internal sealed class FurionPendingLedger
     /// </summary>
     public void ClearRestarts()
     {
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
@@ -198,7 +205,7 @@ internal sealed class FurionPendingLedger
             if (document.Restarts.Count > 0)
             {
                 document.Restarts.Clear();
-                Save(document, dataLockHeld: true);
+                Save(document, dataLockHeld: dataLock is not null);
             }
         }
     }
@@ -209,17 +216,13 @@ internal sealed class FurionPendingLedger
     /// <returns>待清理插件标识清单</returns>
     public IReadOnlyList<string> GetCleanups()
     {
-        lock (_sync)
+        var document = LoadWithCleanupFailuresPersisted();
+        if (document is null)
         {
-            var document = Load();
-            if (document is null)
-            {
-                return [];
-            }
-
-            PersistCleanupFailures(document);
-            return [.. document.Cleanups.Where(static entry => !entry.Abandoned).Select(static entry => entry.PluginId)];
+            return [];
         }
+
+        return [.. document.Cleanups.Where(static entry => !entry.Abandoned).Select(static entry => entry.PluginId)];
     }
 
     /// <summary>
@@ -228,17 +231,13 @@ internal sealed class FurionPendingLedger
     /// <returns>待清理条目清单</returns>
     public IReadOnlyList<(string PluginId, bool RemoveData, bool RemoveRecord)> GetCleanupEntries()
     {
-        lock (_sync)
+        var document = LoadWithCleanupFailuresPersisted();
+        if (document is null)
         {
-            var document = Load();
-            if (document is null)
-            {
-                return [];
-            }
-
-            PersistCleanupFailures(document);
-            return [.. document.Cleanups.Where(static entry => !entry.Abandoned).Select(static entry => (entry.PluginId, entry.RemoveData, entry.RemoveRecord))];
+            return [];
         }
+
+        return [.. document.Cleanups.Where(static entry => !entry.Abandoned).Select(static entry => (entry.PluginId, entry.RemoveData, entry.RemoveRecord))];
     }
 
     /// <summary>
@@ -295,10 +294,10 @@ internal sealed class FurionPendingLedger
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentException.ThrowIfNullOrWhiteSpace(targetVersion);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
@@ -313,7 +312,7 @@ internal sealed class FurionPendingLedger
                 BackupId = backupId,
                 StartedAt = _timeProvider.GetUtcNow()
             });
-            Save(document, dataLockHeld: true);
+            Save(document, dataLockHeld: dataLock is not null);
         }
     }
 
@@ -326,10 +325,10 @@ internal sealed class FurionPendingLedger
     public void RemoveOperation(string pluginId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
@@ -337,7 +336,7 @@ internal sealed class FurionPendingLedger
 
             if (document.Operations.RemoveAll(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)) > 0)
             {
-                Save(document, dataLockHeld: true);
+                Save(document, dataLockHeld: dataLock is not null);
             }
         }
     }
@@ -362,16 +361,16 @@ internal sealed class FurionPendingLedger
     /// </summary>
     public void ClearOperations()
     {
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document) || document.Operations.Count == 0)
+            if (!TryLoadForMutation(dataLock is not null, out var document) || document.Operations.Count == 0)
             {
                 return;
             }
 
             document.Operations.Clear();
-            Save(document, dataLockHeld: true);
+            Save(document, dataLockHeld: dataLock is not null);
         }
     }
 
@@ -389,10 +388,10 @@ internal sealed class FurionPendingLedger
     public void RegisterCleanup(string pluginId, bool removeData = false, bool removeRecord = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
@@ -412,7 +411,7 @@ internal sealed class FurionPendingLedger
                 existing.Abandoned = false;
             }
 
-            Save(document, dataLockHeld: true);
+            Save(document, dataLockHeld: dataLock is not null);
         }
     }
 
@@ -429,10 +428,10 @@ internal sealed class FurionPendingLedger
     public int RecordCleanupFailure(string pluginId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return 0;
@@ -446,7 +445,7 @@ internal sealed class FurionPendingLedger
 
             entry.Attempts++;
             _cleanupFailureDirty = true;
-            Save(document, dataLockHeld: true);
+            Save(document, dataLockHeld: dataLock is not null);
             return entry.Attempts;
         }
     }
@@ -464,10 +463,10 @@ internal sealed class FurionPendingLedger
     public void AbandonCleanup(string pluginId, int attempts)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
@@ -481,7 +480,7 @@ internal sealed class FurionPendingLedger
 
             entry.Attempts = attempts;
             entry.Abandoned = true;
-            Save(document, dataLockHeld: true);
+            Save(document, dataLockHeld: dataLock is not null);
         }
     }
 
@@ -494,17 +493,17 @@ internal sealed class FurionPendingLedger
     public void RemoveCleanup(string pluginId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            using var dataLock = FurionDataDirectoryLock.AcquireWithin(Path.GetDirectoryName(_filePath)!, "pending ledger", _logger, s_dataLockWaitLimit);
-            if (!TryLoadForMutation(out var document))
+            if (!TryLoadForMutation(dataLock is not null, out var document))
             {
                 LogUnavailable();
                 return;
             }
             if (document.Cleanups.RemoveAll(entry => entry.PluginId == pluginId) > 0)
             {
-                Save(document, dataLockHeld: true);
+                Save(document, dataLockHeld: dataLock is not null);
             }
         }
     }
@@ -596,14 +595,15 @@ internal sealed class FurionPendingLedger
     /// <summary>
     /// 改写前重新读取磁盘上的最新清单文档
     /// </summary>
+    /// <param name="dataLockHeld">调用方已获取数据目录写锁时为真</param>
     /// <param name="document">最新的清单文档</param>
     /// <returns>拿到清单文档返回真，读不到返回假</returns>
-    private bool TryLoadForMutation(out FurionPendingLedgerDocument document)
+    private bool TryLoadForMutation(bool dataLockHeld, out FurionPendingLedgerDocument document)
     {
         if (_pendingWrite is not null)
         {
             var retry = _pendingWrite;
-            Save(retry, dataLockHeld: true);
+            Save(retry, dataLockHeld);
             if (_pendingWrite is not null)
             {
                 document = retry;
@@ -657,11 +657,39 @@ internal sealed class FurionPendingLedger
     /// 把累积的清理失败计数批量落盘
     /// </summary>
     /// <param name="document">当前台账文档</param>
-    private void PersistCleanupFailures(FurionPendingLedgerDocument document)
+    /// <param name="dataLockHeld">调用方已获取数据目录写锁时为真，默认假</param>
+    private void PersistCleanupFailures(FurionPendingLedgerDocument document, bool dataLockHeld = false)
     {
         if (_cleanupFailureDirty)
         {
-            Save(document);
+            Save(document, dataLockHeld);
+        }
+    }
+
+    /// <summary>
+    /// 读取文档并落盘未保存的清理计数
+    /// </summary>
+    /// <returns>台账文档，读取不可用时为空</returns>
+    private FurionPendingLedgerDocument? LoadWithCleanupFailuresPersisted()
+    {
+        if (!_cleanupFailureDirty)
+        {
+            lock (_sync)
+            {
+                return Load();
+            }
+        }
+
+        using var dataLock = AcquireDataLock();
+        lock (_sync)
+        {
+            var document = Load();
+            if (document is not null)
+            {
+                PersistCleanupFailures(document, dataLock is not null);
+            }
+
+            return document;
         }
     }
 
@@ -669,7 +697,7 @@ internal sealed class FurionPendingLedger
     /// 原子写入清单文档
     /// </summary>
     /// <param name="document">清单文档</param>
-    /// <param name="dataLockHeld">调用方已持有数据目录写锁时为真，默认假</param>
+    /// <param name="dataLockHeld">调用方已获取数据目录写锁时为真，默认假</param>
     private void Save(FurionPendingLedgerDocument document, bool dataLockHeld = false)
     {
         if (_readUnavailable)

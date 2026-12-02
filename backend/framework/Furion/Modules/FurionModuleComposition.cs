@@ -7,8 +7,18 @@ namespace Furion.Modules;
 /// <summary>
 /// 模块服务期与应用期之间传递的装配数据
 /// </summary>
-internal sealed class FurionModuleComposition
+internal sealed class FurionModuleComposition : IDisposable
 {
+    /// <summary>
+    /// 释放标记，0 未释放，1 已释放
+    /// </summary>
+    private int _disposed;
+
+    /// <summary>
+    /// 装配种子，非空时由本对象负责释放
+    /// </summary>
+    private readonly FurionModuleSeed? _seed;
+
     /// <summary>
     /// 初始化装配对象
     /// </summary>
@@ -19,7 +29,8 @@ internal sealed class FurionModuleComposition
     /// <param name="plan">装配计划</param>
     /// <param name="ranges">模块注册项集合</param>
     /// <param name="constructorCache">构造委托缓存</param>
-    public FurionModuleComposition(IServiceCollection services, FurionOptions options, IConfiguration configuration, ILoggerFactory loggerFactory, FurionModulePlan plan, IReadOnlyList<FurionModuleRegistrationRange> ranges, FurionModuleConstructorCache constructorCache)
+    /// <param name="seed">装配种子，非空时由装配对象负责释放，默认空</param>
+    public FurionModuleComposition(IServiceCollection services, FurionOptions options, IConfiguration configuration, ILoggerFactory loggerFactory, FurionModulePlan plan, IReadOnlyList<FurionModuleRegistrationRange> ranges, FurionModuleConstructorCache constructorCache, FurionModuleSeed? seed = null)
     {
         Services = services;
         Options = options;
@@ -28,6 +39,7 @@ internal sealed class FurionModuleComposition
         Plan = plan;
         Ranges = ranges;
         ConstructorCache = constructorCache;
+        _seed = seed;
         HostModuleTypeNames = plan.Descriptors.Select(static descriptor => descriptor.ModuleTypeName).ToHashSet(StringComparer.Ordinal);
         Snapshot = new FurionModuleSnapshot(this);
     }
@@ -81,16 +93,37 @@ internal sealed class FurionModuleComposition
     public FurionModuleSnapshot Snapshot { get; }
 
     /// <summary>
-    /// 释放模块实例、构造缓存与共享日志工厂
+    /// 释放模块实例与构造缓存
     /// </summary>
     /// <remarks>
-    /// 装配结束后调用，释放后模块日志不再经本工厂。
+    /// 应用期结束后调用，模块实例与描述符引用随即释放，装配快照仍可读取。
+    /// 日志工厂留到宿主停止时释放，运行期仍可创建日志器。
     /// 重复释放无副作用。
     /// </remarks>
     public void Release()
     {
         Plan.Release();
         ConstructorCache.Release();
-        LoggerFactory?.Dispose();
+    }
+
+    /// <summary>
+    /// 释放模块日志工厂与装配种子
+    /// </summary>
+    /// <remarks>
+    /// 宿主停止后调用，重复释放无副作用。
+    /// </remarks>
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        {
+            if (_seed is not null)
+            {
+                _seed.Dispose();
+            }
+            else
+            {
+                LoggerFactory?.Dispose();
+            }
+        }
     }
 }

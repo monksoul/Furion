@@ -63,7 +63,7 @@ public sealed class FurionIdentityManagementTests
     private sealed class FakeScanner : IFurionPluginTypeScanner
     {
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetActivePluginAssemblies() =>
+        public IReadOnlyList<FurionActivePluginSnapshot> GetActivePluginAssemblies() =>
             [new("acme", "1.0.0", "Furion.Identity.Tests")];
 
         /// <inheritdoc />
@@ -104,7 +104,7 @@ public sealed class FurionIdentityManagementTests
         => new(
             new FurionIdentityAccountService(CreateUserManager(db, userValidator), db, tokenRevoker ?? new NoopRevoker()),
             new FurionIdentityUserReader(db),
-            httpContextAccessor ?? new NullHttpContextAccessor(),
+            httpContextAccessor ?? new MutableHttpContextAccessor(),
             directory,
             directory,
             new EntityFrameworkRoleStore(db),
@@ -158,7 +158,7 @@ public sealed class FurionIdentityManagementTests
             new FakeScanner(),
             new NoopRevoker(),
             tenant,
-            httpContextAccessor ?? new NullHttpContextAccessor());
+            httpContextAccessor ?? new MutableHttpContextAccessor());
 
     /// <summary>
     /// 不执行吊销的令牌吊销器
@@ -173,12 +173,12 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
-    /// 无请求上下文的访问器
+    /// 可赋值的请求上下文访问器
     /// </summary>
     /// <remarks>
-    /// 请求上下文始终为空。
+    /// 测试按需给 HttpContext 赋值。
     /// </remarks>
-    private sealed class NullHttpContextAccessor : IHttpContextAccessor
+    private sealed class MutableHttpContextAccessor : IHttpContextAccessor
     {
         /// <inheritdoc />
         public HttpContext? HttpContext { get; set; }
@@ -353,12 +353,56 @@ public sealed class FurionIdentityManagementTests
         db.Users.Add(user);
         await db.SaveChangesAsync(cancellationToken);
 
-        var controller = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), NullTenant.Instance);
+        var controller = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), NullTenant.Instance, CreateCallerAccessor(FurionDefaults.WildcardPermission));
 
         var error = (await Assert.That(async () => await
             controller.AssignRoles(user.Id, new int[65], cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
 
         await Assert.That(error.Code).IsEqualTo("user.roles_invalid");
+    }
+
+    /// <summary>
+    /// 验证缺少调用方上下文时角色分配失败关闭
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task AssignRoles_WithoutCallerContext_Rejects(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var user = new FurionIdentityUser { Username = "no-context", DisplayName = "No Context", PasswordHash = "x" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var controller = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), NullTenant.Instance);
+
+        var error = (await Assert.That(async () => await
+            controller.AssignRoles(user.Id, [], cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(error.Code).IsEqualTo("role.assignment_escalation")
+            .Because("a missing caller context must fail closed instead of skipping the escalation check.");
+    }
+
+    /// <summary>
+    /// 验证缺少调用方上下文时重置口令失败关闭
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ResetPassword_WithoutCallerContext_Rejects(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var user = new FurionIdentityUser { Username = "reset-no-context", DisplayName = "Reset", PasswordHash = "x" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var controller = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), NullTenant.Instance);
+
+        var error = (await Assert.That(async () => await
+            controller.ResetPassword(user.Id, new ResetPasswordRequest("P@ssw0rd!"), cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(error.Code).IsEqualTo("role.assignment_escalation")
+            .Because("a missing caller context must fail closed instead of skipping the escalation check.");
     }
 
     /// <summary>
@@ -398,8 +442,8 @@ public sealed class FurionIdentityManagementTests
 
             await using var first = new FurionIdentityDbContext(options);
             await using var second = new FurionIdentityDbContext(options);
-            var firstController = CreateUsersController(first, new FurionUserDirectory(new TestDbContextFactory(options)), NullTenant.Instance);
-            var secondController = CreateUsersController(second, new FurionUserDirectory(new TestDbContextFactory(options)), NullTenant.Instance);
+            var firstController = CreateUsersController(first, new FurionUserDirectory(new TestDbContextFactory(options)), NullTenant.Instance, CreateCallerAccessor(FurionDefaults.WildcardPermission));
+            var secondController = CreateUsersController(second, new FurionUserDirectory(new TestDbContextFactory(options)), NullTenant.Instance, CreateCallerAccessor(FurionDefaults.WildcardPermission));
 
             var disableB = GuardAsync(firstController.Update(2, new UpdateUserRequest("B", "b@x.io", false), cancellationToken));
             var disableA = GuardAsync(secondController.Update(1, new UpdateUserRequest("A", "a@x.io", false), cancellationToken));
@@ -484,9 +528,9 @@ public sealed class FurionIdentityManagementTests
         db.Roles.Add(role);
         await db.SaveChangesAsync(cancellationToken);
 
-        var first = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), new FixedTenant("t1"));
+        var first = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), new FixedTenant("t1"), CreateCallerAccessor(FurionDefaults.WildcardPermission));
         await first.AssignRoles(user.Id, [role.Id], cancellationToken);
-        var second = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), new FixedTenant("t2"));
+        var second = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), new FixedTenant("t2"), CreateCallerAccessor(FurionDefaults.WildcardPermission));
         await second.AssignRoles(user.Id, [role.Id], cancellationToken);
 
         var links = await db.UserRoles.AsNoTracking().Where(link => link.UserId == user.Id).ToListAsync(cancellationToken);
@@ -520,7 +564,7 @@ public sealed class FurionIdentityManagementTests
             db,
             new FurionUserDirectory(new TestDbContextFactory(database.Options)),
             new FixedTenant("t1"),
-            new NullHttpContextAccessor { HttpContext = httpContext });
+            new MutableHttpContextAccessor { HttpContext = httpContext });
 
         var error = (await Assert.That(async () => await controller.AssignRoles(user.Id, [role.Id], cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
 
@@ -555,7 +599,7 @@ public sealed class FurionIdentityManagementTests
             db,
             new FurionUserDirectory(new TestDbContextFactory(database.Options)),
             new FixedTenant("t1"),
-            new NullHttpContextAccessor { HttpContext = httpContext });
+            new MutableHttpContextAccessor { HttpContext = httpContext });
 
         var error = (await Assert.That(async () => await controller.AssignRoles(target.Id, [], cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
 
@@ -582,7 +626,7 @@ public sealed class FurionIdentityManagementTests
                 [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, "identity.roles.manage")],
                 "test"))
         };
-        var controller = CreateRolesController(db, new HostDomainTenant(), new NullHttpContextAccessor { HttpContext = httpContext });
+        var controller = CreateRolesController(db, new HostDomainTenant(), new MutableHttpContextAccessor { HttpContext = httpContext });
 
         var error = (await Assert.That(async () => await controller.SetPermissions(role.Id, new SetRolePermissionsRequest(["acme.sample.view"]), cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
 
@@ -611,7 +655,7 @@ public sealed class FurionIdentityManagementTests
                 [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, "acme.x.manage")],
                 "test"))
         };
-        var controller = CreateRolesController(db, new HostDomainTenant(), new NullHttpContextAccessor { HttpContext = httpContext });
+        var controller = CreateRolesController(db, new HostDomainTenant(), new MutableHttpContextAccessor { HttpContext = httpContext });
 
         var result = await controller.SetPermissions(role.Id, new SetRolePermissionsRequest(["acme.x.y"]), cancellationToken);
 
@@ -648,7 +692,7 @@ public sealed class FurionIdentityManagementTests
             db,
             new FurionUserDirectory(new TestDbContextFactory(database.Options)),
             new FixedTenant("t1"),
-            new NullHttpContextAccessor { HttpContext = httpContext });
+            new MutableHttpContextAccessor { HttpContext = httpContext });
 
         var error = (await Assert.That(async () => await controller.ResetPassword(target.Id, new ResetPasswordRequest("NewPassword1!"), cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
 
@@ -707,7 +751,7 @@ public sealed class FurionIdentityManagementTests
         var other = new FurionIdentityUser { Username = "other-tenant", DisplayName = "Other", PasswordHash = "x", TenantId = "t2" };
         db.Users.Add(other);
         await db.SaveChangesAsync(cancellationToken);
-        var controller = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), new FixedTenant("t1"));
+        var controller = CreateUsersController(db, new FurionUserDirectory(new TestDbContextFactory(database.Options)), new FixedTenant("t1"), CreateCallerAccessor(FurionDefaults.WildcardPermission));
 
         await Assert.That(await controller.Get(other.Id, cancellationToken)).IsTypeOf<NotFoundResult>();
         await Assert.That(await controller.Update(other.Id, new UpdateUserRequest("Changed", null, false), cancellationToken)).IsTypeOf<NotFoundResult>();
@@ -784,6 +828,22 @@ public sealed class FurionIdentityManagementTests
             return Task.FromResult<IReadOnlyList<FurionAuthAuditEntry>>([]);
         }
     }
+
+    /// <summary>
+    /// 创建带指定权限的调用方上下文访问器
+    /// </summary>
+    /// <param name="permissions">调用方持有的权限码</param>
+    /// <returns>HTTP 上下文访问器</returns>
+    private static IHttpContextAccessor CreateCallerAccessor(params string[] permissions)
+        => new MutableHttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    permissions.Select(permission => new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, permission)),
+                    "test"))
+            }
+        };
 
     /// <summary>
     /// 固定租户的测试租户上下文

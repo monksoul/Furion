@@ -9,7 +9,7 @@ using System.Globalization;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件依赖解析器的单元测试
+/// 插件依赖解析器的单元测试
 /// </summary>
 /// <remarks>
 /// 覆盖安装规划、卸载规划和依赖排序三组行为。
@@ -31,7 +31,7 @@ public sealed class FurionPluginDependencyResolverTests
         Manifest = TestHelpers.Manifest(id, dependencies: dependencies),
         State = state,
         InstallPath = "path",
-        InstalledAt = installedAt ?? DateTimeOffset.UtcNow
+        InstalledAtUtc = installedAt ?? DateTimeOffset.UtcNow
     };
 
     /// <summary>
@@ -401,7 +401,7 @@ public sealed class FurionPluginDependencyResolverTests
             Manifest = TestHelpers.Manifest("b", version: "not-a-version"),
             State = FurionPluginState.Enabled,
             InstallPath = "p",
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         };
         var records = new Dictionary<string, FurionPluginRecord> { ["b"] = record };
 

@@ -15,5 +15,5 @@ namespace Furion.Plugins.Scanning;
 /// <param name="PluginId">插件标识</param>
 /// <param name="TypeFullName">带特性的具体类型全名</param>
 /// <param name="AttributeTypeName">特性类型全名</param>
-/// <param name="AttributeData">特性数据</param>
-public sealed record FurionPluginAttributedType(string PluginId, string TypeFullName, string AttributeTypeName, string AttributeData);
+/// <param name="Declaration">特性数据</param>
+public sealed record FurionPluginAttributedType(string PluginId, string TypeFullName, string AttributeTypeName, string Declaration);

@@ -14,11 +14,11 @@ using System.Text;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件端点调用客户端的单元测试
+/// 插件端点调用客户端的单元测试
 /// </summary>
 /// <remarks>
-/// 覆盖请求签名、租户头、调用链深度、目标路由拼接与请求体上限。
-/// 参数为空、自调用、目标标识非法以及请求体过大都要求被拒绝。
+/// 覆盖请求签名、租户头、调用链深度、命名客户端路由、请求体上限与响应体上限。
+/// 参数为空、自调用、目标标识非法、路径越界与超限都要求被拒绝。
 /// </remarks>
 public sealed class FurionPluginEndpointClientTests
 {
@@ -200,28 +200,29 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证路由地址拼接与斜杠归一化
+    /// 验证命名客户端拼接路由并拒绝路径越界
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task SendAsync_BuildsRouteUri_AndNormalizesSlashes(CancellationToken cancellationToken)
+    public async Task GetClient_BuildsRouteUri_AndRejectsPathEscapes(CancellationToken cancellationToken)
     {
         var handler = new CapturingHandler();
         var client = CreateClient(handler);
 
-        await client.SendAsync("demo", new HttpRequestMessage(HttpMethod.Get, "users/1"), HttpCompletionOption.ResponseContentRead, cancellationToken);
-        var withSlash = handler.LastRequest!.RequestUri!.ToString();
-        await client.SendAsync("demo", new HttpRequestMessage(HttpMethod.Get, "/roles"), HttpCompletionOption.ResponseContentRead, cancellationToken);
-        var leadingSlash = handler.LastRequest!.RequestUri!.ToString();
-        await client.SendAsync("demo", new HttpRequestMessage(HttpMethod.Get, (Uri?)null), HttpCompletionOption.ResponseContentRead, cancellationToken);
-        var nullUri = handler.LastRequest!.RequestUri!.ToString();
-        await client.SendAsync("other", new HttpRequestMessage(HttpMethod.Get, "users/1"), HttpCompletionOption.ResponseContentRead, cancellationToken);
-        var otherTarget = handler.LastRequest!.RequestUri!.ToString();
+        using (var named = client.GetClient("demo"))
+        {
+            using var users = new HttpRequestMessage(HttpMethod.Get, "users/1");
+            using var usersResponse = await named.SendAsync(users, cancellationToken);
+            await Assert.That(handler.LastRequest!.RequestUri!.ToString()).IsEqualTo("http://localhost:5000/furion/demo/users/1");
 
-        await Assert.That(withSlash).IsEqualTo("http://localhost:5000/furion/demo/users/1");
-        await Assert.That(leadingSlash).IsEqualTo("http://localhost:5000/furion/demo/roles");
-        await Assert.That(nullUri).IsEqualTo("http://localhost:5000/furion/demo/");
-        await Assert.That(otherTarget).IsEqualTo("http://localhost:5000/furion/other/users/1");
+            using var escape = new HttpRequestMessage(HttpMethod.Get, "/roles");
+            await Assert.That(async () => await named.SendAsync(escape, cancellationToken)).ThrowsExactly<ArgumentException>();
+        }
+
+        using var other = client.GetClient("other");
+        using var otherRequest = new HttpRequestMessage(HttpMethod.Get, "users/1");
+        using var otherResponse = await other.SendAsync(otherRequest, cancellationToken);
+        await Assert.That(handler.LastRequest!.RequestUri!.ToString()).IsEqualTo("http://localhost:5000/furion/other/users/1");
     }
 
     /// <summary>
@@ -251,7 +252,7 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证原始请求原样转发
+    /// 验证转发时复制原请求并保留方法与请求头
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -264,9 +265,9 @@ public sealed class FurionPluginEndpointClientTests
 
         await client.SendAsync("demo", request, HttpCompletionOption.ResponseContentRead, cancellationToken);
 
-        await Assert.That(handler.LastRequest).IsSameReferenceAs(request);
+        await Assert.That(handler.LastRequest).IsNotSameReferenceAs(request);
         await Assert.That(request.Method).IsEqualTo(HttpMethod.Put);
-        await Assert.That(request.Headers.GetValues("X-Custom").Single()).IsEqualTo("furion");
+        await Assert.That(handler.LastRequest!.Headers.GetValues("X-Custom").Single()).IsEqualTo("furion");
     }
 
     /// <summary>
@@ -398,14 +399,14 @@ public sealed class FurionPluginEndpointClientTests
     }
 
     /// <summary>
-    /// 验证流式模式下非 2xx 原样交给调用方
+    /// 验证命名客户端按响应头就绪模式也把非 2xx 转成调用异常
     /// </summary>
     /// <remarks>
-    /// 响应体未读时不替调用方判断状态码。
+    /// 非 2xx 不因响应体未读而原样交给调用方。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task SendAsync_NonSuccess_HeadersRead_ReturnsRawResponse(CancellationToken cancellationToken)
+    public async Task GetClient_NonSuccess_ThrowsRemoteFailureRegardlessOfBuffering(CancellationToken cancellationToken)
     {
         var handler = new CapturingHandler
         {
@@ -416,10 +417,12 @@ public sealed class FurionPluginEndpointClientTests
             }
         };
         var client = CreateClient(handler);
+        using var named = client.GetClient("demo");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "users/1");
 
-        using var response = await client.SendAsync("demo", new HttpRequestMessage(HttpMethod.Get, "users/1"), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var exception = (await Assert.That(async () => await named.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)).ThrowsExactly<FurionPluginCallException>())!;
 
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+        await Assert.That(exception.Code).IsEqualTo("plugin_call.remote_failed");
     }
 
     /// <summary>
@@ -573,14 +576,15 @@ public sealed class FurionPluginEndpointClientTests
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var client = CreateClient(new BlockingContentHandler(gate));
-        using var request = new HttpRequestMessage(HttpMethod.Get, (Uri?)null);
+        using var named = client.GetClient("demo");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "stream");
 
-        using var response = await client.SendAsync("demo", request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        using var response = await named.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
 
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
         gate.TrySetResult();
         using var second = new HttpRequestMessage(HttpMethod.Get, "stream");
-        using var secondResponse = await client.SendAsync("demo", second, HttpCompletionOption.ResponseHeadersRead, cancellationToken).WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        using var secondResponse = await named.SendAsync(second, HttpCompletionOption.ResponseHeadersRead, cancellationToken).WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
         await Assert.That(secondResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
     }
 
@@ -647,6 +651,25 @@ public sealed class FurionPluginEndpointClientTests
         var client = CreateClient(handler, out _, maxResponseBytes: 16);
 
         var exception = (await Assert.That(async () => await client.GetAsync<string>("demo", "big", cancellationToken)).ThrowsExactly<FurionPluginCallException>())!;
+        await Assert.That(exception.Code).IsEqualTo("plugin_call.response_too_large");
+    }
+
+    /// <summary>
+    /// 验证命名客户端对无长度响应超限时给冻结错误码
+    /// </summary>
+    /// <remarks>
+    /// 内层缓冲上限小于响应体，超限必须给冻结错误码而不是通用网络异常。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GetClient_ResponseWithoutLength_OverLimit_ThrowsFrozenCode(CancellationToken cancellationToken)
+    {
+        var handler = new CapturingHandler { Respond = () => new HttpResponseMessage(HttpStatusCode.OK) { Content = new UnknownLengthContent(100) } };
+        using var inner = new HttpClient(handler) { MaxResponseContentBufferSize = 16 };
+        var client = new FurionPluginEndpointClient(static id => "furion/" + id, "caller", "http://localhost:5000/", inner, new FurionPluginCallKey(), new FurionPluginCallDepth(), tenant: null, new FixedTimeProvider(), maxResponseBytes: 16);
+        using var named = client.GetClient("demo");
+
+        var exception = (await Assert.That(async () => await named.GetAsync("big", cancellationToken)).ThrowsExactly<FurionPluginCallException>())!;
         await Assert.That(exception.Code).IsEqualTo("plugin_call.response_too_large");
     }
 
@@ -772,8 +795,8 @@ public sealed class FurionPluginEndpointClientTests
     /// <param name="handler">消息处理器</param>
     /// <param name="key">互调密钥</param>
     /// <param name="tenant">租户上下文，默认空</param>
-    /// <param name="maxBodyBytes">请求体字节上限，默认 1MB</param>
-    /// <param name="maxResponseBytes">响应体字节上限，默认 1MB</param>
+    /// <param name="maxBodyBytes">请求体字节上限，默认 1 MB</param>
+    /// <param name="maxResponseBytes">响应体字节上限，默认 1 MB</param>
     /// <returns>端点调用客户端</returns>
     private static FurionPluginEndpointClient CreateClient(HttpMessageHandler handler, out FurionPluginCallKey key, IFurionTenant? tenant = null, long maxBodyBytes = 1024 * 1024, long maxResponseBytes = 1024 * 1024)
     {

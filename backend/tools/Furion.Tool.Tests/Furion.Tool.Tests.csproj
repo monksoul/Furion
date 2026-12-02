@@ -4,8 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <NoWarn>$(NoWarn);TUnit0055</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;TUnit0055</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

@@ -74,6 +74,30 @@ public sealed class FurionIdentityInitialAdminTests
     }
 
     /// <summary>
+    /// 验证初始管理员被标记为必须先修改口令
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task StartAsync_EmptyDatabase_SeedsAdminRequiringPasswordChange(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var directory = CreateTempDirectory();
+        try
+        {
+            await CreateBootstrapper(db, new CapturingLogger(), directory).StartAsync(cancellationToken);
+
+            var user = await db.Users.SingleAsync(cancellationToken);
+            await Assert.That(user.MustChangePassword).IsTrue()
+                .Because("the initial administrator must change the generated password before management access.");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 验证启动通知只在生成后返回凭据行
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

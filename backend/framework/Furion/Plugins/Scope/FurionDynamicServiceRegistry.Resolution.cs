@@ -18,7 +18,7 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <param name="serviceType">服务类型</param>
     /// <returns>服务实例，动态注册表与宿主容器都未注册时为空</returns>
     /// <exception cref="ArgumentNullException">服务类型为空时抛出</exception>
-    /// <exception cref="FurionPluginOperationException">同一服务由多个插件提供且非框架标记类型时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">同一服务由多个插件提供且非框架标记类型，或动态服务构造超过插件启动限时或抛出非契约异常时抛出</exception>
     public object? GetService(Type serviceType)
     {
         ArgumentNullException.ThrowIfNull(serviceType);
@@ -28,8 +28,48 @@ internal sealed partial class FurionDynamicServiceRegistry
         }
 
         EnsureBuilt();
-        var bridge = _provider;
-        return bridge.GetService(serviceType) ?? _root.GetService(serviceType);
+        if (IsDynamic(serviceType))
+        {
+            var bridge = _provider;
+            if (_activationChecked.TryGetValue(serviceType, out var checkedBridge) && ReferenceEquals(checkedBridge, bridge))
+            {
+                return bridge.GetService(serviceType) ?? _root.GetService(serviceType);
+            }
+
+            var resolved = GuardHostActivation(() => bridge.GetService(serviceType) ?? _root.GetService(serviceType), serviceType);
+            if (resolved is not null)
+            {
+                _activationChecked[serviceType] = bridge;
+            }
+
+            return resolved;
+        }
+
+        var hostBridge = _provider;
+        return hostBridge.GetService(serviceType) ?? _root.GetService(serviceType);
+    }
+
+    /// <summary>
+    /// 限时解析一次宿主侧动态服务
+    /// </summary>
+    /// <typeparam name="T">解析结果类型</typeparam>
+    /// <param name="resolve">解析回调</param>
+    /// <param name="serviceType">服务类型</param>
+    /// <param name="pluginId">指定归属插件，默认空，为空时按登记归属</param>
+    /// <returns>解析结果</returns>
+    /// <exception cref="FurionPluginOperationException">解析超过插件启动限时或抛出非契约异常时抛出</exception>
+    private T GuardHostActivation<T>(Func<T> resolve, Type serviceType, string? pluginId = null)
+    {
+        var owner = pluginId ?? FindOwner(serviceType) ?? FurionDefaults.BrainId;
+        var subject = serviceType.FullName ?? serviceType.Name;
+        return FurionPluginWatchdog.GuardActivationWithTimeout(
+            resolve,
+            owner,
+            FurionDefaults.WatchdogActivationPhase,
+            subject,
+            Logger,
+            _activationTimeout,
+            _timeProvider);
     }
 
     /// <summary>
@@ -41,12 +81,24 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <param name="serviceType">服务类型</param>
     /// <returns>服务实例，未动态注册时为空</returns>
     /// <exception cref="ArgumentNullException">服务类型为空时抛出</exception>
-    /// <exception cref="FurionPluginOperationException">同一服务由多个插件提供且非框架标记类型时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">同一服务由多个插件提供且非框架标记类型，或动态服务构造超过插件启动限时或抛出非契约异常时抛出</exception>
     public object? GetDynamicService(Type serviceType)
     {
         ArgumentNullException.ThrowIfNull(serviceType);
         EnsureBuilt();
-        return _provider.GetService(serviceType);
+        var bridge = _provider;
+        if (_activationChecked.TryGetValue(serviceType, out var checkedBridge) && ReferenceEquals(checkedBridge, bridge))
+        {
+            return bridge.GetService(serviceType);
+        }
+
+        var resolved = GuardHostActivation(() => bridge.GetService(serviceType), serviceType);
+        if (resolved is not null)
+        {
+            _activationChecked[serviceType] = bridge;
+        }
+
+        return resolved;
     }
 
     /// <summary>
@@ -58,16 +110,22 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <param name="serviceType">服务类型</param>
     /// <returns>服务实例清单，未动态注册时为空</returns>
     /// <exception cref="ArgumentNullException">服务类型为空时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">动态服务构造超过插件启动限时或抛出非契约异常时抛出</exception>
     public IEnumerable<object> GetDynamicServices(Type serviceType)
     {
         ArgumentNullException.ThrowIfNull(serviceType);
         EnsureBuilt();
-        foreach (var service in _provider.GetServices(serviceType))
+        var bridge = _provider;
+        var services = _activationChecked.TryGetValue(serviceType, out var checkedBridge) && ReferenceEquals(checkedBridge, bridge)
+            ? bridge.GetServices(serviceType).Where(static service => service is not null).ToArray()
+            : GuardHostActivation(() => bridge.GetServices(serviceType).Where(static service => service is not null).ToArray(), serviceType);
+        if (services.Length > 0)
         {
-            if (service is not null)
-            {
-                yield return service;
-            }
+            _activationChecked[serviceType] = bridge;
+        }
+        foreach (var service in services)
+        {
+            yield return service;
         }
     }
 
@@ -278,7 +336,7 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// 这类服务不计入动态注册。
     /// </remarks>
     /// <param name="serviceType">服务类型</param>
-    /// <returns>定义在 Microsoft 或 System 程序集时为真</returns>
+    /// <returns>程序集名以 Microsoft 或 System 开头时为真</returns>
     private static bool IsFrameworkInfrastructureType(Type serviceType)
     {
         var origin = serviceType.IsGenericType ? serviceType.GetGenericTypeDefinition() : serviceType;
@@ -361,7 +419,7 @@ internal sealed partial class FurionDynamicServiceRegistry
         {
             var entries = current.Entries;
             var index = -1;
-            for (var cursor = entries.Length - 1; cursor >= 0; cursor--)
+            for (var cursor = entries.Count - 1; cursor >= 0; cursor--)
             {
                 if (string.Equals(entries[cursor].PluginId, pluginId, StringComparison.Ordinal))
                 {
@@ -582,9 +640,15 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <returns>服务实例，对应插件未注册时为空</returns>
     /// <exception cref="ArgumentNullException">插件标识为空或服务类型为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">动态服务构造超过插件启动限时或抛出非契约异常时抛出</exception>
     public object? GetPluginService(string pluginId, Type serviceType)
     {
         ArgumentNullException.ThrowIfNull(serviceType);
+        if (IsDynamic(serviceType))
+        {
+            return GuardHostActivation(() => GetPluginProvider(pluginId).GetService(serviceType), serviceType, pluginId);
+        }
+
         return GetPluginProvider(pluginId).GetService(serviceType);
     }
 

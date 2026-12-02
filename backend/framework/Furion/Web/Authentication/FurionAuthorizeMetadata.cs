@@ -15,11 +15,12 @@ namespace Furion.Web.Authentication;
 internal static class FurionAuthorizeMetadata
 {
     /// <summary>
-    /// 为裸授权特性补认证方案
+    /// 为裸授权特性补认证方案与授权策略
     /// </summary>
     /// <remarks>
     /// 只处理策略、角色与方案三项都为空的特性，作者显式写过任一项时保持原样。
-    /// 命中的特性补 <c>FurionBearer</c> 方案名。
+    /// 命中的特性补 <c>FurionBearer</c> 方案名与 <c>Furion</c> 策略名。
+    /// 插件端点的守门与租户一致性校验随之生效。
     /// </remarks>
     /// <param name="metadata">授权特性集合</param>
     public static void BindBareAuthorize(IEnumerable<object> metadata)
@@ -29,6 +30,7 @@ internal static class FurionAuthorizeMetadata
             if (authorize.Policy is null && authorize.Roles is null && string.IsNullOrEmpty(authorize.AuthenticationSchemes))
             {
                 authorize.AuthenticationSchemes = FurionDefaults.BearerAuthenticationScheme;
+                authorize.Policy = FurionDefaults.FurionPolicyName;
             }
         }
     }

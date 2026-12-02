@@ -38,7 +38,8 @@ internal sealed class LoginSchemeHost : IDisposable
     /// <summary>
     /// 初始化登录认证方式宿主
     /// </summary>
-    private LoginSchemeHost()
+    /// <param name="hasher">口令哈希器，默认空表示用原生实现</param>
+    private LoginSchemeHost(IPasswordHasher<FurionIdentityUser>? hasher = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -47,16 +48,16 @@ internal sealed class LoginSchemeHost : IDisposable
         var store = new LoginUserStore();
         UserStore = store;
         services.AddSingleton<IUserStore<FurionIdentityUser>>(store);
-        services.AddSingleton<IPasswordHasher<FurionIdentityUser>, PasswordHasher<FurionIdentityUser>>();
+        services.AddSingleton(hasher ?? new PasswordHasher<FurionIdentityUser>());
         services.AddIdentityCore<FurionIdentityUser>().AddSignInManager();
         _provider = services.BuildServiceProvider();
 
-        var hasher = _provider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
-        Hasher = hasher;
+        var resolvedHasher = _provider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
+        Hasher = resolvedHasher;
         Users = _provider.GetRequiredService<UserManager<FurionIdentityUser>>();
         var signInManager = _provider.GetRequiredService<SignInManager<FurionIdentityUser>>();
         Scheme = new FurionIdentityAuthenticationScheme(
-            hasher,
+            resolvedHasher,
             Issuer,
             Throttle,
             Audit,
@@ -115,8 +116,9 @@ internal sealed class LoginSchemeHost : IDisposable
     /// <summary>
     /// 创建宿主
     /// </summary>
+    /// <param name="hasher">口令哈希器，默认空表示用原生实现</param>
     /// <returns>登录认证方式宿主</returns>
-    public static LoginSchemeHost Create() => new();
+    public static LoginSchemeHost Create(IPasswordHasher<FurionIdentityUser>? hasher = null) => new(hasher);
 
     /// <summary>
     /// 写入一个可登录用户

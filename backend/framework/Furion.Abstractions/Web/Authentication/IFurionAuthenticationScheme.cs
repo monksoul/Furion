@@ -68,7 +68,7 @@ public interface IFurionAuthenticationScheme
     /// 处理跳转回调
     /// </summary>
     /// <remarks>
-    /// 支持 PKCE 的实现必须把 <see cref="FurionAuthenticationContext.CodeVerifier"/> 放进换取令牌的请求。
+    /// 支持 PKCE 的实现必须把 <see cref="FurionAuthenticationContext.CodeVerifier" /> 放进换取令牌的请求。
     /// </remarks>
     /// <param name="context">认证方式上下文</param>
     /// <param name="state">防伪状态值</param>
@@ -76,34 +76,4 @@ public interface IFurionAuthenticationScheme
     /// <returns>登录结果，回调非法或未绑定用户时为空</returns>
     Task<FurionLoginResult?> HandleCallbackAsync(FurionAuthenticationContext context, string state, CancellationToken cancellationToken = default)
         => Task.FromResult<FurionLoginResult?>(null);
-}
-
-/// <summary>
-/// 带登录请求体类型的认证方式契约
-/// </summary>
-/// <remarks>
-/// 声明登录请求体类型，大脑按该类型反序列化后交给实现。
-/// 未声明类型的实现继续使用非泛型版本，自行解析请求体。
-/// </remarks>
-/// <typeparam name="TLoginRequest">登录请求体类型</typeparam>
-public interface IFurionAuthenticationScheme<TLoginRequest> : IFurionAuthenticationScheme
-    where TLoginRequest : class
-{
-    /// <summary>
-    /// 处理直接登录
-    /// </summary>
-    /// <param name="context">认证方式上下文</param>
-    /// <param name="credentials">已反序列化的登录请求体</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>登录结果，凭据无效时为空</returns>
-    Task<FurionLoginResult?> AuthenticateAsync(FurionAuthenticationContext context, TLoginRequest credentials, CancellationToken cancellationToken = default);
-
-    /// <inheritdoc />
-    Type? IFurionAuthenticationScheme.LoginRequestType => typeof(TLoginRequest);
-
-    /// <inheritdoc />
-    Task<FurionLoginResult?> IFurionAuthenticationScheme.AuthenticateAsync(FurionAuthenticationContext context, object? credentials, CancellationToken cancellationToken) =>
-        credentials is TLoginRequest typed
-            ? AuthenticateAsync(context, typed, cancellationToken)
-            : Task.FromResult<FurionLoginResult?>(null);
 }

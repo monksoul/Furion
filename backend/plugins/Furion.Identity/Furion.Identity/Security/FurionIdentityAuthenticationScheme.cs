@@ -189,6 +189,7 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
 
         if (await _signInManager.UserManager.IsLockedOutAsync(user).ConfigureAwait(false))
         {
+            FurionIdentityTimingEqualizer.ConsumeVerificationTime(_hasher, login.Password);
             await RecordAuditAsync(context, login.Username, user.Id, FurionAuthAuditOutcome.LockedOut, cancellationToken).ConfigureAwait(false);
             return null;
         }
@@ -269,7 +270,7 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
     /// 构造登录成功后的原生主体
     /// </summary>
     /// <remarks>
-    /// 声明含用户标识、用户名、显示名、邮箱、角色与租户。
+    /// 声明含用户标识、用户名、显示名、邮箱、角色、租户与必须先修改口令标记。
     /// 显示名、邮箱与租户为空时不写入声明。
     /// </remarks>
     /// <param name="user">登录成功的用户</param>
@@ -297,6 +298,11 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
         if (!string.IsNullOrWhiteSpace(tenantId))
         {
             claims.Add(new Claim(FurionDefaults.TenantClaimType, tenantId));
+        }
+
+        if (user.MustChangePassword)
+        {
+            claims.Add(new Claim(FurionIdentityAuthenticationGate.MustChangePasswordClaimType, bool.TrueString));
         }
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "furion"));

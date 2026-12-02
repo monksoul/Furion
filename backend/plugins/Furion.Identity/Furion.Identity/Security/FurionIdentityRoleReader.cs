@@ -4,6 +4,7 @@
 
 using Furion.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel;
 
 namespace Furion.Identity.Security;
 
@@ -11,10 +12,12 @@ namespace Furion.Identity.Security;
 /// 角色管理面只读查询
 /// </summary>
 /// <remarks>
+/// 内部实现类型，不属于插件契约公开面。
 /// 列表按角色标识顺序返回。
 /// 角色实体由原生角色管理器写入，本类只读。
 /// </remarks>
 /// <param name="db">身份域数据库上下文</param>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class FurionIdentityRoleReader(FurionIdentityDbContext db)
 {
     /// <summary>

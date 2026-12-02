@@ -1158,7 +1158,7 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
-    /// 验证封存后移除与清空按冻结错误码快速失败
+    /// 验证封存后移除与清空抛出插件操作异常
     /// </summary>
     [Test]
     public async Task Remove_AfterSeal_ThrowsFrozenCode()
@@ -1610,6 +1610,64 @@ public sealed class FurionDynamicServiceRegistryTests
 
         /// <inheritdoc />
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    /// <summary>
+    /// 验证宿主解析面构造挂死时按插件限时失败关闭
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ConstructorHangs_HostResolutionIsBounded(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var root = new ServiceCollection().BuildServiceProvider();
+        var options = new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromMilliseconds(200) }
+        };
+        var registry = new FurionDynamicServiceRegistry(root, options: options);
+        registry.Register("hang-plugin", ServiceDescriptor.Singleton<HangingService, HangingService>());
+        var stopwatch = Stopwatch.StartNew();
+        FurionPluginOperationException? failure = null;
+        try
+        {
+            _ = registry.GetService(typeof(HangingService));
+        }
+        catch (FurionPluginOperationException exception)
+        {
+            failure = exception;
+        }
+        finally
+        {
+            stopwatch.Stop();
+            HangingService.Release();
+        }
+
+        await Assert.That(failure).IsNotNull()
+            .Because("host-face resolution must fail closed when a plugin constructor hangs.");
+        await Assert.That(failure!.Code).IsEqualTo(FurionDefaults.WatchdogTimeoutCode);
+        await Assert.That(stopwatch.Elapsed).IsLessThan(TimeSpan.FromSeconds(5));
+    }
+
+    /// <summary>
+    /// 构造即挂住的测试服务
+    /// </summary>
+    private sealed class HangingService
+    {
+        /// <summary>
+        /// 放行构造的信号门闩
+        /// </summary>
+        private static readonly ManualResetEventSlim s_gate = new(false);
+
+        /// <summary>
+        /// 构造时挂住等待放行
+        /// </summary>
+        public HangingService() => _ = s_gate.Wait(TimeSpan.FromSeconds(10));
+
+        /// <summary>
+        /// 放行被挂住的构造
+        /// </summary>
+        public static void Release() => s_gate.Set();
     }
 
     /// <summary>

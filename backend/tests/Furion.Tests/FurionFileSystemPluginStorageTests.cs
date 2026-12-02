@@ -32,7 +32,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     private FurionFileSystemPluginStorage CreateStorage(FurionOptions? options = null) => new(options ?? new FurionOptions(), new TestHelpers.FakeEnvironment(_tempDirectory));
 
     /// <inheritdoc />
-    public void Dispose() => Directory.Delete(_tempDirectory, recursive: true);
+    public void Dispose() => TestHelpers.TryDeleteDirectory(_tempDirectory);
 
     /// <summary>
     /// 验证备份文件短暂被占用时丢弃重试成功
@@ -609,7 +609,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证覆盖被锁定残留目录时包装为包异常
+    /// 验证覆盖被锁定残留目录时包装为插件包异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -632,7 +632,7 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
-    /// 验证覆盖只读残留目录时包装为包异常
+    /// 验证覆盖只读残留目录时包装为插件包异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

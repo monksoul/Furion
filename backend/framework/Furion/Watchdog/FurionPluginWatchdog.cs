@@ -98,8 +98,8 @@ internal static partial class FurionPluginWatchdog
     /// <param name="payload">事件负载，异常日志里按类型名标识</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="timeProvider">时钟，控制超时与耗时测量</param>
-    /// <param name="ambientTenant">发布方租户，默认空表示主机域</param>
-    /// <param name="tenantScope">租户切换点，默认空时保持原租户</param>
+    /// <param name="ambientTenant">发布方租户，默认空，为空表示主机域</param>
+    /// <param name="tenantScope">租户切换点，默认空，为空时保持原租户</param>
     /// <param name="ownership">归属取消令牌，插件卸载或禁用时取消</param>
     /// <param name="caller">发布方取消令牌</param>
     /// <returns>守卫执行结局</returns>
@@ -120,29 +120,30 @@ internal static partial class FurionPluginWatchdog
 
         var started = timeProvider.GetTimestamp();
 
-        var linked = CancellationTokenSource.CreateLinkedTokenSource(ownership, caller);
+        var linked = CreateLinkedTokenSourceOrNull(ownership, caller, out var token);
         Task handlerTask;
         try
         {
             using (ExecutionContext.SuppressFlow())
             {
-                handlerTask = Task.Run(() => FurionPluginCallbackContext.RunAsync(() =>
-                    InvokeHandlerWithTenantAsync(handler, ambientTenant, tenantScope, linked.Token)), CancellationToken.None);
+                var invocation = new EventHandlerInvocation(handler, ambientTenant, tenantScope, token);
+                handlerTask = Task.Run(invocation.InvokeAsync);
             }
         }
         catch (Exception)
         {
-            linked.Dispose();
+            linked?.Dispose();
             throw;
         }
 
         if (handlerTask.IsCompleted || await WaitWithinTimeoutAsync(handlerTask, timeout, timeProvider))
         {
-            return ClassifyEventHandler(handlerTask, linked, pluginId, payload, logger);
+            return ClassifyEventHandler(handlerTask, linked, pluginId, payload, logger, token);
         }
 
-        await CancelSafelyAsync(linked, pluginId, FurionDefaults.WatchdogEventPhase, logger).ConfigureAwait(false);
-        Abandon(handlerTask, linked, timeProvider, pluginId, FurionDefaults.WatchdogEventPhase, logger,
+        var timeoutSource = linked ?? new CancellationTokenSource();
+        await CancelSafelyAsync(timeoutSource, pluginId, FurionDefaults.WatchdogEventPhase, logger).ConfigureAwait(false);
+        Abandon(handlerTask, timeoutSource, timeProvider, pluginId, FurionDefaults.WatchdogEventPhase, logger,
             trackAbandonedInvocations: !string.Equals(pluginId, FurionDefaults.BrainId, StringComparison.Ordinal));
         await FurionWatchdogObservation.TimeoutAsync(pluginId, FurionDefaults.WatchdogEventPhase, timeout,
             timeProvider.GetElapsedTime(started), FurionWatchdogDisposition.Canceled, resourcesReleased: false);
@@ -172,13 +173,14 @@ internal static partial class FurionPluginWatchdog
     /// 归一已完成事件处理器任务的结局
     /// </summary>
     /// <param name="task">已完成的处理器任务</param>
-    /// <param name="linked">本次调用专属取消源，收尾时释放</param>
+    /// <param name="linked">本次投递专属取消源，为空表示没有可取消令牌，收尾时释放</param>
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="payload">事件负载，异常日志里按类型名标识</param>
     /// <param name="logger">日志记录器</param>
+    /// <param name="token">本次投递的取消令牌</param>
     /// <returns>守卫执行结局</returns>
-    private static FurionEventHandlerOutcome ClassifyEventHandler(Task task, CancellationTokenSource linked,
-        string pluginId, object payload, ILogger logger)
+    private static FurionEventHandlerOutcome ClassifyEventHandler(Task task, CancellationTokenSource? linked,
+        string pluginId, object payload, ILogger logger, CancellationToken token)
     {
         try
         {
@@ -186,7 +188,7 @@ internal static partial class FurionPluginWatchdog
             {
                 case TaskStatus.RanToCompletion:
                     return FurionEventHandlerOutcome.Delivered;
-                case TaskStatus.Canceled when linked.IsCancellationRequested:
+                case TaskStatus.Canceled when token.IsCancellationRequested:
                     return FurionEventHandlerOutcome.Canceled;
                 case TaskStatus.Canceled:
                     logger.LogError(
@@ -207,7 +209,7 @@ internal static partial class FurionPluginWatchdog
         }
         finally
         {
-            linked.Dispose();
+            linked?.Dispose();
         }
     }
 
@@ -260,7 +262,9 @@ internal static partial class FurionPluginWatchdog
         var guardToken = await FurionWatchdogObservation.GuardAsync(new FurionWatchdogGuardRecord(pluginId,
             FurionDefaults.WatchdogInvocationPhase, InvocationGuardScope, now, now + timeout));
         var originalAborted = httpContext.RequestAborted;
-        var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(originalAborted);
+        var timeoutSource = originalAborted.CanBeCanceled
+            ? CancellationTokenSource.CreateLinkedTokenSource(originalAborted)
+            : new CancellationTokenSource();
         var linkedToken = timeoutSource.Token;
         httpContext.RequestAborted = linkedToken;
         var originalBody = httpContext.Response.Body;
@@ -270,22 +274,9 @@ internal static partial class FurionPluginWatchdog
         try
         {
             var stallRegistered = FurionInvocationStallMonitor.Enter(pluginId, timeProvider.GetUtcNow());
-            var handlerStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var handlerTask = Task.Run(() =>
-            {
-                Task inner;
-                try
-                {
-                    inner = invoke();
-                    handlerStarted.TrySetResult();
-                }
-                finally
-                {
-                    FurionInvocationStallMonitor.Leave(pluginId, stallRegistered);
-                }
-
-                return inner;
-            }, CancellationToken.None);
+            var handledStarted = new int[1];
+            var handlerState = new HttpHandlerStart(invoke, pluginId, stallRegistered, handledStarted);
+            var handlerTask = Task.Run(handlerState.Start);
 
             if (handlerTask.IsCompleted || await WaitWithinTimeoutAsync(handlerTask, timeout, timeProvider))
             {
@@ -343,12 +334,13 @@ internal static partial class FurionPluginWatchdog
             }
 
             await CancelSafelyAsync(timeoutSource, pluginId, FurionDefaults.WatchdogInvocationPhase, logger).ConfigureAwait(false);
-            try
+            var handlerStartDeadline = timeProvider.GetTimestamp();
+            var handlerStartRealDeadline = Stopwatch.GetTimestamp();
+            while (Volatile.Read(ref handledStarted[0]) == 0
+                   && timeProvider.GetElapsedTime(handlerStartDeadline) < s_handlerStartGrace
+                   && Stopwatch.GetElapsedTime(handlerStartRealDeadline) < s_handlerStartGrace)
             {
-                await handlerStarted.Task.WaitAsync(s_handlerStartGrace, timeProvider, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (TimeoutException)
-            {
+                await Task.Delay(s_handlerStartPollInterval).ConfigureAwait(false);
             }
 
             RestoreResponseBody(httpContext, activity, originalBody);
@@ -438,6 +430,34 @@ internal static partial class FurionPluginWatchdog
     }
 
     /// <summary>
+    /// 按取消令牌可取消性创建链接取消源
+    /// </summary>
+    /// <remarks>
+    /// 任一令牌可取消就创建本次投递专属的链接源，超时只取消链接源。
+    /// 两个令牌都不可取消时不创建链接源。
+    /// </remarks>
+    /// <param name="first">第一个取消令牌</param>
+    /// <param name="second">第二个取消令牌</param>
+    /// <param name="token">实际用于处理器的取消令牌</param>
+    /// <returns>本次投递专属取消源，完全不可取消时为空</returns>
+    private static CancellationTokenSource? CreateLinkedTokenSourceOrNull(CancellationToken first, CancellationToken second, out CancellationToken token)
+    {
+        if (!first.CanBeCanceled && !second.CanBeCanceled)
+        {
+            token = CancellationToken.None;
+            return null;
+        }
+
+        var linked = first.CanBeCanceled && second.CanBeCanceled
+            ? CancellationTokenSource.CreateLinkedTokenSource(first, second)
+            : first.CanBeCanceled
+                ? CancellationTokenSource.CreateLinkedTokenSource(first)
+                : CancellationTokenSource.CreateLinkedTokenSource(second);
+        token = linked.Token;
+        return linked;
+    }
+
+    /// <summary>
     /// 限时等待任务完成
     /// </summary>
     /// <remarks>
@@ -470,7 +490,7 @@ internal static partial class FurionPluginWatchdog
     }
 
     /// <summary>
-    /// 取消源收尾宽限
+    /// 取消源收尾宽限，30 秒
     /// </summary>
     /// <remarks>
     /// 取消源在宽限期到期或任务结束后释放。
@@ -478,7 +498,7 @@ internal static partial class FurionPluginWatchdog
     private static readonly TimeSpan s_abandonedCancellationGrace = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 取消回调的等待上限
+    /// 取消回调的等待上限，250 毫秒
     /// </summary>
     /// <remarks>
     /// 取消回调未在上限内返回只记警告，超时观测与放弃流程照常推进。
@@ -489,6 +509,11 @@ internal static partial class FurionPluginWatchdog
     /// 超时后等待处理器启动的宽限，1 秒
     /// </summary>
     private static readonly TimeSpan s_handlerStartGrace = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// 等待处理器启动的轮询间隔，5 毫秒
+    /// </summary>
+    private static readonly TimeSpan s_handlerStartPollInterval = TimeSpan.FromMilliseconds(5);
 
     /// <summary>
     /// 放弃超时的回调任务
@@ -504,7 +529,7 @@ internal static partial class FurionPluginWatchdog
     /// <param name="phase">调用阶段</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="trackAbandonedInvocations">是否把本次放弃计入按插件在途放弃计数，默认假</param>
-    /// <param name="abandonedSettled">被放弃任务真正结束后的回调，空表示不需要</param>
+    /// <param name="abandonedSettled">被放弃任务真正结束后的回调，为空表示不需要</param>
     private static void Abandon(Task callbackTask, CancellationTokenSource linked, TimeProvider timeProvider,
         string pluginId, string phase, ILogger logger, bool trackAbandonedInvocations = false,
         Action? abandonedSettled = null)
@@ -575,12 +600,12 @@ internal static partial class FurionPluginWatchdog
     /// 任务结局只记日志并广播放弃观察事件，不抛出。
     /// </remarks>
     /// <param name="task">被放弃的任务</param>
-    /// <param name="release">取消源释放方，空时只观察结局</param>
+    /// <param name="release">取消源释放方，为空时只观察结局</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="phase">调用阶段</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="trackAbandonedInvocations">本次放弃是否已计入按插件在途放弃计数，默认假</param>
-    /// <param name="abandonedSettled">任务真正结束后的回调，空表示不需要</param>
+    /// <param name="abandonedSettled">任务真正结束后的回调，为空表示不需要</param>
     internal static async Task ObserveAbandonedAsync(Task task, CancellationRelease? release, string pluginId,
         string phase, ILogger logger, bool trackAbandonedInvocations = false, Action? abandonedSettled = null)
     {
@@ -765,5 +790,56 @@ internal static partial class FurionPluginWatchdog
         }
 
         await FurionWatchdogObservation.AbandonedAsync(pluginId, phase, observedOutcome);
+    }
+
+    /// <summary>
+    /// 一次事件处理器投递
+    /// </summary>
+    /// <param name="Handler">事件处理器</param>
+    /// <param name="AmbientTenant">发布方租户</param>
+    /// <param name="TenantScope">租户切换点</param>
+    /// <param name="Token">本次投递的取消令牌</param>
+    private readonly record struct EventHandlerInvocation(Func<CancellationToken, Task> Handler, FurionTenantIdentity? AmbientTenant, IFurionTenantScope? TenantScope, CancellationToken Token)
+    {
+        /// <summary>
+        /// 在回调上下文里执行处理器
+        /// </summary>
+        public Task InvokeAsync()
+        {
+            var handler = Handler;
+            var ambientTenant = AmbientTenant;
+            var tenantScope = TenantScope;
+            var token = Token;
+            return FurionPluginCallbackContext.RunAsync(() => InvokeHandlerWithTenantAsync(handler, ambientTenant, tenantScope, token));
+        }
+    }
+
+    /// <summary>
+    /// 一次端点处理器启动
+    /// </summary>
+    /// <param name="Invoke">被守卫的请求处理委托</param>
+    /// <param name="PluginId">归属插件标识</param>
+    /// <param name="StallToken">同步段登记令牌</param>
+    /// <param name="Started">首个 await 到达信号</param>
+    private readonly record struct HttpHandlerStart(Func<Task> Invoke, string PluginId, long StallToken, int[] Started)
+    {
+        /// <summary>
+        /// 启动处理器并记录同步段离开
+        /// </summary>
+        public Task Start()
+        {
+            Task inner;
+            try
+            {
+                inner = Invoke();
+                Volatile.Write(ref Started[0], 1);
+            }
+            finally
+            {
+                FurionInvocationStallMonitor.Leave(PluginId, StallToken);
+            }
+
+            return inner;
+        }
     }
 }

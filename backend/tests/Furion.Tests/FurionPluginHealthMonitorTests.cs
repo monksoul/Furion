@@ -14,7 +14,7 @@ using System.Runtime.Loader;
 namespace Furion.Tests;
 
 /// <summary>
-/// 验证插件健康巡检、指标与管理门面的单元测试
+/// 插件健康巡检、指标与管理门面的单元测试
 /// </summary>
 /// <remarks>
 /// 覆盖首次观测建立基线、状态翻转发布事件与指标增减。
@@ -243,7 +243,7 @@ public sealed class FurionPluginHealthMonitorTests
         Manifest = TestHelpers.Manifest(pluginId),
         State = FurionPluginState.Enabled,
         InstallPath = "path",
-        InstalledAt = DateTimeOffset.UtcNow
+        InstalledAtUtc = DateTimeOffset.UtcNow
     };
 
     /// <summary>
@@ -305,7 +305,8 @@ public sealed class FurionPluginHealthMonitorTests
     /// </summary>
     /// <remarks>
     /// 一次装配事件总线、巡检服务、假注册中心、检查注册表与健康、不健康两套程序集。
-    /// 两套程序集各自挂在一个可回收装载上下文上，Dispose 时摘除插件、释放服务并卸载上下文。
+    /// 两套程序集各自挂在一个可回收装载上下文上。
+    /// <c>Dispose</c> 时摘除插件、释放服务并卸载上下文。
     /// </remarks>
     /// <param name="Bus">事件总线</param>
     /// <param name="Monitor">健康巡检服务</param>

@@ -33,7 +33,7 @@ public sealed class FurionHostValidationTests
         });
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.DeveloperScanEnabled = false;
             options.PluginHost.DeveloperDirectory = null;
         });

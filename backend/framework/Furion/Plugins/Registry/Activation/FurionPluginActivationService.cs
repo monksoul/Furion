@@ -130,7 +130,11 @@ internal sealed class FurionPluginActivationService
             FurionSharedContracts.Remove(record.PluginId);
             FurionAmbientPluginContext.Run(record.PluginId, () =>
                 _logger.LogError(ex, "Failed to activate plugin {PluginId}. Re-enable it or reinstall the package to retry.", record.PluginId));
-            var failed = record with { State = FurionPluginState.Failed, Failure = FurionFailureDiagnostics.Describe(ex) };
+            var failed = record with
+            {
+                State = FurionPluginState.Failed,
+                Failure = (ex is FurionException furionFailure ? FurionErrorCodes.Resolve(record.PluginId, furionFailure) : FurionDefaults.PluginActivationFailedCode) + ": " + FurionFailureDiagnostics.Describe(ex)
+            };
             _context.SetRecord(failed);
             await FurionPluginRegistry.PersistSafelyAsync(failed, _context.Store, _logger, CancellationToken.None);
             _context.RefreshMountCaches();

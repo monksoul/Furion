@@ -4,6 +4,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using System.ComponentModel;
 
 namespace Furion.Identity.Data;
 
@@ -11,10 +12,11 @@ namespace Furion.Identity.Data;
 /// 身份域数据库上下文设计时工厂
 /// </summary>
 /// <remarks>
-/// EF Core 命令行迁移工具使用本工厂创建上下文。
+/// 内部实现类型，不属于插件契约公开面。
 /// 连接串取环境变量 <c>FURION_IDENTITY_DESIGN_CONNECTION</c>。
 /// 没有这个环境变量时用临时目录中的 SQLite 文件，脚手架不写库文件。
 /// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class FurionIdentityDbContextFactory : IDesignTimeDbContextFactory<FurionIdentityDbContext>
 {
     /// <summary>

@@ -64,7 +64,7 @@ internal sealed class PluginHttpTestHost : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
             configure?.Invoke(options);
         });

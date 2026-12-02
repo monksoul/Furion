@@ -21,6 +21,8 @@ public static class FurionApp
     /// </remarks>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
+    [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
+    [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
     public static void Run() => Run(new WebApplicationOptions(), null, default);
 
     /// <summary>
@@ -30,7 +32,10 @@ public static class FurionApp
     /// <param name="cancellationToken">取消令牌，触发后宿主优雅停机</param>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
-    public static void Run(Action<FurionOptions>? configure, CancellationToken cancellationToken) =>
+    [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
+    [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple overloads with optional parameters", Justification = "FurionApp.Run is the host entry point; configure and the cancellation token stay optional for one-line startup, and the signature stays stable.")]
+    public static void Run(Action<FurionOptions>? configure, CancellationToken cancellationToken = default) =>
         Run(new WebApplicationOptions(), configure, cancellationToken);
 
     /// <summary>
@@ -42,9 +47,12 @@ public static class FurionApp
     /// <exception cref="ArgumentNullException">宿主构建选项为空时抛出</exception>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
+    [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
+    [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple overloads with optional parameters", Justification = "FurionApp.Run is the host entry point; configure and the cancellation token stay optional for one-line startup, and the signature stays stable.")]
     public static void Run(WebApplicationOptions options, Action<FurionOptions>? configure = null, CancellationToken cancellationToken = default)
     {
-        using var app = CreateApp(options, configure);
+        var app = CreateApp(options, configure);
         RunHost(app, cancellationToken);
     }
 

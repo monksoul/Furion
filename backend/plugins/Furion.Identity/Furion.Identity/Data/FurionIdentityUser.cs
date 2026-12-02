@@ -52,6 +52,14 @@ public sealed class FurionIdentityUser
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
+    /// 是否必须先修改口令，默认假
+    /// </summary>
+    /// <remarks>
+    /// 初始管理员与管理员重置口令后为真，自助改密成功后清除。
+    /// </remarks>
+    public bool MustChangePassword { get; set; }
+
+    /// <summary>
     /// 创建时间，协调世界时 UTC，保存时写入
     /// </summary>
     public DateTime CreatedAt { get; set; }

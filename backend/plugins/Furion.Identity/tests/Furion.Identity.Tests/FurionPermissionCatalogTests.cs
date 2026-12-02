@@ -43,10 +43,10 @@ public sealed class FurionPermissionCatalogTests
     /// 每个已激活插件都回一条样例声明，数据形状与大脑下发的载荷一致。
     /// </remarks>
     /// <param name="plugins">已激活插件信息</param>
-    private sealed class SampleScanner(params FurionActivePluginInfo[] plugins) : IFurionPluginTypeScanner
+    private sealed class SampleScanner(params FurionActivePluginSnapshot[] plugins) : IFurionPluginTypeScanner
     {
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetActivePluginAssemblies() => plugins;
+        public IReadOnlyList<FurionActivePluginSnapshot> GetActivePluginAssemblies() => plugins;
 
         /// <inheritdoc />
         public IReadOnlyList<string> ScanTypes(FurionPluginTypeScanRequest request) => [];
@@ -69,7 +69,7 @@ public sealed class FurionPermissionCatalogTests
     /// 扫描数据由测试从身份插件入口程序集反射得到，模拟大脑下发的形状。
     /// </remarks>
     /// <param name="plugins">已激活插件信息</param>
-    private sealed class EntryAssemblyScanner(params FurionActivePluginInfo[] plugins) : IFurionPluginTypeScanner
+    private sealed class EntryAssemblyScanner(params FurionActivePluginSnapshot[] plugins) : IFurionPluginTypeScanner
     {
         /// <summary>
         /// 特性扫描调用次数
@@ -77,7 +77,7 @@ public sealed class FurionPermissionCatalogTests
         public int ScanCalls { get; private set; }
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetActivePluginAssemblies() => plugins;
+        public IReadOnlyList<FurionActivePluginSnapshot> GetActivePluginAssemblies() => plugins;
 
         /// <inheritdoc />
         public IReadOnlyList<string> ScanTypes(FurionPluginTypeScanRequest request) => [];
@@ -95,7 +95,7 @@ public sealed class FurionPermissionCatalogTests
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <returns>已激活插件信息</returns>
-    private static FurionActivePluginInfo InfoFor(string pluginId) => new(pluginId, "1.0.0", "Furion.Identity.Tests");
+    private static FurionActivePluginSnapshot InfoFor(string pluginId) => new(pluginId, "1.0.0", "Furion.Identity.Tests");
 
     /// <summary>
     /// 验证权限短码拼上插件标识
@@ -144,7 +144,7 @@ public sealed class FurionPermissionCatalogTests
         FurionPermissionCatalog.Clear();
         try
         {
-            var scanner = new EntryAssemblyScanner(new FurionActivePluginInfo(IdentityPluginId, typeof(FurionPermissionCatalogTests).Assembly.GetName().Version!.ToString(), "Furion.Identity"));
+            var scanner = new EntryAssemblyScanner(new FurionActivePluginSnapshot(IdentityPluginId, typeof(FurionPermissionCatalogTests).Assembly.GetName().Version!.ToString(), "Furion.Identity"));
             var catalog = FurionPermissionCatalog.Build(scanner);
 
             await Assert.That(catalog).IsNotEmpty();

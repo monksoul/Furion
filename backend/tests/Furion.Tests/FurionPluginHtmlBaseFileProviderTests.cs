@@ -41,7 +41,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
             },
             State = FurionPluginState.Enabled,
             InstallPath = "demo",
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         });
         var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
 
@@ -166,7 +166,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
         },
         State = FurionPluginState.Enabled,
         InstallPath = "demo",
-        InstalledAt = DateTimeOffset.UnixEpoch
+        InstalledAtUtc = DateTimeOffset.UnixEpoch
     };
 
     /// <summary>

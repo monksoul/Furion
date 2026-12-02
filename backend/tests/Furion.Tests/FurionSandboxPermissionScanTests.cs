@@ -42,13 +42,13 @@ public sealed class FurionSandboxPermissionScanTests
 
         var manage = (await Assert.That(found).HasSingleItem(
             item => item.TypeFullName == carrier.FullName
-                && item.AttributeData.Contains("plugins.manage", StringComparison.Ordinal)))!;
-        await Assert.That(manage.AttributeData).Contains("Manage plugins");
+                && item.Declaration.Contains("plugins.manage", StringComparison.Ordinal)))!;
+        await Assert.That(manage.Declaration).Contains("Manage plugins");
         await Assert.That(carrier.IsAbstract).IsFalse()
             .Because("the production scan skips abstract types, so the declaration carrier must be concrete");
         await Assert.That(typeof(ControllerBase).IsAssignableFrom(carrier)).IsFalse()
             .Because("a class-level declaration on a controller would change the authorization requirement of every action");
-        await Assert.That(found.Select(static item => item.AttributeData))
+        await Assert.That(found.Select(static item => item.Declaration))
             .Contains(data => data.Contains("plugins.view", StringComparison.Ordinal));
     }
 
@@ -70,19 +70,19 @@ public sealed class FurionSandboxPermissionScanTests
         public ProbePluginHost(string pluginId, Assembly assembly)
         {
             _assemblies = new Dictionary<string, Assembly>(StringComparer.Ordinal) { [pluginId] = assembly };
-            Info = [new FurionActivePluginInfo(pluginId, FurionTestVersions.CurrentFrameworkVersion(), assembly.GetName().Name!)];
+            Info = [new FurionActivePluginSnapshot(pluginId, FurionTestVersions.CurrentFrameworkVersion(), assembly.GetName().Name!)];
         }
 
         /// <summary>
         /// 已激活插件清单
         /// </summary>
-        public IReadOnlyList<FurionActivePluginInfo> Info { get; }
+        public IReadOnlyList<FurionActivePluginSnapshot> Info { get; }
 
         /// <inheritdoc />
         public Assembly? GetAssembly(string pluginId) => _assemblies.TryGetValue(pluginId, out var assembly) ? assembly : null;
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetAssemblies() => Info;
+        public IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies() => Info;
 
         /// <inheritdoc />
         public Task ActivateAsync(FurionPluginRecord record, CancellationToken cancellationToken) => throw new NotSupportedException();

@@ -19,7 +19,7 @@ namespace Furion.Tests;
 public sealed class FurionPluginDeclarationBinderTests
 {
     /// <summary>
-    /// 事件处理自动订阅，多事件共享实例
+    /// 验证事件处理自动订阅且多事件共享实例
     /// </summary>
     [Test]
     public async Task Wire_EventHandlers_SubscribesAllEventTypes()
@@ -54,19 +54,27 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 事件处理上下文携带负载
+    /// 验证适配器转发事件负载时保持实例不变
     /// </summary>
+    /// <remarks>
+    /// 处理器收到的是发布方传入的同一个负载实例。
+    /// </remarks>
     [Test]
     public async Task EventHandlerContext_CarriesPayload()
     {
         var payload = new FurionPluginInstalledEvent("consumer", "1.0.0");
-        var context = new FurionEventHandlerContext<FurionPluginInstalledEvent>(payload);
+        WiringInstalledHandler.Received = null;
+        var adapter = new FurionEventHandlerAdapter<FurionPluginInstalledEvent>(new WiringInstalledHandler());
+        var handler = (Func<FurionPluginInstalledEvent, CancellationToken, Task>)adapter.CreateHandler();
 
-        await Assert.That(context.Payload).IsEqualTo(payload);
+        await handler(payload, CancellationToken.None);
+
+        await Assert.That(WiringInstalledHandler.Received).IsSameReferenceAs(payload)
+            .Because("the adapter must forward the published payload instance unchanged");
     }
 
     /// <summary>
-    /// 处理器适配器产出的委托来自普通方法，不是动态方法
+    /// 验证适配器产出的委托来自普通方法而非动态方法
     /// </summary>
     /// <remarks>
     /// 动态方法不属于可回收装载上下文，会把插件程序集固定在内存里。
@@ -84,7 +92,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 自动订阅把处理器归属登记到插件程序集，而不是留空
+    /// 验证自动订阅把处理器归属登记到插件程序集
     /// </summary>
     /// <remarks>
     /// 处理器经适配器转成委托后，委托本身的声明类型不在插件程序集里。
@@ -105,7 +113,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 可异步释放的处理器登记后，随插件资源一起释放
+    /// 验证可异步释放的处理器随插件资源释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -133,7 +141,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 仅同步释放的处理器随插件资源一起释放
+    /// 验证仅同步释放的处理器随插件资源释放
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -198,7 +206,7 @@ public sealed class FurionPluginDeclarationBinderTests
     }
 
     /// <summary>
-    /// 声明锁被占用时按配置的启动限时拒绝登记
+    /// 验证声明锁被占用时按启动限时拒绝登记
     /// </summary>
     /// <remarks>
     /// 闸门等待时长取自插件宿主选项的启动限时，不用固定值。
@@ -264,8 +272,17 @@ public sealed class FurionPluginDeclarationBinderTests
     /// </remarks>
     private sealed class WiringInstalledHandler : IFurionEventHandler<FurionPluginInstalledEvent>
     {
+        /// <summary>
+        /// 最近一次收到的负载
+        /// </summary>
+        public static FurionPluginInstalledEvent? Received { get; set; }
+
         /// <inheritdoc />
-        public Task HandleAsync(FurionEventHandlerContext<FurionPluginInstalledEvent> context, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task HandleAsync(FurionEventHandlerContext<FurionPluginInstalledEvent> context, CancellationToken cancellationToken)
+        {
+            Received = context.Payload;
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>

@@ -733,12 +733,12 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
             {
                 try
                 {
-                    var eviction = _options.CacheEviction.CacheEvictionEnabled
+                    var eviction = _options.CacheEviction.Enabled
                         ? await FurionCacheAnchorReleaser.EvictAllAsync(_services, runtime.Assembly, pluginId, logger,
                             _timeProvider, cacheEvictionBudget, _options.CacheEviction, CancellationToken.None)
                         : new FurionCacheEvictionResult(0, 0);
                     cacheEvictionIncomplete = eviction.HasIncomplete;
-                    if (!_options.CacheEviction.CacheEvictionEnabled)
+                    if (!_options.CacheEviction.Enabled)
                     {
                         logger.LogWarning(
                             "Cache anchor eviction is disabled by configuration; plugin {PluginId} may stay referenced until the process restarts.",

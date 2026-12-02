@@ -260,10 +260,10 @@ internal sealed partial class FurionPluginRuntimeHost
                 SafelyRetire(() => _services.GetService<FurionPluginRequestTracker>()?.CancelAll(pluginId), rollbackLogger, pluginId, "cancel in-flight requests");
                 if (!unloadDeferred)
                 {
-                    var eviction = _options.CacheEviction.CacheEvictionEnabled
+                    var eviction = _options.CacheEviction.Enabled
                         ? await FurionCacheAnchorReleaser.EvictAllAsync(_services, assembly, pluginId, rollbackLogger, _timeProvider, TimeSpan.FromTicks(Math.Max(_options.PluginHost.ShutdownTimeout.Ticks, s_cacheEvictionMinimumBudget.Ticks)), _options.CacheEviction, CancellationToken.None)
                         : new FurionCacheEvictionResult(0, 0);
-                    if (!_options.CacheEviction.CacheEvictionEnabled)
+                    if (!_options.CacheEviction.Enabled)
                     {
                         rollbackLogger.LogWarning("Cache anchor eviction is disabled by configuration; plugin {PluginId} may stay referenced until the process restarts.", pluginId);
                     }

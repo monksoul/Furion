@@ -16,7 +16,6 @@ namespace Furion.Tests;
 /// 宿主没有引用这些程序集时类型解析也不失败。
 /// 程序集缺失时按专属错误码归因。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionSharedContractPreloadTests
 {
     /// <summary>

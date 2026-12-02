@@ -8,7 +8,8 @@ namespace Furion.Plugins.Runtime.ExternalProcess;
 /// 进程型插件输出日志转发器
 /// </summary>
 /// <remarks>
-/// 按子进程类别和事件号写入宿主日志，无法识别的输出原样转发不丢弃。
+/// 按子进程事件号与级别写入宿主日志，类别由宿主固定为输出类别或标准错误类别。
+/// 无法识别的输出原样转发不丢弃。
 /// 多行日志按空闲间隔聚合成一条，超过行数或字符数上限另起一条。
 /// </remarks>
 internal sealed class FurionExternalProcessLogForwarder : IDisposable
@@ -127,10 +128,10 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
             }
 
             var pending = isError ? _stderrPending : _stdoutPending;
-            if (TryParseHeader(line, out var level, out var category, out var eventId))
+            if (TryParseHeader(line, out var level, out var eventId))
             {
                 FlushPending(isError);
-                pending = new PendingEntry(_pluginId, level, category, eventId);
+                pending = new PendingEntry(_pluginId, level, eventId, isError);
                 if (isError)
                 {
                     _stderrPending = pending;
@@ -206,7 +207,7 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
             return;
         }
 
-        var next = new PendingEntry(_pluginId, previous.Level, previous.SourceCategory, previous.EventId);
+        var next = new PendingEntry(_pluginId, previous.Level, previous.EventId, isError);
         next.TryAppend(line);
         if (isError)
         {
@@ -324,15 +325,16 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
     /// <summary>
     /// 判断是否为标准控制台日志头
     /// </summary>
+    /// <remarks>
+    /// 只提取级别与事件号，类别由宿主侧固定。
+    /// </remarks>
     /// <param name="line">输出行</param>
     /// <param name="level">解析出的日志级别</param>
-    /// <param name="category">解析出的子进程类别</param>
     /// <param name="eventId">解析出的事件号</param>
     /// <returns>是日志头返回真</returns>
-    private static bool TryParseHeader(string line, out LogLevel level, out string category, out int eventId)
+    private static bool TryParseHeader(string line, out LogLevel level, out int eventId)
     {
         level = LogLevel.None;
-        category = string.Empty;
         eventId = 0;
 
         var separator = line.IndexOf(": ", StringComparison.Ordinal);
@@ -358,13 +360,7 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
 
         var rest = line[(separator + 2)..];
         var eventStart = rest.LastIndexOf('[');
-        if (eventStart <= 0 || rest[^1] != ']' || !int.TryParse(rest[(eventStart + 1)..^1], out eventId))
-        {
-            return false;
-        }
-
-        category = rest[..eventStart];
-        return category.Length > 0;
+        return eventStart > 0 && rest[^1] == ']' && int.TryParse(rest[(eventStart + 1)..^1], out eventId);
     }
 
     /// <summary>
@@ -379,9 +375,9 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="level">日志级别</param>
-    /// <param name="category">子进程类别</param>
     /// <param name="eventId">事件号</param>
-    private sealed class PendingEntry(string pluginId, LogLevel level, string category, int eventId)
+    /// <param name="isError">是否来自标准错误流</param>
+    private sealed class PendingEntry(string pluginId, LogLevel level, int eventId, bool isError)
     {
         /// <summary>
         /// 日志正文缩进宽度
@@ -394,19 +390,14 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
         private int _chars;
 
         /// <summary>
-        /// 子进程原始类别
-        /// </summary>
-        public string SourceCategory { get; } = category;
-
-        /// <summary>
         /// 日志级别
         /// </summary>
         public LogLevel Level { get; } = level;
 
         /// <summary>
-        /// 宿主日志类别
+        /// 宿主日志类别，按输出流固定
         /// </summary>
-        public string Category { get; } = CategoryPrefix + pluginId + "." + category;
+        public string Category { get; } = CategoryPrefix + pluginId + (isError ? ErrorCategorySuffix : OutputCategorySuffix);
 
         /// <summary>
         /// 事件号

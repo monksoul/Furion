@@ -12,7 +12,6 @@ namespace Furion.Tests;
 /// <remarks>
 /// 同一契约重复解析命中已装载程序集，直接返回缓存实例。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionSharedContractsCacheTests
 {
     /// <summary>

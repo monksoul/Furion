@@ -9,7 +9,7 @@ namespace Furion;
 /// </summary>
 /// <remarks>
 /// 含事件与日志缓冲、日志采集与启动横幅。
-/// 配置节 Furion:Observability。
+/// 配置节 <c>Furion:Observability</c>。
 /// </remarks>
 public sealed class FurionObservabilityOptions
 {
@@ -18,7 +18,7 @@ public sealed class FurionObservabilityOptions
     /// </summary>
     /// <remarks>
     /// 写满覆盖最旧，默认 10000。
-    /// 配置键 Furion:Observability:EventBufferMaxSize。
+    /// 配置键 <c>Furion:Observability:EventBufferMaxSize</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
     public int EventBufferMaxSize
@@ -36,7 +36,7 @@ public sealed class FurionObservabilityOptions
     /// </summary>
     /// <remarks>
     /// 写满覆盖最旧，默认 2000。
-    /// 配置键 Furion:Observability:LogBufferMaxSize。
+    /// 配置键 <c>Furion:Observability:LogBufferMaxSize</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
     public int LogBufferMaxSize
@@ -54,7 +54,7 @@ public sealed class FurionObservabilityOptions
     /// </summary>
     /// <remarks>
     /// 为假时不采集宿主日志，默认真。
-    /// 配置键 Furion:Observability:LogCaptureEnabled。
+    /// 配置键 <c>Furion:Observability:LogCaptureEnabled</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
     public bool LogCaptureEnabled
@@ -72,7 +72,7 @@ public sealed class FurionObservabilityOptions
     /// </summary>
     /// <remarks>
     /// 低于该级别的日志不进入最近日志缓冲，默认 <see cref="LogLevel.Trace" /> 即不过滤。
-    /// 配置键 Furion:Observability:LogCaptureMinimumLevel。
+    /// 配置键 <c>Furion:Observability:LogCaptureMinimumLevel</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
     public LogLevel LogCaptureMinimumLevel
@@ -91,7 +91,7 @@ public sealed class FurionObservabilityOptions
     /// <remarks>
     /// 只采集类别名以其中任一前缀开头的日志。
     /// 为空表示不过滤类别。
-    /// 配置键 Furion:Observability:LogCaptureCategoryPrefixes。
+    /// 配置键 <c>Furion:Observability:LogCaptureCategoryPrefixes</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
     public string[] LogCaptureCategoryPrefixes
@@ -100,7 +100,7 @@ public sealed class FurionObservabilityOptions
         set
         {
             ThrowIfFrozen();
-            field = value;
+            field = value is null ? value! : [.. value];
         }
     } = [];
 
@@ -109,7 +109,7 @@ public sealed class FurionObservabilityOptions
     /// </summary>
     /// <remarks>
     /// 为假时不采集新事件，默认真。
-    /// 配置键 Furion:Observability:EventCaptureEnabled。
+    /// 配置键 <c>Furion:Observability:EventCaptureEnabled</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
     public bool EventCaptureEnabled
@@ -123,7 +123,7 @@ public sealed class FurionObservabilityOptions
     } = true;
 
     /// <summary>
-    /// 是否输出品牌启动信息，默认真
+    /// 是否输出启动横幅，默认真
     /// </summary>
     /// <remarks>
     /// 宿主启动后输出版本、地址与插件计数信息。
@@ -159,7 +159,7 @@ public sealed class FurionObservabilityOptions
     /// <summary>
     /// 校验分组配置
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">事件缓冲小于 2、日志缓冲非正或采集级别为 <c>None</c> 时抛出</exception>
+    /// <exception cref="ArgumentOutOfRangeException">事件缓冲小于 2、日志缓冲非正或采集级别为 <see cref="LogLevel.None" /> 时抛出</exception>
     /// <exception cref="ArgumentException">类别前缀含空白条目时抛出</exception>
     internal void Validate()
     {

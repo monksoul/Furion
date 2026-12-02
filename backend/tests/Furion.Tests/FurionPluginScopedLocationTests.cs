@@ -4,6 +4,7 @@
 
 using Furion.Modules.Activation;
 using Furion.Plugins.Manifest;
+using Furion.Web;
 using Furion.Web.Endpoints;
 using Furion.Web.Pipeline;
 using Microsoft.Extensions.Primitives;
@@ -168,6 +169,26 @@ public sealed class FurionPluginScopedLocationTests
         FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreateMetadata(FurionPluginMountSlot.Root));
 
         await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("session=abc; Path=/");
+    }
+
+    /// <summary>
+    /// 验证根槽插件的宿主根边界 Cookie 被还原并移除 Domain
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Cookies_RootMount_HostRootBoundary_IsRewritten(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var context = CreateContext();
+        context.Request.PathBase = "/app";
+        context.Response.Headers.SetCookie = "session=abc; Path=" + FurionLinkBoundary.HostRoot("/login") + "; Domain=example.com; HttpOnly";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreateMetadata(FurionPluginMountSlot.Root));
+
+        var cookie = context.Response.Headers.SetCookie.ToString();
+        await Assert.That(cookie).IsEqualTo("session=abc;Path=/app/login; HttpOnly");
+        await Assert.That(cookie).DoesNotContain(FurionLinkBoundary.HostRootScheme);
+        await Assert.That(cookie).DoesNotContain("Domain=");
     }
 
     /// <summary>

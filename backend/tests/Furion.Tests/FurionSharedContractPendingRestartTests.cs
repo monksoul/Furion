@@ -45,7 +45,7 @@ public sealed class FurionSharedContractPendingRestartTests
                 },
                 State = FurionPluginState.Enabled,
                 InstallPath = installPath,
-                InstalledAt = DateTimeOffset.UnixEpoch
+                InstalledAtUtc = DateTimeOffset.UnixEpoch
             };
             var service = new FurionPluginActivationService(context.Registry, context.Bus, NullLogger.Instance);
 

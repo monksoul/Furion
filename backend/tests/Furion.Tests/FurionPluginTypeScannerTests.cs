@@ -29,7 +29,7 @@ public sealed class FurionPluginTypeScannerTests
     [Test]
     public async Task GetActivePluginAssemblies_ReturnsInfoOnly()
     {
-        var info = new FurionActivePluginInfo("consumer", "1.0.0", "Furion.Tests");
+        var info = new FurionActivePluginSnapshot("consumer", "1.0.0", "Furion.Tests");
         var host = new FakePluginHost { Info = [info] };
         var discovery = new FurionPluginTypeScanner(host, new FurionDiscoveryHub());
 
@@ -40,7 +40,7 @@ public sealed class FurionPluginTypeScannerTests
         await Assert.That(active[0].Version).IsEqualTo("1.0.0");
         await Assert.That(active[0].AssemblyName).IsEqualTo("Furion.Tests");
 
-        var properties = typeof(FurionActivePluginInfo).GetProperties();
+        var properties = typeof(FurionActivePluginSnapshot).GetProperties();
         await Assert.That(properties.All(static property => property.PropertyType == typeof(string))).IsTrue();
         await Assert.That(properties.Any(static property => property.PropertyType == typeof(Assembly))).IsFalse();
     }
@@ -129,13 +129,13 @@ public sealed class FurionPluginTypeScannerTests
         var found = discovery.ScanAttributedTypes(new FurionPluginAttributeScanRequest("consumer", typeof(PayloadMarkerAttribute)));
 
         await Assert.That(found).Count().IsEqualTo(2);
-        var typeLevel = (await Assert.That(found).HasSingleItem(item => item.AttributeData.Contains("\"name\":\"type-level\"", StringComparison.Ordinal)))!;
+        var typeLevel = (await Assert.That(found).HasSingleItem(item => item.Declaration.Contains("\"name\":\"type-level\"", StringComparison.Ordinal)))!;
         await Assert.That(typeLevel.TypeFullName).IsEqualTo(typeof(PayloadMarkedType).FullName);
         await Assert.That(typeLevel.AttributeTypeName).IsEqualTo(typeof(PayloadMarkerAttribute).FullName);
-        await Assert.That(typeLevel.AttributeData).IsEqualTo("""{"Note":"type note","name":"type-level","weight":"3"}""");
-        var methodLevel = (await Assert.That(found).HasSingleItem(item => item.AttributeData.Contains("\"name\":\"method-level\"", StringComparison.Ordinal)))!;
+        await Assert.That(typeLevel.Declaration).IsEqualTo("""{"Note":"type note","name":"type-level","weight":"3"}""");
+        var methodLevel = (await Assert.That(found).HasSingleItem(item => item.Declaration.Contains("\"name\":\"method-level\"", StringComparison.Ordinal)))!;
         await Assert.That(methodLevel.TypeFullName).IsEqualTo(typeof(PayloadMarkedType).FullName);
-        await Assert.That(methodLevel.AttributeData).IsEqualTo("""{"name":"method-level","weight":"7"}""");
+        await Assert.That(methodLevel.Declaration).IsEqualTo("""{"name":"method-level","weight":"7"}""");
     }
 
     /// <summary>
@@ -151,9 +151,9 @@ public sealed class FurionPluginTypeScannerTests
 
         var found = discovery.ScanAttributedTypes(new FurionPluginAttributeScanRequest("consumer", typeof(FurionPermissionAttribute)));
 
-        var read = (await Assert.That(found).HasSingleItem(item => item.AttributeData.Contains("\"permission\":\"probe.read\"", StringComparison.Ordinal)))!;
+        var read = (await Assert.That(found).HasSingleItem(item => item.Declaration.Contains("\"permission\":\"probe.read\"", StringComparison.Ordinal)))!;
         await Assert.That(read.AttributeTypeName).IsEqualTo(typeof(FurionPermissionAttribute).FullName);
-        var invoke = (await Assert.That(found).HasSingleItem(item => item.AttributeData.Contains("\"permission\":\"probe.invoke\"", StringComparison.Ordinal)))!;
+        var invoke = (await Assert.That(found).HasSingleItem(item => item.Declaration.Contains("\"permission\":\"probe.invoke\"", StringComparison.Ordinal)))!;
         await Assert.That(invoke.TypeFullName).Contains("FurionSignalRHubHardeningTests");
     }
 
@@ -422,13 +422,13 @@ public sealed class FurionPluginTypeScannerTests
         /// <summary>
         /// 已激活插件信息清单
         /// </summary>
-        public IReadOnlyList<FurionActivePluginInfo> Info { get; set; } = [];
+        public IReadOnlyList<FurionActivePluginSnapshot> Info { get; set; } = [];
 
         /// <inheritdoc />
         public Assembly? GetAssembly(string pluginId) => Assemblies.TryGetValue(pluginId, out var assembly) ? assembly : null;
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetAssemblies() => Info;
+        public IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies() => Info;
 
         /// <inheritdoc />
         public Task ActivateAsync(FurionPluginRecord record, CancellationToken cancellationToken) => throw new NotSupportedException();

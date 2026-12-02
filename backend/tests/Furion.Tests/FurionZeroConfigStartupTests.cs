@@ -33,7 +33,7 @@ public sealed class FurionZeroConfigStartupTests
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = contentRoot, EnvironmentName = "Test" });
             builder.AddFurion(options =>
             {
-                options.Modules.LogOrderEnabled = false;
+                options.Modules.LogOrder = false;
                 options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
             });
             builder.Logging.ClearProviders();

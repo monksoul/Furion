@@ -43,7 +43,7 @@ public sealed class FurionStartupBannerHostTests
             },
             State = FurionPluginState.Enabled,
             InstallPath = "admin-console",
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         });
         registry.AdminMount = registry.Records[0];
         var logger = new RecordingLogger();
@@ -166,7 +166,7 @@ public sealed class FurionStartupBannerHostTests
             },
             State = FurionPluginState.Enabled,
             InstallPath = "site",
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         });
         registry.RootMount = registry.Records[0];
         var logger = new RecordingLogger();
@@ -202,7 +202,7 @@ public sealed class FurionStartupBannerHostTests
             },
             State = FurionPluginState.Enabled,
             InstallPath = "admin-console",
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         });
         registry.AdminMount = registry.Records[0];
         var logger = new RecordingLogger();
@@ -299,6 +299,43 @@ public sealed class FurionStartupBannerHostTests
     }
 
     /// <summary>
+    /// 验证横幅逐条列出失败插件与错误码
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PrintBanner_ListsFailedPluginsWithErrorCodes(CancellationToken cancellationToken)
+    {
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(new FurionPluginRecord
+        {
+            PluginId = "broken-plugin",
+            Manifest = new FurionPluginManifest
+            {
+                Id = "broken-plugin",
+                Name = "broken-plugin",
+                Version = "9.9.9",
+                Entry = "broken-plugin.dll"
+            },
+            State = FurionPluginState.Failed,
+            Failure = "plugin.activation_failed: constructor threw",
+            InstallPath = "broken-plugin",
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
+        });
+        var logger = new RecordingLogger();
+        var lifetime = new FakeLifetime();
+        var host = new FurionStartupBannerHost(registry, logger, new TestHostEnvironment(), new FurionOptions(), new FurionStartupBannerState(), new FurionProductionSafetyFacts(), lifetime, new FakeServer("http://127.0.0.1:5120"));
+
+        await host.StartAsync(cancellationToken);
+        lifetime.Start();
+
+        var failure = logger.Entries.FirstOrDefault(entry => entry.Level == LogLevel.Error).Message;
+        await Assert.That(failure).IsNotNull().Because("failed plugins must be listed with their error code and remedy");
+        await Assert.That(failure!).Contains("broken-plugin");
+        await Assert.That(failure!).Contains("plugin.activation_failed");
+        await Assert.That(failure!).Contains("remedy");
+    }
+
+    /// <summary>
     /// 可手动触发的宿主生命周期替身
     /// </summary>
     private sealed class FakeLifetime : IHostApplicationLifetime
@@ -329,14 +366,19 @@ public sealed class FurionStartupBannerHostTests
     }
 
     /// <summary>
-    /// 记录最后一条日志的日志器
+    /// 记录全部日志的日志器
     /// </summary>
     private sealed class RecordingLogger : ILogger<FurionStartupBannerHost>
     {
         /// <summary>
-        /// 最后一条日志文本
+        /// 首条信息级日志文本
         /// </summary>
         public string? Message { get; private set; }
+
+        /// <summary>
+        /// 已记录的全部日志与级别
+        /// </summary>
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
         /// <inheritdoc />
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -346,7 +388,14 @@ public sealed class FurionStartupBannerHostTests
 
         /// <inheritdoc />
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-            => Message = formatter(state, exception);
+        {
+            var text = formatter(state, exception);
+            Entries.Add((logLevel, text));
+            if (logLevel == LogLevel.Information && Message is null)
+            {
+                Message = text;
+            }
+        }
     }
 
     /// <summary>

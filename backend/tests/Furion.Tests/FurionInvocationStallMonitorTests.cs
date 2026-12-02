@@ -17,6 +17,31 @@ namespace Furion.Tests;
 public sealed class FurionInvocationStallMonitorTests
 {
     /// <summary>
+    /// 验证一次未到限时的扫描不会让同一在飞请求永久漏检
+    /// </summary>
+    [Test]
+    public async Task RepeatedProbe_BeforeTimeout_StillDetectsStallLater()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var pluginId = "stall-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            _ = FurionInvocationStallMonitor.Enter(pluginId, timeProvider.GetUtcNow());
+            timeProvider.Advance(TimeSpan.FromMilliseconds(200));
+            await Assert.That(FurionInvocationStallMonitor.TryGetStall(pluginId, TimeSpan.FromSeconds(1), timeProvider, out _)).IsFalse();
+
+            timeProvider.Advance(TimeSpan.FromSeconds(2));
+            await Assert.That(FurionInvocationStallMonitor.TryGetStall(pluginId, TimeSpan.FromSeconds(1), timeProvider, out var stalledFor)).IsTrue()
+                .Because("a request that is still inside the synchronous section must stay detectable after an earlier below-limit scan.");
+            await Assert.That(stalledFor).IsGreaterThan(TimeSpan.FromSeconds(1));
+        }
+        finally
+        {
+            FurionInvocationStallMonitor.Clear(pluginId);
+        }
+    }
+
+    /// <summary>
     /// 验证并发请求退出不会清除被挂住请求的停滞标记
     /// </summary>
     [Test]

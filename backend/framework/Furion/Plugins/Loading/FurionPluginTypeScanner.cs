@@ -20,7 +20,7 @@ namespace Furion.Plugins.Loading;
 internal sealed class FurionPluginTypeScanner(IFurionPluginHost host, FurionDiscoveryHub hub) : IFurionPluginTypeScanner
 {
     /// <inheritdoc />
-    public IReadOnlyList<FurionActivePluginInfo> GetActivePluginAssemblies() => host.GetAssemblies();
+    public IReadOnlyList<FurionActivePluginSnapshot> GetActivePluginAssemblies() => host.GetAssemblies();
 
     /// <inheritdoc />
     public IReadOnlyList<string> ScanTypes(FurionPluginTypeScanRequest request)

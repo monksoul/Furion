@@ -249,6 +249,47 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
+    /// 验证终止互斥长期被占用时条目保留到进程真正退出
+    /// </summary>
+    /// <remarks>
+    /// 终止互斥被占用时整树终止放弃本次释放，条目不能提前移除，否则状态面会谎报已停止。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    [Category(FurionTestCategories.Scale)]
+    public async Task Deactivate_WhenTerminationGateStaysBusy_RetainsEntryUntilProcessExit(CancellationToken cancellationToken)
+    {
+        var host = CreateHost();
+        var record = Record("gate-busy", Process(initialDelay: 0, args: ["--hang-hook"], shutdownTimeout: 1));
+        await host.ActivateAsync(record, cancellationToken);
+        var entry = FindEntry(host, "gate-busy");
+        var processId = entry.Process.Id;
+        var gate = ReleaseGate(entry);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            using var stopTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            stopTimeout.CancelAfter(TimeSpan.FromMilliseconds(200));
+            await host.DeactivateAsync(record, stopTimeout.Token);
+
+            await Assert.That(host.IsRunning("gate-busy")).IsTrue()
+                .Because("an entry whose child process is still alive must stay tracked.");
+            await Assert.That(IsAlive(processId)).IsTrue();
+        }
+        finally
+        {
+            gate.Release();
+            gate.Dispose();
+            KillIfAlive(processId);
+        }
+
+        await host.DeactivateAsync(record, cancellationToken);
+        await WaitUntilAsync(() => !host.IsRunning("gate-busy"), TimeSpan.FromSeconds(15), cancellationToken);
+        await Assert.That(host.IsRunning("gate-busy")).IsFalse();
+        await Assert.That(IsAlive(processId)).IsFalse();
+    }
+
+    /// <summary>
     /// 验证健康声明缺省时全部回退默认值且端口名回退首个端口
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -393,6 +434,27 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
+    /// 验证超长单行截断后告警
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Activate_HugeSingleLine_TruncatesLineAndKeepsHostRunning(CancellationToken cancellationToken)
+    {
+        var factory = new RecordingLoggerFactory();
+        var host = CreateHost(factory);
+        var record = Record("huge-line", Process(initialDelay: 0, outputBytesLimit: 4 * 1024 * 1024, args: ["--huge-line"]));
+        await host.ActivateAsync(record, cancellationToken);
+        try
+        {
+            await WaitUntilAsync(() => factory.Warnings.Any(static warning => warning.Contains("longer than", StringComparison.Ordinal)), TimeSpan.FromSeconds(15), cancellationToken);
+        }
+        finally
+        {
+            await host.DeactivateAsync(record, cancellationToken);
+        }
+    }
+
+    /// <summary>
     /// 验证响应体长时间无新数据时反代按空闲上限断开
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -529,7 +591,7 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证 Node 父进程死亡守卫生成资源已嵌入大脑
+    /// 验证 Node 父进程死亡守卫资源已嵌入大脑
     /// </summary>
     [Test]
     public async Task NodeParentDeathGuard_IsEmbedded()
@@ -570,7 +632,7 @@ public sealed class FurionExternalProcessHostTests
             Manifest = new FurionPluginManifest { Id = pluginId, Name = "演示", Version = "1.0.0", MountAt = mountAt, Process = process },
             State = FurionPluginState.Enabled,
             InstallPath = Path.Combine(AppContext.BaseDirectory, "external-demo"),
-            InstalledAt = DateTimeOffset.UtcNow
+            InstalledAtUtc = DateTimeOffset.UtcNow
         };
 
         var host = CreateHost();
@@ -915,9 +977,6 @@ public sealed class FurionExternalProcessHostTests
     /// <summary>
     /// 验证存活进程在有效停止超时内被终止，耗时有上限
     /// </summary>
-    /// <remarks>
-    /// 超大秒数被钳制为 1 秒。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task StopAsync_LivingProcess_TerminatesWithinEffectiveTimeout(CancellationToken cancellationToken)
@@ -1926,6 +1985,71 @@ public sealed class FurionExternalProcessHostTests
         new(new FakeEnvironment(), new FurionOptions(), factory ?? new RecordingLoggerFactory(), factory is null ? NullLogger<FurionExternalProcessHost>.Instance : new RecordingHostLogger(factory), bus, timeProvider);
 
     /// <summary>
+    /// 从宿主内部表读取进程条目
+    /// </summary>
+    /// <param name="host">进程型插件宿主</param>
+    /// <param name="pluginId">插件标识</param>
+    /// <returns>进程条目</returns>
+    private static FurionExternalProcessEntry FindEntry(FurionExternalProcessHost host, string pluginId)
+    {
+        var entries = (Dictionary<string, FurionExternalProcessEntry>)typeof(FurionExternalProcessHost)
+            .GetField("_entries", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(host)!;
+        lock (entries)
+        {
+            return entries[pluginId];
+        }
+    }
+
+    /// <summary>
+    /// 读取条目的终止互斥
+    /// </summary>
+    /// <param name="entry">进程条目</param>
+    /// <returns>终止互斥</returns>
+    private static SemaphoreSlim ReleaseGate(FurionExternalProcessEntry entry) =>
+        (SemaphoreSlim)typeof(FurionExternalProcessEntry)
+            .GetField("_releaseGate", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(entry)!;
+
+    /// <summary>
+    /// 判断子进程是否仍存活
+    /// </summary>
+    /// <param name="processId">进程标识</param>
+    /// <returns>仍存活返回真</returns>
+    private static bool IsAlive(int processId)
+    {
+        try
+        {
+            using var process = DiagnosticProcess.GetProcessById(processId);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 清理可能残留的子进程
+    /// </summary>
+    /// <param name="processId">进程标识</param>
+    private static void KillIfAlive(int processId)
+    {
+        try
+        {
+            using var process = DiagnosticProcess.GetProcessById(processId);
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            _ = exception;
+        }
+    }
+
+    /// <summary>
     /// 构造插件记录
     /// </summary>
     /// <param name="pluginId">插件标识</param>
@@ -1936,7 +2060,7 @@ public sealed class FurionExternalProcessHostTests
         Manifest = new FurionPluginManifest { Id = pluginId, Name = "演示", Version = "1.0.0", Process = process },
         State = FurionPluginState.Enabled,
         InstallPath = Path.Combine(AppContext.BaseDirectory, "external-demo"),
-        InstalledAt = DateTimeOffset.UtcNow
+        InstalledAtUtc = DateTimeOffset.UtcNow
     };
 
     /// <summary>
@@ -1957,7 +2081,7 @@ public sealed class FurionExternalProcessHostTests
         },
         State = FurionPluginState.Enabled,
         InstallPath = Path.Combine(AppContext.BaseDirectory, "external-demo"),
-        InstalledAt = DateTimeOffset.UtcNow
+        InstalledAtUtc = DateTimeOffset.UtcNow
     };
 
     /// <summary>

@@ -28,7 +28,7 @@ public sealed class FurionModuleOptions
         set
         {
             ThrowIfFrozen();
-            _assemblies = value;
+            _assemblies = value is null ? value! : [.. value];
         }
     }
 
@@ -41,14 +41,13 @@ public sealed class FurionModuleOptions
     /// 校验后不可再改。
     /// </remarks>
     /// <exception cref="NotSupportedException">冻结后修改时抛出</exception>
-    [ConfigurationKeyName("LogOrder")]
-    public bool LogOrderEnabled
+    public bool LogOrder
     {
-        get => _logOrderEnabled;
+        get => _logOrder;
         set
         {
             ThrowIfFrozen();
-            _logOrderEnabled = value;
+            _logOrder = value;
         }
     }
 
@@ -60,7 +59,7 @@ public sealed class FurionModuleOptions
     /// <summary>
     /// 是否打印装配顺序
     /// </summary>
-    private bool _logOrderEnabled = true;
+    private bool _logOrder = true;
 
     /// <summary>
     /// 是否已冻结
@@ -114,7 +113,7 @@ public sealed class FurionModuleOptions
     {
         ArgumentNullException.ThrowIfNull(source);
         _assemblies = new ReadOnlyCollection<string>([.. source.Assemblies]);
-        _logOrderEnabled = source.LogOrderEnabled;
+        _logOrder = source.LogOrder;
         _frozen = true;
     }
 }

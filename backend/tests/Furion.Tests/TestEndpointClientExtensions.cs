@@ -13,6 +13,43 @@ namespace Furion.Tests;
 internal static class TestEndpointClientExtensions
 {
     /// <summary>
+    /// 发送原始 HTTP 请求
+    /// </summary>
+    /// <remarks>
+    /// 响应内容读入内存后才释放命名客户端，返回的响应可安全读出。
+    /// </remarks>
+    /// <param name="client">互调客户端</param>
+    /// <param name="targetPluginId">目标插件标识</param>
+    /// <param name="request">HTTP 请求</param>
+    /// <param name="completionOption">响应读取方式，默认读取全部内容</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>HTTP 响应</returns>
+    public static async Task<HttpResponseMessage> SendAsync(this IFurionPluginEndpointClient client, string targetPluginId, HttpRequestMessage request, HttpCompletionOption completionOption = HttpCompletionOption.ResponseContentRead, CancellationToken cancellationToken = default)
+    {
+        using var named = client.GetClient(targetPluginId);
+        using var response = await named.SendAsync(request, completionOption, cancellationToken).ConfigureAwait(false);
+        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+        var buffered = new HttpResponseMessage(response.StatusCode)
+        {
+            Content = new ByteArrayContent(content),
+            RequestMessage = response.RequestMessage,
+            ReasonPhrase = response.ReasonPhrase,
+            Version = response.Version
+        };
+        foreach (var header in response.Headers)
+        {
+            _ = buffered.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        }
+
+        foreach (var header in response.Content.Headers)
+        {
+            _ = buffered.Content.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        }
+
+        return buffered;
+    }
+
+    /// <summary>
     /// GET 并反序列化
     /// </summary>
     /// <typeparam name="T">响应数据类型</typeparam>

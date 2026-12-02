@@ -31,6 +31,14 @@ internal static class FurionIdentitySigningSecretStore
     public const int MinimumSecretBytes = 32;
 
     /// <summary>
+    /// 首次落盘的进程内同步锁
+    /// </summary>
+    /// <remarks>
+    /// 同进程并发调用只生成一份临时文件。
+    /// </remarks>
+    private static readonly Lock s_firstPersistSync = new();
+
+    /// <summary>
     /// 解析令牌签名密钥
     /// </summary>
     /// <param name="pluginId">插件标识</param>
@@ -59,8 +67,18 @@ internal static class FurionIdentitySigningSecretStore
             return stored;
         }
 
-        var secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(MinimumSecretBytes));
-        var effective = Persist(path, secret);
+        string secret;
+        string effective;
+        lock (s_firstPersistSync)
+        {
+            if (File.Exists(path))
+            {
+                return ReadExisting(path);
+            }
+
+            secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(MinimumSecretBytes));
+            effective = Persist(path, secret);
+        }
         if (string.Equals(effective, secret, StringComparison.Ordinal))
         {
             logger?.LogInformation(

@@ -88,7 +88,7 @@ public sealed class FurionEventHandlerDiTests
         /// <summary>
         /// 处理事件并累计执行次数
         /// </summary>
-        /// <param name="context">调用上下文</param>
+        /// <param name="context">事件处理上下文，里面是事件负载</param>
         /// <param name="cancellationToken">取消令牌</param>
         public Task HandleAsync(FurionEventHandlerContext<MarkerEvent> context, CancellationToken cancellationToken)
         {

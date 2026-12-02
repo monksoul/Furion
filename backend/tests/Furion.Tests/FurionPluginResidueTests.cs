@@ -12,9 +12,9 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 扫描面是插件可见的只读自省接口，不得把别的插件的程序集或装载上下文交给调用方。
-/// 已激活插件只以标识、版本与程序集简名出现，程序集强引用留给内核内部。
+/// 已激活插件只以标识、版本与程序集简名出现，程序集强引用留在大脑内部。
 /// </remarks>
-public sealed class PluginResidueTests
+public sealed class FurionPluginResidueTests
 {
     /// <summary>
     /// 验证扫描面公开成员不暴露程序集句柄
@@ -44,7 +44,7 @@ public sealed class PluginResidueTests
         var activeMethod = scannerType.GetMethod(nameof(IFurionPluginTypeScanner.GetActivePluginAssemblies))!;
         var activeItemType = GetElementType(activeMethod.ReturnType);
         await Assert.That(activeItemType.FullName)
-            .IsEqualTo("Furion.Plugins.Registry.FurionActivePluginInfo");
+            .IsEqualTo("Furion.Plugins.Registry.FurionActivePluginSnapshot");
 
         var properties = activeItemType.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         var propertyNames = string.Join(',', properties.Select(static property => property.Name).OrderBy(static name => name, StringComparer.Ordinal));
@@ -60,7 +60,7 @@ public sealed class PluginResidueTests
         var attributedItemType = GetElementType(attributedMethod.ReturnType);
         var attributedProperties = attributedItemType.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         var attributedPropertyNames = string.Join(',', attributedProperties.Select(static property => property.Name).OrderBy(static name => name, StringComparer.Ordinal));
-        await Assert.That(attributedPropertyNames).IsEqualTo("AttributeData,AttributeTypeName,PluginId,TypeFullName");
+        await Assert.That(attributedPropertyNames).IsEqualTo("AttributeTypeName,Declaration,PluginId,TypeFullName");
         foreach (var property in attributedProperties)
         {
             await Assert.That(property.PropertyType).IsEqualTo(typeof(string));

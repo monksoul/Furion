@@ -25,7 +25,7 @@ internal sealed class FurionModuleAssemblyCostTests
 
         _ = FurionModuleAssembler.RunServicePhase(
             tracking,
-            new FurionOptions { Modules = new FurionModuleOptions { LogOrderEnabled = false } },
+            new FurionOptions { Modules = new FurionModuleOptions { LogOrder = false } },
             new FurionModuleSeed(builder));
 
         await Assert.That(tracking.ClearCount).IsEqualTo(0);

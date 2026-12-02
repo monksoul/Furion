@@ -13,8 +13,8 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 无授权元数据时不加授权要求，由宿主后备策略决定是否匿名。
-/// 裸授权特性补 FurionBearer 认证方案，声明权限时另补一条 Furion 策略。
-/// 显式匿名一律优先，权限与授权要求都被忽略。
+/// 裸授权特性补 <c>FurionBearer</c> 认证方案并归一为 <c>Furion</c> 策略。
+/// 声明权限且缺 <c>Furion</c> 策略时补一条，显式匿名优先并忽略权限与授权要求。
 /// </remarks>
 public sealed class FurionPluginEndpointAuthorizationNormalizeTests
 {
@@ -65,7 +65,7 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
     }
 
     /// <summary>
-    /// 验证各等价类的归一结果
+    /// 验证各等价类的权限、匿名与元数据归一
     /// </summary>
     /// <param name="authorizationCase">等价类</param>
     [Test]
@@ -92,14 +92,15 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
         switch (authorizationCase)
         {
             case AuthorizationNormalizeCase.NoMetadata:
-                await Assert.That(metadata.OfType<IAuthorizeData>().Any()).IsFalse();
+                await Assert.That(metadata.OfType<IAuthorizeData>()).IsEmpty();
                 break;
             case AuthorizationNormalizeCase.BareAuthorize:
                 var bare = (AuthorizeAttribute)metadata[0];
                 var bareData = (await Assert.That(metadata.OfType<IAuthorizeData>()).HasSingleItem())!;
                 await Assert.That(bareData).IsSameReferenceAs(bare);
                 await Assert.That(bare.AuthenticationSchemes).IsEqualTo(FurionDefaults.BearerAuthenticationScheme);
-                await Assert.That(string.IsNullOrEmpty(bare.Policy)).IsTrue().Because("An empty Authorize written by a plugin must stay untouched.");
+                await Assert.That(bare.Policy).IsEqualTo(FurionDefaults.FurionPolicyName)
+                    .Because("A bare Authorize on a plugin endpoint must bind the Furion policy so the gate and tenant consistency checks run.");
                 break;
             case AuthorizationNormalizeCase.ExplicitSchemeAuthorize:
                 var explicitScheme = (AuthorizeAttribute)metadata[0];
@@ -113,14 +114,12 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
                 await Assert.That(permissionData.Policy).IsEqualTo(FurionDefaults.FurionPolicyName);
                 break;
             case AuthorizationNormalizeCase.PermissionWithEmptyAuthorize:
-                var authorizeData = metadata.OfType<IAuthorizeData>().ToList();
-                await Assert.That(authorizeData).Count().IsEqualTo(2);
-                await Assert.That(authorizeData).Contains(static data => string.IsNullOrEmpty(data.Policy));
-                await Assert.That(authorizeData).Contains(static data => data.Policy == FurionDefaults.FurionPolicyName);
+                var authorizeData = (await Assert.That(metadata.OfType<IAuthorizeData>()).HasSingleItem())!;
+                await Assert.That(authorizeData.Policy).IsEqualTo(FurionDefaults.FurionPolicyName);
                 break;
             case AuthorizationNormalizeCase.AllowAnonymous:
             case AuthorizationNormalizeCase.AllowAnonymousWithPermission:
-                await Assert.That(metadata.OfType<AuthorizeAttribute>().Any()).IsFalse();
+                await Assert.That(metadata.OfType<AuthorizeAttribute>()).IsEmpty();
                 break;
         }
     }

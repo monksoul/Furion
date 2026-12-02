@@ -16,7 +16,7 @@ namespace Furion.Tool.Tests;
 /// 工具命令的真实宿主端到端测试
 /// </summary>
 /// <remarks>
-/// 启动仓库内置样例宿主，经真实 HTTP 管理面驱动 install/upgrade/disable/enable/uninstall 与 diagnose。
+/// 启动仓库内置样例宿主，命令经真实 HTTP 管理面执行。
 /// </remarks>
 public sealed partial class ToolCommandTests
 {
@@ -194,7 +194,6 @@ public sealed partial class ToolCommandTests
     /// <param name="host">真实宿主</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="version">期望版本</param>
-    /// <returns>完成等待的任务</returns>
     private static async Task WaitPluginVersionAsync(RealToolHost host, string pluginId, string version)
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
@@ -218,7 +217,6 @@ public sealed partial class ToolCommandTests
     /// <param name="host">真实宿主</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="state">期望状态</param>
-    /// <returns>完成等待的任务</returns>
     private static async Task WaitPluginStateAsync(RealToolHost host, string pluginId, string state)
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
@@ -241,7 +239,6 @@ public sealed partial class ToolCommandTests
     /// </summary>
     /// <param name="host">真实宿主</param>
     /// <param name="pluginId">插件标识</param>
-    /// <returns>完成等待的任务</returns>
     private static async Task WaitPluginAbsentAsync(RealToolHost host, string pluginId)
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
@@ -262,7 +259,6 @@ public sealed partial class ToolCommandTests
     /// 等待插件数据目录删除
     /// </summary>
     /// <param name="directory">数据目录</param>
-    /// <returns>完成等待的任务</returns>
     private static async Task WaitDataDirectoryRemovedAsync(string directory)
     {
         var deadline = DateTime.UtcNow.AddSeconds(60);
@@ -420,6 +416,7 @@ public sealed partial class ToolCommandTests
                 await WaitReadyAsync(client, process, cancellationToken);
                 var credentials = await WaitInitialAdminAsync(dataDirectory, cancellationToken);
                 var token = await LoginAsync(client, credentials, cancellationToken);
+                token = await ChangeInitialPasswordAsync(client, token, credentials, cancellationToken);
                 return new RealToolHost(process, root, client, token)
                 {
                     BaseUrl = baseUrl,
@@ -480,10 +477,17 @@ public sealed partial class ToolCommandTests
                 if (!_process.HasExited)
                 {
                     _process.Kill(entireProcessTree: true);
-                    await _process.WaitForExitAsync(new CancellationTokenSource(TimeSpan.FromSeconds(15)).Token);
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                    try
+                    {
+                        await _process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                    }
                 }
             }
-            catch (Exception exception) when (exception is InvalidOperationException or OperationCanceledException)
+            catch (InvalidOperationException)
             {
             }
 
@@ -541,7 +545,6 @@ public sealed partial class ToolCommandTests
         /// <param name="client">HTTP 客户端</param>
         /// <param name="process">宿主进程</param>
         /// <param name="cancellationToken">取消令牌</param>
-        /// <returns>完成等待的任务</returns>
         private static async Task WaitReadyAsync(HttpClient client, Process process, CancellationToken cancellationToken)
         {
             var deadline = DateTime.UtcNow.AddSeconds(120);
@@ -603,10 +606,38 @@ public sealed partial class ToolCommandTests
         }
 
         /// <summary>
-        /// 用初始管理员凭据登录
+        /// 更换初始管理员口令并重新登录
+        /// </summary>
+        /// <remarks>
+        /// 初始管理员带强制改密标记，改密前权限检查一律拒绝。
+        /// </remarks>
+        /// <param name="client">HTTP 客户端</param>
+        /// <param name="token">首次登录拿到的访问令牌</param>
+        /// <param name="credentials">初始管理员凭据</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>改密后重新登录的访问令牌</returns>
+        private static async Task<string> ChangeInitialPasswordAsync(HttpClient client, string token, (string Username, string Password) credentials, CancellationToken cancellationToken)
+        {
+            const string newPassword = "Furion!Tool9-2026";
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/furion/furion-identity/profile/password")
+            {
+                Content = new StringContent(
+                    JsonSerializer.Serialize(new { currentPassword = credentials.Password, newPassword }),
+                    Encoding.UTF8,
+                    "application/json")
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue(FurionDefaults.BearerPrefix.TrimEnd(), token);
+            using var response = await client.SendAsync(request, cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            return await LoginAsync(client, (credentials.Username, newPassword), cancellationToken);
+        }
+
+        /// <summary>
+        /// 用给定凭据登录
         /// </summary>
         /// <param name="client">HTTP 客户端</param>
-        /// <param name="credentials">初始管理员凭据</param>
+        /// <param name="credentials">登录凭据</param>
         /// <param name="cancellationToken">取消令牌</param>
         /// <returns>访问令牌</returns>
         private static async Task<string> LoginAsync(HttpClient client, (string Username, string Password) credentials, CancellationToken cancellationToken)

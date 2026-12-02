@@ -50,6 +50,7 @@ public sealed class FurionScaleBaselineTests
     /// <returns>是否仍保留</returns>
     private static async Task<bool> SubscriptionTableContains(FurionEventBus bus, Type eventType)
     {
+        _ = bus.GetSubscriptions();
         var field = typeof(FurionEventBus).GetField("_subscriptions", BindingFlags.Instance | BindingFlags.NonPublic);
         await Assert.That(field).IsNotNull();
         return ((IDictionary)field!.GetValue(bus)!).Contains(eventType);

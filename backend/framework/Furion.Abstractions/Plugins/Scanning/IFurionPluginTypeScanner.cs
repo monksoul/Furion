@@ -23,8 +23,8 @@ public interface IFurionPluginTypeScanner
     /// 只含已激活的插件，不含已禁用或已卸载的插件。
     /// 每项只有插件标识、版本与程序集简名。
     /// </remarks>
-    /// <returns>已激活插件信息清单</returns>
-    IReadOnlyList<FurionActivePluginInfo> GetActivePluginAssemblies();
+    /// <returns>已激活插件快照清单</returns>
+    IReadOnlyList<FurionActivePluginSnapshot> GetActivePluginAssemblies();
 
     /// <summary>
     /// 发现插件内实现指定契约的具体类型

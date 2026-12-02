@@ -102,6 +102,13 @@ namespace Furion.Identity.Migrations
                             nullable: false,
                             defaultValue: 0);
 
+            migrationBuilder.AddColumn<bool>(
+                            name: "MustChangePassword",
+                            table: "Users",
+                            type: "INTEGER",
+                            nullable: false,
+                            defaultValue: false);
+
             migrationBuilder.AddColumn<string>(
                             name: "TenantId",
                             table: "Users",
@@ -244,8 +251,6 @@ namespace Furion.Identity.Migrations
                 table: "Users",
                 type: "TEXT",
                 nullable: true);
-
-            migrationBuilder.Sql("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Users_Username_Lower\" ON \"Users\" (lower(\"Username\"));");
 
         }
 

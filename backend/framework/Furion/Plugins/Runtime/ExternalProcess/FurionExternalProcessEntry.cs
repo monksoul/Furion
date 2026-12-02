@@ -260,6 +260,9 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
     /// <summary>
     /// 逐行读取一个输出流并转发
     /// </summary>
+    /// <remarks>
+    /// 固定 4096 字符读缓冲，单行超过 16384 字符的部分丢弃，内存不随超长行增长。
+    /// </remarks>
     /// <param name="reader">子进程输出流读取器</param>
     /// <param name="capture">这个输出流的计数状态</param>
     /// <param name="limit">单流字节上限</param>
@@ -318,6 +321,38 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
         catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
         {
             logger.LogDebug(exception, "Reading the output stream of external plugin {PluginId} stopped before the process exited.", PluginId);
+        }
+    }
+
+    /// <summary>
+    /// 在限时内等待进程退出
+    /// </summary>
+    /// <remarks>
+    /// 超时后取消等待并返回进程是否已退出。
+    /// </remarks>
+    /// <param name="timeout">等待上限</param>
+    /// <returns>进程已退出或句柄已释放时返回真</returns>
+    private async Task<bool> WaitForExitWithinAsync(TimeSpan timeout)
+    {
+        try
+        {
+            using var cancellation = new CancellationTokenSource();
+            var wait = Process.WaitForExitAsync(cancellation.Token);
+            var delay = Task.Delay(timeout, timeProvider, cancellation.Token);
+            var completed = await Task.WhenAny(wait, delay).ConfigureAwait(false);
+            if (completed == wait)
+            {
+                await wait.ConfigureAwait(false);
+                return true;
+            }
+
+            await cancellation.CancelAsync().ConfigureAwait(false);
+            try { await wait.ConfigureAwait(false); } catch (OperationCanceledException) { }
+            return HasExitedSafely();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ObjectDisposedException)
+        {
+            return HasExitedSafely();
         }
     }
 
@@ -448,9 +483,7 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
                     return;
                 }
 
-                var exit = Process.WaitForExitAsync(CancellationToken.None);
-                var finished = await Task.WhenAny(exit, Task.Delay(exitRemaining, timeProvider, CancellationToken.None)).ConfigureAwait(false);
-                if (finished != exit)
+                if (!await WaitForExitWithinAsync(exitRemaining).ConfigureAwait(false))
                 {
                     logger.LogWarning("External plugin {PluginId} did not exit within the shutdown window; the process tree will be terminated.", PluginId);
                 }
@@ -502,11 +535,11 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
 
                 try
                 {
-                    using var expiration = new CancellationTokenSource(s_exitWaitTimeout);
-                    await Process.WaitForExitAsync(expiration.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
+                    if (await WaitForExitWithinAsync(s_exitWaitTimeout).ConfigureAwait(false))
+                    {
+                        return;
+                    }
+
                     try
                     {
                         FurionProcessTree.SignalTree(this, graceful: false);
@@ -534,6 +567,9 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
     /// <summary>
     /// 读取进程是否已退出
     /// </summary>
+    /// <remarks>
+    /// 句柄已释放、平台报告无效句柄或进程对象已失效时按已退出处理。
+    /// </remarks>
     /// <returns>已退出或句柄已释放时为真</returns>
     internal bool HasExitedSafely()
     {
@@ -541,7 +577,7 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
         {
             return Process.HasExited;
         }
-        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException or COMException)
         {
             return true;
         }

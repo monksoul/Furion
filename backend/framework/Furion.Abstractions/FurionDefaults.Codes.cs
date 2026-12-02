@@ -102,7 +102,7 @@ public static partial class FurionDefaults
     /// 插件注册宿主面管线服务错误码
     /// </summary>
     /// <remarks>
-    /// 插件模块把 MVC、Razor、路由、认证、授权、健康检查或 CORS 的宿主面服务注册进自有容器时用本码归因。
+    /// 插件模块把 MVC、路由、认证等宿主面服务注册进自有容器时用本码归因。
     /// </remarks>
     public const string HostPipelineServiceForbiddenCode = "plugin.host_pipeline_service_forbidden";
 
@@ -173,6 +173,11 @@ public static partial class FurionDefaults
     /// 插件存在待重启项时不能启用错误码
     /// </summary>
     public const string PluginEnablePendingRestartCode = "plugin.enable_pending_restart";
+
+    /// <summary>
+    /// 插件变更门控等待超时错误码
+    /// </summary>
+    public const string PluginChangeGateBusyCode = "plugin.change_gate_busy";
 
     /// <summary>
     /// 激活后运行期注册已关闭错误码

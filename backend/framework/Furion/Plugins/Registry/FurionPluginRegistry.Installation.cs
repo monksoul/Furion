@@ -236,6 +236,10 @@ internal sealed partial class FurionPluginRegistry
                 });
                 await UninstallCoreAsync(replaced, removeData: false, publishUninstalledEvent: false, eraseInstall: false, cancellationToken: cancellationToken).ConfigureAwait(false);
                 _ = _reclamation.TryGetHandle(manifest.Id, out reclamationTail, out unloadedContext);
+                if (unloadedContext is null)
+                {
+                    _ = _reclamation.TryGetContext(manifest.Id, out unloadedContext);
+                }
                 backupId = _storage.Backup(manifest.Id);
                 _ledger.RegisterOperation(manifest.Id, "upgrade", manifest.Version, backupId);
             }
@@ -264,7 +268,7 @@ internal sealed partial class FurionPluginRegistry
                 Manifest = manifest,
                 State = options.ActivateAfterInstall ? FurionPluginState.Enabled : existingRecord is { State: FurionPluginState.Disabled } ? FurionPluginState.Disabled : FurionPluginState.Installed,
                 InstallPath = installPath,
-                InstalledAt = _timeProvider.GetUtcNow(),
+                InstalledAtUtc = _timeProvider.GetUtcNow(),
                 Entry = entry,
                 Failure = null,
                 Signature = manifest.Signature,

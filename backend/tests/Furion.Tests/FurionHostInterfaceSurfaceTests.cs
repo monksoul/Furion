@@ -122,7 +122,7 @@ public sealed class FurionHostInterfaceSurfaceTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = contentRoot, EnvironmentName = "Production" });
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
         });
         if (explicitEndpointsApiExplorer)

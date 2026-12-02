@@ -79,7 +79,7 @@ internal sealed class FurionDiscoveryStore : IFurionDiscoveryStore
         ArgumentNullException.ThrowIfNull(record);
         ArgumentException.ThrowIfNullOrWhiteSpace(record.PluginId);
         cancellationToken.ThrowIfCancellationRequested();
-        if (!_options.DiscoveryEnabled)
+        if (!_options.Enabled)
         {
             return Task.CompletedTask;
         }

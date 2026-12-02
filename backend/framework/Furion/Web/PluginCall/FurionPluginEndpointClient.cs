@@ -106,7 +106,7 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
     /// <param name="key">插件调用密钥</param>
     /// <param name="depth">调用链深度</param>
     /// <param name="tenant">租户上下文，默认空，为空时不带租户头</param>
-    /// <param name="timeProvider">时钟，默认空时使用系统时钟</param>
+    /// <param name="timeProvider">时钟，默认空，为空时使用系统时钟</param>
     /// <param name="maxBodyBytes">请求体字节上限，默认 1048576 字节</param>
     /// <param name="maxResponseBytes">响应体字节上限，默认 1048576 字节</param>
     /// <exception cref="ArgumentNullException">调用方标识、基地址、客户端、密钥或深度为空时抛出</exception>
@@ -130,39 +130,12 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         _maxResponseBytes = maxResponseBytes;
     }
 
-    /// <inheritdoc />
-    /// <remarks>
-    /// 缓冲模式下非 2xx 响应转成调用异常，流式模式原样返回状态码与内容。
-    /// </remarks>
-    /// <exception cref="ArgumentNullException">请求为空时抛出</exception>
-    public async Task<HttpResponseMessage> SendAsync(string targetPluginId, HttpRequestMessage request, HttpCompletionOption completionOption = HttpCompletionOption.ResponseContentRead, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var target = BuildUri(targetPluginId, request.RequestUri?.ToString());
-        request.RequestUri = target;
-        await SignAsync(request, target, cancellationToken);
-        var response = await SendAndMeasureAsync(request, completionOption, cancellationToken);
-
-        if (completionOption is HttpCompletionOption.ResponseContentRead && !response.IsSuccessStatusCode)
-        {
-            try
-            {
-                var json = await ReadBoundedStringAsync(response.Content, cancellationToken);
-                ThrowIfNotSuccess(targetPluginId, json, response);
-            }
-            catch
-            {
-                response.Dispose();
-                throw;
-            }
-        }
-
-        return response;
-    }
-
     /// <summary>
     /// 发送 HTTP 请求并记录调用指标
     /// </summary>
+    /// <remarks>
+    /// 响应体按读取量封顶，超过上限抛出 <see cref="FurionPluginCallException" />。
+    /// </remarks>
     /// <param name="request">HTTP 请求</param>
     /// <param name="completionOption">响应读取方式</param>
     /// <param name="cancellationToken">取消令牌</param>
@@ -172,7 +145,16 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         var started = Stopwatch.GetTimestamp();
         try
         {
-            var response = await _client.SendAsync(request, completionOption, cancellationToken);
+            var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (response.Content is not null)
+            {
+                response.Content = new BoundedHttpContent(response.Content, _maxResponseBytes);
+                if (completionOption is HttpCompletionOption.ResponseContentRead)
+                {
+                    await response.Content.LoadIntoBufferAsync(cancellationToken);
+                }
+            }
+
             FurionMetrics.PluginCallTotal.Add(1);
             return response;
         }
@@ -202,7 +184,8 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         return new HttpClient(handler, disposeHandler: false)
         {
             BaseAddress = scope,
-            Timeout = Timeout.InfiniteTimeSpan
+            Timeout = Timeout.InfiniteTimeSpan,
+            MaxResponseContentBufferSize = _maxResponseBytes
         };
     }
 
@@ -222,7 +205,7 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         var target = BuildUri(targetPluginId, relativePath);
         request.RequestUri = target;
         await SignAsync(request, target, cancellationToken).ConfigureAwait(false);
-        return await SendAndMeasureAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+        return await SendAndMeasureAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -275,49 +258,6 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         catch (JsonException)
         {
             return null;
-        }
-    }
-
-    /// <summary>
-    /// 读取响应体为字符串
-    /// </summary>
-    /// <remarks>
-    /// 超过上限即停止读取并抛出异常。
-    /// </remarks>
-    /// <param name="content">响应内容</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>响应体文本</returns>
-    /// <exception cref="FurionPluginCallException">响应体字节数超限时抛出</exception>
-    private async Task<string> ReadBoundedStringAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        if (content.Headers.ContentLength is { } declared && declared > _maxResponseBytes)
-        {
-            throw FurionPluginCallException.ResponseTooLarge(_maxResponseBytes);
-        }
-
-        await using var stream = await content.ReadAsStreamAsync(cancellationToken);
-        using var buffer = new MemoryStream();
-        var chunk = ArrayPool<byte>.Shared.Rent(81920);
-        try
-        {
-            long total = 0;
-            int read;
-            while ((read = await stream.ReadAsync(chunk, cancellationToken)) > 0)
-            {
-                total += read;
-                if (total > _maxResponseBytes)
-                {
-                    throw FurionPluginCallException.ResponseTooLarge(_maxResponseBytes);
-                }
-
-                buffer.Write(chunk, 0, read);
-            }
-
-            return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)total);
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(chunk);
         }
     }
 
@@ -414,5 +354,92 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         }
 
         return target;
+    }
+
+    /// <summary>
+    /// 按读取量封顶的响应内容
+    /// </summary>
+    /// <remarks>
+    /// 无长度声明的分块响应在读取超过上限时抛冻结错误码的调用异常。
+    /// </remarks>
+    private sealed class BoundedHttpContent : HttpContent
+    {
+        /// <summary>
+        /// 拷贝缓冲区大小
+        /// </summary>
+        private const int CopyBufferSize = 81920;
+
+        /// <summary>
+        /// 内层响应内容
+        /// </summary>
+        private readonly HttpContent _inner;
+
+        /// <summary>
+        /// 允许读取的字节上限
+        /// </summary>
+        private readonly long _maxBytes;
+
+        /// <summary>
+        /// 初始化封顶响应内容
+        /// </summary>
+        /// <param name="inner">内层响应内容</param>
+        /// <param name="maxBytes">允许读取的字节上限</param>
+        public BoundedHttpContent(HttpContent inner, long maxBytes)
+        {
+            _inner = inner;
+            _maxBytes = maxBytes;
+            foreach (var header in inner.Headers)
+            {
+                _ = Headers.TryAddWithoutValidation(header.Key, header.Value);
+            }
+        }
+
+        /// <inheritdoc />
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+            => SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        /// <inheritdoc />
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
+        {
+            await using var source = await _inner.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferSize);
+            try
+            {
+                long total = 0;
+                int read;
+                while ((read = await source.ReadAsync(buffer.AsMemory(0, CopyBufferSize), cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    total += read;
+                    if (total > _maxBytes)
+                    {
+                        throw FurionPluginCallException.ResponseTooLarge(_maxBytes);
+                    }
+
+                    await stream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+
+        /// <inheritdoc />
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+
+        /// <inheritdoc />
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
     }
 }

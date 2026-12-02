@@ -10,23 +10,57 @@ namespace Furion.Hosting;
 /// 已冻结配置的选项视图
 /// </summary>
 /// <remarks>
-/// 宿主选项在装配期冻结，不随配置源变化。
-/// <see cref="IOptions{T}"/>、<see cref="IOptionsSnapshot{T}"/> 与 <see cref="IOptionsMonitor{T}"/> 读到同一个冻结值。
-/// 变更通知恒为空。
+/// <see cref="IOptions{T}" />、<see cref="IOptionsSnapshot{T}" /> 与 <see cref="IOptionsMonitor{T}" /> 读到同一个冻结值。
+/// 宿主选项在装配期冻结，不随配置源变化，变更通知恒为空。
+/// 宿主另外登记原生 Configure 或 PostConfigure 时首次读取即抛出。
 /// </remarks>
 /// <typeparam name="T">选项类型</typeparam>
 /// <param name="value">已冻结的选项实例</param>
-internal sealed class FurionFrozenOptions<T>(T value) : IOptionsMonitor<T>, IOptionsSnapshot<T>
+/// <param name="services">服务提供程序，空时跳过原生配置检查，默认空</param>
+internal sealed class FurionFrozenOptions<T>(T value, IServiceProvider? services = null) : IOptionsMonitor<T>, IOptionsSnapshot<T>
     where T : class
 {
-    /// <inheritdoc />
-    public T CurrentValue => value;
+    /// <summary>
+    /// 原生配置登记检查是否已执行，0 未执行，1 已执行
+    /// </summary>
+    private int _validated;
 
     /// <inheritdoc />
-    public T Value => value;
+    public T CurrentValue => Resolve();
 
     /// <inheritdoc />
-    public T Get(string? name) => value;
+    public T Value => Resolve();
+
+    /// <inheritdoc />
+    public T Get(string? name) => Resolve();
+
+    /// <summary>
+    /// 读取冻结值，首次读取时校验没有宿主原生配置登记
+    /// </summary>
+    /// <returns>冻结的选项实例</returns>
+    /// <exception cref="InvalidOperationException">宿主登记了该选项的原生 Configure 或 PostConfigure 时抛出</exception>
+    private T Resolve()
+    {
+        EnsureNoNativeConfiguration();
+        return value;
+    }
+
+    /// <summary>
+    /// 拒绝宿主原生配置登记
+    /// </summary>
+    /// <exception cref="InvalidOperationException">存在原生配置登记时抛出</exception>
+    private void EnsureNoNativeConfiguration()
+    {
+        if (services is null || Interlocked.Exchange(ref _validated, 1) != 0)
+        {
+            return;
+        }
+
+        if (services.GetService<IConfigureOptions<T>>() is not null || services.GetService<IPostConfigureOptions<T>>() is not null)
+        {
+            throw new InvalidOperationException($"Option '{typeof(T).Name}' is frozen when AddFurion runs; a host Configure or PostConfigure registration for it would be silently ignored, so it is rejected. Pass overrides through AddFurion(configure) instead.");
+        }
+    }
 
     /// <summary>
     /// 订阅变更

@@ -423,7 +423,7 @@ public sealed class FurionModuleAssemblyTests
         var builder = WebApplication.CreateBuilder(["--" + ModuleFixtureKeys.LedgerModules + "=true"]);
         _ = FurionModuleAssembler.RunServicePhase(
             builder.Services,
-            new FurionOptions { Modules = new FurionModuleOptions { LogOrderEnabled = false } },
+            new FurionOptions { Modules = new FurionModuleOptions { LogOrder = false } },
             new FurionModuleSeed(builder),
             [
                 Descriptor(typeof(LedgerAlphaModule), pluginId: "acme", source: FurionModuleSource.Plugin),
@@ -584,7 +584,7 @@ public sealed class FurionModuleAssemblyTests
         builder.AddFurion(options =>
         {
             options.Modules.Assemblies = [s_fixtureAssembly];
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
         });
         using var app = builder.Build();
         app.UseFurion();
@@ -604,7 +604,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证模块选项只认追加程序集与顺序日志两件事
+    /// 验证模块选项只认追加程序集与打印装配顺序两件事
     /// </summary>
     /// <remarks>
     /// 未知配置节不改变装配。
@@ -692,7 +692,7 @@ public sealed class FurionModuleAssemblyTests
         var options = new FurionOptions
         {
             PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromMilliseconds(800) },
-            Modules = new FurionModuleOptions { LogOrderEnabled = false }
+            Modules = new FurionModuleOptions { LogOrder = false }
         };
 
         var exception = (await Assert.That(() => FurionModuleAssembler.RunServicePhase(
@@ -726,7 +726,7 @@ public sealed class FurionModuleAssemblyTests
         var options = new FurionOptions
         {
             PluginHost = new FurionPluginHostOptions { StartupTimeout = budget },
-            Modules = new FurionModuleOptions { LogOrderEnabled = false }
+            Modules = new FurionModuleOptions { LogOrder = false }
         };
 
         var stopwatch = Stopwatch.StartNew();
@@ -759,7 +759,7 @@ public sealed class FurionModuleAssemblyTests
         builder.AddFurion(options =>
         {
             options.Modules.Assemblies = [s_fixtureAssembly];
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.StartupTimeout = budget;
         });
         using var app = builder.Build();
@@ -826,7 +826,7 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证插件贡献模块在装配收尾后不再被引擎持有
+    /// 验证应用期结束后不再持有可回收模块的实例与类型
     /// </summary>
     [Test]
     public async Task Engine_AfterAppPhase_ReleasesModuleInstancesAndTypes()
@@ -862,7 +862,7 @@ public sealed class FurionModuleAssemblyTests
         builder.AddFurion(options =>
         {
             options.Modules.Assemblies = [s_fixtureAssembly];
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
         });
         builder.Services.AddSingleton<IModuleFixtureLateService, ModuleFixtureLateService>();
         using var app = builder.Build();
@@ -902,7 +902,7 @@ public sealed class FurionModuleAssemblyTests
         var builder = WebApplication.CreateBuilder();
         var assembly = FurionModuleAssembler.RunServicePhase(
             services,
-            new FurionOptions { Modules = new FurionModuleOptions { Assemblies = [assemblyName], LogOrderEnabled = false } },
+            new FurionOptions { Modules = new FurionModuleOptions { Assemblies = [assemblyName], LogOrder = false } },
             new FurionModuleSeed(builder));
 
         var hostSteps = assembly.Plan.Steps.Where(step => step.AssemblyName == assemblyName).ToArray();
@@ -934,7 +934,7 @@ public sealed class FurionModuleAssemblyTests
             options =>
             {
                 options.Modules.Assemblies = [assemblyName];
-                options.Modules.LogOrderEnabled = false;
+                options.Modules.LogOrder = false;
             });
         await app.StartBoundedAsync(cancellationToken: cancellationToken);
         var steps = Snapshot(app).GetModules();
@@ -942,7 +942,7 @@ public sealed class FurionModuleAssemblyTests
         var elapsed = Stopwatch.GetElapsedTime(start);
         var hostSteps = steps.Where(step => step.Source == FurionModuleSource.Host).ToArray();
         TestContext.Current!.Output.WriteLine($"10,000 modules: discovery + sort + two phases + real host start/stop took {elapsed.TotalMilliseconds:0.0} ms, ledger {steps.Count} entries.");
-        await Assert.That(hostSteps.Length == moduleCount).IsTrue().Because($"A real host completed discovery, sorting, two-phase execution and ordering accounting for 10,000 modules in {elapsed.TotalMilliseconds:0.0} ms; host step ordering records: {hostSteps.Length}");
+        await Assert.That(hostSteps.Length).IsEqualTo(moduleCount).Because($"A real host completed discovery, sorting, two-phase execution and ordering accounting for 10,000 modules in {elapsed.TotalMilliseconds:0.0} ms; host step ordering records: {hostSteps.Length}");
         await Assert.That(ModuleInvocationCounter.BuilderCalls).IsEqualTo(moduleCount);
         await Assert.That(ModuleInvocationCounter.AppCalls).IsEqualTo(moduleCount);
         GC.KeepAlive(scaleAssembly);
@@ -992,7 +992,7 @@ public sealed class FurionModuleAssemblyTests
         try
         {
             var applicationName = typeof(FurionModuleAssemblyTests).Assembly.GetName().Name!;
-            using var app = FurionApp.CreateApp(new WebApplicationOptions { ContentRootPath = contentRoot, ApplicationName = applicationName, EnvironmentName = "Test" }, options => options.Modules.LogOrderEnabled = false);
+            using var app = FurionApp.CreateApp(new WebApplicationOptions { ContentRootPath = contentRoot, ApplicationName = applicationName, EnvironmentName = "Test" }, options => options.Modules.LogOrder = false);
 
             await Assert.That(app.Environment.ApplicationName).IsEqualTo(applicationName);
             await Assert.That(app.Environment.ContentRootPath).IsEqualTo(contentRoot);
@@ -1127,7 +1127,7 @@ public sealed class FurionModuleAssemblyTests
     {
         var port = TestHelpers.GetFreePort();
         var builder = WebApplication.CreateSlimBuilder(["--urls", "http://127.0.0.1:" + port]);
-        builder.AddFurion(options => options.Modules.LogOrderEnabled = false);
+        builder.AddFurion(options => options.Modules.LogOrder = false);
         using var app = builder.Build();
         app.UseFurion();
 
@@ -1219,7 +1219,7 @@ public sealed class FurionModuleAssemblyTests
         builder.AddFurion(options =>
         {
             options.Modules.Assemblies = [assemblyName];
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
         });
         WeakReference instance;
         WeakReference type;
@@ -1247,7 +1247,7 @@ public sealed class FurionModuleAssemblyTests
         var builder = WebApplication.CreateBuilder();
         var seed = new FurionModuleSeed(builder);
         var start = Stopwatch.GetTimestamp();
-        var engine = FurionModuleAssembler.RunServicePhase(builder.Services, new FurionOptions { Modules = new FurionModuleOptions { Assemblies = [assemblyName], LogOrderEnabled = false } }, seed);
+        var engine = FurionModuleAssembler.RunServicePhase(builder.Services, new FurionOptions { Modules = new FurionModuleOptions { Assemblies = [assemblyName], LogOrder = false } }, seed);
         var elapsed = Stopwatch.GetElapsedTime(start);
         engine.Release();
         return elapsed;
@@ -1305,7 +1305,7 @@ public sealed class FurionModuleAssemblyTests
     private static FurionModuleComposition RunServicePhase(IReadOnlyList<FurionModuleDescriptor> descriptors)
     {
         var builder = WebApplication.CreateBuilder();
-        return FurionModuleAssembler.RunServicePhase(builder.Services, new FurionOptions { Modules = new FurionModuleOptions { LogOrderEnabled = false } }, new FurionModuleSeed(builder), descriptors);
+        return FurionModuleAssembler.RunServicePhase(builder.Services, new FurionOptions { Modules = new FurionModuleOptions { LogOrder = false } }, new FurionModuleSeed(builder), descriptors);
     }
 
     /// <summary>
@@ -1320,7 +1320,7 @@ public sealed class FurionModuleAssemblyTests
         builder.AddFurion(options =>
         {
             options.Modules.Assemblies = [s_fixtureAssembly];
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             configure?.Invoke(options);
         });
         var app = builder.Build();
@@ -1348,7 +1348,7 @@ public sealed class FurionModuleAssemblyTests
     {
         var declaration = after is null && before is null
             ? moduleType.GetCustomAttribute<FurionModuleAttribute>(inherit: false)
-            : new FurionModuleAttribute { After = after, Before = before };
+            : new FurionModuleAttribute { After = after ?? [], Before = before ?? [] };
         return new FurionModuleDescriptor(moduleType, pluginId, source, declaration);
     }
 
@@ -1379,8 +1379,8 @@ public sealed class FurionModuleAssemblyTests
     /// 验证配置节重复登记平台或入口程序集时按引用去重
     /// </summary>
     /// <remarks>
-    /// 同一程序集被平台、入口与 Modules.Assemblies 多次登记时不能重复发现模块，
-    /// 否则装配会以 module.duplicate 误报。
+    /// <c>Modules.Assemblies</c> 与平台、入口登记同一程序集时只发现一次。
+    /// 重复发现会按 <c>module.duplicate</c> 误报。
     /// </remarks>
     [Test]
     public async Task Discovery_ConfiguredAssemblyAlsoScanned_IsDeduplicated()
@@ -1399,7 +1399,8 @@ public sealed class FurionModuleAssemblyTests
     /// </summary>
     /// <remarks>
     /// 幂等标记只在装配成功后写入，失败尝试不得让下一次调用静默返回半初始化宿主。
-    /// 裸服务集合没有宿主构建器，第二次调用仍应在模块装配阶段失败，但配置委托必须再次执行。
+    /// 裸服务集合没有宿主构建器，第二次调用仍应在模块装配阶段失败。
+    /// 配置委托必须再次执行。
     /// </remarks>
     [Test]
     public async Task Entry_AddFurionAfterFailedAttempt_RetriesAssembly()

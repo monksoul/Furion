@@ -142,12 +142,18 @@ internal sealed class FurionModuleDeltaServiceCollection : IServiceCollection
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">服务描述项为空时抛出</exception>
+    /// <exception cref="InvalidOperationException">增量已提交后继续插入时抛出</exception>
     public void Insert(int index, ServiceDescriptor item)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (_abandoned)
         {
             return;
+        }
+
+        if (_detached)
+        {
+            throw new InvalidOperationException("The module delta view has already been committed; an insert into it would be silently dropped. Add the service to the host collection instead.");
         }
 
         var pendingIndex = Math.Clamp(index - _host.Count, 0, _pending.Count);

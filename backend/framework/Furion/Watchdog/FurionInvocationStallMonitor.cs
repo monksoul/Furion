@@ -15,24 +15,19 @@ internal static class FurionInvocationStallMonitor
     /// <summary>
     /// 按插件登记仍在同步段里的请求记录
     /// </summary>
-    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<long, DateTimeOffset>> s_syncEntries = new(StringComparer.Ordinal);
-
-    /// <summary>
-    /// 全局记录令牌
-    /// </summary>
-    private static long s_token;
+    private static readonly ConcurrentDictionary<string, StallState> s_syncEntries = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 记录一次进入处理器同步段
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="now">当前时间</param>
-    /// <returns>本次登记的令牌，离开时原样传回</returns>
+    /// <returns>本次登记的本地令牌，离开时原样传回</returns>
     internal static long Enter(string pluginId, DateTimeOffset now)
     {
-        var token = Interlocked.Increment(ref s_token);
-        var entries = s_syncEntries.GetOrAdd(pluginId, static _ => new ConcurrentDictionary<long, DateTimeOffset>());
-        entries[token] = now;
+        var state = s_syncEntries.GetOrAdd(pluginId, static _ => new StallState());
+        var token = Interlocked.Increment(ref state.Sequence);
+        state.Entries[token] = now;
         return token;
     }
 
@@ -43,15 +38,10 @@ internal static class FurionInvocationStallMonitor
     /// <param name="token">进入时登记的令牌</param>
     internal static void Leave(string pluginId, long token)
     {
-        if (!s_syncEntries.TryGetValue(pluginId, out var entries))
+        if (s_syncEntries.TryGetValue(pluginId, out var state))
         {
-            return;
-        }
-
-        entries.TryRemove(token, out _);
-        if (entries.IsEmpty)
-        {
-            s_syncEntries.TryRemove(pluginId, out _);
+            state.Retired[token] = 0;
+            _ = state.Entries.TryRemove(token, out _);
         }
     }
 
@@ -66,22 +56,53 @@ internal static class FurionInvocationStallMonitor
     internal static bool TryGetStall(string pluginId, TimeSpan timeout, TimeProvider timeProvider, out TimeSpan stalledFor)
     {
         stalledFor = TimeSpan.Zero;
-        if (!s_syncEntries.TryGetValue(pluginId, out var entries) || entries.IsEmpty)
+        if (!s_syncEntries.TryGetValue(pluginId, out var state))
         {
             return false;
         }
 
-        var oldest = DateTimeOffset.MaxValue;
-        foreach (var enteredAt in entries.Values)
+        var sequence = Volatile.Read(ref state.Sequence);
+        var index = Volatile.Read(ref state.Head);
+        while (index < sequence)
         {
-            if (enteredAt < oldest)
+            index++;
+            if (state.Entries.TryGetValue(index, out var enteredAt))
             {
-                oldest = enteredAt;
+                stalledFor = timeProvider.GetUtcNow() - enteredAt;
+                return stalledFor >= timeout;
             }
+
+            if (!state.Retired.ContainsKey(index))
+            {
+                return false;
+            }
+
+            _ = state.Retired.TryRemove(index, out _);
+            AdvanceHead(state, index);
         }
 
-        stalledFor = timeProvider.GetUtcNow() - oldest;
-        return stalledFor >= timeout;
+        AdvanceHead(state, index);
+        return false;
+    }
+
+    /// <summary>
+    /// 推进已判定过的本地序号
+    /// </summary>
+    /// <param name="state">插件登记状态</param>
+    /// <param name="position">新的已判定位置</param>
+    private static void AdvanceHead(StallState state, long position)
+    {
+        var current = Volatile.Read(ref state.Head);
+        while (position > current)
+        {
+            var observed = Interlocked.CompareExchange(ref state.Head, position, current);
+            if (observed == current)
+            {
+                return;
+            }
+
+            current = observed;
+        }
     }
 
     /// <summary>
@@ -89,4 +110,30 @@ internal static class FurionInvocationStallMonitor
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     internal static void Clear(string pluginId) => s_syncEntries.TryRemove(pluginId, out _);
+
+    /// <summary>
+    /// 单个插件的同步段登记状态
+    /// </summary>
+    private sealed class StallState
+    {
+        /// <summary>
+        /// 本地序号，只增不减
+        /// </summary>
+        public long Sequence;
+
+        /// <summary>
+        /// 已判定过的最早位置，只增不减
+        /// </summary>
+        public long Head;
+
+        /// <summary>
+        /// 本地序号到进入时刻的映射
+        /// </summary>
+        public ConcurrentDictionary<long, DateTimeOffset> Entries { get; } = new();
+
+        /// <summary>
+        /// 已离开但尚未推进头指针的本地序号
+        /// </summary>
+        public ConcurrentDictionary<long, byte> Retired { get; } = new();
+    }
 }

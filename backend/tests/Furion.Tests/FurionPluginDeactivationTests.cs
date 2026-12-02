@@ -132,7 +132,7 @@ public sealed class FurionPluginDeactivationTests
         Manifest = TestHelpers.Manifest("test-plugin"),
         State = FurionPluginState.Enabled,
         InstallPath = installPath,
-        InstalledAt = DateTimeOffset.UtcNow,
+        InstalledAtUtc = DateTimeOffset.UtcNow,
         Entry = "Furion.TestPlugin.dll"
     };
 

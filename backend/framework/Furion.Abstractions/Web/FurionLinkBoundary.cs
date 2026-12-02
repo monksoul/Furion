@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Identity;
+
 namespace Furion.Web;
 
 /// <summary>
@@ -42,20 +44,19 @@ public static class FurionLinkBoundary
     /// </summary>
     /// <remarks>
     /// 目标按标准插件槽位拼接为 {路由前缀}/{目标插件标识}/路径。
+    /// 目标插件标识必须是由小写字母、数字与连字符组成的合法标识。
     /// 根前端与管理控制台槽位没有独立插件标识，改用 <see cref="HostRoot" /> 写完整路径。
     /// </remarks>
     /// <param name="pluginId">目标插件标识</param>
     /// <param name="path">目标插件根视角的绝对路径，例如 /users</param>
     /// <returns>带目标插件标记的地址</returns>
-    /// <exception cref="ArgumentNullException">插件标识或路径为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">插件标识或路径非法，或路径为协议相对时抛出</exception>
+    /// <exception cref="ArgumentNullException">路径为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识非法，或路径为空白、协议相对或含控制字符时抛出</exception>
     public static string Plugin(string pluginId, string path)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
-        if (pluginId.Contains('/', StringComparison.Ordinal) || pluginId.Contains(':', StringComparison.Ordinal)
-            || pluginId.Any(char.IsWhiteSpace) || pluginId.Any(char.IsControl))
+        if (!FurionPluginIds.IsValid(pluginId))
         {
-            throw new ArgumentException("The target plugin id must be a plain identifier without separators or whitespace.", nameof(pluginId));
+            throw new ArgumentException("The target plugin id must be lowercase letters, digits and hyphens.", nameof(pluginId));
         }
 
         return PluginScheme + pluginId + ":" + NormalizePath(path);

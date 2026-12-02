@@ -8,7 +8,7 @@ namespace Furion.Discovery;
 /// 自动发现观测的配置项
 /// </summary>
 /// <remarks>
-/// 配置节 Furion:Discovery。
+/// 配置节 <c>Furion:Discovery</c>。
 /// 观测记录只记标识与名称，不含参数与载荷。
 /// </remarks>
 public sealed class FurionDiscoveryOptions
@@ -21,8 +21,7 @@ public sealed class FurionDiscoveryOptions
     /// 关闭后不再写入新记录，已有记录仍可查询。
     /// 自动发现本身照常执行。
     /// </remarks>
-    [ConfigurationKeyName("Enabled")]
-    public bool DiscoveryEnabled { get; set; } = true;
+    public bool Enabled { get; set; } = true;
 
     /// <summary>
     /// 单个插件最多保留多少条记录

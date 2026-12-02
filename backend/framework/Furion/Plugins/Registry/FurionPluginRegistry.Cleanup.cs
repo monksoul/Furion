@@ -179,7 +179,7 @@ internal sealed partial class FurionPluginRegistry
                 if (current is not null)
                 {
                     var registeredAt = _ledger.GetCleanupRegisteredAt(pluginId);
-                    if (!removeRecord || registeredAt is null || current.InstalledAt >= registeredAt)
+                    if (!removeRecord || registeredAt is null || current.InstalledAtUtc >= registeredAt)
                     {
                         _ledger.RemoveCleanup(pluginId);
                         _logger.LogInformation("Deferred cleanup of plugin {PluginId} skipped because the plugin was reinstalled.", pluginId);

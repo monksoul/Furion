@@ -216,21 +216,37 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
     /// <summary>
     /// 处置已消耗刷新令牌的重放
     /// </summary>
+    /// <remarks>
+    /// 重放登记与整族吊销同事务，任一失败一起回滚。
+    /// 吊销失败只记日志并返回，下次重放重新处置。
+    /// </remarks>
     /// <param name="stored">已消耗的刷新令牌行</param>
     /// <param name="cancellationToken">取消令牌</param>
     private async Task HandleRefreshTokenReuseAsync(FurionIdentityRefreshToken stored, CancellationToken cancellationToken)
     {
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        var claimed = await _db.RefreshTokens
-            .Where(token => token.TokenHash == stored.TokenHash && token.ReuseReportedAt == null)
-            .ExecuteUpdateAsync(setter => setter.SetProperty(token => token.ReuseReportedAt, now), cancellationToken)
-            .ConfigureAwait(false);
-        if (claimed != 1)
+        var now = _timeProvider.GetUtcNow();
+        try
         {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            var claimed = await _db.RefreshTokens
+                .Where(token => token.TokenHash == stored.TokenHash && token.ReuseReportedAt == null)
+                .ExecuteUpdateAsync(setter => setter.SetProperty(token => token.ReuseReportedAt, now.UtcDateTime), cancellationToken)
+                .ConfigureAwait(false);
+            if (claimed != 1)
+            {
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            await FurionIdentityTokenRevocation.RevokeWithinTransactionAsync(_db, new[] { stored.UserId }, now, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            _logger?.LogWarning(error, "The refresh-token reuse was not recorded because its token family could not be revoked; the next replay will be handled again.");
             return;
         }
 
-        await FurionIdentityTokenRevocation.RevokeAsync(_db, new[] { stored.UserId }, _timeProvider, null, null, cancellationToken: cancellationToken).ConfigureAwait(false);
         await RecordReuseAuditAsync(stored, cancellationToken).ConfigureAwait(false);
     }
 

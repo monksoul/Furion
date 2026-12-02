@@ -36,9 +36,9 @@ public sealed record FurionPluginRecord
     public required string InstallPath { get; init; }
 
     /// <summary>
-    /// 安装时间
+    /// 安装时间，UTC 时间
     /// </summary>
-    public required DateTimeOffset InstalledAt { get; init; }
+    public required DateTimeOffset InstalledAtUtc { get; init; }
 
     /// <summary>
     /// 失败摘要
@@ -68,7 +68,7 @@ public sealed record FurionPluginRecord
     /// 作者信任状态
     /// </summary>
     /// <remarks>
-    /// 默认为未签名。
+    /// 默认未签名。
     /// 安装后只会是未签名、签名有效且受信、签名有效但不受信三类。
     /// 签名无效的包安装时就被拒绝，不会留下记录。
     /// </remarks>

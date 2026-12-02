@@ -76,7 +76,7 @@ public sealed class FurionPluginStartupHostTests
     }
 
     /// <summary>
-    /// 验证随宿主分发安装的插件并入横幅计数
+    /// 验证随宿主分发安装的插件并入横幅计数与逐插件激活明细
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -100,10 +100,14 @@ public sealed class FurionPluginStartupHostTests
             await bannerHost.StartAsync(cancellationToken);
             lifetime.Start();
 
-            var banner = (await Assert.That(logger.Messages).HasSingleItem())!;
+            var banner = (await Assert.That(logger.Messages.Where(static message => message.Contains(" ready", StringComparison.Ordinal))).HasSingleItem())!;
             await Assert.That(banner).Contains("2 activated");
             await Assert.That(banner).Contains("2 installed");
             await Assert.That(banner).Contains("0 failed");
+            var details = logger.Messages.Where(static message => message.Contains("activated from", StringComparison.Ordinal)).ToArray();
+            await Assert.That(details).Count().IsEqualTo(2);
+            await Assert.That(details.Any(static message => message.Contains("aaa", StringComparison.Ordinal))).IsTrue();
+            await Assert.That(details.Any(static message => message.Contains("bbb", StringComparison.Ordinal))).IsTrue();
             await Assert.That(logger.RunningAtBanner.Select(static record => record.PluginId).Order(StringComparer.Ordinal)).IsEquivalentTo(["aaa", "bbb"], CollectionOrdering.Matching);
             await Assert.That(logger.RunningAtBanner).All(record => record.State == FurionPluginState.Enabled);
         }
@@ -217,10 +221,10 @@ public sealed class FurionPluginStartupHostTests
     }
 
     /// <summary>
-    /// 捕获启动横幅消息并记录横幅时点运行中插件的记录器
+    /// 捕获插件激活日志并记录横幅时点运行中插件的记录器
     /// </summary>
     /// <remarks>
-    /// 只收含 activated 的横幅日志。
+    /// 只收含 <c>activated</c> 的日志。
     /// 收横幅时记录注册中心当前运行中的插件。
     /// </remarks>
     private sealed class BannerLogger : ILogger<FurionStartupBannerHost>
@@ -237,7 +241,7 @@ public sealed class FurionPluginStartupHostTests
         public BannerLogger(IFurionPluginRegistry registry) => _registry = registry;
 
         /// <summary>
-        /// 捕获到的启动横幅消息
+        /// 捕获到的插件激活日志
         /// </summary>
         public List<string> Messages { get; } = [];
 
@@ -262,7 +266,10 @@ public sealed class FurionPluginStartupHostTests
             }
 
             Messages.Add(message);
-            RunningAtBanner.AddRange(_registry.Running);
+            if (message.Contains(" ready", StringComparison.Ordinal))
+            {
+                RunningAtBanner.AddRange(_registry.Running);
+            }
         }
     }
 

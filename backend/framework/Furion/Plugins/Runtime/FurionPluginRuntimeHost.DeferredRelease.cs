@@ -129,7 +129,7 @@ internal sealed partial class FurionPluginRuntimeHost
         try
         {
             var cacheEvictionIncomplete = false;
-            if (_options.CacheEviction.CacheEvictionEnabled)
+            if (_options.CacheEviction.Enabled)
             {
                 var cacheEvictionBudget = _options.PluginHost.CacheEvictionBudget
                     ?? TimeSpan.FromTicks(Math.Max(_options.PluginHost.ShutdownTimeout.Ticks, s_cacheEvictionMinimumBudget.Ticks));

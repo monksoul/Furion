@@ -18,7 +18,7 @@ internal sealed partial class FurionExternalProcessHost
     /// <returns>是否在运行</returns>
     public bool IsRunning(string pluginId)
     {
-        lock (_entries)
+        lock (_entriesSync)
         {
             return _entries.TryGetValue(pluginId, out var entry) && !entry.HasExitedSafely();
         }
@@ -56,7 +56,7 @@ internal sealed partial class FurionExternalProcessHost
     /// <returns>是否存在反代目标</returns>
     public bool TryGetProxyTarget(string pluginId, FurionPluginMountSlot mountAt, out int port, out string? token, out bool preservePath)
     {
-        lock (_entries)
+        lock (_entriesSync)
         {
             if (_entries.TryGetValue(pluginId, out var entry) && entry.MountAt == mountAt && !entry.HasExitedSafely())
             {
@@ -82,7 +82,7 @@ internal sealed partial class FurionExternalProcessHost
     /// <returns>是否存在反代目标</returns>
     public bool TryGetProxyTarget(FurionPluginMountSlot mountAt, out int port, out string? token)
     {
-        lock (_entries)
+        lock (_entriesSync)
         {
             if (_slotEntries.TryGetValue(mountAt, out var entry) && !entry.HasExitedSafely())
             {

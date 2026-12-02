@@ -16,5 +16,12 @@ internal sealed class FurionEventHandlerAdapter<TEvent>(IFurionEventHandler<TEve
     /// </summary>
     /// <returns>接收事件负载与取消令牌的委托</returns>
     public Delegate CreateHandler() =>
-        new Func<TEvent, CancellationToken, Task>((payload, cancellationToken) => handler.HandleAsync(new FurionEventHandlerContext<TEvent>(payload), cancellationToken));
+        new Func<TEvent, CancellationToken, Task>(Forward);
+
+    /// <summary>
+    /// 把事件负载转发给插件处理器
+    /// </summary>
+    /// <param name="payload">事件负载</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    private Task Forward(TEvent payload, CancellationToken cancellationToken) => handler.HandleAsync(new FurionEventHandlerContext<TEvent>(payload), cancellationToken);
 }

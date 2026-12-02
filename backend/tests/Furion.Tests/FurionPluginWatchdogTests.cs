@@ -529,7 +529,8 @@ public sealed class FurionPluginWatchdogTests
     /// </summary>
     /// <remarks>
     /// 标记只属于生命周期与事件回调。
-    /// 若请求处理也被标记，管理面端点自身会被判成「插件代码在驱动管理面」，一次安装或卸载都会被 plugin.administration_reentrant 拒绝。
+    /// 若请求处理也被标记，管理面端点自身会被判成「插件代码在驱动管理面」。
+    /// 一次安装或卸载都会被 <c>plugin.administration_reentrant</c> 拒绝。
     /// </remarks>
     [Test]
     public async Task GuardHttpRequestAsync_DoesNotMarkPluginCallbackContext()
@@ -612,6 +613,40 @@ public sealed class FurionPluginWatchdogTests
         var context = new DefaultHttpContext();
 
         await Assert.That(() => FurionPluginWatchdog.GuardHttpRequestAsync(context, static () => Task.FromException(new InvalidOperationException("boom")), TimeSpan.FromSeconds(5), "demo", NullLogger.Instance, new FakeTimeProvider())).ThrowsExactly<InvalidOperationException>();
+    }
+
+    /// <summary>
+    /// 验证超时取消处理器的令牌，且只取消本次投递
+    /// </summary>
+    /// <remarks>
+    /// 归属取消源可取消时，超时仍必须让处理器收到取消。
+    /// 归属源本身不能被这次超时取消。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunEventHandlerAsync_Timeout_CancelsHandlerToken_WhenOnlyOwnershipCancellable(CancellationToken cancellationToken)
+    {
+        using var ownership = new CancellationTokenSource();
+        var timeProvider = new FakeTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var canceled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Func<CancellationToken, Task> handler = async token =>
+        {
+            using var registration = token.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), canceled);
+            started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        };
+
+        var run = FurionPluginWatchdog.RunEventHandlerAsync(handler, TimeSpan.FromMilliseconds(80), "event-timeout-" + Guid.NewGuid().ToString("N"),
+            new object(), NullLogger.Instance, timeProvider, ownership: ownership.Token, caller: CancellationToken.None);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(81));
+
+        var outcome = await run.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        await Assert.That(outcome).IsEqualTo(FurionEventHandlerOutcome.TimedOut);
+        await canceled.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        await Assert.That(ownership.IsCancellationRequested).IsFalse()
+            .Because("a delivery timeout must cancel only this delivery, never the plugin ownership source.");
     }
 
     /// <summary>
@@ -948,7 +983,7 @@ public sealed class FurionPluginWatchdogTests
     [Test]
     public async Task PersistSafelyAsync_StoreFailure_SwallowsAndCancellationPropagates(CancellationToken cancellationToken)
     {
-        var record = new FurionPluginRecord { PluginId = "demo", Manifest = TestHelpers.Manifest("demo"), State = FurionPluginState.Failed, InstallPath = "C:\\x", InstalledAt = DateTimeOffset.UtcNow, Failure = "boom" };
+        var record = new FurionPluginRecord { PluginId = "demo", Manifest = TestHelpers.Manifest("demo"), State = FurionPluginState.Failed, InstallPath = "C:\\x", InstalledAtUtc = DateTimeOffset.UtcNow, Failure = "boom" };
 
         await FurionPluginRegistry.PersistSafelyAsync(record, new ThrowingStore(new IOException("disk full")), NullLogger<FurionPluginRegistry>.Instance, cancellationToken);
         await Assert.That(() => FurionPluginRegistry.PersistSafelyAsync(record, new ThrowingStore(new OperationCanceledException()), NullLogger<FurionPluginRegistry>.Instance, cancellationToken)).ThrowsExactly<OperationCanceledException>();

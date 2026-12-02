@@ -29,7 +29,7 @@ public sealed class FurionHotInstallEndToEndTests
         builder.AddFurion(options =>
         {
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
         });
         using var app = builder.Build();
         app.UseFurion();

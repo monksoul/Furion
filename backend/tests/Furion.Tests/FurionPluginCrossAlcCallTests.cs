@@ -17,11 +17,10 @@ namespace Furion.Tests;
 /// 真实插件包跨装载上下文互调测试
 /// </summary>
 /// <remarks>
-/// 调用方与被调方是两个真实插件包，各占一个可回收装载上下文，用例非并行执行。
+/// 调用方与被调方是两个真实插件包，各占一个可回收装载上下文。
 /// 调用走端点调用客户端与真实 HTTP 回环，被调方读到验签通过的调用方标识。
 /// 未列入允许清单的调用方被拒，卸载后两个上下文都可回收且归零。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginCrossAlcCallTests
 {
     /// <summary>

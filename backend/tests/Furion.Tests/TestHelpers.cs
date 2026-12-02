@@ -522,7 +522,7 @@ internal static class TestHelpers
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = root, EnvironmentName = environmentName });
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
             configure?.Invoke(options);
         });
@@ -1080,7 +1080,7 @@ internal static class TestHelpers
         public Assembly? GetAssembly(string pluginId) => AssemblyResolver(pluginId);
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetAssemblies() => [];
+        public IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies() => [];
 
         /// <summary>
         /// 插件实例解析器
@@ -1369,7 +1369,7 @@ internal static class TestHelpers
             }
             catch (OperationCanceledException)
             {
-                TestContext.Current!.Output.WriteError("Test host StopAsync exceeded the 30s disposal budget; continuing with DisposeAsync.");
+                TestContext.Current!.Output.WriteError("Test host StopAsync exceeded the 60s disposal budget; continuing with DisposeAsync.");
             }
             catch (Exception exception)
             {

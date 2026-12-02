@@ -4,6 +4,7 @@
 
 using Furion.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Furion.Identity.Security;
@@ -22,7 +23,8 @@ internal static class FurionIdentityTokenRevocation
     /// 吊销一批用户的全部令牌
     /// </summary>
     /// <remarks>
-    /// 调用方必须先保存之前的实体改动，否则令牌版本自增会被覆盖。
+    /// 已有环境事务时加入该事务，提交由调用方负责。
+    /// 跟踪中的用户实体同步令牌版本，之后保存不会误报并发冲突。
     /// 审计写入失败只记日志，不回滚已提交的吊销。
     /// </remarks>
     /// <param name="db">身份域数据库上下文</param>
@@ -47,17 +49,36 @@ internal static class FurionIdentityTokenRevocation
             .ConfigureAwait(false);
 
         var revokedAt = timeProvider.GetUtcNow();
-        await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false))
+        var ambient = db.Database.CurrentTransaction is not null;
+        IDbContextTransaction? transaction = null;
+        if (!ambient)
         {
-            await db.Users
-                .Where(user => userIds.Contains(user.Id))
-                .ExecuteUpdateAsync(setter => setter.SetProperty(user => user.TokenVersion, user => user.TokenVersion + 1), cancellationToken)
-                .ConfigureAwait(false);
-            await db.RefreshTokens
-                .Where(token => userIds.Contains(token.UserId) && token.RevokedAt == null)
-                .ExecuteUpdateAsync(setter => setter.SetProperty(token => token.RevokedAt, revokedAt.UtcDateTime), cancellationToken)
-                .ConfigureAwait(false);
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        try
+        {
+            await RevokeWithinTransactionAsync(db, userIds, revokedAt, cancellationToken).ConfigureAwait(false);
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            if (transaction is not null)
+            {
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            throw;
+        }
+        finally
+        {
+            if (transaction is not null)
+            {
+                await transaction.DisposeAsync().ConfigureAwait(false);
+            }
         }
 
         if (audit is null)
@@ -77,6 +98,54 @@ internal static class FurionIdentityTokenRevocation
             {
                 logger?.LogWarning(exception, "Recording the revoked-token audit entry for user {UserId} failed; the revocation itself is already committed.", user.Id);
             }
+        }
+    }
+
+    /// <summary>
+    /// 在调用方事务内吊销一批用户的全部令牌
+    /// </summary>
+    /// <remarks>
+    /// 只执行自增令牌版本与吊销刷新令牌两条语句，事务提交与审计由调用方负责。
+    /// 跟踪中的用户实体同步更新并发令牌原始值，后续整行保存不会误报并发冲突。
+    /// </remarks>
+    /// <param name="db">身份域数据库上下文</param>
+    /// <param name="userIds">用户标识清单</param>
+    /// <param name="revokedAt">吊销时刻</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    internal static async Task RevokeWithinTransactionAsync(FurionIdentityDbContext db, IReadOnlyList<int> userIds, DateTimeOffset revokedAt, CancellationToken cancellationToken)
+    {
+        await db.Users
+            .Where(user => userIds.Contains(user.Id))
+            .ExecuteUpdateAsync(setter => setter.SetProperty(user => user.TokenVersion, user => user.TokenVersion + 1), cancellationToken)
+            .ConfigureAwait(false);
+        await db.RefreshTokens
+            .Where(token => userIds.Contains(token.UserId) && token.RevokedAt == null)
+            .ExecuteUpdateAsync(setter => setter.SetProperty(token => token.RevokedAt, revokedAt.UtcDateTime), cancellationToken)
+            .ConfigureAwait(false);
+        SynchronizeTrackedTokenVersions(db, userIds);
+    }
+
+    /// <summary>
+    /// 同步跟踪中用户的令牌版本并发令牌
+    /// </summary>
+    /// <remarks>
+    /// 跟踪实体的令牌版本必须同步，否则后续保存会误报并发冲突。
+    /// </remarks>
+    /// <param name="db">身份域数据库上下文</param>
+    /// <param name="userIds">已自增令牌版本的用户标识清单</param>
+    private static void SynchronizeTrackedTokenVersions(FurionIdentityDbContext db, IReadOnlyList<int> userIds)
+    {
+        foreach (var entry in db.ChangeTracker.Entries<FurionIdentityUser>())
+        {
+            if (!userIds.Contains(entry.Entity.Id))
+            {
+                continue;
+            }
+
+            var property = entry.Property(static user => user.TokenVersion);
+            var next = property.CurrentValue + 1;
+            property.CurrentValue = next;
+            property.OriginalValue = next;
         }
     }
 }

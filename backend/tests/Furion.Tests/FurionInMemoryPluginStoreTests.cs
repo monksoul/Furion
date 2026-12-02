@@ -28,7 +28,7 @@ public sealed class FurionInMemoryPluginStoreTests
         Manifest = TestHelpers.Manifest(id),
         State = FurionPluginState.Enabled,
         InstallPath = "path",
-        InstalledAt = installedAt
+        InstalledAtUtc = installedAt
     };
 
     /// <summary>
@@ -68,7 +68,7 @@ public sealed class FurionInMemoryPluginStoreTests
         var records = await store.LoadAsync(cancellationToken);
 
         await Assert.That(records).HasSingleItem();
-        await Assert.That(records[0].InstalledAt).IsEqualTo(DateTimeOffset.UnixEpoch.AddDays(1));
+        await Assert.That(records[0].InstalledAtUtc).IsEqualTo(DateTimeOffset.UnixEpoch.AddDays(1));
     }
 
     /// <summary>

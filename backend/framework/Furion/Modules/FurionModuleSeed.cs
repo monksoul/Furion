@@ -10,7 +10,7 @@ namespace Furion.Modules;
 /// 模块引擎启动时持有的宿主构建器与日志工厂
 /// </summary>
 /// <remarks>
-/// 日志工厂随模块装配结束释放。
+/// 日志工厂复用宿主构建器上已登记的日志提供程序与过滤配置，随种子释放。
 /// </remarks>
 internal sealed class FurionModuleSeed : IDisposable
 {
@@ -18,6 +18,11 @@ internal sealed class FurionModuleSeed : IDisposable
     /// 释放标记，0 未释放，1 已释放
     /// </summary>
     private int _disposed;
+
+    /// <summary>
+    /// 装配期日志服务容器
+    /// </summary>
+    private readonly ServiceProvider? _loggingServices;
 
     /// <summary>
     /// 初始化引擎种子
@@ -28,11 +33,35 @@ internal sealed class FurionModuleSeed : IDisposable
     {
         ArgumentNullException.ThrowIfNull(builder);
         Builder = builder;
-        Loggers = LoggerFactory.Create(logging =>
+        (_loggingServices, Loggers) = CreateHostLoggers(builder);
+    }
+
+    /// <summary>
+    /// 按宿主日志登记创建装配期日志工厂
+    /// </summary>
+    /// <remarks>
+    /// 只复制日志与选项登记。
+    /// </remarks>
+    /// <param name="builder">原生宿主构建器</param>
+    /// <returns>日志服务容器与工厂</returns>
+    private static (ServiceProvider Services, ILoggerFactory Factory) CreateHostLoggers(WebApplicationBuilder builder)
+    {
+        var loggingServices = new ServiceCollection();
+        foreach (var descriptor in builder.Services)
         {
-            logging.AddConfiguration(builder.Configuration.GetSection(FurionDefaults.LoggingConfigurationSectionName));
-            logging.AddConsole();
-        });
+            var serviceNamespace = descriptor.ServiceType.Namespace ?? string.Empty;
+            if (serviceNamespace.StartsWith("Microsoft.Extensions.Logging", StringComparison.Ordinal)
+                || serviceNamespace.StartsWith("Microsoft.Extensions.Options", StringComparison.Ordinal)
+                || typeof(ILoggerProvider).IsAssignableFrom(descriptor.ServiceType))
+            {
+                loggingServices.Add(descriptor);
+            }
+        }
+
+        loggingServices.AddSingleton<IConfiguration>(builder.Configuration);
+        loggingServices.AddLogging();
+        var services = loggingServices.BuildServiceProvider();
+        return (services, services.GetRequiredService<ILoggerFactory>());
     }
 
     /// <summary>
@@ -61,7 +90,7 @@ internal sealed class FurionModuleSeed : IDisposable
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 0)
         {
-            Loggers.Dispose();
+            _loggingServices?.Dispose();
         }
     }
 }

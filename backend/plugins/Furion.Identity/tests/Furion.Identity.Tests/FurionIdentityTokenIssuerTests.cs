@@ -309,6 +309,47 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
+    /// 验证重放登记与整族吊销同事务，吊销失败时登记回滚且下次重放仍可吊销
+    /// </summary>
+    /// <remarks>
+    /// 整族吊销失败只返回空，不把故障抛给调用方。
+    /// 失败时重放登记必须回滚，否则后续重放会被永久跳过。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RefreshAsync_ReplayWhenRevocationFails_RollsBackClaimAndRetriesFamilyRevoke(CancellationToken cancellationToken)
+    {
+        var clock = new FakeTimeProvider(s_start);
+        using var db = CreateContext(5);
+        var audit = new InMemoryAuthAuditStore();
+        var issuer = CreateIssuer(db, clock, audit);
+        var first = await issuer.IssueAsync("5", null, cancellationToken);
+        await issuer.RefreshAsync(first!.RefreshToken, cancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(30));
+
+        await db.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER fail_token_version BEFORE UPDATE ON Users BEGIN SELECT RAISE(ABORT, 'injected revocation failure'); END;",
+            cancellationToken);
+        try
+        {
+            await Assert.That(await issuer.RefreshAsync(first.RefreshToken, cancellationToken)).IsNull();
+        }
+        finally
+        {
+            await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_token_version;", cancellationToken);
+        }
+
+        var reuseReported = await db.RefreshTokens.AsNoTracking().CountAsync(token => token.ReuseReportedAt != null, cancellationToken);
+        await Assert.That(reuseReported).IsEqualTo(0)
+            .Because("a failed family revocation must roll back the reuse claim so the next replay is still detected.");
+        await Assert.That(await db.Users.AsNoTracking().Where(user => user.Id == 5).Select(user => user.TokenVersion).FirstAsync(cancellationToken)).IsEqualTo(0);
+
+        await Assert.That(await issuer.RefreshAsync(first.RefreshToken, cancellationToken)).IsNull();
+        await Assert.That(await db.Users.AsNoTracking().Where(user => user.Id == 5).Select(user => user.TokenVersion).FirstAsync(cancellationToken)).IsEqualTo(1);
+        await Assert.That(await audit.GetRecentAsync(10, cancellationToken)).HasSingleItem(entry => entry.Outcome == FurionAuthAuditOutcome.RefreshTokenReuse);
+    }
+
+    /// <summary>
     /// 验证整族吊销只波及重放用户，其他用户的活跃刷新令牌不受影响
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -8,7 +8,7 @@ namespace Furion.Events;
 /// 事件总线的配置项
 /// </summary>
 /// <remarks>
-/// 配置节 Furion:Events。
+/// 配置节 <c>Furion:Events</c>。
 /// 分区队列超过上界就直接失败，不排队等待。
 /// </remarks>
 public sealed class FurionEventOptions
@@ -50,12 +50,21 @@ public sealed class FurionEventOptions
     public int MaxPublishDepth { get; set; } = 8;
 
     /// <summary>
+    /// 低于 <see cref="LogLevel.Warning" /> 的事件采样率
+    /// </summary>
+    /// <remarks>
+    /// 取值 0 到 1，默认 1 表示全量采集，0 表示不采集。
+    /// <see cref="LogLevel.Warning" /> 与更高级别的事件始终采集，不受本值影响。
+    /// </remarks>
+    public double CaptureSampleRate { get; set; } = 1.0;
+
+    /// <summary>
     /// 校验各项配置是否合理
     /// </summary>
     /// <remarks>
     /// 启动时调用，值不合法就拒绝启动。
     /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException">任一上限小于 1 或处理器限时不是正数时抛出</exception>
+    /// <exception cref="ArgumentOutOfRangeException">任一上限小于 1、处理器限时不是正数或采样率不在 0 到 1 之间时抛出</exception>
     internal void Validate()
     {
         if (MaxConcurrentHandlers < 1)
@@ -76,6 +85,11 @@ public sealed class FurionEventOptions
         if (HandlerTimeout <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(HandlerTimeout), "The event handler timeout must be greater than zero.");
+        }
+
+        if (CaptureSampleRate is < 0 or > 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(CaptureSampleRate), "The event capture sample rate must be between 0 and 1.");
         }
     }
 }

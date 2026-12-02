@@ -9,7 +9,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 装配失败或超时后视图断开，晚到的写入不得改写宿主集合。
-/// 装配成功提交后，宿主集合仍可被本视图改写。
+/// 装配成功提交后插入被拒绝，删除与替换仍作用于宿主集合。
 /// </remarks>
 public sealed class FurionModuleDeltaServiceCollectionTests
 {
@@ -52,6 +52,26 @@ public sealed class FurionModuleDeltaServiceCollectionTests
     }
 
     /// <summary>
+    /// 验证提交后插入被拒且宿主集合不变
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CommittedView_Insert_IsRejected(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var host = new List<ServiceDescriptor>();
+        var delta = new FurionModuleDeltaServiceCollection(host);
+        delta.Add(ServiceDescriptor.Singleton<IServiceProvider>(new ServiceCollection().BuildServiceProvider()));
+        delta.Commit();
+        var late = ServiceDescriptor.Transient<IServiceScopeFactory>(_ => throw new NotSupportedException());
+
+        var exception = (await Assert.That(() => delta.Insert(0, late)).ThrowsExactly<InvalidOperationException>())!;
+
+        await Assert.That(exception.Message).Contains("committed");
+        await Assert.That(host.Count).IsEqualTo(1);
+    }
+
+    /// <summary>
     /// 验证删除会直接落到宿主集合且断开不回滚
     /// </summary>
     /// <remarks>
@@ -72,7 +92,7 @@ public sealed class FurionModuleDeltaServiceCollectionTests
     }
 
     /// <summary>
-    /// 验证提交后宿主集合仍可被本视图改写
+    /// 验证提交后仍可删除宿主集合条目
     /// </summary>
     [Test]
     public async Task CommittedView_StillRemovesHostEntries()

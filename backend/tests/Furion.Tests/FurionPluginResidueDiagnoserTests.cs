@@ -306,6 +306,38 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
+    /// 验证多个挂死探针并发执行而不是逐个累加等待
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Diagnose_MultipleHangingProbes_RunWithinSingleProbeTimeout(CancellationToken cancellationToken)
+    {
+        var gates = new[] { new ManualResetEventSlim(false), new ManualResetEventSlim(false), new ManualResetEventSlim(false) };
+        var hanging = gates.Select(static gate => (IFurionPluginResidueProbe)new BlockingResidueProbe(gate)).ToArray();
+        var diagnoser = BuildDiagnoser(hanging, TimeSpan.FromMilliseconds(400), out _);
+        var alive = AliveContext(out var context);
+        try
+        {
+            var report = await diagnoser.DiagnoseHotUnloadAsync("plugin.hang.many", alive, collectGarbage: false, cancellationToken);
+
+            await Assert.That(report.LoadContextReclaimed).IsFalse();
+            await Assert.That(report.Probes).All(probe => probe.Status == FurionPluginResidueProbeStatus.Failed);
+            await Assert.That(report.Elapsed).IsLessThan(TimeSpan.FromMilliseconds(900))
+                .Because("hanging probes must run concurrently instead of adding one probe timeout per probe.");
+        }
+        finally
+        {
+            foreach (var gate in gates)
+            {
+                gate.Set();
+                gate.Dispose();
+            }
+
+            context.Unload();
+        }
+    }
+
+    /// <summary>
     /// 验证钉住的上下文不触发无节流全量回收
     /// </summary>
     /// <remarks>

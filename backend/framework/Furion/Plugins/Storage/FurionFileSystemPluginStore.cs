@@ -58,8 +58,8 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
     /// </summary>
     /// <param name="options">大脑配置</param>
     /// <param name="environment">宿主环境</param>
-    /// <param name="logger">日志记录器，默认空，空时用空日志记录器</param>
-    /// <param name="timeProvider">时钟，默认空，空时用系统时钟</param>
+    /// <param name="logger">日志记录器，默认空，为空时用空日志记录器</param>
+    /// <param name="timeProvider">时钟，默认空，为空时用系统时钟</param>
     /// <exception cref="ArgumentNullException">大脑配置或宿主环境为空时抛出</exception>
     public FurionFileSystemPluginStore(FurionOptions options, IHostEnvironment environment, ILogger<FurionFileSystemPluginStore>? logger = null, TimeProvider? timeProvider = null)
     {
@@ -249,7 +249,7 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
         PluginId = record.PluginId,
         Manifest = record.Manifest,
         State = record.State,
-        InstalledAt = record.InstalledAt,
+        InstalledAtUtc = record.InstalledAtUtc,
         Failure = record.Failure,
         Entry = record.Entry,
         Signed = record.Signed,
@@ -268,7 +268,7 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
         Manifest = persisted.Manifest,
         State = persisted.State,
         InstallPath = string.Empty,
-        InstalledAt = persisted.InstalledAt,
+        InstalledAtUtc = persisted.InstalledAtUtc,
         Failure = persisted.Failure,
         Entry = persisted.Entry,
         Signature = persisted.Signature,
@@ -296,9 +296,9 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
         public required FurionPluginState State { get; set; }
 
         /// <summary>
-        /// 安装时间
+        /// 安装时间，UTC
         /// </summary>
-        public required DateTimeOffset InstalledAt { get; set; }
+        public required DateTimeOffset InstalledAtUtc { get; set; }
 
         /// <summary>
         /// 失败摘要

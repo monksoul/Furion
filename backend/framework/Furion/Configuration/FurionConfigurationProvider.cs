@@ -2,6 +2,9 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using System.Collections.Immutable;
+using System.Globalization;
+
 namespace Furion.Configuration;
 
 /// <summary>
@@ -9,7 +12,7 @@ namespace Furion.Configuration;
 /// </summary>
 /// <remarks>
 /// 受保护键拒绝写入与删除。
-/// 读写互斥，遍历期间不受并发写入影响。
+/// 写入串行，读取走不可变快照，遍历期间不受并发写入影响。
 /// 订阅者异常只记日志，已提交的写入不回滚也不向调用方传播。
 /// </remarks>
 internal sealed class FurionConfigurationProvider : ConfigurationProvider
@@ -28,6 +31,14 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     /// 读写同步锁
     /// </summary>
     private readonly Lock _sync = new();
+
+    /// <summary>
+    /// 读侧使用的不可变配置快照
+    /// </summary>
+    /// <remarks>
+    /// 写入提交后整体替换，读取方看到一致的键值视图。
+    /// </remarks>
+    private ImmutableDictionary<string, string?> _snapshot = ImmutableDictionary.Create<string, string?>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 显式声明的机密键
@@ -59,34 +70,62 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     /// <returns>运行时层全部键值</returns>
     internal IReadOnlyDictionary<string, string?> Snapshot()
     {
-        lock (_sync)
-        {
-            return new Dictionary<string, string?>(Data, StringComparer.OrdinalIgnoreCase);
-        }
+        return new Dictionary<string, string?>(Volatile.Read(ref _snapshot), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
     /// <remarks>
-    /// 与写入互斥。
+    /// 读取不可变快照，未命中时才进入写锁。
     /// </remarks>
     public override bool TryGet(string key, out string? value)
     {
+        if (Volatile.Read(ref _snapshot).TryGetValue(key, out value))
+        {
+            return true;
+        }
+
         lock (_sync)
         {
-            return Data.TryGetValue(key, out value);
+            if (Data.TryGetValue(key, out value))
+            {
+                Volatile.Write(ref _snapshot, Volatile.Read(ref _snapshot).SetItem(key, value!));
+                return true;
+            }
+
+            return false;
         }
     }
 
     /// <inheritdoc />
     /// <remarks>
-    /// 与写入互斥。
+    /// 读取提交后的不可变快照，不进入写锁。
     /// </remarks>
     public override IEnumerable<string> GetChildKeys(IEnumerable<string> earlierKeys, string? parentPath)
     {
-        lock (_sync)
+        var snapshot = Volatile.Read(ref _snapshot);
+        var results = new List<string>();
+        if (parentPath is null)
         {
-            return [.. base.GetChildKeys(earlierKeys, parentPath)];
+            foreach (var key in snapshot.Keys)
+            {
+                results.Add(Segment(key, 0));
+            }
         }
+        else
+        {
+            var prefix = parentPath + ConfigurationPath.KeyDelimiter;
+            foreach (var key in snapshot.Keys)
+            {
+                if (key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    results.Add(Segment(key, prefix.Length));
+                }
+            }
+        }
+
+        results.AddRange(earlierKeys);
+        results.Sort(ChildKeyComparer.Instance);
+        return results;
     }
 
     /// <inheritdoc />
@@ -140,6 +179,13 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
                 {
                     changed = true;
                 }
+            }
+
+            if (changed)
+            {
+                var snapshot = Volatile.Read(ref _snapshot);
+                _ = Data.TryGetValue(key, out var committed);
+                Volatile.Write(ref _snapshot, committed is null ? snapshot.Remove(key) : snapshot.SetItem(key, committed));
             }
         }
 
@@ -285,6 +331,7 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
             }
 
             changed = changedKeys;
+            PublishSnapshot();
         }
 
         _logger?.LogInformation(
@@ -369,6 +416,8 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
 
                 changedKeys.Add(entry.Key);
             }
+
+            PublishSnapshot();
         }
 
         foreach (var key in changedKeys)
@@ -502,6 +551,26 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     internal void UseLogger(ILogger logger) => _logger = logger;
 
     /// <summary>
+    /// 提交新的不可变配置快照
+    /// </summary>
+    /// <remarks>
+    /// 调用前需持有写锁。
+    /// </remarks>
+    private void PublishSnapshot() => Volatile.Write(ref _snapshot, ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase, Data));
+
+    /// <summary>
+    /// 从配置键取一段子键名
+    /// </summary>
+    /// <param name="key">配置键全路径</param>
+    /// <param name="start">起始位置</param>
+    /// <returns>子键名</returns>
+    private static string Segment(string key, int start)
+    {
+        var index = key.IndexOf(ConfigurationPath.KeyDelimiter, start);
+        return index < 0 ? key[start..] : key[start..index];
+    }
+
+    /// <summary>
     /// 触发重载
     /// </summary>
     private void RaiseChanged()
@@ -514,6 +583,45 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
         {
             _logger?.LogWarning(exception,
                 "A configuration reload subscriber threw after a committed write; the write is kept and other subscribers were notified.");
+        }
+    }
+
+    /// <summary>
+    /// 子键排序，纯数字子键按数值比较
+    /// </summary>
+    /// <remarks>
+    /// 纯数字子键按数值比较，其余按不区分大小写的序数比较。
+    /// </remarks>
+    private sealed class ChildKeyComparer : IComparer<string>
+    {
+        /// <summary>
+        /// 共享比较器
+        /// </summary>
+        public static readonly ChildKeyComparer Instance = new();
+
+        /// <inheritdoc />
+        public int Compare(string? x, string? y)
+        {
+            if (ReferenceEquals(x, y))
+            {
+                return 0;
+            }
+
+            if (x is null)
+            {
+                return -1;
+            }
+
+            if (y is null)
+            {
+                return 1;
+            }
+
+            var xNumeric = long.TryParse(x, NumberStyles.None, CultureInfo.InvariantCulture, out var xValue);
+            var yNumeric = long.TryParse(y, NumberStyles.None, CultureInfo.InvariantCulture, out var yValue);
+            return xNumeric && yNumeric
+                ? xValue.CompareTo(yValue)
+                : string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

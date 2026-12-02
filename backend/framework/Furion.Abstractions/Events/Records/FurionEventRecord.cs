@@ -18,11 +18,11 @@ public sealed record FurionEventRecord
     /// </summary>
     /// <param name="eventId">事件标识，一条事件一个编号</param>
     /// <param name="timestampUtc">事件发生时刻，UTC 时间</param>
-    /// <param name="pluginId">插件标识，传空表示大脑自身发出的事件</param>
+    /// <param name="pluginId">插件标识，为空表示大脑自身发出的事件</param>
     /// <param name="eventType">事件类型全名，含命名空间</param>
     /// <param name="level">事件严重级别</param>
     /// <param name="message">事件的英文描述</param>
-    /// <param name="data">事件负载的 JSON 字符串，没有负载时传空</param>
+    /// <param name="payload">事件负载的 JSON 字符串，没有负载时为空</param>
     /// <param name="targetPluginId">目标插件标识，不针对某个插件时为空</param>
     /// <param name="outcome">处理结果，没有时为空</param>
     /// <param name="durationMs">耗时毫秒，没有计时时为空</param>
@@ -30,6 +30,7 @@ public sealed record FurionEventRecord
     /// <param name="correlationId">同一操作共用关联标识，没有时为空</param>
     /// <param name="stage">所处阶段，没有时为空</param>
     /// <param name="tenantId">租户标识，不区分租户时为空</param>
+    /// <exception cref="ArgumentNullException">事件类型或消息为 null 时抛出</exception>
     /// <exception cref="ArgumentException">事件类型或消息为空或只含空白时抛出</exception>
     public FurionEventRecord(
         Guid eventId,
@@ -38,7 +39,7 @@ public sealed record FurionEventRecord
         string eventType,
         LogLevel level,
         string message,
-        string? data,
+        string? payload,
         string? targetPluginId = null,
         string? outcome = null,
         long? durationMs = null,
@@ -55,7 +56,7 @@ public sealed record FurionEventRecord
         EventType = eventType;
         Level = level;
         Message = message;
-        Data = data;
+        Payload = payload;
         TargetPluginId = targetPluginId;
         Outcome = outcome;
         DurationMs = durationMs;
@@ -76,7 +77,7 @@ public sealed record FurionEventRecord
     public DateTimeOffset TimestampUtc { get; }
 
     /// <summary>
-    /// 插件标识，空表示大脑自身
+    /// 插件标识，为空表示大脑自身发出的事件
     /// </summary>
     public string? PluginId { get; }
 
@@ -98,7 +99,7 @@ public sealed record FurionEventRecord
     /// <summary>
     /// 事件负载的 JSON，没有负载时为空
     /// </summary>
-    public string? Data { get; }
+    public string? Payload { get; }
 
     /// <summary>
     /// 目标插件标识，不针对某个插件时为空

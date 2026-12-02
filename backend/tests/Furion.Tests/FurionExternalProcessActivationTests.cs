@@ -84,7 +84,7 @@ public sealed class FurionExternalProcessActivationTests
         Manifest = new FurionPluginManifest { Id = pluginId, Name = "演示", Version = "1.0.0", Process = process },
         State = FurionPluginState.Enabled,
         InstallPath = Path.Combine(AppContext.BaseDirectory, "external-demo"),
-        InstalledAt = DateTimeOffset.UtcNow
+        InstalledAtUtc = DateTimeOffset.UtcNow
     };
 
     /// <summary>

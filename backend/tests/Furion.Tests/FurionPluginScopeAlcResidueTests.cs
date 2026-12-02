@@ -14,7 +14,6 @@ namespace Furion.Tests;
 /// 服务类型的泛型实参来自可回收装载上下文时，宿主回退必须拒绝。
 /// 否则宿主容器会永久缓存闭合插件类型的服务，装载上下文不可回收。
 /// </remarks>
-[ParallelLimiter<FurionHostParallelLimit>]
 public sealed class FurionPluginScopeAlcResidueTests
 {
     /// <summary>

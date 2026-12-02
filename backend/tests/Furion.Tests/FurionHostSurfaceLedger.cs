@@ -413,8 +413,6 @@ internal static class FurionHostSurfaceLedger
         "Microsoft.Extensions.Options.IOptionsSnapshot`1[TOptions]",
         "Microsoft.Extensions.Options.IOptions`1[TOptions]",
         "Microsoft.Extensions.Options.IConfigureOptions`1[Furion.Configuration.FurionConfigurationOptions]",
-        "Microsoft.Extensions.Options.IConfigureOptions`1[Furion.Mvc.FurionControllerOptions]",
-        "Microsoft.Extensions.Options.IConfigureOptions`1[Furion.Modules.FurionModuleOptions]",
         "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.Http.Json.JsonOptions]",
         "Microsoft.Extensions.Options.IOptions`1[Furion.FurionCacheEvictionOptions]",
         "Microsoft.Extensions.Options.IOptions`1[Furion.FurionObservabilityOptions]",
@@ -940,6 +938,17 @@ internal static class FurionHostSurfaceLedger
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "宿主密钥环由宿主独占，插件经受限视图读取宿主实例", null, s_dataProtectionNotApplicable);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "大脑平台控制面单例，插件容器内同名注册是插件自有实例，不构成宿主面贡献", null, s_brainControlNotApplicable);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "大脑控制面选项，宿主自举期绑定，插件注册不构成宿主面贡献", null, s_brainOptionsNotApplicable);
+        Add(entries, FurionHostSurfaceDisposition.Read, "冻结选项包装，平台选项由宿主自举期绑定并只读提供给插件解析，插件不得替换", null,
+        [
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.FurionCacheEvictionOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.FurionObservabilityOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.FurionOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.FurionPluginCallOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.FurionPluginHostOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.FurionRequestSecurityOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.Modules.FurionModuleOptions]",
+            "Furion.Hosting.FurionFrozenOptions`1[Furion.Mvc.FurionControllerOptions]"
+        ]);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "选项基础设施类型，插件注册不构成宿主面贡献", null, s_optionsInfraNotApplicable);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "宿主运行时基础设施类型，插件注册不构成宿主面贡献", null, s_infraNotApplicable);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "宿主日志输出格式化面，插件注册不构成宿主面贡献", null, s_loggingConsoleNotApplicable);

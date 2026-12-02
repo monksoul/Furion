@@ -69,7 +69,7 @@ internal static class FurionWatchdogObservation
     /// </remarks>
     /// <param name="store">观测存储</param>
     /// <param name="eventBus">事件总线</param>
-    /// <param name="timeProvider">时钟，默认空时使用系统时钟</param>
+    /// <param name="timeProvider">时钟，默认空，为空时使用系统时钟</param>
     /// <returns>解绑句柄</returns>
     /// <exception cref="ArgumentNullException">观测存储或事件总线为空时抛出</exception>
     public static Handle Attach(IFurionWatchdogMonitorStore store, IFurionEventBus eventBus,
@@ -123,7 +123,7 @@ internal static class FurionWatchdogObservation
         /// <summary>
         /// 把当前异步流程绑定到本次观测目标
         /// </summary>
-        /// <returns>作用域释放后恢复进入前的绑定</returns>
+        /// <returns>恢复进入前绑定的作用域句柄</returns>
         public IDisposable BeginRequestScope()
         {
             var previous = s_ambientTarget.Value;
@@ -222,13 +222,19 @@ internal static class FurionWatchdogObservation
     public static Task<string?> GuardAsync(FurionWatchdogGuardRecord guard)
     {
         var target = Current;
-        return Task.FromResult(target?.Store.RegisterGuard(guard));
+        return target is null ? s_noGuardTask : Task.FromResult(target.Store.RegisterGuard(guard));
     }
+
+    /// <summary>
+    /// 观测未装配时的已完成空结果
+    /// </summary>
+    /// <returns>守卫令牌，未装配时为空</returns>
+    private static readonly Task<string?> s_noGuardTask = Task.FromResult<string?>(null);
 
     /// <summary>
     /// 注销一条监控守卫
     /// </summary>
-    /// <param name="guardToken">登记时返回的守卫令牌，可为空</param>
+    /// <param name="guardToken">登记时返回的守卫令牌，为空时跳过</param>
     public static void CompleteGuard(string? guardToken) => Current?.Store.CompleteGuard(guardToken);
 
     /// <summary>
@@ -260,7 +266,7 @@ internal static class FurionWatchdogObservation
     /// </summary>
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="reasonCode">隔离原因错误码</param>
-    /// <param name="phase">隔离阶段名，可为空</param>
+    /// <param name="phase">隔离阶段名，为空时不带阶段</param>
     public static Task QuarantinedAsync(string pluginId, string reasonCode, string? phase)
     {
         var targets = ResolveTargets();

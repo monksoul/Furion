@@ -66,8 +66,8 @@ internal interface IFurionPluginHost
     /// 只含插件标识、版本与程序集简名，不交出程序集句柄。
     /// 需要程序集时用 <see cref="GetAssembly"/> 取。
     /// </remarks>
-    /// <returns>已激活插件信息清单</returns>
-    IReadOnlyList<FurionActivePluginInfo> GetAssemblies();
+    /// <returns>已激活插件快照清单</returns>
+    IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies();
 
     /// <summary>
     /// 获取插件入口实例

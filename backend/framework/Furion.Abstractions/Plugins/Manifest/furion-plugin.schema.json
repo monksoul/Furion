@@ -347,8 +347,8 @@
       "properties": {
         "method": {
           "type": "string",
-          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "QUERY"],
-          "description": "HTTP 方法"
+          "description": "HTTP 方法；运行时忽略大小写比较，规范形式为大写",
+          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "QUERY"]
         },
         "path": { "type": "string", "pattern": "^/", "description": "路由路径，必须以斜杠开头，与方法组合后不得重复" },
         "description": { "type": "string", "description": "端点说明" },
@@ -461,9 +461,9 @@
         "path": { "type": "string", "default": "/furion-shutdown", "description": "优雅停止请求路径" },
         "method": {
           "type": "string",
+          "description": "HTTP 方法；运行时忽略大小写比较，规范形式为大写",
           "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "QUERY"],
-          "default": "POST",
-          "description": "优雅停止请求方法"
+          "default": "POST"
         }
       }
     },

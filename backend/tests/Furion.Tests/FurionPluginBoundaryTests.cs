@@ -485,7 +485,7 @@ public sealed class FurionPluginBoundaryTests
             Manifest = TestHelpers.Manifest("demo"),
             State = FurionPluginState.Enabled,
             InstallPath = "/tmp/demo",
-            InstalledAt = DateTimeOffset.UnixEpoch
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
         };
         IFurionPluginAdministration administration = new MinimalAdministration(record);
         await administration.InitializeAsync(cancellationToken);

@@ -20,8 +20,7 @@ public sealed class FurionWatchdogOptions
     /// 默认真。
     /// 关闭后不再记录超时与守卫，限时执行不受影响，查询返回空清单。
     /// </remarks>
-    [ConfigurationKeyName("Enabled")]
-    public bool WatchdogEnabled { get; set; } = true;
+    public bool Enabled { get; set; } = true;
 
     /// <summary>
     /// 单插件超时记录上限

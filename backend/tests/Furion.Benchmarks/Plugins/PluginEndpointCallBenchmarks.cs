@@ -50,8 +50,9 @@ public class PluginEndpointCallBenchmarks
     [Benchmark(Baseline = true)]
     public async Task<HttpResponseMessage> SendGetAsync()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, "acme-bench-plugin/demo/hello");
-        var response = await _client.SendAsync("acme-bench-plugin", request, HttpCompletionOption.ResponseContentRead, CancellationToken.None);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "demo/hello");
+        using var named = _client.GetClient("acme-bench-plugin");
+        var response = await named.SendAsync(request, HttpCompletionOption.ResponseContentRead, CancellationToken.None);
         await response.Content.ReadAsStringAsync(CancellationToken.None);
         return response;
     }
@@ -63,24 +64,25 @@ public class PluginEndpointCallBenchmarks
     [Benchmark]
     public async Task<HttpResponseMessage> SendPostAsync()
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "acme-bench-plugin/demo/ping")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "demo/ping")
         {
             Content = new StringContent("""{"value":1}""", Encoding.UTF8, "application/json")
         };
-        var response = await _client.SendAsync("acme-bench-plugin", request, HttpCompletionOption.ResponseContentRead, CancellationToken.None);
+        using var namedPost = _client.GetClient("acme-bench-plugin");
+        var response = await namedPost.SendAsync(request, HttpCompletionOption.ResponseContentRead, CancellationToken.None);
         await response.Content.ReadAsStringAsync(CancellationToken.None);
         return response;
     }
 
     /// <summary>
-    /// 命名客户端 GET 互调并反序列化
+    /// GET 互调并反序列化响应
     /// </summary>
     /// <returns>反序列化得到的样例对象</returns>
     [Benchmark]
     public async Task<Pong?> GetTypedAsync()
     {
         using var named = _client.GetClient("acme-bench-plugin");
-        return await named.GetFromJsonAsync<Pong>("acme-bench-plugin/demo/ping", CancellationToken.None);
+        return await named.GetFromJsonAsync<Pong>("demo/ping", CancellationToken.None);
     }
 
     /// <summary>

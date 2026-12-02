@@ -30,7 +30,7 @@ public sealed class FurionHostTimeoutsTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.AddFurion(options =>
         {
-            options.Modules.LogOrderEnabled = false;
+            options.Modules.LogOrder = false;
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
             options.PluginCall.InvocationTimeout = TimeSpan.FromMilliseconds(200);
         });

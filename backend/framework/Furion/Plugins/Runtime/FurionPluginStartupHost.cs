@@ -93,7 +93,7 @@ internal sealed class FurionPluginStartupHost : IHostedService
     /// </remarks>
     private void AuditCacheEvictionRuntimeRange()
     {
-        if (_cacheEvictionOptions?.CacheEvictionEnabled != false)
+        if (_cacheEvictionOptions?.Enabled != false)
         {
             FurionCacheEvictionRuntimeAudit.Default.ReportOutOfRangeOnce(_logger);
         }

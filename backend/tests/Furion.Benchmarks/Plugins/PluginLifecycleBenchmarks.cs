@@ -333,7 +333,7 @@ public class PluginLifecycleBenchmarks
         public Assembly? GetAssembly(string pluginId) => null;
 
         /// <inheritdoc />
-        public IReadOnlyList<FurionActivePluginInfo> GetAssemblies() => [];
+        public IReadOnlyList<FurionActivePluginSnapshot> GetAssemblies() => [];
 
         /// <inheritdoc />
         public object? GetPlugin(string pluginId) => null;

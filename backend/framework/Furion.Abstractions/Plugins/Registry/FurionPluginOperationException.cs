@@ -106,6 +106,13 @@ public sealed class FurionPluginOperationException : FurionException
     public static FurionPluginOperationException SystemProtected(string pluginId) => new(FurionDefaults.PluginSystemProtectedCode, $"Plugin '{pluginId}' is a system plugin. Set AllowSystem to confirm the operation.");
 
     /// <summary>
+    /// 变更门控等待超时
+    /// </summary>
+    /// <param name="timeout">等待上限</param>
+    /// <returns>操作异常</returns>
+    public static FurionPluginOperationException ChangeGateBusy(TimeSpan timeout) => new(FurionDefaults.PluginChangeGateBusyCode, $"The plugin registry change gate was not acquired within {timeout.TotalSeconds:0.##}s; another management operation is still running or the registry is paused.");
+
+    /// <summary>
     /// 重载未启用插件
     /// </summary>
     /// <param name="pluginId">插件标识</param>
@@ -140,7 +147,7 @@ public sealed class FurionPluginOperationException : FurionException
     /// <remarks>
     /// 动态契约只有单例成立，取的是提供方实例，不复制。
     /// 作用域与瞬态属于提供方容器的本地生存期。
-    /// 要按消费方各拿一份请改用 <c>AddPerConsumer</c>。
+    /// 要按消费方各拿一份请改用 <see cref="Furion.DependencyInjection.FurionPerConsumerServiceExtensions.AddPerConsumer{TService}" />。
     /// </remarks>
     /// <param name="consumerPluginId">消费方插件标识</param>
     /// <param name="serviceType">服务类型</param>

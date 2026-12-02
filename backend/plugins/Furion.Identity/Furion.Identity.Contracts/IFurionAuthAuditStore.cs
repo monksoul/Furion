@@ -32,13 +32,14 @@ public interface IFurionAuthAuditStore
     /// 按租户读取最近登录审计
     /// </summary>
     /// <remarks>
-    /// 未重写时忽略租户过滤，调用方必须自己过滤。
+    /// 未重写时直接拒绝，绝不静默忽略租户过滤。
     /// 实现必须先按租户过滤再截断，否则返回条数可能不足。
     /// </remarks>
     /// <param name="take">最多返回的行数</param>
     /// <param name="tenantId">租户标识，空表示不限租户</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>按发生时刻倒序的审计条目清单</returns>
+    /// <exception cref="NotSupportedException">实现未重写本重载时抛出</exception>
     Task<IReadOnlyList<FurionAuthAuditEntry>> GetRecentAsync(int take, string? tenantId, CancellationToken cancellationToken = default)
-        => GetRecentAsync(take, cancellationToken);
+        => throw new NotSupportedException("The audit store must override the tenant-scoped GetRecentAsync overload; silently ignoring the tenant filter can return cross-tenant audit records.");
 }

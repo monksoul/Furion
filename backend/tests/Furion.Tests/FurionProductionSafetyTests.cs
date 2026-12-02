@@ -278,7 +278,7 @@ public sealed class FurionProductionSafetyTests
     private static WebApplication CreateRealHost(string contentRoot)
         => FurionApp.CreateApp(
             new WebApplicationOptions { ContentRootPath = contentRoot, EnvironmentName = "Production" },
-            static options => options.Modules.LogOrderEnabled = false);
+            static options => options.Modules.LogOrder = false);
 
     /// <summary>
     /// 从宿主服务容器构造安全门

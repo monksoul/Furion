@@ -49,7 +49,7 @@ internal static class FurionPermissionCatalog
         ArgumentNullException.ThrowIfNull(scanner);
 
         var activePlugins = scanner.GetActivePluginAssemblies();
-        var declarations = new List<(FurionActivePluginInfo Plugin, IReadOnlyList<FurionPluginAttributedType> Attributes)>(activePlugins.Count);
+        var declarations = new List<(FurionActivePluginSnapshot Plugin, IReadOnlyList<FurionPluginAttributedType> Attributes)>(activePlugins.Count);
         foreach (var plugin in activePlugins)
         {
             declarations.Add((plugin, scanner.ScanAttributedTypes(new FurionPluginAttributeScanRequest(plugin.PluginId, typeof(FurionPermissionAttribute)))));
@@ -106,13 +106,13 @@ internal static class FurionPermissionCatalog
     /// </summary>
     /// <param name="declarations">已激活插件与各自的特性发现结果</param>
     /// <returns>缓存签名</returns>
-    private static string BuildSignature(IReadOnlyList<(FurionActivePluginInfo Plugin, IReadOnlyList<FurionPluginAttributedType> Attributes)> declarations)
+    private static string BuildSignature(IReadOnlyList<(FurionActivePluginSnapshot Plugin, IReadOnlyList<FurionPluginAttributedType> Attributes)> declarations)
     {
         var parts = new List<string>(declarations.Count);
         foreach (var (plugin, attributes) in declarations)
         {
             var declarationsText = attributes
-                .Select(static attribute => string.Join('\u001f', attribute.TypeFullName, attribute.AttributeTypeName, attribute.AttributeData))
+                .Select(static attribute => string.Join('\u001f', attribute.TypeFullName, attribute.AttributeTypeName, attribute.Declaration))
                 .OrderBy(static item => item, StringComparer.Ordinal);
             parts.Add(string.Join('|', plugin.PluginId, plugin.Version, plugin.AssemblyName, HashDeclarations(declarationsText)));
         }
@@ -143,7 +143,7 @@ internal static class FurionPermissionCatalog
             return;
         }
 
-        var data = ParseAttributeData(attributed.AttributeData);
+        var data = ParseAttributeData(attributed.Declaration);
         if (!data.TryGetValue("permission", out var shortCode) || string.IsNullOrWhiteSpace(shortCode))
         {
             return;

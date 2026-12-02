@@ -137,7 +137,7 @@ public sealed class FurionFileSystemPluginStoreFaultTests
         Manifest = TestHelpers.Manifest("demo", version: version),
         State = FurionPluginState.Enabled,
         InstallPath = "C:\\somewhere\\demo",
-        InstalledAt = DateTimeOffset.UnixEpoch
+        InstalledAtUtc = DateTimeOffset.UnixEpoch
     };
 
     /// <summary>

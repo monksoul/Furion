@@ -202,7 +202,8 @@ internal sealed class FurionIdentityBootstrapper(
                 Username = credentials.Username,
                 DisplayName = "Administrator",
                 Email = "furion@furion.net",
-                IsEnabled = true
+                IsEnabled = true,
+                MustChangePassword = true
             };
             user.PasswordHash = hasher.HashPassword(user, credentials.Password);
             db.Users.Add(user);
@@ -289,13 +290,15 @@ internal sealed class FurionIdentityBootstrapper(
                     DisplayName = "Administrator",
                     Email = "furion@furion.net",
                     IsEnabled = true,
-                    PasswordHash = hasher.HashPassword(new FurionIdentityUser { Username = credentials.Username }, credentials.Password)
+                    MustChangePassword = true
                 };
+                user.PasswordHash = hasher.HashPassword(user, credentials.Password);
                 db.Users.Add(user);
             }
             else
             {
                 user.IsEnabled = true;
+                user.MustChangePassword = true;
                 if (hasher.VerifyHashedPassword(user, user.PasswordHash ?? string.Empty, credentials.Password) == PasswordVerificationResult.Failed)
                 {
                     user.PasswordHash = hasher.HashPassword(user, credentials.Password);

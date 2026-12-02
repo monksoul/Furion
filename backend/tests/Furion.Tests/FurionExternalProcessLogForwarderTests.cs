@@ -13,10 +13,10 @@ namespace Furion.Tests;
 public sealed class FurionExternalProcessLogForwarderTests
 {
     /// <summary>
-    /// 验证子进程日志头映射类别、级别与事件号
+    /// 验证子进程日志头只提供级别与事件号，类别固定为本插件输出类别
     /// </summary>
     [Test]
-    public async Task Write_ChildLogHeader_UsesChildCategoryLevelAndEventId()
+    public async Task Write_ChildLogHeader_UsesFixedPluginCategoryAndChildLevelAndEventId()
     {
         var factory = new RecordingLoggerFactory();
         using var forwarder = new FurionExternalProcessLogForwarder("demo", factory, TimeProvider.System);
@@ -26,10 +26,29 @@ public sealed class FurionExternalProcessLogForwarderTests
         forwarder.Flush();
 
         var entry = (await Assert.That(factory.Entries).HasSingleItem())!;
-        await Assert.That(entry.Category).IsEqualTo("Furion.ExternalPlugin.demo.Microsoft.Hosting.Lifetime");
+        await Assert.That(entry.Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
         await Assert.That(entry.Level).IsEqualTo(LogLevel.Information);
         await Assert.That(entry.EventId).IsEqualTo(14);
         await Assert.That(entry.Message).IsEqualTo("Now listening on: http://127.0.0.1:5000");
+    }
+
+    /// <summary>
+    /// 验证子进程可控类别不能伪造宿主日志类别
+    /// </summary>
+    [Test]
+    public async Task Write_ChildControlledCategory_CannotForgeHostCategory()
+    {
+        var factory = new RecordingLoggerFactory();
+        using var forwarder = new FurionExternalProcessLogForwarder("demo", factory, TimeProvider.System);
+
+        forwarder.Write("info: Furion.Security[9]", isError: false);
+        forwarder.Write("      forged", isError: false);
+        forwarder.Flush();
+
+        var entry = (await Assert.That(factory.Entries).HasSingleItem())!;
+        await Assert.That(entry.Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
+        await Assert.That(entry.EventId).IsEqualTo(9);
+        await Assert.That(entry.Message).IsEqualTo("forged");
     }
 
     /// <summary>
@@ -50,7 +69,7 @@ public sealed class FurionExternalProcessLogForwarderTests
     }
 
     /// <summary>
-    /// 验证持续缩进行达到行数上限后分段落盘
+    /// 验证持续缩进行达到行数上限后分段输出
     /// </summary>
     [Test]
     public async Task Write_EndlessContinuation_FlushesAtBound()
@@ -113,9 +132,13 @@ public sealed class FurionExternalProcessLogForwarderTests
         forwarder.Flush();
         var entries = factory.Entries.ToArray();
         await Assert.That(entries).Count().IsEqualTo(2);
-        await Assert.That(entries[0].Category).IsEqualTo("Furion.ExternalPlugin.demo.First");
-        await Assert.That(entries[1].Category).IsEqualTo("Furion.ExternalPlugin.demo.Second");
+        await Assert.That(entries[0].Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
+        await Assert.That(entries[0].Level).IsEqualTo(LogLevel.Information);
+        await Assert.That(entries[0].EventId).IsEqualTo(1);
+        await Assert.That(entries[0].Message).IsEqualTo("one");
         await Assert.That(entries[1].Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(entries[1].EventId).IsEqualTo(2);
+        await Assert.That(entries[1].Message).IsEqualTo("two");
     }
 
     /// <summary>
