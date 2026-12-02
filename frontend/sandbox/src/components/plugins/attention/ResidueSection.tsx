@@ -41,7 +41,7 @@ export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionPr
         <List hasDividers density="compact">
           {entries.map((entry) => {
             const presentation = residuePresentation(entry.status, entry.staleBackup);
-            const needsDiagnostics = !entry.staleBackup && (entry.status === 'leak-suspected' || entry.status === 'restart-pending');
+            const needsDiagnostics = entry.status === 'leak-suspected' || entry.status === 'restart-pending';
             return (
               <ListItem
                 key={entry.pluginId}

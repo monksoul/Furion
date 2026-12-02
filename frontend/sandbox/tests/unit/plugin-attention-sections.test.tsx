@@ -101,6 +101,22 @@ describe('插件待处理页的四个区块', () => {
     expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
   });
 
+  it('待重启且带旧备份的残留仍显示诊断入口', async () => {
+    stubApi([
+      { path: '/plugins/pending-restarts', body: [] },
+      { path: '/plugins/pending-cleanup', body: [] },
+      { path: '/plugins/cleanup-dead-letters', body: [] },
+      {
+        path: '/plugins/residue',
+        body: [{ pluginId: 'restart-backup', status: 'restart-pending', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] }]
+      }
+    ]);
+    renderView();
+
+    expect(await screen.findByText('restart-backup')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.attention.viewResidueDiagnostics })).toBeInTheDocument();
+  });
+
   it('旧版本备份残留显示待清理提示', async () => {
     stubApi([
       { path: '/plugins/pending-restarts', body: [] },
