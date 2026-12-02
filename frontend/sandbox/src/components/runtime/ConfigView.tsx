@@ -64,13 +64,15 @@ export function ConfigView() {
           ) : null}
           <Text type="supporting" color="secondary">{t('configRestartHint')}</Text>
           {canManage ? null : <Text type="supporting" color="secondary">{t('manageForbiddenHint')}</Text>}
-          <ConfigToolbar
-            sections={sections}
-            storageLabel={write.storageLabel}
-            desktop={desktop}
-            onRefresh={() => void settings.mutate()}
-            isRefreshing={settings.isValidating}
-          />
+          <VStack gap={3} width="100%">
+            <ConfigToolbar
+              sections={sections}
+              storageLabel={write.storageLabel}
+              desktop={desktop}
+              onRefresh={() => void settings.mutate()}
+              isRefreshing={settings.isValidating}
+            />
+          </VStack>
         </VStack>
       </Section>
 
