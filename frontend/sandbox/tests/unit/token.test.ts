@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { deriveCapabilities, readAccessTokenClaims, readPermissions, readTenantId } from '@/lib/auth/token';
+import {
+  deriveCapabilities,
+  readAccessTokenClaims,
+  readMustChangePassword,
+  readPermissions,
+  readTenantId
+} from '@/lib/auth/token';
 
 function token(payload: Record<string, unknown>): string {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
@@ -24,6 +30,14 @@ describe('访问令牌声明', () => {
     expect(readPermissions(null)).toEqual([]);
     expect(readTenantId({ tenant_id: 't1' })).toBe('t1');
     expect(readTenantId({})).toBeNull();
+  });
+
+  it('读取强制改密声明，只认真值', () => {
+    expect(readMustChangePassword({ 'furion:must_change_password': 'True' })).toBe(true);
+    expect(readMustChangePassword({ 'furion:must_change_password': true })).toBe(true);
+    expect(readMustChangePassword({ 'furion:must_change_password': 'false' })).toBe(false);
+    expect(readMustChangePassword({})).toBe(false);
+    expect(readMustChangePassword(null)).toBe(false);
   });
 
   it('按完整权限码派生控制台能力，星号代表全部', () => {

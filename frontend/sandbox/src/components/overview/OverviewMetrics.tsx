@@ -11,18 +11,13 @@ import { MetricTile } from '@/components/common/MetricTile';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
 
-/** 插件规模指标属性。 */
+/** 插件规模指标属性 */
 export interface OverviewMetricsProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 插件规模指标带
- *
- * 数值全部来自 `GET /plugins` 的列表快照：总数、运行中、已禁用与异常。
- * 首屏读不到时显示骨架，失败时给出重试入口，不用占位符冒充正常数值。
- */
+/** 插件规模指标带，显示插件总数、运行中、已禁用和异常数 */
 export function OverviewMetrics({ locale }: OverviewMetricsProps) {
   const t = useTranslations('overview');
   const plugins = usePlugins();

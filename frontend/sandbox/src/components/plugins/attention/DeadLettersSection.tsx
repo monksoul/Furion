@@ -14,22 +14,17 @@ import { useAdminBase } from '@/lib/location';
 import type { CleanupDeadLetter } from '@/lib/api/schemas';
 import { AttentionSectionCard, type AttentionSectionState } from '@/components/plugins/attention/AttentionSectionCard';
 
-/** 死信区块属性。 */
+/** 死信区块属性 */
 export interface DeadLettersSectionProps {
-  /** 死信查询状态；403 显示错误态，404 由父级隐藏整块。 */
+  /** 死信查询状态，404 时父级隐藏本区块 */
   state: AttentionSectionState<CleanupDeadLetter>;
-  /** 条目数量。 */
+  /** 条目数量 */
   count: number;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 清理已放弃的残留区块
- *
- * 自动清理重试到上限后停止，只留下失败次数；这些条目需要人工检查安装目录与
- * 数据目录，或重装同名插件复位。每行提供进入插件详情的诊断入口。
- */
+/** 死信区块：失败次数与进入详情的入口 */
 export function DeadLettersSection({ state, count, locale }: DeadLettersSectionProps) {
   const t = useTranslations('plugins.attention');
   const base = useAdminBase(locale);

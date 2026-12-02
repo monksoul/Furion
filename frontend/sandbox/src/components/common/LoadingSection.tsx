@@ -5,19 +5,15 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 
-/** 加载骨架属性。 */
+/** 加载骨架属性 */
 export interface LoadingSectionProps {
-  /** 骨架行数，默认 5。 */
+  /** 骨架行数，默认 5 */
   rows?: number;
-  /** 紧凑模式，行高更小，默认 false。 */
+  /** 紧凑模式，行高更小，默认 false */
   compact?: boolean;
 }
 
-/**
- * 首屏加载骨架
- *
- * 骨架密度与最终内容一致，并通过状态区向读屏器播报正在加载。
- */
+/** 首屏加载骨架 */
 export function LoadingSection({ rows = 5, compact = false }: LoadingSectionProps) {
   const t = useTranslations('common');
   return (

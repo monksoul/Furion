@@ -4,27 +4,26 @@ import { useTasks } from '@/stores/tasks';
 import { readEvidence } from './receipt-runner';
 import { statusOfReceipt } from './task-updates';
 
-/** 一次重新判定的结果。 */
+/** 一次重新判定的结果 */
 export interface ReconcileResult {
-  /** 参与判定的任务数。 */
+  /** 参与判定的任务数 */
   checked: number;
-  /** 结论有变化的任务数。 */
+  /** 结论有变化的任务数 */
   updated: number;
-  /** 由待处理转为完成的任务数。 */
+  /** 由待处理转为完成的任务数 */
   completed: number;
 }
 
-/** 同一时刻只跑一轮；重启完成与启动恢复同时触发时复用同一次回读。 */
+/** 同一时刻只跑一轮；并发调用复用同一次回读 */
 let inFlight: Promise<ReconcileResult> | null = null;
 
 /**
  * 重新判定仍未收尾的插件任务
  *
- * 待重启/待清理/待确认的任务只记录创建时的回读结论；宿主重启或页面重新加载后，
- * 以后端最新台账重新判定：台账已清的转为完成，仍在的更新原因，读不到的保持待确认。
- * 重启任务自身不做回读，由重启流程更新。
+ * 用后端最新台账重算回执：台账已清的转为完成，仍在的更新回执，读不到的保持原状
+ * 重启任务不做回读
  *
- * @returns 判定统计；已有判定在飞时复用同一次结果
+ * @returns 判定统计；并发调用复用同一次结果
  */
 export function reconcileOpenTasks(): Promise<ReconcileResult> {
   if (inFlight !== null) return inFlight;
@@ -34,14 +33,14 @@ export function reconcileOpenTasks(): Promise<ReconcileResult> {
   return inFlight;
 }
 
-/** 任务是否需要用最新台账复核：只处理插件类且仍待关注的终态。 */
+/** 任务是否需要复核：只处理插件类且仍待关注的终态 */
 function isCandidate(task: TaskRecord): boolean {
   if (task.kind === 'restart') return false;
   if (task.targetId === null) return false;
   return task.status === 'pending' || task.status === 'blocked' || task.status === 'accepted';
 }
 
-/** 回执是否与任务上已有的结论不同。 */
+/** 回执是否与任务上已有的结论不同 */
 function isReceiptChanged(previous: OperationReceipt | null, next: OperationReceipt): boolean {
   if (previous === null) return true;
   return previous.outcome !== next.outcome
@@ -51,17 +50,17 @@ function isReceiptChanged(previous: OperationReceipt | null, next: OperationRece
     || previous.targetVersion !== next.targetVersion;
 }
 
-/** 按任务类型重新读取证据并生成回执。 */
+/** 按任务类型重新读取证据并生成回执 */
 async function rebuildReceipt(task: TaskRecord): Promise<OperationReceipt | null> {
   if (task.kind === 'restart') return null;
-  // 回执只需要列表行状态与台账；不读详情，插件已卸载时也不会产生无意义的 404。
+  // 回执只读列表行与台账，不读详情
   const evidence = await readEvidence(task.targetId, task.versionBefore, false);
   if (evidence === null) return null;
   if (task.kind === 'install' || task.kind === 'upgrade') return buildPackageReceipt(task.kind, evidence);
   return buildLifecycleReceipt(task.kind, evidence);
 }
 
-/** 执行一轮复核。 */
+/** 执行一轮复核 */
 async function runReconcile(): Promise<ReconcileResult> {
   const candidates = useTasks.getState().tasks.filter(isCandidate);
   let updated = 0;

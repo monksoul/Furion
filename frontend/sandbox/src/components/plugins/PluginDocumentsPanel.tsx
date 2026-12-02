@@ -3,27 +3,23 @@
 import { useTranslations } from 'next-intl';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Heading } from '@astryxdesign/core/Heading';
+import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
-import { Card } from '@astryxdesign/core/Card';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import type { PluginDocuments } from '@/lib/api/schemas';
 
-/**
- * 详情页最多渲染的文档字符数。
- *
- * 宿主单文件上限 256KB；页面只渲染前 20 000 个字符，其余内容提示查看插件包。
- */
+/** 文档最多渲染的字符数 */
 const MAX_RENDER_CHARS = 20_000;
 
 interface PluginDocumentsPanelProps {
-  /** 详情接口返回的根文档；null 或省略时不渲染该分区。 */
+  /** 根文档，null 或省略时不渲染 */
   documents: PluginDocuments | null | undefined;
 }
 
 type DocumentEntry = { key: 'readme' | 'license' | 'changelog'; labelKey: 'readme' | 'licenseDocument' | 'changelog'; text: string | null };
 
-/** 插件根文档：README / LICENSE / CHANGELOG，逐份折叠展示。 */
+/** 插件根文档，逐份折叠展示 */
 export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
   const t = useTranslations('plugins');
   if (documents === null || documents === undefined) return null;
@@ -36,10 +32,10 @@ export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
   const available = entries.filter((entry) => entry.text !== null && entry.text.trim().length > 0);
 
   return (
-    <Card padding={5}>
+    <Section variant="transparent" padding={4}>
       <VStack gap={3}>
         <VStack gap={1}>
-          <Heading level={2}>{t('documents')}</Heading>
+          <Heading level={3} accessibilityLevel={2}>{t('documents')}</Heading>
           <Text type="supporting" color="secondary">{t('documentsDescription')}</Text>
         </VStack>
         {available.length === 0 ? (
@@ -76,6 +72,6 @@ export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
           </VStack>
         )}
       </VStack>
-    </Card>
+    </Section>
   );
 }

@@ -20,6 +20,7 @@ import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { GlobalRail } from '@/components/shell/GlobalRail';
 import { CommandBar } from '@/components/shell/CommandBar';
+import { MustChangePasswordGate } from '@/components/account/MustChangePasswordGate';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
 const CommandPaletteHost = dynamic(
@@ -39,15 +40,15 @@ const ShortcutsDialog = dynamic(
   { ssr: false }
 );
 
-/** 控制台外壳属性。 */
+/** 控制台外壳属性 */
 interface ConsoleShellProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
-  /** 工作区页面内容。 */
+  /** 工作区页面内容 */
   children: React.ReactNode;
 }
 
-/** 会话恢复期的统一加载面。 */
+/** 会话恢复期间的加载界面 */
 function BootSurface() {
   const t = useTranslations('common');
   const app = useTranslations('app');
@@ -61,11 +62,13 @@ function BootSurface() {
   );
 }
 
-/** 各工作区页面共享的已认证应用框架。 */
+/** 控制台外壳，按会话状态显示加载、错误提示或页面框架 */
 export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const t = useTranslations('auth');
   const common = useTranslations('common');
   const status = useSession((state) => state.status);
+  const mustChangePassword = useSession((state) => state.account?.mustChangePassword === true);
+  const managingBlocked = useSession((state) => state.account?.managingBlocked === true);
   const base = useAdminBase(locale);
   const location = useLocation();
   const loginUrl = consoleHref(base, locale, 'login');
@@ -124,13 +127,17 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
     );
   }
 
+  if (mustChangePassword || managingBlocked) {
+    return <MustChangePasswordGate locale={locale} />;
+  }
+
   return (
     <>
       <AppShell
         variant="elevated"
         sideNav={<GlobalRail locale={locale} />}
         topNav={<CommandBar locale={locale} />}
-        // 静态导出下服务端渲染为桌面布局。
+        // 静态导出时默认桌面布局
         mobileNav={{ defaultIsMobile: false }}
       >
         {children}

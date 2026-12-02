@@ -23,21 +23,13 @@ import { useAttention, useAttentionLabels, type AttentionItem } from '@/hooks/us
 import { attentionIconTone, attentionPresentation } from '@/lib/attention-presentation';
 import { useAttentionOverlays } from '@/hooks/use-attention-overlays';
 
-/** 待处理抽屉属性。 */
+/** 待处理抽屉属性 */
 interface AttentionDrawerProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
 }
 
-/**
- * 待处理抽屉
- *
- * 列出仍需运维者决定的事项，每类条目给出与 `attention-presentation` 一致的
- * 唯一动作：健康打开健康详情，残留打开残留诊断，待重启与待清理跳转到插件
- * 待处理视图；待重启条目额外提供宿主重启入口。动作先关闭抽屉再打开下一个面。
- *
- * @param props.locale 当前语言
- */
+/** 待处理抽屉，列出待处理事项并显示每项的动作按钮 */
 export function AttentionDrawer({ locale }: AttentionDrawerProps) {
   const t = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');
@@ -52,13 +44,13 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
     health: account?.capabilities.healthView === true
   });
 
-  /** 关闭抽屉并打开插件待处理页。 */
+  /** 关闭抽屉并打开插件待处理页 */
   const openPlugins = (): void => {
     setOpen(false);
     goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'));
   };
 
-  /** 关闭抽屉并打开该类条目的唯一动作面。 */
+/** 关闭抽屉并执行条目对应的动作 */
   const runAction = (item: AttentionItem): void => {
     const presentation = attentionPresentation(item.kind, item.status, item.reason);
     setOpen(false);
@@ -73,13 +65,13 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
     goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'));
   };
 
-  /** 关闭抽屉并打开重启确认框；确认后才启动任务托盘。 */
+/** 关闭抽屉并打开重启确认框 */
   const requestRestart = (): void => {
     setOpen(false);
     overlays.requestRestart();
   };
 
-  /** 每行唯一主操作的文案。 */
+/** 返回每行主操作按钮的文案 */
   const actionLabel = (item: AttentionItem): string => {
     const presentation = attentionPresentation(item.kind, item.status, item.reason);
     if (presentation.action === 'open-health') return pluginT('openHealthDetail');
@@ -98,7 +90,6 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
             <LayoutContent>
               <VStack gap={3}>
                 {hasError ? <ErrorState error={attention.errors[0]} onRetry={attention.retry} compact /> : null}
-                {/* 有错误时显示错误与重试；没有错误且列表为空时才显示空态。 */}
                 {!hasError && attention.count === 0 ? (
                   <EmptyState title={t('empty')} description={t('emptyDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />
                 ) : null}

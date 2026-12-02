@@ -8,25 +8,24 @@ const STATES = ['unknown', 'installed', 'enabled', 'disabled', 'failed'] as cons
 const SOURCES = ['installed', 'developer'] as const satisfies readonly PluginSource[];
 const SLOTS = ['unknown', 'plugin', 'admin', 'root', 'fixed'] as const satisfies readonly PluginSlot[];
 
-/** 插件列表的筛选条件；每项为空表示不限。 */
+/** 插件列表的筛选条件；每项为 null 时不限 */
 export interface PluginFilterState {
-  /** 搜索词，匹配名称、标识与版本。 */
+  /** 搜索词，匹配名称、标识与版本 */
   q: string;
-  /** 运行状态筛选。 */
+  /** 运行状态筛选 */
   state: PluginState | null;
-  /** 来源筛选。 */
+  /** 来源筛选 */
   source: PluginSource | null;
-  /** 挂载槽位筛选。 */
+  /** 挂载槽位筛选 */
   slot: PluginSlot | null;
-  /** 是否只看系统插件。 */
+  /** 是否只看系统插件 */
   system: boolean | null;
 }
 
 /**
  * 由地址承载的插件列表筛选
  *
- * 输入框使用 replace 历史，连续输入不会为每个字符写一条浏览器历史。
- * 返回值里的 `filters` 只读地址，`query` 是输入框草稿。
+ * 输入框用 replace 写入地址；`filters` 只读地址，`query` 是输入框草稿
  */
 export function usePluginFilters() {
   const params = useQueryParams();
@@ -70,7 +69,7 @@ export function usePluginFilters() {
   };
 }
 
-/** 把当前筛选应用到完整插件列表。 */
+/** 把当前筛选应用到完整插件列表 */
 export function filterPlugins<T extends { pluginId: string; name: string; state: string; source: string; slot: string; system: boolean; version: string }>(
   items: T[],
   filters: PluginFilterState

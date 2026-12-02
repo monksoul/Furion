@@ -4,11 +4,7 @@ import { expectNoHorizontalOverflow, openConsole, waitForContent } from './suppo
 
 const PAGES = ['overview', 'plugins', 'runtime', 'observe', 'account', 'about'] as const;
 
-/**
- * 各页面「数据已到」的内容标记
- *
- * 横向溢出必须按最终内容度量：等 mock 数据渲染出来再量，代替以前等 networkidle。
- */
+/** 各页面的内容标记，数据出现后再量横向溢出 */
 const PAGE_CONTENT: Record<(typeof PAGES)[number], (page: Page) => Locator> = {
   overview: (page) => page.getByText('示例事件'),
   plugins: (page) => page.getByText('Demo', { exact: true }),
@@ -18,7 +14,7 @@ const PAGE_CONTENT: Record<(typeof PAGES)[number], (page: Page) => Locator> = {
   about: (page) => page.getByText('6.0.0', { exact: true })
 };
 
-// 每个工作区一条独立用例：用例内串行覆盖 6 档宽度，失败时直接定位到页面，且各自有独立超时。
+// 每个工作区一条用例，串行覆盖 6 档宽度
 for (const workspace of PAGES) {
   test('控制台页面无页面级横向滚动 · ' + workspace, async ({ page }) => {
     await mockConsole(page);
@@ -41,7 +37,7 @@ const longEvent = {
   data: null
 };
 
-/** 长事件表格数据到达的显式信号（事件类型是未截断的固定文案）。 */
+/** 长事件数据已到达的信号：事件类型文案未截断 */
 function longEventMarker(page: Page): Locator {
   return page.getByText(/FurionPluginUnloadResidueDiagnosedEvent/);
 }

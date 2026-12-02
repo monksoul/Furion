@@ -8,33 +8,33 @@ let accessToken: string | null = null;
 let accessTokenExpiresAt = 0;
 let refreshPromise: Promise<RenewalOutcome> | null = null;
 
-/** 刷新令牌无法恢复会话时发出的事件。 */
+/** 刷新令牌无法恢复会话时发出的事件 */
 export const SESSION_EXPIRED_EVENT = 'furion:session-expired';
 
 /**
  * 换新访问令牌的结果
  *
- * renewed 表示已有可用令牌，rejected 表示刷新令牌被拒且已清除会话，
- * transient 表示网络或服务暂时不可用且会话仍然保留。
+ * renewed：已有可用令牌；rejected：刷新令牌被拒且已清除会话；
+ * transient：网络或服务暂时不可用，会话保留
  */
 export type RenewalOutcome = 'renewed' | 'rejected' | 'transient';
 
-/** 当前内存中的访问令牌。永不写进本地存储。 */
+/** 当前内存中的访问令牌，不写入本地存储 */
 export function getAccessToken(): string | null {
   return accessToken;
 }
 
-/** 登录时记住的认证方式插件标识。 */
+/** 登录时记住的认证方式插件标识 */
 export function getProvider(): string | null {
   return readStorage(SESSION_KEYS.provider);
 }
 
-/** 当前浏览器会话是否保存了刷新令牌。 */
+/** 当前浏览器会话是否保存了刷新令牌 */
 export function hasRefreshToken(): boolean {
   return (readStorage(SESSION_KEYS.refreshToken) ?? '').length > 0;
 }
 
-/** 刷新令牌到期时刻，原样保存 ISO 字符串。 */
+/** 刷新令牌到期时刻（ISO 字符串） */
 let refreshTokenExpiresAtUtc: string | null = null;
 
 /**
@@ -52,13 +52,13 @@ export function applyTokens(tokens: TokenPair, provider?: string): void {
   if (provider !== undefined) writeStorage(SESSION_KEYS.provider, provider);
 }
 
-/** 刷新令牌到期时刻，签发方不公开或尚未取得时为 null。 */
+/** 刷新令牌到期时刻；签发方不公开或尚未取得时为 null */
 export function getRefreshTokenExpiresAt(): string | null {
   if (refreshTokenExpiresAtUtc !== null) return refreshTokenExpiresAtUtc;
   return readStorage(SESSION_KEYS.refreshTokenExpiresAt);
 }
 
-/** 清除内存与本地存储中的全部会话痕迹。 */
+/** 清除内存与本地存储中的会话 */
 export function clearSession(): void {
   accessToken = null;
   accessTokenExpiresAt = 0;
@@ -68,15 +68,20 @@ export function clearSession(): void {
   writeStorage(SESSION_KEYS.provider, null);
 }
 
-/** 清除会话并通知应用会话已无法续期。 */
+/** 清除会话并通知应用会话已无法续期 */
 export function expireSession(): void {
   clearSession();
   if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.sessionExpired');
+    } catch {
+      // 会话存储不可用时只丢失登录页提示
+    }
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
 }
 
-/** 访问令牌是否缺失或距到期不足 30 秒。 */
+/** 访问令牌是否缺失或距到期不足 30 秒 */
 export function accessTokenNeedsRefresh(): boolean {
   return accessToken === null || accessTokenExpiresAt - Date.now() < 30_000;
 }
@@ -84,8 +89,7 @@ export function accessTokenNeedsRefresh(): boolean {
 /**
  * 用刷新令牌换一对新令牌
  *
- * 刷新令牌一次性轮换：如果请求期间另一个标签页已经换过令牌，本地存储里会出现
- * 新值；此时用新值重试一次，而不是把共用会话清掉。
+ * 刷新令牌一次性轮换；存储里出现新值时用新值重试一次
  */
 async function requestRefresh(): Promise<RenewalOutcome> {
   const provider = readStorage(SESSION_KEYS.provider);
@@ -134,8 +138,8 @@ async function requestRefresh(): Promise<RenewalOutcome> {
 /**
  * 换新访问令牌，并发调用共享同一次刷新
  *
- * @param force 为 true 时即使令牌未到续期时间也重新签发，用于服务端已拒绝当前令牌的场景
- * @returns 换新结果，rejected 已清除会话，transient 保留会话等待重试
+ * @param force 为 true 时忽略到期时间强制换新
+ * @returns 换新结果；rejected 已清除会话，transient 保留会话
  */
 export function renewAccessToken(force = false): Promise<RenewalOutcome> {
   if (!force && accessToken !== null && !accessTokenNeedsRefresh()) {

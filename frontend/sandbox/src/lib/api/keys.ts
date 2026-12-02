@@ -1,14 +1,14 @@
 import { withQuery } from '@/lib/query';
 
-/** 稳定的 SWR 键。敏感值或用户输入必须先编码。 */
+/** 稳定的 SWR 键。敏感值或用户输入必须先编码 */
 export const apiKeys = {
   bootstrap: '/frontend',
   providers: '/auth/providers',
   plugins: '/plugins',
-  /** 带界面语言的插件列表：宿主按 culture 本地化清单名称与描述。 */
+  /** 带界面语言的插件列表 */
   pluginsFor: (culture: string | null) => withQuery('/plugins', { culture }),
   plugin: (id: string) => '/plugins/' + encodeURIComponent(id),
-  /** 带界面语言的插件详情。 */
+  /** 带界面语言的插件详情 */
   pluginFor: (id: string, culture: string | null) =>
     withQuery('/plugins/' + encodeURIComponent(id), { culture }),
   pluginHealth: (id: string) => '/plugins/' + encodeURIComponent(id) + '/health',
@@ -17,7 +17,7 @@ export const apiKeys = {
   cleanupDeadLetters: '/plugins/cleanup-dead-letters',
   residue: '/plugins/residue',
   trustedAuthors: '/plugins/trusted-authors',
-  /** 管理面审计记录；limit 由宿主夹取 1..500，默认 100。 */
+  /** 审计记录；`limit` 由宿主限制在 1..500，默认 100 */
   audits: (limit: number) => withQuery('/plugins/audits', { limit }),
   hostHealth: '/health',
   pluginHealthList: '/health/plugins',
@@ -28,6 +28,6 @@ export const apiKeys = {
     withQuery('/observability/logs', { level, search, page: page > 1 ? page : null }),
   discovery: (plugin: string | null) => withQuery('/observability/discovery', { pluginId: plugin }),
   settings: '/settings',
-  /** 按节收窄的配置读取；null 表示全部配置。 */
+  /** 按节读取配置；null 为全部配置 */
   settingsFor: (section: string | null) => withQuery('/settings', { section })
 } as const;

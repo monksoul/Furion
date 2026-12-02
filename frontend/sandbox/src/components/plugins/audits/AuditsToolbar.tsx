@@ -7,32 +7,28 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Toolbar } from '@astryxdesign/core/Toolbar';
 
-/** 审计读取条数可选项；宿主侧夹取 1..500。 */
+/** 审计读取条数可选项 */
 export const AUDIT_LIMITS = [50, 100, 200, 500] as const;
 
-/** 审计读取条数。 */
+/** 审计读取条数类型 */
 export type AuditLimit = (typeof AUDIT_LIMITS)[number];
 
-/** 默认读取条数，与宿主默认值一致。 */
+/** 默认读取条数 100 */
 export const DEFAULT_AUDIT_LIMIT: AuditLimit = 100;
 
-/** 审计工具栏属性。 */
+/** 审计工具栏属性 */
 export interface AuditsToolbarProps {
-  /** 当前读取条数。 */
+  /** 当前读取条数 */
   limit: AuditLimit;
-  /** 切换读取条数。 */
+  /** 切换读取条数 */
   onLimitChange: (limit: AuditLimit) => void;
-  /** 刷新是否进行中。 */
+  /** 是否正在刷新 */
   isRefreshing: boolean;
-  /** 手动刷新。 */
+  /** 手动刷新 */
   onRefresh: () => void;
 }
 
-/**
- * 审计工具栏
- *
- * 只放读取条数与刷新：条数是单次读取上限，不是总数；刷新复用同一 SWR 键。
- */
+/** 审计工具栏：读取条数与刷新 */
 export function AuditsToolbar({ limit, onLimitChange, isRefreshing, onRefresh }: AuditsToolbarProps) {
   const t = useTranslations('plugins.audits');
   const common = useTranslations('common');

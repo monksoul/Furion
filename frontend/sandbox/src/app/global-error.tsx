@@ -3,10 +3,7 @@
 /**
  * 根错误边界
  *
- * 该组件位于 NextIntlClientProvider 与主题样式之外，Next 会用它替换根布局。
- * 这里不使用 t()，也不依赖主题变量：
- * - 文案中英双语静态给出，英文为主语言，中文段落标注 lang；
- * - 颜色使用 CSS 系统色关键字，随系统深浅色自适应。
+ * 不用 `t()` 与主题变量：文案中英双语静态写出，颜色用 CSS 系统色
  */
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (

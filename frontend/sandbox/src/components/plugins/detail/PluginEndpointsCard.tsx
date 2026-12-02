@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { Link2 } from 'lucide-react';
-import { Badge } from '@astryxdesign/core/Badge';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -14,13 +13,13 @@ import { useTableDensity } from '@/hooks/use-table-density';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 端点卡片属性。 */
+/** 端点属性 */
 export interface PluginEndpointsCardProps {
-  /** 插件公开端点。 */
+  /** 插件公开端点 */
   endpoints: PluginDetail['endpoints'];
 }
 
-/** 插件端点：方法、路径、所需权限与是否匿名。 */
+/** 插件端点：方法、路径、权限与是否匿名 */
 export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
@@ -31,7 +30,7 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
     <PluginDetailCard
       title={t('endpoints')}
       description={t('endpointsDescription')}
-      action={<Badge variant="neutral" label={String(endpoints.length)} />}
+      count={endpoints.length}
     >
       {endpoints.length === 0 ? (
         <EmptyState title={t('noEndpoints')} description={t('noEndpointsDescription')} icon={<Icon icon={Link2} size="lg" color="secondary" />} isCompact />

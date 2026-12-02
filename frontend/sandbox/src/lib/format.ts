@@ -75,7 +75,7 @@ export function formatNumber(value: number, locale: string): string {
 }
 
 /**
- * 只接受外部数据里的绝对 HTTP 地址
+ * 只接受绝对 HTTP(S) 地址
  *
  * @param value 待校验地址
  * @returns 规范化后的地址，非 HTTP(S) 或非法时为 null
@@ -91,7 +91,7 @@ export function safeExternalUrl(value: string | null | undefined): string | null
 }
 
 /**
- * 首字母转大写，用于由枚举值拼装翻译键
+ * 首字母转大写
  *
  * @param value 原字符串
  * @returns 首字母大写后的字符串，空串原样返回

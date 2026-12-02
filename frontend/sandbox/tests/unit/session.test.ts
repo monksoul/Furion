@@ -3,6 +3,7 @@ import {
   accessTokenNeedsRefresh,
   applyTokens,
   clearSession,
+  expireSession,
   getAccessToken,
   getRefreshTokenExpiresAt,
   hasRefreshToken,
@@ -44,6 +45,15 @@ describe('会话令牌', () => {
     expect(hasRefreshToken()).toBe(true);
     expect(getRefreshTokenExpiresAt()).toBe('2026-12-31T00:00:00Z');
     expect(window.localStorage.getItem(SESSION_KEYS.refreshTokenExpiresAt)).toBe('2026-12-31T00:00:00Z');
+  });
+
+  it('会话过期写入一次性提示并清空本地会话', () => {
+    applyTokens({ accessToken: 'access', refreshToken: 'refresh', accessTokenExpiresAtUtc: future }, 'furion-identity');
+
+    expireSession();
+
+    expect(window.sessionStorage.getItem(SESSION_KEYS.flash)).toBe('auth.sessionExpired');
+    expect(hasRefreshToken()).toBe(false);
   });
 
   it('宿主不公开刷新到期时间时保留 null，不伪造值', () => {

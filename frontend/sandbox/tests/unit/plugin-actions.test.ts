@@ -54,7 +54,7 @@ describe('插件动作可用性矩阵', () => {
   it.each([
     ['installed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
     ['disabled', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
-    ['failed', 'enable', 'available', { disable: 'disabled', reload: 'available' }]
+    ['failed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }]
   ] as const)('%s 状态的动作约束', (state, action, expected, others) => {
     const matrix = resolvePluginActions(context({ state }));
     expect(matrix[action]).toEqual({ status: expected, reason: null });
@@ -82,18 +82,19 @@ describe('插件动作可用性矩阵', () => {
     expect(primaryPluginAction(matrix)).toBeNull();
   });
 
-  it('系统插件没有信任权限时禁用、重载、卸载显示为禁用，启用与升级仍按状态判定', () => {
+  it('系统插件没有信任权限时禁用、重载、升级与卸载都显示为禁用，启用仍按状态判定', () => {
     const matrix = resolvePluginActions(context({ system: true, state: 'disabled' }));
     expect(matrix.disable).toEqual({ status: 'disabled', reason: 'system-trust' });
     expect(matrix.reload).toEqual({ status: 'disabled', reason: 'system-trust' });
     expect(matrix.uninstall).toEqual({ status: 'disabled', reason: 'system-trust' });
+    expect(matrix.upgrade).toEqual({ status: 'disabled', reason: 'system-trust' });
     expect(matrix.enable.status).toBe('available');
-    expect(matrix.upgrade.status).toBe('available');
     expect(primaryPluginAction(matrix)).toBe('enable');
   });
 
-  it('系统插件持有信任或管理权限后破坏性动作恢复可用', () => {
+  it('系统插件持有信任或管理权限后受守卫的动作恢复可用', () => {
     expect(actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsTrust: true } }, 'disable').status).toBe('available');
+    expect(actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsTrust: true } }, 'upgrade').status).toBe('available');
     expect(actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsManage: true } }, 'uninstall').status).toBe('available');
   });
 

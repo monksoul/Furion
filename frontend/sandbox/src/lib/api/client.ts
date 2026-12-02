@@ -3,23 +3,23 @@ import { apiUrl, getApiBase } from '@/lib/api/base';
 import { toApiError } from '@/lib/api/error-body';
 import { expireSession, getAccessToken, renewAccessToken } from '@/lib/auth/session';
 
-/** 管理 API 请求选项。 */
+/** 管理 API 请求选项 */
 interface RequestOptions {
-  /** HTTP 方法，默认 GET。 */
+  /** HTTP 方法，默认 GET */
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** 请求体。 */
+  /** 请求体 */
   body?: BodyInit | null;
-  /** 额外请求头。 */
+  /** 额外请求头 */
   headers?: Record<string, string>;
-  /** 调用方取消信号。 */
+  /** 调用方取消信号 */
   signal?: AbortSignal;
-  /** 超时毫秒数，默认 30 秒。 */
+  /** 超时毫秒数，默认 30 秒 */
   timeoutMs?: number;
-  /** 匿名请求，不附带访问令牌。 */
+  /** 匿名请求，不附带访问令牌 */
   anonymous?: boolean;
-  /** 401 时是否尝试续期，默认 true。 */
+  /** 401 时是否尝试续期，默认 true */
   retryAuth?: boolean;
-  /** 显式内容类型；省略时不设置。 */
+  /** 显式内容类型；省略时不设置 */
   contentType?: string;
 }
 
@@ -30,8 +30,7 @@ function isAbortError(error: unknown): boolean {
 /**
  * 判断是否为请求超时
  *
- * 超时与调用方主动取消要分开呈现；部分运行环境把 AbortSignal.timeout 的拒绝归入 AbortError，
- * 只有超时原因才按超时处理。
+ * 部分运行环境把 `AbortSignal.timeout` 的拒绝归入 `AbortError`
  */
 function isTimeoutError(error: unknown): boolean {
   if (!(error instanceof DOMException)) return false;
@@ -39,7 +38,7 @@ function isTimeoutError(error: unknown): boolean {
     || (error.name === 'AbortError' && typeof error.message === 'string' && error.message.toLowerCase().includes('timeout'));
 }
 
-/** 发送一次 HTTP 请求，合并调用方信号与超时。 */
+/** 发送一次 HTTP 请求，合并调用方信号与超时 */
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.contentType !== undefined) headers['Content-Type'] = options.contentType;
@@ -77,15 +76,14 @@ function sessionRenewalError(): ApiError {
 }
 
 /**
- * 执行一次带 Bearer 认证的管理 API 请求
+ * 发送带 Bearer 认证的管理 API 请求
  *
- * 请求前补访问令牌；服务端返回 401 时强制换新令牌并重试一次。
- * 令牌被拒会清除会话，网络或服务临时故障保留会话并抛出可重试错误。
+ * 没有令牌时先续期；401 时换新令牌并重试一次。令牌被拒会清除会话
  *
  * @param path 相对 API 基地址的路径
  * @param options 请求方法、请求体、超时、取消信号与匿名标记
- * @returns 解析后的 JSON、纯文本响应，204 时返回 undefined
- * @throws ApiError 网络、超时、取消、HTTP 错误和无法续期时的统一错误
+ * @returns JSON 或纯文本；204 时返回 undefined
+ * @throws ApiError 网络、超时、取消与 HTTP 错误
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   try {

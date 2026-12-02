@@ -127,13 +127,14 @@ describe('服务端分页', () => {
 });
 
 describe('共享事件行', () => {
-  it('插件列以目标为主、发布者作次要说明', () => {
+  it('插件列以目标为主、发布者作次要说明，大脑标识显示为宿主', () => {
     renderWithIntl(
       <EventPluginCell publisherId="furion" targetId="demo" hostLabel={zhCN.common.hostScope} publisherLabel={zhCN.observe.eventPublisher} />
     );
 
     expect(screen.getByText('demo')).toBeInTheDocument();
-    expect(screen.getByText(zhCN.observe.eventPublisher + ': furion')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.observe.eventPublisher + ': ' + zhCN.common.hostScope)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.observe.eventPublisher + ': furion')).toBeNull();
   });
 
   it('主标识与发布者相同时不重复显示', () => {
@@ -153,7 +154,7 @@ describe('共享事件行', () => {
     );
 
     expect(screen.getByText('生命周期事件')).toBeInTheDocument();
-    expect(screen.getByText('Demo.Plugin.Unloaded · demo ← furion')).toBeInTheDocument();
+    expect(screen.getByText('Demo.Plugin.Unloaded · demo ← ' + zhCN.common.hostScope)).toBeInTheDocument();
   });
 
   it('没有插件标识时回退宿主范围文案', () => {

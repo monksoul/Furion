@@ -217,6 +217,86 @@
     "configUnavailable": {
       "message": "运行时配置写入器不可用，改动没有生效。",
       "next": "确认宿主启用了可写配置提供程序后重试。"
+    },
+    "reloadNotEnabled": {
+      "message": "插件未启用，宿主只允许重载运行中的插件。",
+      "next": "先启用插件，再执行重载。"
+    },
+    "pluginNotFound": {
+      "message": "宿主没有找到该插件。",
+      "next": "刷新列表，并确认插件仍已安装。"
+    },
+    "changeGateBusy": {
+      "message": "另一个管理操作正在进行，宿主拒绝了本次操作。",
+      "next": "等待当前操作结束后重试。"
+    },
+    "furionNotRemovable": {
+      "message": "Furion 大脑不能作为插件卸载。",
+      "next": "只能对普通插件执行卸载。"
+    },
+    "trustUntrusted": {
+      "message": "插件包作者的签名不在受信库中，操作被拒绝。",
+      "next": "核对作者指纹后批准该作者并重试。"
+    },
+    "trustSelfLock": {
+      "message": "宿主信任策略自锁：没有受信作者时，上传来源的插件无法安装。",
+      "next": "在宿主配置中登记受信作者指纹后重启宿主。"
+    },
+    "idReserved": {
+      "message": "插件使用了保留标识或特权挂载槽。",
+      "next": "更换插件标识或挂载槽后重新打包；确认风险后才可显式覆盖。"
+    },
+    "licenseMissing": {
+      "message": "该插件需要宿主绑定的商业许可，当前没有许可。",
+      "next": "导入与该宿主绑定的许可后重试。"
+    },
+    "licenseInvalid": {
+      "message": "商业许可无效或与当前宿主不匹配。",
+      "next": "核对许可文件与宿主绑定关系后重试。"
+    },
+    "mountOccupied": {
+      "message": "目标挂载槽已被占用，宿主拒绝了操作。",
+      "next": "先移除占用该槽的插件，或改用其它挂载槽。"
+    },
+    "packageInvalid": {
+      "message": "插件包结构或清单不合法，宿主拒绝安装。",
+      "next": "按提示修正包结构与 furion-plugin.json 后重新打包。"
+    },
+    "furionVersionIncompatible": {
+      "message": "插件目标 Furion 版本与当前宿主不兼容。",
+      "next": "换用与宿主版本匹配的插件包。"
+    },
+    "targetFrameworkIncompatible": {
+      "message": "插件目标框架与当前宿主不兼容。",
+      "next": "换用包含宿主目标框架的插件包。"
+    },
+    "contractIncompatible": {
+      "message": "插件共享契约与宿主不一致，需要重启装载新契约。",
+      "next": "重启宿主完成契约换版后再试。"
+    },
+    "dependencyMissing": {
+      "message": "插件依赖的插件尚未安装。",
+      "next": "先安装依赖插件，或随本次安装一同提供依赖包。"
+    },
+    "dependencyDisabled": {
+      "message": "插件依赖的插件已被禁用。",
+      "next": "先启用依赖插件再重试。"
+    },
+    "dependencyCycle": {
+      "message": "插件依赖存在环或自依赖。",
+      "next": "修正插件依赖声明后重新打包。"
+    },
+    "dependencyVersion": {
+      "message": "依赖插件的版本不满足约束。",
+      "next": "安装满足版本约束的依赖插件后重试。"
+    },
+    "dependencyDepth": {
+      "message": "插件依赖链超过宿主允许的深度。",
+      "next": "收敛依赖层级后重新打包。"
+    },
+    "processFailed": {
+      "message": "进程型插件未能启动或健康检查失败。",
+      "next": "查看插件事件与宿主日志，确认端口、环境变量与进程配置。"
     }
   },
   "auth": {
@@ -252,7 +332,11 @@
     "revokeFailedDescription": "宿主未确认撤销，令牌可能仍有效到过期。",
     "providerNotFound": "当前认证方式不可用，请刷新后重新选择。",
     "sessionExpiredTitle": "会话已结束，请重新登录。",
-    "sessionExpiredDescription": "登录后会回到你刚才访问的页面。"
+    "sessionExpiredDescription": "登录后会回到你刚才访问的页面。",
+    "mustChangePasswordTitle": "需要先修改口令",
+    "mustChangePasswordDescription": "该账号处于强制改密状态；修改口令前，控制台其余功能不可用。",
+    "manageBlockedTitle": "当前会话无法使用管理功能",
+    "manageBlockedDescription": "登录已成功，但宿主拒绝了这个会话的管理请求。首次登录的初始管理员需要先修改口令；如果口令已修改，请退出后重新登录。"
   },
   "rail": {
     "navigation": "主导航",
@@ -355,8 +439,8 @@
     "openPlugins": "打开插件工作区",
     "restartDescription": "重启会中断当前连接，新实例就绪后自动恢复。",
     "viewAll": "查看全部",
-    "noFailingPlugins": "没有健康异常的插件",
-    "noFailingPluginsDescription": "健康检查实时执行；当前没有异常项。",
+    "noFailingPlugins": "运行中插件均无健康异常",
+    "noFailingPluginsDescription": "健康检查只覆盖运行中插件；未运行插件没有健康结论。",
     "installDescription": "上传 .fpkg 包，校验与信任由宿主完成。",
     "openPluginsDescription": "查看插件、端点、依赖与健康。",
     "openObserveDescription": "读取运行时事件、日志、发现记录与指标。",
@@ -374,7 +458,7 @@
     "healthPermissionMissing": "当前账号没有健康查看权限。",
     "healthRealtimeNote": "每次打开都会重新执行健康检查，项目多时可能较慢。",
     "unhealthyPlugins": "健康异常的插件",
-    "unhealthyPluginsDescription": "健康检查实时执行，与插件运行状态独立；健康异常不等于插件失败，激活失败的插件不计入运行中。",
+    "unhealthyPluginsDescription": "健康检查实时执行，与插件运行状态独立；仅运行中插件有健康结论，健康异常不等于插件失败。",
     "unhealthyPluginsScope": "健康异常只影响该插件的检查结论，不代表插件已停止或卸载。",
     "attentionEmptyLimitedDescription": "当前账号缺少插件查看权限，只检查了健康项。"
   },
@@ -509,6 +593,8 @@
       "limitOption": "{count, plural, other {# 条}}",
       "statusNoteTitle": "状态码记录时机",
       "statusNote": "审计状态码是动作落盘时记录，可能与最终响应不同：业务异常时审计先按 500 落盘，随后响应可能被改写为 400。",
+      "scopeNoteTitle": "审计覆盖范围",
+      "scopeNote": "仅记录进入动作执行阶段的写操作；授权阶段被拒绝（403）的请求可能不在本台账中。",
       "retentionNote": "审计记录按文件容量保留最近一段；单次最多读取 500 条。",
       "emptyTitle": "没有审计记录",
       "emptyDescription": "审计记录只保留最近一段；没有记录不代表从未发生管理动作。",
@@ -809,12 +895,14 @@
     "restartFailedNote": "返回 503：新实例未拉起；准备阶段之后失败时旧实例已停机，不保证旧实例仍在运行。",
     "restartIdentityNote": "健康检查恢复只说明已重新连接；宿主不暴露实例身份，不能确认是新实例。",
     "restartTrayNote": "重启进度与恢复结果在任务托盘中查看。",
+    "restartNoHealthNote": "当前账号缺少 health.view，重启后无法自动核对恢复状态。",
     "hostFactsTitle": "宿主身份",
     "hostFactsDescription": "宿主版本与管理前缀，读取自引导载荷。",
     "restartCardTitle": "受管重启",
     "restartCardDescription": "先启动新实例再停止旧实例；连接会中断，结果见任务托盘。",
     "secretNotRevealable": "机密值不可回显；留空表示不修改。",
     "configRestartHint": "运行时配置写入立即进入当前配置源；是否在重启后保留取决于存储形态与宿主返回的 note。",
+    "configSectionUnknown": "未知配置节 {section}，已改为显示全部配置。",
     "configGroupingHint": "按配置键的顶层节分组；搜索会跨全部节筛选。",
     "sectionEntryCount": "{count, plural, other {# 条配置}}",
     "manageForbiddenHint": "当前账号缺少 settings.manage 权限，配置只读。"
@@ -1036,7 +1124,7 @@
   "task": {
     "title": "任务",
     "subtitle": "长操作在后台运行，关闭托盘不会取消任务。",
-    "traySummary": "共 {total} 个任务 · {active} 个进行中",
+    "traySummary": "共 {total} 个任务 · {active} 个未结束",
     "cancelHint": "只有上传与重启任务可以取消；其它操作已提交给宿主。",
     "empty": "没有任务",
     "emptyDescription": "安装、升级、卸载和重启会出现在这里。",
@@ -1052,6 +1140,9 @@
     "restartUnconfirmedNext": "刷新页面确认宿主状态；仅在宿主仍在运行时再次发起重启。",
     "restartAuthLost": "等待重启结果期间登录会话失效，无法核对结果。",
     "restartAuthLostNext": "重新登录并确认宿主健康后，再决定是否再次重启。",
+    "restartNoHealth": "重启请求已受理；当前账号缺少 health.view 权限，无法确认宿主是否恢复。",
+    "restartLaunchNoHealth": "新实例已拉起（202）；当前账号缺少 health.view 权限，无法确认恢复状态。",
+    "restartNoHealthNext": "请让具备 health.view 的账号核对宿主健康，或查看宿主进程与日志后刷新本页。",
     "reasonCode": "原因标识",
     "identityReasonReservedPrefix": "插件标识使用了保留给受信来源的前缀。",
     "identityReasonReservedMountSlot": "插件占用了特权挂载槽位。",

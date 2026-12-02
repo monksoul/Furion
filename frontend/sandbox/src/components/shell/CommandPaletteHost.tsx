@@ -34,20 +34,13 @@ import {
   writeRecentCommands
 } from '@/components/shell/command-palette/recent';
 
-/** 命令面板属性。 */
+/** 命令面板属性 */
 interface CommandPaletteHostProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
 }
 
-/**
- * 命令面板
- *
- * 导航、查看、动作与帮助四组入口；权限过滤在命令构建时完成，无权限的命令不出现。
- * 初始焦点、上下键、Enter 选择、Esc 关闭与关闭后焦点归还由 CommandPalette 与 Dialog 负责。
- *
- * @param props.locale 当前语言
- */
+/** 命令面板，提供导航、查看、动作与帮助四组命令 */
 export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   const t = useTranslations('command');
   const nav = useTranslations('rail');
@@ -76,14 +69,14 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
     observabilityView: account?.capabilities.observabilityView === true
   }), [account]);
 
-  // 没有 plugins.view 时不发这个请求：命令面板对这类账号本来就没有插件条目。
+  // 没有 plugins.view 权限时不请求插件列表
   const plugins = usePlugins(permissions.pluginsView);
 
   useEffect(() => {
     setRecent(readRecentCommands());
   }, []);
 
-  /** 跳转到面板命令对应的地址；带查询串的走查询串跳转。 */
+  /** 跳转到命令地址；路径带查询串时用查询串跳转 */
   const go = useCallback((path: string) => {
     const href = consoleHref(base, locale, path);
     if (path.includes('?')) goToQueryUrl(href);
@@ -92,7 +85,7 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
 
   const actions = useMemo<CommandActions>(() => ({
     go,
-    // 与账户页一致的三态循环：浅色 → 深色 → 跟随系统。
+    // 主题按浅色 → 深色 → 跟随系统循环
     toggleTheme: () => {
       const current = usePreferences.getState().theme;
       setTheme(current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
@@ -124,7 +117,7 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
     [commandById, ordered, recent, t]
   );
 
-  /** 记住选中的命令并执行。 */
+  /** 记住选中的命令并执行 */
   const runCommand = useCallback((value: string) => {
     const id = value.startsWith(RECENT_ID_PREFIX) ? value.slice(RECENT_ID_PREFIX.length) : value;
     const command = commandById.get(id);

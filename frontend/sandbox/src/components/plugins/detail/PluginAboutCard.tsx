@@ -8,13 +8,13 @@ import { ExternalText } from '@/components/common/ExternalText';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 插件简介卡片属性。 */
+/** 插件简介属性 */
 export interface PluginAboutCardProps {
-  /** 插件简介块。 */
+  /** 插件简介块 */
   about: PluginDetail['about'];
 }
 
-/** 插件简介：描述、作者、公司、许可证与联系方式。 */
+/** 插件简介：描述、作者、公司、许可证与联系信息 */
 export function PluginAboutCard({ about }: PluginAboutCardProps) {
   const t = useTranslations('plugins');
 

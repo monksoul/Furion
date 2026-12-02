@@ -24,21 +24,13 @@ import { LanguageMenu } from '@/components/shell/command-bar/LanguageMenu';
 import { UserMenu } from '@/components/shell/command-bar/UserMenu';
 import { useWideLayout } from '@/components/shell/command-bar/use-wide-layout';
 
-/** 顶栏属性。 */
+/** 顶栏属性 */
 interface CommandBarProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
 }
 
-/**
- * 顶栏
- *
- * 左侧是产品标识与当前位置（工作区，插件详情时追加插件名）；
- * 右侧依次是命令面板入口、全量刷新、主题、语言、待处理、任务与账户菜单。
- * 窄屏保留命令入口与当前标题，主题、语言与刷新收进账户菜单。
- *
- * @param props.locale 当前语言
- */
+/** 控制台顶栏，显示查找、刷新、主题、语言、待处理、任务与账户入口 */
 export function CommandBar({ locale }: CommandBarProps) {
   const t = useTranslations('commandBar');
   const rail = useTranslations('rail');

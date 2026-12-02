@@ -9,15 +9,15 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 依赖卡片属性。 */
+/** 依赖属性 */
 export interface PluginDependenciesCardProps {
-  /** 插件依赖。 */
+  /** 插件依赖 */
   dependencies: PluginDetail['dependencies'];
-  /** 随包 NuGet 依赖。 */
+  /** 随包 NuGet 依赖 */
   nugetPackages: PluginDetail['nugetPackages'];
 }
 
-/** 插件依赖：声明的插件依赖与随包 NuGet 组件。 */
+/** 插件依赖与随包 NuGet 组件 */
 export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDependenciesCardProps) {
   const t = useTranslations('plugins');
 

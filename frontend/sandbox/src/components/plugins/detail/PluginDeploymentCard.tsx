@@ -7,16 +7,16 @@ import { usePluginSlotLabel } from '@/hooks/use-enum-label';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 空文本占位符。 */
+/** 空值占位符 */
 const EMPTY_TEXT = '—';
 
-/** 部署卡片属性。 */
+/** 部署属性 */
 export interface PluginDeploymentCardProps {
-  /** 插件部署块。 */
+  /** 插件部署块 */
   deployment: PluginDetail['deployment'];
 }
 
-/** 插件部署：形状、槽位、入口、目标框架与前后端声明。 */
+/** 插件部署：形状、槽位、入口、目标框架与前后端标记 */
 export function PluginDeploymentCard({ deployment }: PluginDeploymentCardProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');

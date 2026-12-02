@@ -12,28 +12,21 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import type { ConfigSectionsState } from '@/components/runtime/config/use-config-sections';
 
-/** 配置工具栏属性。 */
+/** 配置工具栏属性 */
 export interface ConfigToolbarProps {
-  /** 节筛选与键搜索状态。 */
+  /** 节筛选与键搜索状态 */
   sections: ConfigSectionsState;
-  /** 存储形态文案；未知形态为 null。 */
+  /** 存储形态文案，未知形态为 null */
   storageLabel: string | null;
-  /** 是否桌面宽度。 */
+  /** 是否桌面宽度 */
   desktop: boolean;
-  /** 重新读取全量配置。 */
+  /** 重新读取配置 */
   onRefresh: () => void;
-  /** 是否正在后台刷新。 */
+  /** 是否正在刷新 */
   isRefreshing: boolean;
 }
 
-/**
- * 配置工具栏
- *
- * 桌面端搜索、节选择与存储形态横排；窄屏折行，刷新按钮跟在存储形态后面。
- * 搜索框注册为页面内 `/` 快捷键的焦点目标。
- *
- * @param props 节筛选、存储形态与刷新回调
- */
+/** 配置工具栏：搜索、节选择、存储形态与刷新 */
 export function ConfigToolbar({ sections, storageLabel, desktop, onRefresh, isRefreshing }: ConfigToolbarProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');
@@ -84,7 +77,6 @@ export function ConfigToolbar({ sections, storageLabel, desktop, onRefresh, isRe
     <Toolbar
       label={common('filters')}
       size="sm"
-      dividers={['bottom']}
       startContent={
         desktop ? (
           <HStack gap={2} vAlign="center" wrap="wrap" width="100%">

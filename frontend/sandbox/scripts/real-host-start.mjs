@@ -1,26 +1,6 @@
-// 真实宿主启动辅助：为 Playwright real-host 用例拉起示例宿主。
-//
-// 只允许必要的 dotnet 运行，不构建；宿主必须先按文档构建好：
-//   dotnet build backend/samples/Furion.Samples.Host -c Debug
-//
-// 每次启动都在临时目录里准备隔离的数据目录与插件安装目录，
-// 既不写仓库内 backend/samples/Furion.Samples.Host/furion-data，
-// 也保证每个用例批次拿到全新种子管理员与干净的生命周期状态。
-// 启动成功后写 <dataDir>/real-host-state.json，供 fixtures 读取初始管理员凭据。
-//
-// 用法：
-//   node scripts/real-host-start.mjs
-//   FURION_HOST_PORT=5121 FURION_PREFIX=/admin node scripts/real-host-start.mjs
-//
-// 环境变量：
-//   FURION_HOST_URL            覆盖宿主地址（默认由端口拼出 http://127.0.0.1:<port>）
-//   FURION_HOST_PORT           宿主端口，默认 5120
-//   FURION_PREFIX              路由前缀，默认 /furion
-//   FURION_REAL_HOST_DATA_DIR  数据目录，默认 <tmp>/furion-real-host/data-<port>
-//   FURION_HOST_CONFIGURATION  构建配置，默认 Debug
-//   FURION_HOST_TFM            目标框架，默认 net11.0
-//   FURION_TRUST_POLICY        设置 Furion:PluginHost:PackageTrustPolicy（Strict 用于信任确认专项）
-//   FURION_REAL_HOST_KEEP_DATA 设为 1 时保留现有数据目录（默认每次清空）
+// 真实宿主启动辅助
+// 临时目录保存宿主数据与插件
+// 启动后写 <dataDir>/real-host-state.json
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,8 +25,7 @@ const hostDll = path.join(hostProject, 'bin', configuration, tfm, 'Furion.Sample
 const readinessUrl = hostUrl + prefix + '/zh-CN/login/';
 const identityDataDir = path.join(dataDir, 'furion-identity');
 const initialAdminPath = path.join(identityDataDir, 'initial-admin.json');
-// 身份插件会在初始管理员首次登录成功后删除 initial-admin.json；
-// 启动时先留一份副本，让同一次 e2e 的后续登录仍能读到种子口令。
+// 身份插件首次登录成功后会删除 initial-admin.json，启动时先复制一份
 const adminCopyPath = path.join(dataDir, 'real-host-admin.json');
 const statePath = path.join(dataDir, 'real-host-state.json');
 
@@ -55,7 +34,7 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   process.exit(0);
 }
 
-/** 把前缀规范为前后都带斜杠之前的形式。 */
+/** 把前缀规范为 /xxx 形式 */
 function normalizePrefix(value) {
   const trimmed = value.trim();
   if (trimmed.length === 0) return '/furion';
@@ -71,7 +50,7 @@ if (!fs.existsSync(hostDll)) {
   process.exit(2);
 }
 
-// 端口上已经有宿主响应时先停手：清空数据目录会破坏正在运行的宿主。
+// 端口已有宿主响应就退出，清空数据目录会破坏运行中的宿主
 async function existingHostRunning() {
   try {
     const response = await fetch(hostUrl + prefix + '/auth/providers', { signal: AbortSignal.timeout(1500) });
@@ -114,7 +93,7 @@ const child = spawn('dotnet', [hostDll], {
   stdio: ['ignore', 'pipe', 'pipe']
 });
 
-/** 环形缓冲，启动失败时打印尾部日志。 */
+/** 环形缓冲，启动失败时打印尾部日志 */
 const tail = [];
 function forward(stream, target) {
   let buffer = '';
@@ -139,14 +118,14 @@ child.on('exit', (code, signal) => {
   console.error(`REAL_HOST_EXITED code=${code} signal=${signal}`);
 });
 
-/** 进程退出时尽量带走宿主进程，避免残留端口占用。 */
+/** 进程退出时一并结束宿主进程 */
 function shutdown(reason) {
   if (exited) return;
   console.log('REAL_HOST_STOPPING reason=' + reason);
   try {
     child.kill();
   } catch {
-    /* 已在退出过程中 */
+    /* 进程正在退出 */
   }
   setTimeout(() => {
     if (exited) return;
@@ -163,7 +142,7 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGHUP', () => shutdown('SIGHUP'));
 
-/** 轮询等待控制台登录页可访问。 */
+/** 轮询等登录页可访问 */
 async function waitForReady(timeoutMs = 120_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -181,7 +160,7 @@ async function waitForReady(timeoutMs = 120_000) {
 
 try {
   await waitForReady();
-  // 初始管理员凭据文件由身份插件在启动期写出；就绪后最多再等 10 秒。
+  // 等身份插件写出初始管理员凭据，最多 10 秒
   const credentialDeadline = Date.now() + 10_000;
   while (!fs.existsSync(initialAdminPath) && Date.now() < credentialDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 200));

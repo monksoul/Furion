@@ -2,7 +2,7 @@ import { bareErrorCode, errorCodeMessageKey, errorCodeNextStepKey } from '@/lib/
 
 export { bareErrorCode, errorCodeMessageKey, errorCodeNextStepKey };
 
-/** 响应体的识别方式。 */
+/** 错误分类 */
 export type ApiErrorKind =
   | 'problem'
   | 'trust'
@@ -14,7 +14,7 @@ export type ApiErrorKind =
   | 'aborted'
   | 'unknown';
 
-/** 409 返回的受信拒绝响应体。 */
+/** 409 的信任拒绝响应体 */
 export interface TrustDenial {
   pluginId: string;
   fingerprint: string;
@@ -23,7 +23,7 @@ export interface TrustDenial {
   message: string;
 }
 
-/** 409 返回的保留身份拒绝响应体。 */
+/** 409 的身份拒绝响应体 */
 export interface IdentityDenial {
   pluginId: string;
   reason: string;
@@ -31,7 +31,7 @@ export interface IdentityDenial {
   message: string;
 }
 
-/** 归一化后的 API 失败。 */
+/** API 错误 */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
@@ -41,9 +41,9 @@ export class ApiError extends Error {
   readonly identity: IdentityDenial | null;
   readonly details: unknown;
   readonly body: string | null;
-  /** 后端随响应给出的宿主说明或未应用原因，可能为空。 */
+  /** 后端随响应给出的备注；没有时为 null */
   readonly note: string | null;
-  /** 429 等限流响应声明的等待毫秒数；未声明时为 null。 */
+  /** 限流响应声明的等待毫秒数；没有时为 null */
   readonly retryAfterMs: number | null;
 
   constructor(init: {
@@ -90,7 +90,7 @@ export class ApiError extends Error {
   }
 }
 
-/** 从任意抛出值中读取稳定、非敏感的诊段块。 */
+/** 从任意抛出值中取错误摘要 */
 export function describeError(error: unknown): {
   status: number | null;
   code: string | null;
@@ -114,10 +114,9 @@ export function describeError(error: unknown): {
 }
 
 /**
- * 解析 `Retry-After` 响应头。
+ * 解析 `Retry-After` 响应头
  *
- * 同时接受 delta-seconds 与 HTTP-date；无法解析时返回 null，
- * 已经过期的 HTTP-date 返回 0（表示可以立即重试一次）。
+ * 支持秒数与 HTTP-date；无法解析时返回 null，已过期返回 0
  */
 export function parseRetryAfter(value: string | null | undefined, now: number = Date.now()): number | null {
   if (value === null || value === undefined) return null;
@@ -133,7 +132,7 @@ export function parseRetryAfter(value: string | null | undefined, now: number = 
   return delta > 0 ? delta : 0;
 }
 
-/** 把状态映射为主文案使用的翻译键。 */
+/** 错误到主文案翻译键的映射 */
 export function errorMessageKey(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return 'errors.unknown.message';
@@ -159,7 +158,7 @@ export function errorMessageKey(error: unknown): string {
   }
 }
 
-/** 把状态映射为下一步建议使用的翻译键。 */
+/** 错误到下一步翻译键的映射 */
 export function errorNextStepKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'errors.unknown.next';
   const byCode = errorCodeNextStepKey(error.code);
@@ -180,26 +179,26 @@ export function errorNextStepKey(error: unknown): string {
   }
 }
 
-/** 单次 SWR 失败最多重试的轮数。 */
+/** SWR 最多重试次数 */
 export const MAX_RETRIES = 2;
 
-/** 5xx / 网络抖动的指数退避基数（毫秒）。 */
+/** 5xx 与网络错误的退避基数（毫秒） */
 const RETRY_BASE_MS = 1000;
 
-/** 服务端未声明 Retry-After 时 429 的保守等待。 */
+/** 429 没有 Retry-After 时的等待毫秒数 */
 const RATE_LIMIT_DEFAULT_MS = 5000;
 
-/** 明确不该重试的客户端状态。 */
+/** 不重试的客户端状态 */
 const TERMINAL_STATUSES = new Set([400, 401, 403, 404, 409, 413, 422]);
 
 /**
- * 统一的 SWR 重试策略。
+ * SWR 重试策略
  *
- * - 400/401/403/404/409/413/422、契约不匹配与主动取消：不重试；
- * - 429：优先使用响应头 `Retry-After`，否则固定保守等待；
- * - 5xx 与网络中断：1s、2s 指数退避，最多 {@link MAX_RETRIES} 次。
+ * 400/401/403/404/409/413/422、schema 与 aborted 不重试；
+ * 429 用 `retryAfterMs`，没有时等 5000ms；
+ * 5xx 与网络错误按 1s、2s 退避，最多 {@link MAX_RETRIES} 次
  *
- * 返回 null 表示不再重试；返回毫秒数表示等待该时长后重试。
+ * @returns 重试间隔毫秒数；null 时不重试
  */
 export function retryDelayFor(error: unknown, retryCount: number): number | null {
   if (retryCount >= MAX_RETRIES) return null;

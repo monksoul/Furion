@@ -136,6 +136,20 @@ describe('插件审计视图', () => {
     expect(document.body.textContent).toContain(zhCN.common.loading);
   });
 
+  it('未知审计结果按未识别呈现，不丢失其余记录', async () => {
+    stubApi([{
+      path: '/plugins/audits',
+      body: [
+        { ...AUDITS[0], outcome: 'Archived' },
+        AUDITS[1]
+      ]
+    }]);
+    renderWithIntl(<AuditsView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.plugins.audits.outcomeUnknown)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+  });
+
   it('窄屏降级为列表，结果与复制入口仍可用', async () => {
     stubNarrow();
     stubApi([{ path: '/plugins/audits', body: AUDITS }]);
@@ -165,8 +179,8 @@ describe('插件审计视图', () => {
     renderWithIntl(<PluginsView locale="zh-CN" />);
 
     expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
-    // 页签与卡片标题共用「审计」文案。
-    expect(screen.getAllByText(zhCN.plugins.audits.title).length).toBeGreaterThanOrEqual(2);
+    // 审计由页签标识，内容区不重复渲染同名区块标题。
+    expect(screen.getAllByText(zhCN.plugins.audits.title)).toHaveLength(1);
     expect(screen.getByText(zhCN.plugins.views.list)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.trustedAuthors)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.title)).toBeInTheDocument();

@@ -75,6 +75,16 @@ describe('插件包上传视图', () => {
     expect(screen.getByRole('button', { name: zhCN.plugins.upgradeForm.submit })).toBeInTheDocument();
   });
 
+  it('升级系统插件且缺少信任权限时给出说明并禁用提交', async () => {
+    signIn({ pluginsTrust: false, pluginsManage: false });
+    stubApi([{ path: '/plugins', body: { items: [{ ...PLUGIN_ROWS[0], system: true }] } }]);
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    expect(await screen.findByText(/Demo · 当前版本: 1\.2\.3/)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.systemTrustRequiredTitle)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.upgradeForm.submit })).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('升级目标不在列表时显示选择插件空态', async () => {
     stubApi(pluginRoutes());
     renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="ghost" />);

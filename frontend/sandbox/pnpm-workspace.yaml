@@ -7,7 +7,7 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - lucide-react@1.76.0 || 1.80.0 || 1.82.0
+  - lucide-react@1.76.0 || 1.80.0 || 1.82.0 || 1.86.0
   - '@eloqnt/extractor@0.1.0'
   - '@eloqnt/messages@0.1.0'
   - next-intl@4.15.3 || 4.16.2
@@ -22,5 +22,11 @@ minimumReleaseAgeExclude:
   - postcss@8.5.34
   - recharts@3.11.2
   - '@eslint/config-array@0.23.7'
+  - '@playwright/test@1.65.2'
+  - '@testing-library/user-event@14.6.14'
+  - '@vitejs/plugin-react@6.3.1'
+  - globals@17.15.0
+  - playwright-core@1.65.2
+  - playwright@1.65.2
 overrides:
   '@babel/core@<7.29.1': 7.29.7

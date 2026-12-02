@@ -9,17 +9,17 @@ import { formatDateTime } from '@/lib/format';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 签名卡片属性。 */
+/** 签名属性 */
 export interface PluginSignatureCardProps {
-  /** 包签名块。 */
+  /** 包签名块 */
   signature: PluginDetail['signature'];
-  /** 许可要求；没有许可块时为 null。 */
+  /** 许可要求，没有许可块时为 null */
   licensing: PluginDetail['licensing'];
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 插件签名与许可：签名状态、签名者、指纹、时间与许可要求。 */
+/** 插件签名与许可：状态、签名者、指纹、时间与许可要求 */
 export function PluginSignatureCard({ signature, licensing, locale }: PluginSignatureCardProps) {
   const t = useTranslations('plugins');
 

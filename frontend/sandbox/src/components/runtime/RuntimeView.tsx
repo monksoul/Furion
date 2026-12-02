@@ -7,6 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Code } from '@astryxdesign/core/Code';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
@@ -21,14 +22,10 @@ import { QueryViewNotice } from '@/components/common/QueryViewNotice';
 import { HostView } from '@/components/runtime/HostView';
 import { ConfigView } from '@/components/runtime/ConfigView';
 
-/** 两个运行时视图，顺序即页签顺序。 */
+/** 运行时视图，顺序即页签顺序 */
 const VIEWS = ['host', 'config'] as const;
 
-/**
- * 无权访问运行时工作区时的说明
- *
- * 文案与 CapabilityGate 保持一致；本视图接受两个能力，逐个列出能力名。
- */
+/** 无权访问运行时工作区时的提示 */
 function PermissionNotice({ locale }: { locale: string }) {
   const t = useTranslations('forbidden');
   const runtimeT = useTranslations('runtime');
@@ -60,18 +57,13 @@ function PermissionNotice({ locale }: { locale: string }) {
   );
 }
 
-/** 运行时工作区属性。 */
+/** 运行时工作区属性 */
 export interface RuntimeViewProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 运行时工作区
- *
- * 账号具备 settingsView 或 hostRestart 任一能力即可进入；有 settingsView 时才出现配置页签，
- * 只有重启能力时固定显示宿主视图。缺少两项能力时给出与 CapabilityGate 一致的无权限说明。
- */
+/** 运行时工作区：宿主视图与配置视图 */
 export function RuntimeView({ locale }: RuntimeViewProps) {
   const t = useTranslations('runtime');
   const params = useQueryParams();
@@ -93,19 +85,28 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
     <PageLayout
       title={t('title')}
       description={t('subtitle')}
-      actions={canConfig ? (
-        <QueryTabs
-          label={t('title')}
-          value={view}
-          tabs={[
-            { value: VIEWS[0], label: t('hostView') },
-            { value: VIEWS[1], label: t('configView') }
-          ]}
-        />
-      ) : undefined}
-      headerExtra={notices.length > 0 ? <VStack gap={2} width="100%">{notices}</VStack> : undefined}
+
+      headerExtra={(
+        <VStack gap={2} width="100%">
+          {canConfig ? (
+            <QueryTabs
+              label={t('title')}
+              value={view}
+              tabs={[
+                { value: VIEWS[0], label: t('hostView') },
+                { value: VIEWS[1], label: t('configView') }
+              ]}
+            />
+          ) : null}
+          {notices.length > 0 ? notices : null}
+        </VStack>
+      )}
     >
-      {!canEnter ? <PermissionNotice locale={locale} /> : view === 'config' ? <ConfigView /> : <HostView locale={locale} />}
+      {!canEnter ? (
+        <Section variant="transparent" padding={4}>
+          <PermissionNotice locale={locale} />
+        </Section>
+      ) : view === 'config' ? <ConfigView /> : <HostView locale={locale} />}
     </PageLayout>
   );
 }

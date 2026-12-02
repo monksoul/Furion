@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { LoginView } from '@/components/account/LoginView';
-import { LoginPanel } from '@/components/account/login-panel';
 import { replaceLocation } from '@/components/account/navigation';
 import { renderWithIntl, resetConsoleSession } from '../support/render';
 import { jsonResponse, stubApi } from '../support/api';
@@ -235,9 +234,10 @@ describe('登录页一次性提示', () => {
     expect(alerts.some((alert) => alert.textContent?.includes(zhCN.auth.revokeFailedDescription))).toBe(true);
   });
 
-  it('带返回目标时说明会话已结束', async () => {
+  it('会话过期提示由一次性标记驱动', async () => {
     stubApi([{ path: '/auth/providers', body: [PROVIDER] }]);
-    renderWithIntl(<LoginPanel locale="zh-CN" returnTo="/furion/zh-CN/plugins/" flash={null} />);
+    window.sessionStorage.setItem('furion.sandbox.flash', 'auth.sessionExpired');
+    renderWithIntl(<LoginView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.auth.sessionExpiredTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.auth.sessionExpiredDescription)).toBeInTheDocument();

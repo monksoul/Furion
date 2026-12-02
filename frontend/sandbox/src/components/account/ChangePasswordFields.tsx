@@ -17,21 +17,15 @@ import { useSession } from '@/stores/session';
 import { consoleHref } from '@/lib/api/base';
 import { assignLocation } from '@/components/account/navigation';
 
-/** 自助改密表单属性。 */
+/** 自助改密表单属性 */
 interface ChangePasswordFieldsProps {
-  /** 当前语言，用于回到登录页的路由。 */
+  /** 当前语言 */
   locale: string;
-  /** 控制台挂载前缀。 */
+  /** 控制台挂载前缀 */
   base: string;
 }
 
-/**
- * 自助改密表单
- *
- * 成功后服务端吊销该账号全部令牌，本地会话同时清空，并带提示回到登录页；
- * 失败留在卡片内展示，当前口令错误与策略不满足各自走共享错误码文案。
- * 提交期间全部输入与按钮禁用，错误条由 ErrorState 以 role="alert" 播报。
- */
+/** 自助改密表单，含当前口令、新口令和确认口令 */
 export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps) {
   const t = useTranslations('account');
   const errors = useTranslations();
@@ -54,7 +48,7 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
         try {
           window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.passwordChanged');
         } catch {
-          // 会话存储被禁用只会丢提示，不影响回到登录页。
+          // 会话存储被禁用只会丢提示，不影响回到登录页
         }
         assignLocation(consoleHref(base, locale, 'login'));
       } catch (error) {

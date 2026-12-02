@@ -5,8 +5,12 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = join(root, 'src');
 
-// 注释里禁止出现的过程与理由连接词；工作流、正则与兼容绕过的短原因不受此限。
-const FORBIDDEN = /避免|为了|因为|所以|因此|以便|从而|使得|防止|以免|之所以|由于|于是|以前|原本|改成|修复了|新增了/;
+// 注释中不允许出现的词
+const FORBIDDEN = /避免|为了|因为|所以|因此|以便|从而|使得|防止|以免|之所以|由于|于是|以前|原本|改成|修复了|新增了|设计|过程|思路|方案|演变|修复|历史|之前|原来|不再|改为|调整|新增|兼容|目的|说明|表示|意味着|注意|通过|采用|用于|负责|问题|架构|背景|保证|确保/;
+// 单行注释最大字符数
+const MAX_COMMENT_LINE = 80;
+// 跳过生成文件
+const SKIP = new Set(['src/astryx-themes.ts']);
 const IGNORE = 'furion-comment-ignore:';
 
 function walk(directory) {
@@ -23,6 +27,10 @@ function isCommentLine(line) {
   return /^\s*(\/\/|\/\*|\*)/.test(line);
 }
 
+function commentText(line) {
+  return line.replace(/^\s*(\/\*\*|\/\*|\*|\/\/)/, '').replace(/\*\/\s*$/, '').trim();
+}
+
 function previousMeaningfulLine(lines, index) {
   let cursor = index - 1;
   while (cursor >= 0 && lines[cursor].trim().length === 0) cursor -= 1;
@@ -35,10 +43,19 @@ let propsInterfaceCount = 0;
 
 for (const file of walk(sourceRoot)) {
   const name = relative(root, file).replaceAll('\\', '/');
+  if (SKIP.has(name)) continue;
   const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((line, index) => {
-    if (isCommentLine(line) && FORBIDDEN.test(line) && !line.includes(IGNORE)) {
-      failures.push(name + ':' + (index + 1) + ' 注释含过程或理由连接词');
+    if (!isCommentLine(line) || line.includes(IGNORE)) return;
+    const text = commentText(line);
+    if (FORBIDDEN.test(text)) {
+      failures.push(name + ':' + (index + 1) + ' 注释含过程、设计或理由表达');
+    }
+    if (text.length > MAX_COMMENT_LINE) {
+      failures.push(name + ':' + (index + 1) + ' 注释超过 ' + MAX_COMMENT_LINE + ' 字符');
+    }
+    if (/[。.]$/.test(text)) {
+      failures.push(name + ':' + (index + 1) + ' 注释结尾不要句号');
     }
   });
 
@@ -69,7 +86,7 @@ for (const file of walk(sourceRoot)) {
 
 if (failures.length > 0) {
   console.error('VERIFY_COMMENTS_FAIL count=' + failures.length);
-  for (const failure of failures.slice(0, 40)) console.error('  ' + failure);
+  for (const failure of failures.slice(0, 60)) console.error('  ' + failure);
   process.exit(1);
 }
 

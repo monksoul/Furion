@@ -5,7 +5,7 @@ import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { useTranslations } from 'next-intl';
 
-/** 统一的刷新中提示。 */
+/** 刷新进行中的提示 */
 export function RefreshIndicator() {
   const t = useTranslations('common');
   return (

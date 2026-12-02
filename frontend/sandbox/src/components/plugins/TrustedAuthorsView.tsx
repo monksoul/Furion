@@ -9,12 +9,11 @@ import { Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
+import { Section } from '@astryxdesign/core/Section';
 import { Table, pixel } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -35,7 +34,7 @@ import { LoadingSection } from '@/components/common/LoadingSection';
 import { TrustedAuthorsMobileList } from '@/components/plugins/TrustedAuthorsMobileList';
 import type { TrustedAuthor } from '@/lib/api/schemas';
 
-/** 新增受信作者的输入校验：指纹 64 位十六进制，标签最多 64 字符。 */
+/** 受信作者输入校验：指纹 64 位十六进制，标签最多 64 字符 */
 const AuthorSchema = z.object({
   fingerprint: z.string().trim().regex(/^[0-9A-Fa-f]{64}$/, 'validation.fingerprintFormat'),
   label: z.string().trim().max(64, 'validation.labelMax')
@@ -43,7 +42,7 @@ const AuthorSchema = z.object({
 
 type AuthorValues = z.infer<typeof AuthorSchema>;
 
-/** 受信作者表格：config 来源只读，admin 来源可撤销；指纹可复制。 */
+/** 受信作者表格，config 来源只读 */
 function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
   authors: TrustedAuthor[];
   canTrust: boolean;
@@ -70,7 +69,7 @@ function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
   );
 }
 
-/** 新增受信作者的宿主错误：403/404/400 给专用说明，其余交给通用错误态。 */
+/** 添加受信作者的错误：403/404/400 用专用文案，其余用通用错误 */
 function AddAuthorError({ error }: { error: unknown }) {
   const t = useTranslations('plugins.trust');
   const apiError = error instanceof ApiError ? error : null;
@@ -85,7 +84,7 @@ function AddAuthorError({ error }: { error: unknown }) {
   );
 }
 
-/** 新增受信作者对话框：前端校验 64 位十六进制，宿主错误按状态原样映射。 */
+/** 添加受信作者对话框 */
 function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -98,7 +97,7 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
   const [error, setError] = useState<unknown>(null);
   const form = useForm<AuthorValues>({ resolver: zodResolver(AuthorSchema), defaultValues: { fingerprint: '', label: '' }, mode: 'onSubmit' });
 
-  // 重新打开时清掉上一次的宿主错误，输入内容保留。
+  // 重新打开时清掉上次错误，输入内容保留
   useEffect(() => {
     if (isOpen) setError(null);
   }, [isOpen]);
@@ -134,7 +133,7 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
   );
 }
 
-/** 撤销受信作者确认：只对运行时来源开放，确认后撤销。 */
+/** 撤销受信作者确认框 */
 function RevokeAuthorConfirm({ target, isPending, onConfirm, onOpenChange }: {
   target: TrustedAuthor | null;
   isPending: boolean;
@@ -147,16 +146,10 @@ function RevokeAuthorConfirm({ target, isPending, onConfirm, onOpenChange }: {
   );
 }
 
-/**
- * 受信作者视图
- *
- * 配置来源由宿主配置维护、只读；运行时来源可新增与撤销。
- * 指纹在桌面表格与窄屏列表里都可复制；新增失败按宿主状态码映射说明。
- */
+/** 受信作者视图：表格、添加对话框与撤销确认 */
 export function TrustedAuthorsView() {
   const t = useTranslations('plugins.trust');
   const commonT = useTranslations('common');
-  const pluginsMsgT = useTranslations('plugins');
   const account = useSession((state) => state.account);
   const desktop = useDesktop();
   const authors = useTrustedAuthors();
@@ -164,7 +157,7 @@ export function TrustedAuthorsView() {
   const toast = useToast();
   const [addOpen, setAddOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<TrustedAuthor | null>(null);
-  // 撤销错误留在表格上方；新增错误在对话框内展示。
+  // 撤销错误显示在表格上方，添加错误在对话框内
   const [revokeError, setRevokeError] = useState<unknown>(null);
   const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
   const rows = authors.data ?? [];
@@ -189,17 +182,14 @@ export function TrustedAuthorsView() {
   };
 
   return (
-    <VStack gap={5} width="100%">
-      <Card padding={5}>
+    <VStack gap={0} width="100%">
+      <Section variant="transparent" padding={4}>
         <VStack gap={3}>
-          <HStack gap={2} justify="between" vAlign="start" wrap="wrap">
-            <VStack gap={1}>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Heading level={2}>{pluginsMsgT('trustedAuthors')}</Heading>
-                {authors.data !== undefined ? <Badge variant="neutral" label={t('count', { count: rows.length })} /> : null}
-              </HStack>
+          <HStack gap={3} justify="between" vAlign="center" wrap="wrap" width="100%">
+            <HStack gap={2} vAlign="center" wrap="wrap">
               <Text type="supporting" color="secondary">{t('description')}</Text>
-            </VStack>
+              {authors.data !== undefined ? <Badge variant="neutral" label={t('count', { count: rows.length })} /> : null}
+            </HStack>
             <HStack gap={2} vAlign="center">
               <IconButton label={commonT('refresh')} tooltip={commonT('refresh')} variant="ghost" size="sm" isLoading={authors.isValidating} icon={<Icon icon={RefreshCw} size="sm" />} onClick={() => void authors.mutate()} />
               {canTrust ? <Button label={t('add')} icon={<Icon icon={Plus} size="sm" />} onClick={() => setAddOpen(true)} /> : null}
@@ -223,7 +213,7 @@ export function TrustedAuthorsView() {
             )}
           </AsyncSection>
         </VStack>
-      </Card>
+      </Section>
       <AddAuthorDialog isOpen={addOpen} onOpenChange={setAddOpen} onAdded={handleAdded} />
       <RevokeAuthorConfirm target={revokeTarget} isPending={revoke.isMutating} onOpenChange={(open) => { if (!open) setRevokeTarget(null); }} onConfirm={() => void doRevoke()} />
     </VStack>

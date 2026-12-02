@@ -10,12 +10,12 @@ import '../globals.css';
 
 export const dynamicParams = false;
 
-/** 构建期为每种受支持的语言各生成一套页面。 */
+/** 构建期为每种受支持的语言各生成一套页面 */
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-/** 浏览器标签与技术描述走文案表，不在布局里写死两种语言的字符串。 */
+/** 浏览器标签与技术描述取文案表 */
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('app');
   return {
@@ -28,8 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * 语言段的根布局
  *
- * 首屏主题脚本以阻塞内联脚本注入，在样式表生效前写好根属性，首帧不能出现主题闪烁。
- * 语言与文案由 next-intl 在服务端就绪后一次性下发。
+ * 首屏主题脚本内联注入；语言与文案由 next-intl 在服务端下发
  */
 export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();

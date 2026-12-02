@@ -13,17 +13,17 @@ import { useAdminBase } from '@/lib/location';
 import { SANDBOX_PERMISSIONS, type Capability } from '@/lib/authz';
 import { useSession } from '@/stores/session';
 
-/** 能力门控属性。 */
+/** 能力门控属性 */
 export interface CapabilityGateProps {
-  /** 访问该工作区需要的能力。 */
+  /** 访问该工作区需要的能力 */
   capability: Capability;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
-  /** 具备能力时渲染的工作区内容。 */
+  /** 具备能力时渲染的工作区内容 */
   children: React.ReactNode;
 }
 
-/** 仅当账户具备指定能力时渲染工作区，否则给出无权限说明。 */
+/** 账户具备指定能力时渲染内容，否则显示无权限提示 */
 export function CapabilityGate({ capability, locale, children }: CapabilityGateProps) {
   const t = useTranslations('forbidden');
   const base = useAdminBase(locale);

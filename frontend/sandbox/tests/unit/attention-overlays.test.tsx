@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import zhCN from '../../messages/zh-CN.json';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttentionDrawer } from '@/components/shell/AttentionDrawer';
 import { PluginsAttentionView } from '@/components/plugins/PluginsAttentionView';
 import { goToQueryUrl } from '@/lib/query';
@@ -38,6 +38,14 @@ function openDrawerAtStart(): void {
 }
 
 describe('待处理抽屉按条目类型给出不同动作', () => {
+  // 弹层走 next/dynamic 懒加载；冷缓存下首次导入可能晚于断言窗口，提前加载只影响测试计时。
+  beforeAll(async () => {
+    await Promise.all([
+      import('@/components/plugins/PluginHealthDialog'),
+      import('@/components/plugins/ResidueDiagnosticsDialog')
+    ]);
+  });
+
   beforeEach(() => {
     applyTestTokens();
     signIn();

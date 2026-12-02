@@ -1,4 +1,4 @@
-/** 宿主响应契约的 Zod schema 与类型；实现按领域拆在 ./schemas 下。 */
+/** 宿主响应契约的 Zod schema 与类型 */
 export * from './schemas/shared';
 export * from './schemas/plugin';
 export * from './schemas/health';

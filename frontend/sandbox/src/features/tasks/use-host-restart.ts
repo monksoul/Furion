@@ -7,6 +7,7 @@ import { apiRequest } from '@/lib/api/client';
 import { refreshHealthSurfaces, refreshPluginSurfaces } from '@/lib/api/hooks';
 import { RestartResultSchema } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
+import { useSession } from '@/stores/session';
 import { useTasks } from '@/stores/tasks';
 import { registerTaskController, releaseTaskController } from './controllers';
 import { probeRestartHealth } from './restart-polling';
@@ -14,19 +15,16 @@ import { applyFailure, buildTaskRecord } from './task-updates';
 import type { TaskNotifications } from './use-task-notifications';
 import { reconcileOpenTasks } from './task-reconciliation';
 
-/** 受管重启动作。 */
+/** 受管重启动作 */
 export interface HostRestartActions {
-  /** 执行受管重启，并在页面可见时轮询健康状态直到宿主恢复。 */
+  /** 执行受管重启，并在页面可见时轮询健康状态直到宿主恢复 */
   startRestart: () => Promise<void>;
 }
 
 /**
- * 受管重启任务：提交重启请求并轮询宿主健康。
+ * 受管重启任务：提交重启请求并轮询宿主健康
  *
- * 202 表示新实例已拉起；没有 202 且轮询期间没有观察到健康中断时，
- * 只能给出“已受理、结果待确认”的结论。健康轮询在页面隐藏时暂停，
- * 会话失效（401）时如实标记结果无法核对。后端不暴露实例身份，
- * 健康恢复只能证明“已重新连接”，不能宣称“确认是新实例”。
+ * 202 为新实例已拉起；健康恢复只能证明已重新连接，无法确认实例身份
  *
  * @param notifications 共享的失败提示
  * @returns 引用稳定的重启动作
@@ -35,8 +33,9 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
   const t = useTranslations('task');
   const toast = useToast();
   const { notifyFailure } = notifications;
+  const canHealth = useSession((state) => state.account?.capabilities.healthView === true);
 
-  /** 执行受管重启，并在页面可见时轮询健康状态直到宿主恢复。 */
+  /** 执行受管重启，并在页面可见时轮询健康状态直到宿主恢复 */
   const startRestart = useCallback(async () => {
     const task = buildTaskRecord({
       kind: 'restart',
@@ -50,7 +49,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
 
     try {
       let failureReason: string | null = null;
-      // 202 表示新实例已拉起；超时或网络中断只能说明结果未知，不能据此宣布成功或失败。
+      // 202 为新实例已拉起；超时或网络中断不判定成功或失败
       let launchConfirmed = false;
       try {
         const raw = await apiRequest<unknown>('host/restart', { method: 'POST', signal: controller.signal, timeoutMs: 30_000 });
@@ -87,6 +86,26 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
       }
 
       useTasks.getState().patch(task.id, { status: 'waiting', stage: 'stage.waitingForHost' });
+      if (!canHealth) {
+        // 恢复轮询依赖 health.view；缺少权限时只能给出已受理结论
+        useTasks.getState().patch(task.id, {
+          status: 'accepted',
+          stage: 'stage.accepted',
+          finishedAt: Date.now(),
+          resultPlugins: [],
+          error: {
+            status: null,
+            code: 'console.restart_unverified_no_health',
+            traceId: null,
+            message: 'This account lacks health.view, so host recovery cannot be verified.',
+            messageKey: launchConfirmed ? 'task.restartLaunchNoHealth' : 'task.restartNoHealth',
+            nextStepKey: 'task.restartNoHealthNext'
+          }
+        });
+        refreshHealthSurfaces();
+        refreshPluginSurfaces();
+        return;
+      }
       const { lastStatus, sawOutage, authLost } = await probeRestartHealth(controller.signal);
       const unconfirmed = lastStatus !== null && !launchConfirmed && !sawOutage;
       if (lastStatus === null) {
@@ -155,7 +174,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
     } finally {
       releaseTaskController(task.id);
     }
-  }, [notifyFailure, t, toast]);
+  }, [canHealth, notifyFailure, t, toast]);
 
   return useMemo(() => ({ startRestart }), [startRestart]);
 }

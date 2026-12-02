@@ -7,75 +7,68 @@ import type {
 } from '@/lib/api/schemas';
 import { attentionSeverity, type AttentionKind, type AttentionSeverity } from '@/lib/attention-presentation';
 
-/**
- * 待处理队列的唯一口径。
- *
- * 总览的 Attention 区块与插件待处理页都用这里的构建与计数函数，
- * 两页的条目、数量与排序保持同一口径。
- */
-
-/** 待处理队列中的一项可操作事项。 */
+/** 待处理队列中的一项可操作事项 */
 export interface AttentionItem {
-  /** 稳定标识，按类型与插件拼成。 */
+  /** 稳定标识，按类型与插件拼成 */
   id: string;
-  /** 事项类型。 */
+  /** 事项类型 */
   kind: AttentionKind;
-  /** 排序用严重度，1 最靠前。 */
+  /** 排序用严重度，1 最靠前 */
   severity: AttentionSeverity;
-  /** 插件标识。 */
+  /** 插件标识 */
   pluginId: string;
-  /** 状态值；没有状态时为 null。 */
+  /** 状态值；没有状态时为 null */
   status: string | null;
-  /** 原因值；没有原因时为 null。 */
+  /** `reason` 值；没有时为 null */
   reason: string | null;
 }
 
-/** 五个来源接口返回的台账；未读取的权限面传空数组。 */
+/** 五个来源的台账；未读取的权限面传空数组 */
 export interface AttentionSources {
-  /** 待重启台账。 */
+  /** 待重启台账 */
   restarts?: readonly PendingRestart[];
-  /** 待清理台账。 */
+  /** 待清理台账 */
   cleanup?: readonly PendingCleanup[];
-  /** 清理已放弃的死信。 */
+  /** 清理已放弃的死信 */
   deadLetters?: readonly CleanupDeadLetter[];
-  /** 卸载残留报告。 */
+  /** 卸载残留报告 */
   residue?: readonly Residue[];
-  /** 插件健康列表。 */
+  /** 插件健康列表 */
   health?: readonly PluginHealth[];
 }
 
-/** 按待处理类型统计的数量。 */
+/** 按待处理类型统计的数量 */
 export interface AttentionSummary {
-  /** 全部可操作事项数。 */
+  /** 全部可操作事项数 */
   total: number;
-  /** 待重启条目数。 */
+  /** 待重启条目数 */
   pendingRestarts: number;
-  /** 待清理条目数。 */
+  /** 待清理条目数 */
   pendingCleanup: number;
-  /** 清理已放弃条目数。 */
+  /** 清理已放弃条目数 */
   cleanupBlocked: number;
-  /** 需要关注的残留条目数。 */
+  /** 需要关注的残留条目数 */
   residue: number;
-  /** 健康失败条目数。 */
+  /** 健康失败条目数 */
   healthFailures: number;
 }
 
-/** 四个台账来源，用于判定插件待处理页的空态。 */
+/** 四个台账来源 */
 export interface AttentionLedgers {
-  /** 待重启台账。 */
+  /** 待重启台账 */
   restarts: readonly PendingRestart[];
-  /** 待清理台账。 */
+  /** 待清理台账 */
   cleanup: readonly PendingCleanup[];
-  /** 清理已放弃的死信。 */
+  /** 清理已放弃的死信 */
   deadLetters: readonly CleanupDeadLetter[];
-  /** 卸载残留报告。 */
+  /** 卸载残留报告 */
   residue: readonly Residue[];
 }
 
-/** 合成后的旧版本副本状态值，只用于排序与文案。 */
+/** 旧版本副本的合成状态值，只参与排序与文案 */
 const STALE_BACKUP_STATUS = 'stale-backup';
 
-/** 健康失败事项；健康状态已排除 healthy。 */
+/** 健康失败事项；已排除 healthy */
 function healthItems(health: readonly PluginHealth[]): AttentionItem[] {
   return health
     .filter((entry) => entry.status !== 'healthy')
@@ -89,7 +82,7 @@ function healthItems(health: readonly PluginHealth[]): AttentionItem[] {
     }));
 }
 
-/** 卸载残留事项；干净但留有备份目录也算一条。 */
+/** 卸载残留事项；干净但有备份目录也算一条 */
 function residueItems(residue: readonly Residue[]): AttentionItem[] {
   return residue
     .filter((entry) => entry.staleBackup || (entry.status !== 'clean' && entry.status !== 'no-load-context'))
@@ -106,7 +99,7 @@ function residueItems(residue: readonly Residue[]): AttentionItem[] {
     });
 }
 
-/** 待重启事项；插件标识来自待重启台账。 */
+/** 待重启事项 */
 function restartItems(restarts: readonly PendingRestart[]): AttentionItem[] {
   return restarts.map((entry) => ({
     id: 'restart:' + entry.pluginId,
@@ -118,7 +111,7 @@ function restartItems(restarts: readonly PendingRestart[]): AttentionItem[] {
   }));
 }
 
-/** 待清理事项；没有状态与原因。 */
+/** 待清理事项；没有状态与 `reason` */
 function cleanupItems(cleanup: readonly PendingCleanup[]): AttentionItem[] {
   return cleanup.map((entry) => ({
     id: 'cleanup:' + entry.pluginId,
@@ -130,7 +123,7 @@ function cleanupItems(cleanup: readonly PendingCleanup[]): AttentionItem[] {
   }));
 }
 
-/** 放弃清理的死信；自动清理已放弃，需要人工处理。 */
+/** 放弃清理的死信；需要人工处理 */
 function cleanupBlockedItems(deadLetters: readonly CleanupDeadLetter[]): AttentionItem[] {
   return deadLetters.map((entry) => ({
     id: 'cleanup-blocked:' + entry.pluginId,
@@ -143,9 +136,9 @@ function cleanupBlockedItems(deadLetters: readonly CleanupDeadLetter[]): Attenti
 }
 
 /**
- * 把五个台账合并成一份按严重度排序的待处理列表。
+ * 合并五个台账，按严重度排序
  *
- * 严重度相同时按插件标识排序；每一项都只来自后端已返回的证据。
+ * 严重度相同时按插件标识排序
  *
  * @param sources 台账数据；未读取的权限面省略
  * @returns 已排序的待处理事项
@@ -161,10 +154,10 @@ export function buildAttentionItems(sources: AttentionSources): AttentionItem[] 
 }
 
 /**
- * 统计待处理事项数量。
+ * 统计待处理事项数量
  *
  * @param items 已合并的待处理事项
- * @returns 总数与分类型数量
+ * @returns 总数与各类型数量
  */
 export function summarizeAttention(items: readonly Pick<AttentionItem, 'kind'>[]): AttentionSummary {
   const summary: AttentionSummary = {
@@ -197,13 +190,12 @@ export function summarizeAttention(items: readonly Pick<AttentionItem, 'kind'>[]
 }
 
 /**
- * 四个台账是否都无待处理项。
+ * 四个台账是否都没有待处理项
  *
- * 残留报告为空不算干净：必须存在报告且逐条为 clean、没有旧版本副本，
- * 才允许显示正向空态。
+ * 残留报告为空不算干净；每条都必须为 `clean` 且没有旧版本副本
  *
  * @param ledgers 四个台账
- * @returns 可以显示“全部干净”时为真
+ * @returns 全部干净时为 true
  */
 export function isLedgerAttentionClear(ledgers: AttentionLedgers): boolean {
   return ledgers.restarts.length === 0

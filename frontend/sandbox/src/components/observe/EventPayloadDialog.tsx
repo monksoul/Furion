@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { Token } from '@astryxdesign/core/Token';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -15,22 +14,17 @@ import { AppDialog } from '@/components/common/AppDialog';
 import { LogLevelBadge } from '@/components/common/LogLevelBadge';
 import type { EventRow } from '@/lib/api/schemas';
 
-/** 事件负载对话框属性。 */
+/** 事件负载对话框属性 */
 export interface EventPayloadDialogProps {
-  /** 当前查看的事件；null 表示关闭。 */
+  /** 当前查看的事件，null 时关闭 */
   event: EventRow | null;
-  /** 当前语言，用于时间格式化。 */
+  /** 当前语言 */
   locale: string;
-  /** 关闭回调。 */
+  /** 关闭回调 */
   onClose: () => void;
 }
 
-/**
- * 事件负载对话框
- *
- * 合法 JSON 按 JSON 高亮；超过 4 KiB 被截断的负载可能不是合法 JSON，
- * 此时保留原文并说明原因。
- */
+/** 事件负载对话框 */
 export function EventPayloadDialog({ event, locale, onClose }: EventPayloadDialogProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
@@ -60,9 +54,7 @@ export function EventPayloadDialog({ event, locale, onClose }: EventPayloadDialo
             <LogLevelBadge level={event.level} label={levelLabel(event.level)} />
             <Text type="supporting" color="secondary">{formatDateTime(event.timestampUtc, locale)}</Text>
           </HStack>
-          <Card variant="muted" padding={4}>
-            <CodeBlock code={payload.text ?? '—'} language={payload.isJson ? 'json' : 'plaintext'} container="section" hasLanguageLabel={false} isWrapped width="100%" />
-          </Card>
+          <CodeBlock code={payload.text ?? '—'} language={payload.isJson ? 'json' : 'plaintext'} container="card" hasLanguageLabel={false} isWrapped width="100%" />
           {payload.text !== null && !payload.isJson ? (
             <Text type="supporting" color="secondary">{t('eventDataPlainText')}</Text>
           ) : null}

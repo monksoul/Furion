@@ -19,18 +19,13 @@ import { LoadingSection } from '@/components/common/LoadingSection';
 import { LoginSchema, loginErrorMessage, type LoginValues } from '@/components/account/login-model';
 import { useLoginSubmit } from '@/components/account/use-login-submit';
 
-/** 登录表单属性。 */
+/** 登录表单属性 */
 export interface LoginFormProps {
-  /** 登录成功后跳回的站内地址。 */
+  /** 登录成功后跳回的站内地址 */
   returnTo: string;
 }
 
-/**
- * 凭据登录表单
- *
- * 认证方式来自 GET /auth/providers：单个时只显示说明，多个时用下拉选择。
- * 表单区独立处理加载、失败、无认证方式与可提交四种状态，提交失败留在页内展示。
- */
+/** 登录表单，含认证方式、用户名、密码和登录按钮 */
 export function LoginForm({ returnTo }: LoginFormProps) {
   const t = useTranslations();
   const providers = useAuthProviders();

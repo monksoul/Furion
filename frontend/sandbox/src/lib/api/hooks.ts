@@ -1,6 +1,6 @@
 'use client';
 
-/** 管理面查询 hooks 的唯一入口；实现按领域拆在 ./queries 下。 */
+/** 管理面查询 hooks */
 export { apiKeys } from '@/lib/api/keys';
 export {
   clearPluginHealth,

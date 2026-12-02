@@ -33,28 +33,25 @@ import { PluginDocumentsPanel } from '@/components/plugins/PluginDocumentsPanel'
 import type { PluginDestructiveAction } from '@/components/plugins/PluginRowActions';
 import type { PluginDetail as PluginDetailModel } from '@/lib/api/schemas';
 
-/** 插件详情属性。 */
+/** 插件详情属性 */
 export interface PluginDetailProps {
-  /** 插件 ID。 */
+  /** 插件 ID */
   pluginId: string;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
-  /** URL 带来的一次性动作，处理后再清除。 */
+  /** URL 带来的一次性动作 */
   action: string | null;
-  /** 一次性动作被处理后的回调。 */
+  /** 一次性动作处理后的回调 */
   onActionHandled: () => void;
+  /** 返回插件列表 */
+  onBack: () => void;
 }
 
-/** URL 一次性动作可取的取值集合，用于忽略未知值。 */
+/** URL 一次性动作的取值集合 */
 const URL_ACTIONS: readonly string[] = ['enable', ...PLUGIN_ACTIONS];
 
-/**
- * 插件详情
- *
- * 只做数据编排与动作判定：头部、动作条、运行状态、简介、部署、依赖、签名、
- * 端点、文档与健康各自在独立组件里渲染。动作可用性来自与行内菜单共享的纯函数。
- */
-export function PluginDetail({ pluginId, locale, action, onActionHandled }: PluginDetailProps) {
+/** 插件详情：组合头部、动作条、运行状态与各信息分区 */
+export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack }: PluginDetailProps) {
   const t = useTranslations('plugins');
   const account = useSession((state) => state.account);
   const detail = usePluginDetail(pluginId);
@@ -85,7 +82,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled }: Plug
       handledActionRef.current = null;
       return;
     }
-    // 详情未就绪时保留 action，数据到达后再处理。
+    // 详情数据未就绪时先保留 action
     if (plugin === undefined || matrix === null) return;
     if (!URL_ACTIONS.includes(action)) {
       onActionHandled();
@@ -119,7 +116,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled }: Plug
   const canReEnable = matrix.enable.status === 'available';
 
   return (
-    <VStack gap={5} width="100%">
+    <VStack gap={0} width="100%">
       <PluginDetailHeader
         plugin={plugin}
         publicPath={publicPath}
@@ -130,6 +127,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled }: Plug
           { pluginId: plugin.identity.pluginId, name: plugin.identity.name, system: plugin.deployment.system },
           false
         )}
+        onBack={onBack}
         actions={(
           <PluginActions
             plugin={plugin}
@@ -145,7 +143,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled }: Plug
 
       <PluginLastReceipt pluginId={pluginId} locale={locale} />
 
-      <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={5}>
+      <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0}>
         <PluginAboutCard about={plugin.about} />
         <PluginDeploymentCard deployment={plugin.deployment} />
         <PluginDependenciesCard dependencies={plugin.dependencies} nugetPackages={plugin.nugetPackages} />

@@ -1,21 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Card } from '@astryxdesign/core/Card';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
+import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
+import { PageSection } from '@/components/common/PageSection';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import type { Account } from '@/lib/api/schemas';
 import type { Capability } from '@/lib/authz';
 
-/**
- * 能力分组
- *
- * 分组只负责呈现顺序，能力判定仍由权限码派生结果决定。
- */
+/** 能力分组，按组显示能力行 */
 const CAPABILITY_GROUPS: ReadonlyArray<{ key: string; capabilities: readonly Capability[] }> = [
   {
     key: 'groupPlugins',
@@ -37,60 +34,65 @@ const CAPABILITY_GROUPS: ReadonlyArray<{ key: string; capabilities: readonly Cap
   { key: 'groupHost', capabilities: ['hostRestart'] }
 ];
 
-/** 全部能力项，顺序与分组展示一致。 */
+/** 全部能力项，顺序与分组展示一致 */
 const ALL_CAPABILITIES = CAPABILITY_GROUPS.flatMap((group) => group.capabilities);
 
-/** 权限卡属性。 */
-export interface AccountPermissionsCardProps {
-  /** 当前账户；能力与原始权限码都由访问令牌声明派生。 */
+/** 权限与能力区块属性 */
+export interface AccountPermissionsSectionProps {
+  /** 当前账户；能力与原始权限码都由访问令牌声明派生 */
   account: Account;
 }
 
-/**
- * 权限与能力卡
- *
- * 14 项能力按五个分组列出授予结果，原始权限码默认折叠；没有原始码时给出空态说明。
- * 数据来自访问令牌声明，没有请求四态；界面结果只决定入口是否可见，最终拒绝由服务端判定。
- */
-export function AccountPermissionsCard({ account }: AccountPermissionsCardProps) {
+/** 单个能力分组列表 */
+function CapabilityGroup({ group, account, t }: {
+  group: (typeof CAPABILITY_GROUPS)[number];
+  account: Account;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  return (
+    <List
+      hasDividers
+      density="compact"
+      header={<Heading level={4}>{t(group.key)}</Heading>}
+    >
+      {group.capabilities.map((capability) => (
+        <ListItem
+          key={capability}
+          label={t('cap_' + capability)}
+          endContent={
+            <StatusLabel
+              label={account.capabilities[capability] ? t('capabilityGranted') : t('capabilityDenied')}
+              tone={account.capabilities[capability] ? 'success' : 'neutral'}
+            />
+          }
+        />
+      ))}
+    </List>
+  );
+}
+
+/** 权限与能力区块，按分组列出能力授予结果 */
+export function AccountPermissionsSection({ account }: AccountPermissionsSectionProps) {
   const t = useTranslations('account');
   const granted = ALL_CAPABILITIES.filter((capability) => account.capabilities[capability]).length;
+  const [pluginsGroup, ...restGroups] = CAPABILITY_GROUPS;
 
   return (
-    <Card padding={5}>
+    <PageSection title={t('permissions')} description={t('permissionsDescription')}>
       <VStack gap={4}>
-        <VStack gap={1}>
-          <Heading level={2}>{t('permissions')}</Heading>
-          <Text type="supporting" color="secondary">{t('permissionsDescription')}</Text>
-          <Text type="supporting">{t('capabilitySummary', { granted, total: ALL_CAPABILITIES.length })}</Text>
-        </VStack>
+        <Text type="supporting">{t('capabilitySummary', { granted, total: ALL_CAPABILITIES.length })}</Text>
         <VStack gap={1}>
           <Heading level={3}>{t('capabilities')}</Heading>
           <Text type="supporting" color="secondary">{t('permissionSource')}</Text>
         </VStack>
-        <VStack gap={4}>
-          {CAPABILITY_GROUPS.map((group) => (
-            <List
-              key={group.key}
-              hasDividers
-              density="compact"
-              header={<Heading level={4}>{t(group.key)}</Heading>}
-            >
-              {group.capabilities.map((capability) => (
-                <ListItem
-                  key={capability}
-                  label={t('cap_' + capability)}
-                  endContent={
-                    <StatusLabel
-                      label={account.capabilities[capability] ? t('capabilityGranted') : t('capabilityDenied')}
-                      tone={account.capabilities[capability] ? 'success' : 'neutral'}
-                    />
-                  }
-                />
-              ))}
-            </List>
-          ))}
-        </VStack>
+        <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
+          {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
+          <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
+            {restGroups.map((group) => (
+              <CapabilityGroup key={group.key} group={group} account={account} t={t} />
+            ))}
+          </Grid>
+        </Grid>
         <Collapsible
           defaultIsOpen={false}
           trigger={<Text type="supporting" color="secondary">{t('rawPermissions')}</Text>}
@@ -111,6 +113,6 @@ export function AccountPermissionsCard({ account }: AccountPermissionsCardProps)
           </VStack>
         </Collapsible>
       </VStack>
-    </Card>
+    </PageSection>
   );
 }

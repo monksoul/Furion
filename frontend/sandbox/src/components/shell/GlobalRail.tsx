@@ -25,21 +25,13 @@ import { useHealthLabel } from '@/hooks/use-health-label';
 import { healthDotTone } from '@/lib/status-tone';
 import { railWidth } from '@/components/shell/rail.stylex';
 
-/** 一级导航属性。 */
+/** 一级导航属性 */
 interface GlobalRailProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
 }
 
-/**
- * 一级工作区导航
- *
- * 六个工作域按「工作区 / 系统」分组，条目按能力显示。待处理入口在顶栏计数按钮，
- * 快捷键帮助在账户菜单，两者都不占用导航。折叠宽度 72px、展开 200px，
- * 折叠状态由偏好存储持久化；窄屏交给 AppShell 的抽屉渲染。
- *
- * @param props.locale 当前语言
- */
+/** 一级工作区导航，按权限显示各工作区入口 */
 export function GlobalRail({ locale }: GlobalRailProps) {
   const t = useTranslations('rail');
   const healthLabel = useHealthLabel();

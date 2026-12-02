@@ -98,7 +98,13 @@ function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMP
 function renderDetail(options: { action?: string; onActionHandled?: () => void } = {}) {
   const onActionHandled = options.onActionHandled ?? vi.fn();
   renderWithIntl(
-    <PluginDetail pluginId="demo" locale="zh-CN" action={options.action ?? null} onActionHandled={onActionHandled} />
+    <PluginDetail
+      pluginId="demo"
+      locale="zh-CN"
+      action={options.action ?? null}
+      onActionHandled={onActionHandled}
+      onBack={vi.fn()}
+    />
   );
   return { onActionHandled };
 }
@@ -169,7 +175,7 @@ describe('插件详情动作显隐', () => {
     expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonDeveloper).length).toBeGreaterThan(0);
   });
 
-  it('系统插件缺少信任权限时保留信任提示，破坏性菜单项禁用而升级仍可用', async () => {
+  it('系统插件缺少信任权限时保留信任提示，重载、升级与卸载都禁用', async () => {
     signIn({ pluginsTrust: false, pluginsManage: false });
     stubApi(routes(pluginDetail({ system: true })));
     renderDetail();
@@ -181,7 +187,7 @@ describe('插件详情动作显隐', () => {
     const menu = await openMoreMenu();
     expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toHaveAttribute('aria-disabled', 'true');
     expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.upgrade) })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.upgrade) })).toHaveAttribute('aria-disabled', 'true');
     expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonSystemTrust).length).toBeGreaterThan(0);
   });
 

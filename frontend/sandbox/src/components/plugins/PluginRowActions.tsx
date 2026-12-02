@@ -21,19 +21,13 @@ import {
 } from '@/lib/plugin-actions';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 行内菜单可发起的动作；查看详情不属于生命周期动作。 */
+/** 行内菜单的动作，含查看详情 */
 export type PluginRowAction = 'view' | PluginActionKind;
 
-/** 需要确认框的破坏性动作。 */
+/** 破坏性动作，需要确认 */
 export type PluginDestructiveAction = 'disable' | 'reload' | 'uninstall';
 
-/**
- * 动作图标。
- *
- * 行内菜单与详情菜单共用同一套图标，两处外观保持一致。
- *
- * @param props.action 生命周期动作
- */
+/** 动作对应的图标 */
 export function PluginActionIcon({ action }: { action: PluginActionKind }): ReactNode {
   switch (action) {
     case 'enable': return <Icon icon={Play} size="sm" />;
@@ -44,20 +38,15 @@ export function PluginActionIcon({ action }: { action: PluginActionKind }): Reac
   }
 }
 
-/** 行内动作菜单属性。 */
+/** 行内动作菜单属性 */
 export interface PluginRowActionMenuProps {
-  /** 列表行数据。 */
+  /** 列表行数据 */
   plugin: PluginRow;
-  /** 选中菜单项后的回调。 */
+  /** 选中菜单项后的回调 */
   onAction: (action: PluginRowAction) => void;
 }
 
-/**
- * 行内动作菜单
- *
- * 图标按钮触发，任何宽度下都可用；菜单项按共享的动作矩阵显示或禁用，
- * 禁用项带一句原因。行内点击不冒泡到整行，行点击仍然进入详情。
- */
+/** 行内动作菜单，禁用项带禁用理由 */
 export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuProps) {
   const t = useTranslations('plugins');
   const capabilities = useSession((state) => state.account?.capabilities);
@@ -84,7 +73,7 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
   ];
   for (const action of PLUGIN_ACTIONS) {
     const state = matrix[action];
-    // 权限不足直接不渲染；禁用项保留原因，用户无需反复尝试必然失败的动作。
+    // 无权使用的动作不显示，禁用项带禁用理由
     if (state.status === 'hidden') continue;
     items.push({
       label: t(pluginActionLabelKey(action)),
@@ -111,7 +100,7 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
           variant="ghost"
           size="sm"
           onClickCapture={(event) => {
-            // 行是进入详情的点击区域：菜单的任何点击都不触发整行动作。
+            // 菜单点击不冒泡到整行
             event.stopPropagation();
             triggerProps.onClickCapture(event);
           }}
@@ -121,31 +110,26 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
   );
 }
 
-/** 生命周期确认框属性。 */
+/** 生命周期确认框属性 */
 export interface PluginLifecycleConfirmProps {
-  /** 目标插件；为空时关闭。 */
+  /** 目标插件，为 null 时关闭 */
   plugin: { pluginId: string; name: string; system: boolean } | null;
-  /** 待确认的破坏性动作；为空时关闭。 */
+  /** 待确认的破坏性动作，为 null 时关闭 */
   action: PluginDestructiveAction | null;
-  /** 关闭确认框。 */
+  /** 关闭确认框 */
   onClose: () => void;
-  /** 卸载提交后的回调，例如详情页回到列表。 */
+  /** 卸载提交后的回调 */
   onUninstalled?: () => void;
 }
 
-/**
- * 生命周期确认框
- *
- * 禁用、重载与卸载统一走这里：执行复用 `useLifecycleTask` 的任务与回执，
- * 不自行发请求。系统插件要求逐字输入插件标识，卸载可勾选同时删除数据目录。
- */
+/** 生命周期确认框：禁用、重载与卸载 */
 export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled }: PluginLifecycleConfirmProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const { startLifecycle } = useTaskActions();
   const [removeData, setRemoveData] = useState(false);
 
-  // 关闭后回到默认：不删除插件数据。
+  // 关闭后重置为不删除数据
   useEffect(() => {
     if (plugin === null || action === null) setRemoveData(false);
   }, [plugin, action]);

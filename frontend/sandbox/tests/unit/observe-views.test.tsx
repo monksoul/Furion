@@ -119,7 +119,8 @@ describe('事件视图', () => {
     expect(await screen.findByText('生命周期事件')).toBeInTheDocument();
     const table = screen.getByRole('table');
     expect(within(table).getByText('demo')).toBeInTheDocument();
-    expect(within(table).getByText(zhCN.observe.eventPublisher + ': furion')).toBeInTheDocument();
+    expect(within(table).getByText(zhCN.observe.eventPublisher + ': ' + zhCN.common.hostScope)).toBeInTheDocument();
+    expect(within(table).queryByText(zhCN.observe.eventPublisher + ': furion')).toBeNull();
     expect(within(table).getByText('solo')).toBeInTheDocument();
     expect(within(table).getAllByText(/^发布者: /)).toHaveLength(1);
   });

@@ -4,10 +4,9 @@ import { create } from 'zustand';
 import type { Account } from '@/lib/api/schemas';
 
 /**
- * 控制台外壳的认证状态。
+ * 控制台外壳的认证状态
  *
- * `booting` 是恢复浏览器会话的过渡态；`unavailable` 表示宿主暂时不可达，
- * 与「未登录」区分开，界面给出的下一步不同。
+ * `booting` 为恢复浏览器会话中；`unavailable` 为宿主暂时不可达
  */
 export type SessionStatus = 'booting' | 'anonymous' | 'authenticated' | 'unavailable';
 
@@ -20,7 +19,7 @@ interface SessionState {
   setUnavailable: () => void;
 }
 
-/** 当前会话与账户能力；全站唯一来源。 */
+/** 当前会话与账户能力 */
 export const useSession = create<SessionState>()((set) => ({
   status: 'booting',
   account: null,

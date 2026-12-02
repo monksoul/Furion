@@ -3,10 +3,10 @@ import type { CurrentUser } from './auth';
 import { NullableText } from './shared';
 
 /**
- * 受信作者行。
+ * 受信作者行
  *
- * `source` 只有 config（配置静态受信，不可撤销）与 admin（运行时批准）两种；
- * `approvedBy` 对配置来源为 null。
+ * `source` 取 config（静态受信，不可撤销）或 admin（运行时批准）；
+ * `approvedBy` 对 config 为 null
  */
 export const TrustedAuthorSchema = z.object({
   fingerprint: z.string(),
@@ -16,13 +16,13 @@ export const TrustedAuthorSchema = z.object({
 }).loose();
 export type TrustedAuthor = z.infer<typeof TrustedAuthorSchema>;
 
-/** 受信作者列表；后端返回裸数组。 */
+/** 受信作者列表；后端返回裸数组 */
 export const TrustedAuthorListSchema = z.array(TrustedAuthorSchema);
 
 /**
- * 批准受信作者请求体。
+ * 批准受信作者请求体
  *
- * 指纹必须是 64 位十六进制（大小写均可，服务端统一归一化为大写）；label 可省略或为 null。
+ * 指纹为 64 位十六进制；`label` 可省略或为 null
  */
 export const TrustedAuthorApproveRequestSchema = z.object({
   fingerprint: z.string().regex(/^[0-9A-Fa-f]{64}$/),
@@ -30,14 +30,14 @@ export const TrustedAuthorApproveRequestSchema = z.object({
 }).loose();
 export type TrustedAuthorApproveRequest = z.infer<typeof TrustedAuthorApproveRequestSchema>;
 
-/** 生命周期操作结果；`state` 只有 completed 与 uninstalling 两个值。 */
+/** 生命周期操作结果；`state` 只有 completed 与 uninstalling 两个值 */
 export const OperationResultSchema = z.object({
   plugins: z.array(z.string()),
   state: z.enum(['completed', 'uninstalling'])
 }).loose();
 export type OperationResult = z.infer<typeof OperationResultSchema>;
 
-/** 宿主重启响应；202 表示新实例已拉起，503 表示未拉起。 */
+/** 宿主重启响应；202 为新实例已拉起，503 为未拉起 */
 export const RestartResultSchema = z.object({
   restarted: z.boolean(),
   failureReason: NullableText
@@ -47,8 +47,7 @@ export type RestartResult = z.infer<typeof RestartResultSchema>;
 /**
  * 控制台动作能力
  *
- * 由访问令牌的权限声明派生，与后端权限码一一对应；
- * 字段为 true 只表示“界面允许发起”，最终仍由服务端裁决。
+ * 与后端权限码一一对应；true 时界面允许发起，服务端仍会校验
  */
 export interface Capabilities {
   pluginsView: boolean;
@@ -67,11 +66,15 @@ export interface Capabilities {
   hostRestart: boolean;
 }
 
-/** 账户载荷：身份、租户与本控制台可用的权限。 */
+/** 账户载荷：身份、租户与本控制台可用的权限 */
 export interface Account {
   user: CurrentUser;
   tenantId: string | null;
   sandboxVersion: string;
   permissions: string[];
   capabilities: Capabilities;
+  /** 账号是否强制改密；为 true 时除自助改密外的管理端点都会被拒绝 */
+  mustChangePassword: boolean;
+  /** 令牌声明了管理权限、但宿主拒绝引导探测时为 true；界面按单页处理 */
+  managingBlocked: boolean;
 }

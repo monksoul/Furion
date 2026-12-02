@@ -30,8 +30,8 @@ export const ALL_CAPABILITIES: Capabilities = {
   hostRestart: true
 };
 
-/** 写入已登录会话；默认全部能力可用。 */
-export function signIn(capabilities: Partial<Capabilities> = {}): Account {
+/** 写入已登录会话；默认全部能力可用、不处于强制改密或管理面阻断状态。 */
+export function signIn(capabilities: Partial<Capabilities> = {}, mustChangePassword = false, managingBlocked = false): Account {
   const account: Account = {
     user: {
       id: '1',
@@ -43,7 +43,9 @@ export function signIn(capabilities: Partial<Capabilities> = {}): Account {
     tenantId: 'default',
     sandboxVersion: '6.0.0',
     permissions: [],
-    capabilities: { ...ALL_CAPABILITIES, ...capabilities }
+    capabilities: { ...ALL_CAPABILITIES, ...capabilities },
+    mustChangePassword,
+    managingBlocked
   };
   useSession.getState().setAuthenticated(account);
   return account;

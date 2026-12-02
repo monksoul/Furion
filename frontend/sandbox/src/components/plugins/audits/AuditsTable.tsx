@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Card } from '@astryxdesign/core/Card';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
@@ -11,86 +10,79 @@ import { CopyButton } from '@/components/common/CopyButton';
 import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
 import type { AuditEntry } from '@/lib/api/schemas';
 
-/** 审计记录表格属性。 */
+/** 审计记录表格属性 */
 export interface AuditsTableProps {
-  /** 审计记录，宿主已按时间从新到旧排序。 */
+  /** 审计记录，按时间从新到旧 */
   entries: AuditEntry[];
-  /** 当前语言，用于时间格式化。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 审计记录表格
- *
- * 桌面端按列展示时间、操作者、动作、目标、结果、状态码与请求标识。
- * 状态码只作为落盘时的记录展示，含义由页面顶部说明承担；请求标识可复制。
- */
+/** 审计记录表格 */
 export function AuditsTable({ entries, locale }: AuditsTableProps) {
   const t = useTranslations('plugins.audits');
   const density = useTableDensity();
   const rows = entries.map((entry, index) => ({ ...entry, __rowId: index }));
   return (
-    <Card padding={5}>
-      <Table
-        data={rows}
-        density={density}
-        dividers="rows"
-        hasHover
-        textOverflow="truncate"
-        columns={[
-          {
-            key: 'timestampUtc',
-            header: t('columnTime'),
-            width: pixel(170),
-            renderCell: (row) => <Text type="body" hasTabularNumbers>{formatDateTime(String(row.timestampUtc ?? ''), locale)}</Text>
-          },
-          {
-            key: 'operator',
-            header: t('columnOperator'),
-            width: proportional(1, { minWidth: 90 }),
-            renderCell: (row) => <Text type="body" maxLines={1}>{String(row.operator ?? '')}</Text>
-          },
-          {
-            key: 'action',
-            header: t('columnAction'),
-            width: proportional(1, { minWidth: 130 }),
-            renderCell: (row) => <Text type="code" maxLines={1}>{String(row.action ?? '')}</Text>
-          },
-          {
-            key: 'target',
-            header: t('columnTarget'),
-            width: proportional(1, { minWidth: 110 }),
-            renderCell: (row) => typeof row.target !== 'string' || row.target.length === 0
-              ? <Text type="supporting" color="secondary">—</Text>
-              : <Text type="code" maxLines={1}>{row.target}</Text>
-          },
-          {
-            key: 'outcome',
-            header: t('columnOutcome'),
-            width: pixel(100),
-            renderCell: (row) => <AuditOutcomeBadge outcome={String(row.outcome ?? '')} />
-          },
-          {
-            key: 'statusCode',
-            header: t('columnStatusCode'),
-            width: pixel(80),
-            renderCell: (row) => <Text type="body" hasTabularNumbers>{String(row.statusCode ?? '')}</Text>
-          },
-          {
-            key: 'requestId',
-            header: t('columnRequestId'),
-            width: proportional(2, { minWidth: 170 }),
-            renderCell: (row) => typeof row.requestId !== 'string' || row.requestId.length === 0
-              ? <Text type="supporting" color="secondary">—</Text>
-              : (
-                <HStack gap={1} vAlign="center">
-                  <Text type="code" maxLines={1}>{row.requestId}</Text>
-                  <CopyButton text={row.requestId} label={t('copyRequestId')} />
-                </HStack>
-              )
-          }
-        ]}
-      />
-    </Card>
+    <Table
+      data={rows}
+      density={density}
+      dividers="rows"
+      hasHover
+      textOverflow="truncate"
+      columns={[
+        {
+          key: 'timestampUtc',
+          header: t('columnTime'),
+          width: pixel(170),
+          renderCell: (row) => <Text type="body" hasTabularNumbers>{formatDateTime(String(row.timestampUtc ?? ''), locale)}</Text>
+        },
+        {
+          key: 'operator',
+          header: t('columnOperator'),
+          width: proportional(1, { minWidth: 90 }),
+          renderCell: (row) => <Text type="body" maxLines={1}>{String(row.operator ?? '')}</Text>
+        },
+        {
+          key: 'action',
+          header: t('columnAction'),
+          width: proportional(1, { minWidth: 130 }),
+          renderCell: (row) => <Text type="code" maxLines={1}>{String(row.action ?? '')}</Text>
+        },
+        {
+          key: 'target',
+          header: t('columnTarget'),
+          width: proportional(1, { minWidth: 110 }),
+          renderCell: (row) => typeof row.target !== 'string' || row.target.length === 0
+            ? <Text type="supporting" color="secondary">—</Text>
+            : <Text type="code" maxLines={1}>{row.target}</Text>
+        },
+        {
+          key: 'outcome',
+          header: t('columnOutcome'),
+          width: pixel(100),
+          renderCell: (row) => <AuditOutcomeBadge outcome={String(row.outcome ?? '')} />
+        },
+        {
+          key: 'statusCode',
+          header: t('columnStatusCode'),
+          width: pixel(80),
+          renderCell: (row) => <Text type="body" hasTabularNumbers>{String(row.statusCode ?? '')}</Text>
+        },
+        {
+          key: 'requestId',
+          header: t('columnRequestId'),
+          width: proportional(2, { minWidth: 170 }),
+          renderCell: (row) => typeof row.requestId !== 'string' || row.requestId.length === 0
+            ? <Text type="supporting" color="secondary">—</Text>
+            : (
+              <HStack gap={1} vAlign="center">
+                <Text type="code" maxLines={1}>{row.requestId}</Text>
+                <CopyButton text={row.requestId} label={t('copyRequestId')} />
+              </HStack>
+            )
+        }
+      ]}
+    />
   );
 }

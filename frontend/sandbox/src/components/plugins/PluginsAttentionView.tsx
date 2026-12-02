@@ -5,12 +5,11 @@ import { useTranslations } from 'next-intl';
 import { CheckCircle2, RotateCcw } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
-import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import {
@@ -29,13 +28,13 @@ import { DeadLettersSection } from '@/components/plugins/attention/DeadLettersSe
 import { ResidueSection } from '@/components/plugins/attention/ResidueSection';
 import type { AttentionSectionState } from '@/components/plugins/attention/AttentionSectionCard';
 
-/** 插件待处理视图属性。 */
+/** 插件待处理视图属性 */
 interface PluginsAttentionViewProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 把 SWR 查询折叠成区块需要的四态。 */
+/** 把查询状态转成区块入参 */
 function sectionState<T>(query: SWRResponse<T[], ApiError>): AttentionSectionState<T> {
   return {
     data: query.data,
@@ -46,18 +45,12 @@ function sectionState<T>(query: SWRResponse<T[], ApiError>): AttentionSectionSta
   };
 }
 
-/**
- * 插件待处理视图
- *
- * 四个区块各自取数、加载与失败：待重启、待清理、清理已放弃与卸载残留。
- * 区块头显示数量与一句含义；页面总数与总览 Attention 共用 `lib/attention-summary` 的口径。
- * 只有四个查询都成功且确实没有待处理项时才显示“全部干净”。
- */
+/** 插件待处理视图：待重启、待清理、死信与卸载残留 */
 export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
   const t = useTranslations('plugins.attention');
   const restarts = usePendingRestarts();
   const cleanup = usePendingCleanup();
-  // 旧宿主没有死信端点（404）时整块隐藏；403 是权限异常，按错误展示。
+  // 死信接口 404 时隐藏区块，403 显示错误
   const deadLetters = useCleanupDeadLetters();
   const residue = useResidue();
   const overlays = useAttentionOverlays(locale);
@@ -81,7 +74,7 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
     || cleanup.error !== undefined
     || residue.error !== undefined
     || (deadLetters.error !== undefined && !deadLettersUnavailable);
-  // 空残留报告只表示本进程没有报告，不按零残留处理；报告存在且逐条 clean 才算干净。
+  // 残留报告为空不算干净，每条为 clean 才算干净
   const allClean = queriesReady
     && !queriesFailed
     && isLedgerAttentionClear({
@@ -91,37 +84,33 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
       residue: residueEntries
     });
   const showTotal = queriesReady && !queriesFailed;
-  const restartAction = overlays.canRestart && summary.pendingRestarts > 0 ? (
+  const restartNowAction = overlays.canRestart && (summary.pendingRestarts > 0 || summary.pendingCleanup > 0) ? (
     <Button label={t('restartNow')} variant="secondary" size="sm" icon={<Icon icon={RotateCcw} size="sm" />} onClick={overlays.requestRestart} />
   ) : undefined;
 
   return (
     <>
-      <VStack gap={5} width="100%">
-        <Card padding={5}>
-          <VStack gap={3}>
+      <Section variant="transparent" padding={4}>
+        <VStack gap={6} width="100%">
+          <HStack gap={3} vAlign="center" wrap="wrap">
+            <Text type="supporting" color="secondary">{t('description')}</Text>
+            {showTotal ? <Badge variant={summary.total > 0 ? 'warning' : 'success'} label={String(summary.total)} /> : null}
+            {restartNowAction}
+          </HStack>
+          {allClean ? (
             <VStack gap={1}>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Heading level={2}>{t('title')}</Heading>
-                {showTotal ? <Badge variant={summary.total > 0 ? 'warning' : 'success'} label={String(summary.total)} /> : null}
-              </HStack>
-              <Text type="supporting" color="secondary">{t('description')}</Text>
+              <EmptyState title={t('cleanTitle')} description={t('cleanDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />
+              <Text type="supporting" color="secondary">{t('cleanReportScope')}</Text>
             </VStack>
-            {allClean ? (
-              <VStack gap={1}>
-                <EmptyState title={t('cleanTitle')} description={t('cleanDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />
-                <Text type="supporting" color="secondary">{t('cleanReportScope')}</Text>
-              </VStack>
-            ) : null}
-          </VStack>
-        </Card>
-        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={5}>
-          <PendingRestartsSection state={sectionState(restarts)} count={summary.pendingRestarts} restartAction={restartAction} />
-          <PendingCleanupSection state={sectionState(cleanup)} count={summary.pendingCleanup} />
-          {deadLettersUnavailable ? null : <DeadLettersSection state={sectionState(deadLetters)} count={summary.cleanupBlocked} locale={locale} />}
-          <ResidueSection state={sectionState(residue)} count={residueEntries.length} onOpenResidue={overlays.openResidue} />
-        </Grid>
-      </VStack>
+          ) : null}
+          <Grid columns={{ minWidth: 360, max: 2, repeat: 'fit' }} gap={8} align="start">
+            <PendingRestartsSection state={sectionState(restarts)} count={summary.pendingRestarts} />
+            <PendingCleanupSection state={sectionState(cleanup)} count={summary.pendingCleanup} />
+            {deadLettersUnavailable ? null : <DeadLettersSection state={sectionState(deadLetters)} count={summary.cleanupBlocked} locale={locale} />}
+            <ResidueSection state={sectionState(residue)} count={summary.residue} onOpenResidue={overlays.openResidue} />
+          </Grid>
+        </VStack>
+      </Section>
       {overlays.overlays}
     </>
   );

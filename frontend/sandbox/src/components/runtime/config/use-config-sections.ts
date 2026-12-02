@@ -15,46 +15,37 @@ import {
   type ConfigGroup
 } from '@/components/runtime/config/config-model';
 
-/** 配置页的节筛选与键搜索状态。 */
+/** 配置页的节筛选与键搜索状态 */
 export interface ConfigSectionsState {
-  /** 地址里的节名；null 表示全部配置。 */
+  /** 地址里的节名，null 时为全部配置 */
   section: string | null;
-  /** 节选择器选项，含「全部配置」与深链里的未知节。 */
+  /** 节选择器选项，含「全部配置」与未知节 */
   sectionOptions: Array<{ value: string; label: string }>;
-  /** 切换节筛选并同步地址。 */
+  /** 切换节筛选并同步地址 */
   selectSection: (value: string) => void;
-  /** 搜索框当前的键名搜索词。 */
+  /** 键名搜索词 */
   keySearch: string;
-  /** 更新键名搜索词。 */
+  /** 更新键名搜索词 */
   setKeySearch: (value: string) => void;
-  /** 搜索框引用，供 `/` 快捷键聚焦。 */
+  /** 搜索框引用 */
   searchRef: RefObject<HTMLInputElement | null>;
-  /** 节与搜索过滤后的条目。 */
+  /** 按节和搜索筛选后的条目 */
   filteredEntries: SettingsEntry[];
-  /** 表格与列表行。 */
+  /** 表格与列表行 */
   rows: ConfigRow[];
-  /** 按顶层节分组后的行；选中节时只有一个分组。 */
+  /** 按顶层节分组后的行 */
   groups: ConfigGroup[];
-  /** 当前节是否含机密项。 */
+  /** 当前节是否含机密项 */
   hasSecrets: boolean;
 }
 
-/**
- * 配置页的节筛选与键搜索
- *
- * 调用方按当前节请求配置（未选节时请求全部）。已出现过的节会保留在选项里，
- * 切换节不会让选择器丢项；深链里的未知节仍作为选项显示。
- *
- * @param entries 当前请求返回的配置条目；加载完成前为 undefined
- * @param section 地址里的当前节；null 表示全部配置
- * @returns 节、搜索与过滤结果
- */
+/** 配置页的节筛选与键搜索 */
 export function useConfigSections(entries: SettingsEntry[] | undefined, section: string | null): ConfigSectionsState {
   const t = useTranslations('runtime');
   const [keySearch, setKeySearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   useFocusSearch(searchRef);
-  // 只请求当前节时，选项仍保留其他出现过的节，选择器条目保持稳定。
+  // 只请求当前节时仍保留出现过的节
   const knownSectionsRef = useRef(new Set<string>());
 
   const sections = useMemo(() => {
@@ -76,7 +67,7 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   const sectionEntries = useMemo(() => filterBySection(entries ?? [], section), [entries, section]);
   const filteredEntries = useMemo(() => filterBySearch(sectionEntries, keySearch), [keySearch, sectionEntries]);
   const rows = useMemo(() => buildRows(filteredEntries), [filteredEntries]);
-  // 选中节时只保留一个分组，分组名取地址里的节，键名搜索仍在组内过滤。
+  // 选中节时只保留一个分组
   const groups = useMemo<ConfigGroup[]>(
     () => section === null
       ? groupBySection(filteredEntries)
@@ -85,7 +76,7 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   );
   const hasSecrets = sectionEntries.some((entry) => entry.isSecret);
 
-  /** 切换节：写地址查询串并清掉可能残留的页码。 */
+  /** 切换节并清掉页码 */
   const selectSection = (value: string): void => {
     writeQuery((next) => {
       if (value.length > 0) next.set('section', value);

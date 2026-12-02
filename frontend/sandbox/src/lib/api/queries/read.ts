@@ -3,9 +3,9 @@ import { apiRequest } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
 
 /**
- * 读取一个端点并按 schema 解析响应。
+ * 读取端点并用 schema 解析响应
  *
- * 解析失败按契约不符处理，错误详情只保留出问题的字段路径。
+ * 解析失败时错误详情只保留字段路径
  *
  * @param schema 响应的 Zod schema
  * @param path 相对管理前缀的路径

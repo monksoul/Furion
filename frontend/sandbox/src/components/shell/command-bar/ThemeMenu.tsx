@@ -7,11 +7,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { usePreferences } from '@/stores/preferences';
 import { themeOptions } from '@/components/shell/command-bar/menu-options';
 
-/**
- * 主题菜单
- *
- * 三态与账户页的偏好选项一致；选中项由偏好存储持久化。
- */
+/** 主题菜单，切换浅色、深色或跟随系统 */
 export function ThemeMenu() {
   const t = useTranslations('commandBar');
   const theme = usePreferences((state) => state.theme);

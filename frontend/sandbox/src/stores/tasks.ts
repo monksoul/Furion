@@ -5,14 +5,14 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { IdentityDenial, TrustDenial } from '@/lib/errors';
 import type { OperationReceipt } from '@/lib/tasks/receipt';
 
-/** 由任务托盘跟踪的长时运维动作。 */
+/** 由任务托盘跟踪的长时运维动作 */
 export type TaskKind = 'install' | 'upgrade' | 'enable' | 'disable' | 'reload' | 'uninstall' | 'restart';
 
 /**
- * 任务生命周期
+ * 任务状态
  *
- * success 只用于证据充分的完成；pending 表示已落到待重启/待清理台账，
- * blocked 表示自动清理已放弃或需要人工处理；accepted 表示请求成功但结果无法确认。
+ * success：证据充分的完成；pending：已进待重启/待清理台账；
+ * blocked：自动清理已放弃或需人工处理；accepted：请求成功但结果无法确认
  */
 export type TaskStatus =
   | 'queued'
@@ -28,7 +28,7 @@ export type TaskStatus =
   | 'canceled'
   | 'interrupted';
 
-/** 重试时保留的请求选项。 */
+/** 重试时保留的请求选项 */
 export interface TaskOptions {
   approve?: boolean;
   allowUnsigned?: boolean;
@@ -38,18 +38,18 @@ export interface TaskOptions {
   allowDowngrade?: boolean;
 }
 
-/** 附加到失败任务的诊断块。 */
+/** 附加到失败任务的诊断块 */
 export interface TaskError {
   status: number | null;
   code: string | null;
   traceId: string | null;
   message: string;
   messageKey?: string;
-  /** 下一步建议的翻译键，与主文案一起展示。 */
+  /** 下一步的翻译键，与主文案一起展示 */
   nextStepKey?: string;
 }
 
-/** 托盘中展示的一项任务。 */
+/** 托盘中展示的一项任务 */
 export interface TaskRecord {
   id: string;
   kind: TaskKind;
@@ -64,9 +64,9 @@ export interface TaskRecord {
   identity: IdentityDenial | null;
   resultPlugins: string[];
   resultState: string | null;
-  /** 写操作完成后由回读得到的回执；进行中或重启任务为空。 */
+  /** 写操作回读得到的回执；进行中或重启任务为 null */
   receipt: OperationReceipt | null;
-  /** 升级前记录的版本，用于判断升级是否已生效。 */
+  /** 升级前的版本 */
   versionBefore: string | null;
   options: TaskOptions;
   file: File | null;
@@ -82,10 +82,10 @@ interface TaskState {
   markInterrupted: () => void;
 }
 
-/** 托盘最多保留的任务条数。 */
+/** 托盘最多保留的任务条数 */
 const MAX_TASKS = 30;
 
-/** 任务是否已到终态，终态任务不再需要上传的文件对象。 */
+/** 任务是否已到终态，终态任务会释放文件对象 */
 function isTerminal(status: TaskStatus): boolean {
   return status === 'success'
     || status === 'pending'
@@ -96,21 +96,21 @@ function isTerminal(status: TaskStatus): boolean {
     || status === 'interrupted';
 }
 
-/** 任务是否仍在等待结果。 */
+/** 任务是否仍在等待结果 */
 export function isActiveStatus(status: TaskStatus): boolean {
   return status === 'queued' || status === 'running' || status === 'waiting' || status === 'needs-trust' || status === 'needs-identity';
 }
 
-/** 任务是否需要运维者继续关注：进行中、待输入、待重启/待清理与清理受阻。 */
+/** 任务是否需要继续关注：进行中、待输入、待重启/待清理与清理受阻 */
 export function isOpenStatus(status: TaskStatus): boolean {
   return isActiveStatus(status) || status === 'pending' || status === 'blocked';
 }
 
 /**
- * 长时运维任务队列，任务托盘、页内面板与表单共用。
+ * 长时运维任务队列
  *
- * 任务存在会话存储里，刷新后仍在；未跑完的任务由 `markInterrupted` 标记为中断。
- * 上传的文件对象只保留到任务结束，不写进存储，刷新后重试需要重新选择文件。
+ * 任务存在会话存储里，刷新后仍在；未跑完的任务由 `markInterrupted` 标记为中断
+ * 文件对象不写进存储，刷新后重试需要重新选择文件
  */
 export const useTasks = create<TaskState>()(
   persist(
@@ -163,12 +163,12 @@ export const useTasks = create<TaskState>()(
   )
 );
 
-/** 仍需运维者关注的任务数。 */
+/** 仍需关注的任务数 */
 export function activeTaskCount(tasks: TaskRecord[]): number {
   return tasks.filter((task) => isOpenStatus(task.status)).length;
 }
 
-/** 在不假设安全上下文的前提下创建任务标识。 */
+/** 创建任务标识；没有 `crypto.randomUUID` 时用时间戳与随机数 */
 export function newTaskId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();

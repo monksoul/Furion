@@ -4,11 +4,11 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
@@ -23,33 +23,33 @@ import { useHealthLabel } from '@/hooks/use-health-label';
 import { useAttentionOverlays } from '@/hooks/use-attention-overlays';
 import { StatusLabel } from '@/components/common/StatusLabel';
 
-/** 运行状态条属性。 */
+/** 运行状态条属性 */
 export interface PluginRuntimeStripProps {
-  /** 插件标识。 */
+  /** 插件标识 */
   pluginId: string;
-  /** 插件状态；只有运行中的插件才有健康结果。 */
+  /** 插件状态，只有运行中的插件才请求健康结果 */
   state: string;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 一条运行状态项的展示内容。 */
+/** 运行状态项属性 */
 interface RuntimeItemProps {
-  /** 项目名称。 */
+  /** 项目名称 */
   label: string;
-  /** 状态标签。 */
+  /** 状态标签 */
   statusLabel: string;
-  /** 状态点语气。 */
+  /** 状态点语气 */
   tone: DotTone;
-  /** 下一步说明。 */
+  /** 下一步文案 */
   nextStep: string;
-  /** 附注，例如原因或版本；没有时省略。 */
+  /** 附注，例如版本，没有时省略 */
   note?: string;
-  /** 行内动作；没有时省略。 */
+  /** 行内动作，没有时省略 */
   action?: ReactNode;
 }
 
-/** 运行状态项：名称、状态、附注、下一步与可选动作。 */
+/** 运行状态项：名称、状态、附注、下一步与动作 */
 function RuntimeItem({ label, statusLabel, tone, nextStep, note, action }: RuntimeItemProps) {
   return (
     <VStack gap={1}>
@@ -64,16 +64,7 @@ function RuntimeItem({ label, statusLabel, tone, nextStep, note, action }: Runti
   );
 }
 
-/**
- * 残留状态的下一步说明键。
- *
- * `clean` 只代表宿主报告已回收，不区分被折叠的未知状态；`no-load-context`
- * 不适用进程内回收判定。两者都不能被说成零残留。
- *
- * @param status 残留状态
- * @param staleBackup 是否留有旧版本副本
- * @returns `plugins` 命名空间下的说明键
- */
+/** 返回残留状态的下一步文案键 */
 function residueNextStepKey(status: string, staleBackup: boolean): string {
   if (staleBackup) return 'runtimeNextResidueStaleBackup';
   switch (status) {
@@ -85,13 +76,7 @@ function residueNextStepKey(status: string, staleBackup: boolean): string {
   }
 }
 
-/**
- * 插件运行状态条
- *
- * 把该插件的健康、待重启、待清理与残留报告合成一条；健康单独请求。
- * 没有任何异常时不渲染；出现任一条目时逐项给出下一步，残留的 clean 与
- * no-load-context 只陈述报告范围，不承诺零残留。
- */
+/** 插件运行状态条：健康、待重启、待清理与残留 */
 export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStripProps) {
   const t = useTranslations('plugins');
   const attentionT = useTranslations('plugins.attention');
@@ -120,16 +105,16 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
     || cleanupEntry !== null
     || residueEntry?.status === 'restart-pending'
     || residueEntry?.status === 'leak-suspected';
-  // 没有异常不渲染：残留报告为空、clean 或 no-load-context 都不单独构成异常。
+  // 没有异常时不渲染
   if (restart === null && cleanupEntry === null && !residueAbnormal && healthEntry === null) return null;
 
   return (
     <>
-      <Card padding={4}>
+      <Section variant="transparent" padding={4}>
         <VStack gap={3}>
           <HStack justify="between" vAlign="start" wrap="wrap" gap={2}>
             <VStack gap={1}>
-              <Heading level={3}>{t('runtimeTitle')}</Heading>
+              <Heading level={3} accessibilityLevel={2}>{t('runtimeTitle')}</Heading>
               <Text type="supporting" color="secondary">{t('runtimeDescription')}</Text>
             </VStack>
             <HStack gap={1} vAlign="center" wrap="wrap">
@@ -191,7 +176,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
             ) : null}
           </Grid>
         </VStack>
-      </Card>
+      </Section>
       {overlays.overlays}
     </>
   );

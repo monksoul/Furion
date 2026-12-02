@@ -2,8 +2,6 @@ import type { Capabilities } from '@/lib/api/schemas';
 
 /**
  * 管理控制台权限完整码
- *
- * 短码由插件声明、大脑在授权边界拼上插件标识；这里保存完整码供前端展示与判定。
  */
 export const SANDBOX_PERMISSIONS = {
   pluginsView: 'furion-sandbox.plugins.view',
@@ -22,23 +20,23 @@ export const SANDBOX_PERMISSIONS = {
   hostRestart: 'furion-sandbox.host.restart'
 } as const;
 
-/** 控制台动作能力名。 */
+/** 控制台动作能力名 */
 export type Capability = keyof typeof SANDBOX_PERMISSIONS;
 
-/** 能力名清单，顺序即账户页权限清单顺序。 */
+/** 能力名清单，顺序即账户页权限清单顺序 */
 export const CAPABILITY_KEYS = Object.keys(SANDBOX_PERMISSIONS) as Capability[];
 
-/** 通配权限码。 */
+/** 通配权限码 */
 const WILDCARD = '*';
 
 /**
  * 判断已持有权限是否覆盖目标权限
  *
- * 与后端匹配规则一致：通配放行全部、精确码放行、持有任一上级 `manage` 放行其下全部子权限。
+ * 通配与精确码放行；上级 `manage` 放行其下子权限
  *
  * @param granted 已持有的完整权限码
  * @param required 目标完整权限码
- * @returns 覆盖时为真
+ * @returns 覆盖时为 true
  */
 export function grantsPermission(granted: readonly string[], required: string): boolean {
   if (granted.includes(WILDCARD) || granted.includes(required)) return true;
@@ -51,7 +49,7 @@ export function grantsPermission(granted: readonly string[], required: string): 
 /**
  * 由权限码派生控制台动作能力
  *
- * 权限码来自访问令牌的 `furion:permission` 声明；令牌缺失或无该声明时全部为 false。
+ * 没有权限码时全部为 false
  *
  * @param permissions 已持有的完整权限码
  * @returns 每项动作能力是否可用

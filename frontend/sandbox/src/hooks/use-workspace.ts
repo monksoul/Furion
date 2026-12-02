@@ -3,7 +3,7 @@
 import { useLocation } from '@/lib/location';
 import { WORKSPACES, type Workspace } from '@/lib/constants';
 
-/** 当前工作区段；路径不是已知工作区时为空。 */
+/** 当前工作区；路径不是已知工作区时为 null */
 export function useSelectedWorkspace(locale: string): Workspace | null {
   const location = useLocation();
   const path = location.split('?')[0] ?? '';

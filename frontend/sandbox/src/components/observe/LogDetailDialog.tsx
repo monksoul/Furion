@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -14,22 +13,17 @@ import { AppDialog } from '@/components/common/AppDialog';
 import { LogLevelBadge } from '@/components/common/LogLevelBadge';
 import type { LogRow } from '@/lib/api/schemas';
 
-/** 日志详情对话框属性。 */
+/** 日志详情对话框属性 */
 export interface LogDetailDialogProps {
-  /** 当前查看的日志；null 表示关闭。 */
+  /** 当前查看的日志，null 时关闭 */
   log: LogRow | null;
-  /** 当前语言，用于时间格式化。 */
+  /** 当前语言 */
   locale: string;
-  /** 关闭回调。 */
+  /** 关闭回调 */
   onClose: () => void;
 }
 
-/**
- * 日志详情对话框
- *
- * 展示时间、级别、分类、消息与异常首行摘要；异常内容来自后端脱敏后的结果，
- * 不显示完整请求体或令牌。
- */
+/** 日志详情对话框 */
 export function LogDetailDialog({ log, locale, onClose }: LogDetailDialogProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
@@ -62,16 +56,12 @@ export function LogDetailDialog({ log, locale, onClose }: LogDetailDialogProps) 
           </MetadataList>
           <VStack gap={1}>
             <Text type="label">{t('logMessage')}</Text>
-            <Card variant="muted" padding={4}>
-              <CodeBlock code={log.message} language="plaintext" container="section" hasLanguageLabel={false} isWrapped width="100%" />
-            </Card>
+            <CodeBlock code={log.message} language="plaintext" container="card" hasLanguageLabel={false} isWrapped width="100%" />
           </VStack>
           {log.exception !== null ? (
             <VStack gap={1}>
               <Text type="label">{t('logException')}</Text>
-              <Card variant="muted" padding={4}>
-                <CodeBlock code={log.exception} language="plaintext" container="section" isWrapped width="100%" />
-              </Card>
+              <CodeBlock code={log.exception} language="plaintext" container="card" isWrapped width="100%" />
               <Text type="supporting" color="secondary">{t('logExceptionHint')}</Text>
             </VStack>
           ) : null}

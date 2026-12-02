@@ -10,18 +10,18 @@ import { residuePresentation } from '@/lib/attention-presentation';
 import { probeDotTone } from '@/lib/status-tone';
 import { StatusLabel } from '@/components/common/StatusLabel';
 
-/** 残留诊断文案翻译函数。 */
+/** 残留诊断文案的翻译函数类型 */
 type AttentionTranslator = ReturnType<typeof useTranslations<'plugins.attention'>>;
 
-/** 插件命名空间翻译函数，用于残留来源里的通用术语。 */
+/** 插件命名空间翻译函数类型 */
 type PluginsTranslator = ReturnType<typeof useTranslations<'plugins'>>;
 
-/** 只有这两种残留状态需要重启宿主收尾。 */
+/** 这两种残留状态需要重启宿主 */
 export function needsHostRestart(status: string): boolean {
   return status === 'restart-pending' || status === 'leak-suspected';
 }
 
-/** 探针结论按已知状态本地化，未知状态原样展示。 */
+/** 探针状态的显示文案 */
 function probeStatusLabel(t: AttentionTranslator, status: string): string {
   if (status === 'clean') return t('probeClean');
   if (status === 'leak') return t('probeLeak');
@@ -30,7 +30,7 @@ function probeStatusLabel(t: AttentionTranslator, status: string): string {
   return status;
 }
 
-/** 持有源标识按内置来源本地化，第三方探针标识原样展示。 */
+/** 残留来源的显示文案 */
 function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source: string): string {
   switch (source) {
     case 'event-subscriptions': return t('residueSourceEventSubscriptions');
@@ -46,7 +46,7 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
   }
 }
 
-/** 残留状态的下一步；不把 clean 与 no-load-context 说成零残留。 */
+/** 残留状态的下一步文案 */
 function nextStep(t: AttentionTranslator, entry: Residue): string {
   if (needsHostRestart(entry.status)) return t('nextStepRestart');
   if (entry.staleBackup || entry.status === 'stale-backup') return t('nextStepStaleBackup');
@@ -55,15 +55,15 @@ function nextStep(t: AttentionTranslator, entry: Residue): string {
   return t('nextStepUnknown');
 }
 
-/** 残留报告正文属性。 */
+/** 残留报告正文属性 */
 export interface ResidueDiagnosticsReportProps {
-  /** 该插件的残留报告。 */
+  /** 该插件的残留报告 */
   report: Residue;
-  /** 是否具备重启宿主权限。 */
+  /** 是否有重启宿主权限 */
   canRestart: boolean;
 }
 
-/** 残留报告正文：状态、下一步、探针覆盖、泄漏、疑似原因与深度诊断提示。 */
+/** 残留报告正文：状态、下一步、探针、泄漏与诊断提示 */
 export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnosticsReportProps) {
   const t = useTranslations('plugins.attention');
   const pluginsT = useTranslations('plugins');

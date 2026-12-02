@@ -11,6 +11,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Icon } from '@astryxdesign/core/Icon';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Section } from '@astryxdesign/core/Section';
 import { useLogs } from '@/lib/api/hooks';
 import { useDesktop } from '@/lib/media';
 import { levelFilterOptions } from '@/lib/observability';
@@ -25,18 +26,13 @@ import { LogsMobileList } from '@/components/observe/LogsMobileList';
 import { LogDetailDialog } from '@/components/observe/LogDetailDialog';
 import type { LogRow } from '@/lib/api/schemas';
 
-/** 日志视图属性。 */
+/** 日志视图属性 */
 export interface LogsViewProps {
-  /** 当前语言，用于时间格式化。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 日志缓冲视图
- *
- * 日志表格只显示一页，搜索与分页由服务端完成；桌面端为表格，窄屏降级为列表，
- * 两处密度跟随同一表格密度偏好。后端没有分类过滤，异常只有首行摘要。
- */
+/** 日志缓冲视图：搜索、分页与详情 */
 export function LogsView({ locale }: LogsViewProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
@@ -48,7 +44,7 @@ export function LogsView({ locale }: LogsViewProps) {
   const visible = useDocumentVisible();
   const [auto, setAuto] = useState(false);
   const [selected, setSelected] = useState<LogRow | null>(null);
-  // URL 是搜索词的最终来源；输入框保留本地草稿，写入 query 后光标不跳回旧值。
+  // URL 是搜索词的来源，输入框保留本地草稿
   const [search, setSearch] = useUrlDraft('q', params);
   const debounced = useDebouncedValue(search, 250);
   const desktop = useDesktop();
@@ -61,55 +57,57 @@ export function LogsView({ locale }: LogsViewProps) {
     setQueryValue('q', debounced.length > 0 ? debounced : null, 'replace');
   }, [debounced]);
 
-  // 级别或搜索词变化时回到第一页。
+  // 级别或搜索词变化时回到第一页
   useResetPageOnFilterChange([levelFilter, queryFilter]);
 
   const levelOptions = levelFilterOptions(t('allLevels'), levelLabel);
   const items = logs.data?.items ?? [];
 
   return (
-    <VStack gap={3} width="100%">
-      <Text type="supporting" color="secondary">{t('logExceptionHint')}</Text>
-      <PagedBufferView
-        title={t('logsTitle')}
-        filters={
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <TextInput
-              ref={searchRef}
-              label={t('filterSearch')}
-              isLabelHidden
-              placeholder={t('filterSearch')}
-              value={search}
-              onChange={setSearch}
-              startIcon={<Icon icon={Search} size="sm" />}
-              hasClear
-              width={260}
-              size="sm"
-            />
-            <Selector label={t('filterLevel')} isLabelHidden options={levelOptions} value={levelFilter ?? ''} onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')} width={160} size="sm" />
-            <Switch label={t('autoRefresh')} value={auto} onChange={setAuto} size="sm" labelTooltip={t('autoRefreshHint')} />
-          </HStack>
-        }
-        refresh={{ label: common('refresh'), isRefreshing: logs.isValidating, onRefresh: () => void logs.mutate() }}
-        status={{
-          isLoading: logs.isLoading,
-          isValidating: logs.isValidating,
-          error: logs.error,
-          hasData: logs.data !== undefined,
-          isEmpty: items.length === 0,
-          onRetry: () => void logs.mutate()
-        }}
-        empty={
-          <EmptyState headingLevel={2} title={t('noLogs')} description={t('noLogsDescription')} icon={<Icon icon={ScrollText} size="lg" color="secondary" />} isCompact />
-        }
-      >
-        {desktop ? (
-          <LogsTable items={items} paging={paging} locale={locale} onSelect={setSelected} />
-        ) : (
-          <LogsMobileList items={items} paging={paging} locale={locale} onSelect={setSelected} />
-        )}
-      </PagedBufferView>
-      <LogDetailDialog log={selected} locale={locale} onClose={() => setSelected(null)} />
-    </VStack>
+    <Section variant="transparent" padding={4}>
+      <VStack gap={3} width="100%">
+        <Text type="supporting" color="secondary">{t('logExceptionHint')}</Text>
+        <PagedBufferView
+          title={t('logsTitle')}
+          filters={
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <TextInput
+                ref={searchRef}
+                label={t('filterSearch')}
+                isLabelHidden
+                placeholder={t('filterSearch')}
+                value={search}
+                onChange={setSearch}
+                startIcon={<Icon icon={Search} size="sm" />}
+                hasClear
+                width={260}
+                size="sm"
+              />
+              <Selector label={t('filterLevel')} isLabelHidden options={levelOptions} value={levelFilter ?? ''} onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')} width={160} size="sm" />
+              <Switch label={t('autoRefresh')} value={auto} onChange={setAuto} size="sm" labelTooltip={t('autoRefreshHint')} />
+            </HStack>
+          }
+          refresh={{ label: common('refresh'), isRefreshing: logs.isValidating, onRefresh: () => void logs.mutate() }}
+          status={{
+            isLoading: logs.isLoading,
+            isValidating: logs.isValidating,
+            error: logs.error,
+            hasData: logs.data !== undefined,
+            isEmpty: items.length === 0,
+            onRetry: () => void logs.mutate()
+          }}
+          empty={
+            <EmptyState headingLevel={3} title={t('noLogs')} description={t('noLogsDescription')} icon={<Icon icon={ScrollText} size="lg" color="secondary" />} isCompact />
+          }
+        >
+          {desktop ? (
+            <LogsTable items={items} paging={paging} locale={locale} onSelect={setSelected} />
+          ) : (
+            <LogsMobileList items={items} paging={paging} locale={locale} onSelect={setSelected} />
+          )}
+        </PagedBufferView>
+        <LogDetailDialog log={selected} locale={locale} onClose={() => setSelected(null)} />
+      </VStack>
+    </Section>
   );
 }

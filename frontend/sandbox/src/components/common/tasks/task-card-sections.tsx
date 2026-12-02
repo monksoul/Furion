@@ -22,20 +22,20 @@ import { OperationReceiptView } from '@/components/common/OperationReceiptView';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { statusIcon, statusKey } from '@/components/common/tasks/task-card-model';
 
-/** 重启任务的目标标识；界面上显示为「宿主」。 */
+/** 重启任务的目标标识；界面上显示为「宿主」 */
 const HOST_TARGET = 'host';
 
-/** 状态头属性。 */
+/** 状态头属性 */
 interface TaskCardHeaderProps {
-  /** 任务记录。 */
+  /** 任务记录 */
   task: TaskRecord;
-  /** 是否为托盘完整版。 */
+  /** 是否为托盘完整版 */
   isTray: boolean;
-  /** 当前语言，用于格式化时间。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 卡片状态头：状态图标、任务与目标、阶段与时间。 */
+/** 卡片状态头：状态图标、任务与目标、阶段与时间 */
 export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
   const t = useTranslations('task');
   const rootT = useTranslations();
@@ -48,7 +48,7 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
           <Icon icon={statusIcon(task.status)} size="sm" />
           <VStack gap={0.5}>
             {isTray ? <Text type="body" weight="semibold">{kindLabel} · {targetLabel}</Text> : null}
-            {/* 阶段行是实时播报区域；页内与托盘同开时只由托盘播报。 */}
+            {/* 阶段行是实时播报区域；页内与托盘同开时只由托盘播报 */}
             {isTray ? (
               <Text type="supporting" color="secondary" role="status" aria-live="polite" aria-atomic>{t(task.stage)}</Text>
             ) : (
@@ -68,19 +68,19 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
   );
 }
 
-/** 回执或错误区属性。 */
+/** 回执或错误区属性 */
 interface TaskCardOutcomeProps {
-  /** 任务记录。 */
+  /** 任务记录 */
   task: TaskRecord;
-  /** 是否为托盘完整版。 */
+  /** 是否为托盘完整版 */
   isTray: boolean;
-  /** 是否具备重启宿主权限。 */
+  /** 是否具备重启宿主权限 */
   canRestart: boolean;
-  /** 打开重启确认的回调。 */
+  /** 打开重启确认的回调 */
   onRestart: () => void;
 }
 
-/** 回执或错误区：回执优先，其次错误说明与下一步。 */
+/** 回执或错误区：先显示回执，否则显示错误与下一步 */
 export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCardOutcomeProps) {
   const t = useTranslations('task');
   const rootT = useTranslations();
@@ -104,7 +104,7 @@ export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCar
           onClick={onRestart}
         />
       ) : null}
-      {/* 托盘给完整诊断，页内只给错误码。 */}
+      {/* 托盘给完整诊断，页内只给错误码 */}
       {isTray ? (
         task.error.code !== null || task.error.traceId !== null ? (
           <Diagnostics error={new ApiError({
@@ -122,17 +122,17 @@ export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCar
   );
 }
 
-/** 任务提示区属性。 */
+/** 任务提示区属性 */
 interface TaskCardNotesProps {
-  /** 任务记录。 */
+  /** 任务记录 */
   task: TaskRecord;
-  /** 卸载已受理但尚未完成。 */
+  /** 卸载已受理但尚未完成 */
   uninstallingAccepted: boolean;
-  /** 需要重新选择文件。 */
+  /** 需要重新选择文件 */
   reselectFile: boolean;
 }
 
-/** 任务提示区：文件不可用、卸载不可取消、卸载受理中与重新选文件。 */
+/** 任务提示区：文件不可用、卸载不可取消、卸载受理中与重新选文件 */
 export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: TaskCardNotesProps) {
   const t = useTranslations('task');
   return (
@@ -159,23 +159,23 @@ export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: Task
   );
 }
 
-/** 动作区属性。 */
+/** 动作区属性 */
 interface TaskCardActionsProps {
-  /** 任务记录。 */
+  /** 任务记录 */
   task: TaskRecord;
-  /** 是否为托盘完整版。 */
+  /** 是否为托盘完整版 */
   isTray: boolean;
-  /** 是否为结束态。 */
+  /** 是否为结束态 */
   finished: boolean;
-  /** 卸载目标是否已不存在。 */
+  /** 卸载目标是否已不存在 */
   targetGone: boolean;
-  /** 从托盘移除该任务。 */
+  /** 从托盘移除该任务 */
   onRemove: () => void;
-  /** 当前语言，用于拼接控制台路由。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 动作区：取消、重试、打开目标与从托盘移除。 */
+/** 动作区：取消、重试、打开目标与从托盘移除 */
 export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, locale }: TaskCardActionsProps) {
   const t = useTranslations('task');
   const common = useTranslations('common');
@@ -195,7 +195,7 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
         ) : null}
         {isTray ? (
           <>
-            {/* 卸载成功后目标插件已不存在，不给出会跳到空详情的入口。 */}
+            {/* 目标已不存在时不显示打开入口 */}
             {task.targetId !== null && !targetGone ? (
               <Button
                 label={t('openTarget')}

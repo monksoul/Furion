@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { FilterX, Search } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -17,9 +17,9 @@ import { usePluginSlotLabel, usePluginStateLabel } from '@/hooks/use-enum-label'
 import type { usePluginFilters } from '@/hooks/use-plugin-filters';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 状态筛选选项，顺序即下拉顺序。 */
+/** 状态筛选项，顺序即下拉顺序 */
 const STATES: PluginRow['state'][] = ['enabled', 'disabled', 'failed', 'installed', 'unknown'];
-/** 槽位筛选选项，顺序即下拉顺序。 */
+/** 槽位筛选项，顺序即下拉顺序 */
 const SLOTS = ['plugin', 'admin', 'root', 'fixed'];
 
 interface FilterSelector {
@@ -30,27 +30,20 @@ interface FilterSelector {
   onChange: (value: string) => void;
 }
 
-/** 插件列表工具栏属性。 */
+/** 插件列表工具栏属性 */
 export interface PluginsToolbarProps {
-  /** 地址筛选状态与动作。 */
+  /** 筛选状态与动作 */
   filters: ReturnType<typeof usePluginFilters>;
-  /** 当前筛选结果数量；数据未就绪时为 null。 */
+  /** 筛选结果数量，数据未就绪时为 null */
   count: number | null;
-  /** 是否桌面端整页形态：桌面横排，否则折行并附计数与重置。 */
+  /** 是否桌面整页形态：横排，否则折行 */
   showTable: boolean;
-  /** 是否桌面宽度：决定搜索框与筛选控件的宽度档位。 */
-  desktop: boolean;
+  /** 工具栏末尾动作，省略时不显示 */
+  action?: ReactNode;
 }
 
-/**
- * 插件列表工具栏
- *
- * 搜索与四个筛选控件都写入地址查询串；输入使用输入框草稿加防抖，不逐字符写历史。
- * 计数只在数据就绪后显示，重置按钮把全部筛选清回默认。
- *
- * @param props 筛选 API、结果数量与排版形态
- */
-export function PluginsToolbar({ filters, count, showTable, desktop }: PluginsToolbarProps) {
+/** 插件列表工具栏：搜索、筛选、计数与重置 */
+export function PluginsToolbar({ filters, count, showTable, action }: PluginsToolbarProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const stateLabel = usePluginStateLabel();
@@ -105,7 +98,7 @@ export function PluginsToolbar({ filters, count, showTable, desktop }: PluginsTo
       options={selector.options}
       value={selector.value}
       onChange={selector.onChange}
-      width={desktop ? 160 : '100%'}
+      width={showTable ? 160 : '100%'}
       size="sm"
     />
   ));
@@ -144,12 +137,15 @@ export function PluginsToolbar({ filters, count, showTable, desktop }: PluginsTo
         ) : (
           <VStack gap={2} width="100%">
             {searchField}
-            <Grid columns={{ minWidth: 140, max: 2 }} gap={2}>
+            <Grid columns={2} gap={2} width="100%">
               {selectorControls}
             </Grid>
-            <HStack gap={2} vAlign="center" justify="between" wrap="wrap">
-              {countLabel}
-              {resetButton}
+            <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                {countLabel}
+                {resetButton}
+              </HStack>
+              {action}
             </HStack>
           </VStack>
         )
@@ -158,6 +154,7 @@ export function PluginsToolbar({ filters, count, showTable, desktop }: PluginsTo
         <HStack gap={2} vAlign="center">
           {countLabel}
           {resetButton}
+          {action}
         </HStack>
       ) : undefined}
     />

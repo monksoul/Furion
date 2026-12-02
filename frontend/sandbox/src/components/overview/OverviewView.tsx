@@ -11,19 +11,13 @@ import { HealthSnapshot } from '@/components/overview/HealthSnapshot';
 import { RecentActivity } from '@/components/overview/RecentActivity';
 import { QuickActions } from '@/components/overview/QuickActions';
 
-/** 总览页属性。 */
+/** 总览页属性 */
 export interface OverviewViewProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 运维者首页
- *
- * 信息顺序固定为：系统状态（宿主身份与插件规模）、待处理事项、健康状况、
- * 最近活动、快捷操作。先给上下文再给行动项；每个区块自己取数、自己处理
- * 加载/空/错误，单个区块失败不影响其它区块。
- */
+/** 总览页，依次显示系统状态、待处理、健康、活动和快捷操作 */
 export function OverviewView({ locale }: OverviewViewProps) {
   const t = useTranslations('overview');
   const account = useSession((state) => state.account);
@@ -32,12 +26,12 @@ export function OverviewView({ locale }: OverviewViewProps) {
   const canObserve = account?.capabilities.observabilityView === true;
 
   return (
-    <PageLayout title={t('title')} description={t('subtitle')}>
-      <VStack gap={5}>
+    <PageLayout title={t('title')} description={t('subtitle')} isContentScrollable>
+      <VStack gap={0}>
         {canPlugins ? <OverviewHero locale={locale} /> : null}
         {canPlugins || canHealth ? <AttentionQueue locale={locale} /> : null}
         {canHealth ? <HealthSnapshot locale={locale} /> : null}
-        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={5}>
+        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0}>
           {canObserve ? <RecentActivity locale={locale} /> : null}
           <QuickActions locale={locale} />
         </Grid>

@@ -1,9 +1,6 @@
 /**
  * 从页面路径解析控制台挂载基地址
  *
- * 控制台页面位于 `{mount}/{locale}/{workspace}/`，挂载基地址是语言段之前的前缀。
- * 挂载前缀来自当前地址，不需要构建期常量，可适配任意 Furion:RoutePrefix。
- *
  * @param pathname 当前页面路径
  * @param locale 当前语言
  * @returns 以斜杠结尾的挂载前缀
@@ -24,7 +21,7 @@ export function resolveAdminBase(pathname: string, locale: string): string {
 let configuredApiPrefix: string | null = null;
 
 /**
- * 把挂载前缀规范为前后都带斜杠的形式
+ * 规范化挂载前缀：前后都带斜杠
  *
  * @param prefix 原始前缀，可省略前导斜杠
  * @returns 规范化后的前缀
@@ -36,15 +33,15 @@ export function normalizeBase(prefix: string): string {
   return withLeading.endsWith('/') ? withLeading : withLeading + '/';
 }
 
-/** 前缀必须是站内绝对路径，禁止协议、协议相对地址、反斜杠与空白。 */
+/** 前缀必须是站内绝对路径；拒绝协议、协议相对地址、反斜杠与空白 */
 function isSafePrefix(prefix: string): boolean {
   return !/[\s\\]/.test(prefix) && !prefix.includes('://') && !prefix.startsWith('//');
 }
 
 /**
- * 采用登录后受保护引导端点返回的 apiPrefix
+ * 设置登录引导返回的 apiPrefix
  *
- * 前缀不是站内绝对路径时忽略，继续使用路径推导值。
+ * 前缀不是站内绝对路径时忽略，继续使用路径推导值
  *
  * @param prefix 宿主公布的 API 前缀
  */
@@ -53,12 +50,12 @@ export function setApiPrefix(prefix: string): void {
   configuredApiPrefix = normalizeBase(prefix);
 }
 
-/** 清除已采用的 apiPrefix，适用于登出、会话失效与测试。 */
+/** 清除已设置的 apiPrefix */
 export function resetApiPrefix(): void {
   configuredApiPrefix = null;
 }
 
-/** 所有管理 API 请求使用的基地址。 */
+/** 管理 API 请求的基地址 */
 export function getApiBase(): string {
   if (configuredApiPrefix !== null) return configuredApiPrefix;
   if (typeof window === 'undefined') return '/';
@@ -79,7 +76,7 @@ export function apiUrl(path: string, base: string = getApiBase()): string {
 }
 
 /**
- * 在当前挂载与语言下构造控制台绝对路由
+ * 构造当前挂载与语言下的控制台绝对路由
  *
  * @param base 挂载基地址
  * @param locale 目标语言

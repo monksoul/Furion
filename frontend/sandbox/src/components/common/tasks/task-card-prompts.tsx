@@ -8,15 +8,15 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { identityReasonKey } from '@/lib/enums';
 import type { TaskRecord } from '@/stores/tasks';
 
-/** 带字段名的一行代码文本属性。 */
+/** 带字段名的一行代码文本属性 */
 interface CodeLineProps {
-  /** 字段名，已翻译。 */
+  /** 字段名，已翻译 */
   label: string;
-  /** 字段值。 */
+  /** 字段值 */
   value: string;
 }
 
-/** 带字段名的一行代码文本。 */
+/** 带字段名的一行代码文本 */
 function CodeLine({ label, value }: CodeLineProps) {
   return (
     <HStack gap={2} vAlign="center" wrap="wrap">
@@ -26,19 +26,19 @@ function CodeLine({ label, value }: CodeLineProps) {
   );
 }
 
-/** 信任确认区属性。 */
+/** 信任确认区属性 */
 interface TaskTrustSectionProps {
-  /** 任务记录。 */
+  /** 任务记录 */
   task: TaskRecord;
-  /** 是否具备批准信任的权限。 */
+  /** 是否具备批准信任的权限 */
   canTrust: boolean;
-  /** 需要重新选择文件。 */
+  /** 需要重新选择文件 */
   reselectFile: boolean;
-  /** 批准并重试的回调。 */
+  /** 批准并重试的回调 */
   onRetry: () => void;
 }
 
-/** 信任确认区：未受信插件的签字信息与批准入口。 */
+/** 信任确认区：未受信插件的签字信息与批准入口 */
 export function TaskTrustSection({ task, canTrust, reselectFile, onRetry }: TaskTrustSectionProps) {
   const t = useTranslations('task');
   const pluginsT = useTranslations('plugins');
@@ -59,21 +59,21 @@ export function TaskTrustSection({ task, canTrust, reselectFile, onRetry }: Task
   );
 }
 
-/** 身份冲突区属性。 */
+/** 身份冲突区属性 */
 interface TaskIdentitySectionProps {
-  /** 任务记录。 */
+  /** 任务记录 */
   task: TaskRecord;
-  /** 是否为托盘完整版。 */
+  /** 是否为托盘完整版 */
   isTray: boolean;
-  /** 是否具备覆盖保留身份的权限。 */
+  /** 是否具备覆盖保留身份的权限 */
   canTrust: boolean;
-  /** 需要重新选择文件。 */
+  /** 需要重新选择文件 */
   reselectFile: boolean;
-  /** 覆盖并重试的回调。 */
+  /** 覆盖并重试的回调 */
   onRetry: () => void;
 }
 
-/** 身份冲突区：保留身份的原始原因与覆盖入口。 */
+/** 身份冲突区：显示保留身份的详情与覆盖按钮 */
 export function TaskIdentitySection({ task, isTray, canTrust, reselectFile, onRetry }: TaskIdentitySectionProps) {
   const t = useTranslations('task');
   if (task.identity === null) return null;
@@ -82,7 +82,7 @@ export function TaskIdentitySection({ task, isTray, canTrust, reselectFile, onRe
       <Text type="body" weight="semibold">{t('identityTitle')}</Text>
       <Text type="supporting" color="secondary">{t('identityDescription')}</Text>
       <CodeLine label={t('reason')} value={t(identityReasonKey(task.identity.reason))} />
-      {/* 原始原因标识留在托盘诊断区，界面主文案只用本地化说明。 */}
+      {/* 原始标识只在托盘显示 */}
       {isTray ? <CodeLine label={t('reasonCode')} value={task.identity.reason} /> : null}
       {canTrust && !reselectFile ? (
         <HStack gap={2}>

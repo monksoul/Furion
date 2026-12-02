@@ -310,12 +310,11 @@ describe('诊断台账契约', () => {
     expect(ResidueProbeSchema.safeParse({ source: 'x', status: 'maybe' }).success).toBe(false);
   });
 
-  it('待重启 reason 只接受 unload/disable/upgrade/contract', () => {
+  it('待重启 reason 保留字符串兜底，未知原因不会让整表解析失败', () => {
     const base = { pluginId: 'demo', version: '1.0.0' };
-    for (const reason of ['unload', 'disable', 'upgrade', 'contract']) {
+    for (const reason of ['unload', 'disable', 'upgrade', 'contract', 'reboot']) {
       expect(PendingRestartSchema.safeParse({ ...base, reason }).success).toBe(true);
     }
-    expect(PendingRestartSchema.safeParse({ ...base, reason: 'reboot' }).success).toBe(false);
   });
 });
 
@@ -440,15 +439,14 @@ describe('审计契约（本期只补 schema）', () => {
     expect(entries[1]?.requestId).toBeNull();
   });
 
-  it('审计 outcome 只接受 Succeeded/Denied/Faulted', () => {
+  it('审计 outcome 保留字符串兜底，未知结果仍可解析', () => {
     const base = {
       timestampUtc: '2026-11-28T00:00:00+08:00', operator: 'alice', action: 'Plugins.Enable',
       target: null, statusCode: 200, requestId: null
     };
-    for (const outcome of ['Succeeded', 'Denied', 'Faulted']) {
+    for (const outcome of ['Succeeded', 'Denied', 'Faulted', 'Archived']) {
       expect(AuditEntryListSchema.safeParse([{ ...base, outcome }]).success).toBe(true);
     }
-    expect(AuditEntryListSchema.safeParse([{ ...base, outcome: 'succeeded' }]).success).toBe(false);
   });
 });
 

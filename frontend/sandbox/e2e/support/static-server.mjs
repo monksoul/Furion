@@ -48,9 +48,8 @@ const server = http.createServer((request, response) => {
     response.writeHead(404).end('not found');
     return;
   }
-  // 静态导出使用相对资源前缀（next.config.mjs 的 assetPrefix），目录路由必须带尾斜杠，
-  // 否则浏览器会把 _next 静态资源解析到站点根而全部 404（页面停在加载面）。
-  // 与 GitHub Pages 等静态宿主一致：无扩展名的目录路由先 301 到带尾斜杠的地址。
+  // 静态导出用相对资源前缀，目录路由要带尾斜杠
+  // 无扩展名的目录路由先 301 到带尾斜杠的地址
   if (!url.pathname.endsWith('/')) {
     const relativePath = url.pathname.slice(prefix.length);
     if (relativePath === '' || path.extname(relativePath) === '') {
@@ -71,7 +70,7 @@ const server = http.createServer((request, response) => {
   }
   const file = resolveFile(url.pathname);
   if (file === null || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-    // 静态托管用构建出的 404 页回答未知路由，与 GitHub Pages 等静态宿主一致。
+    // 未知路由用构建出的 404 页回答
     const notFoundFile = path.join(root, '404.html');
     if (fs.existsSync(notFoundFile) && !path.extname(url.pathname)) {
       response.writeHead(404, { 'Content-Type': contentTypes.get('.html') });

@@ -14,19 +14,19 @@ import { LoadingSection } from '@/components/common/LoadingSection';
 import { ErrorState } from '@/components/common/ErrorState';
 import { AppDialog } from '@/components/common/AppDialog';
 
-/** 残留诊断对话框属性。 */
+/** 残留诊断对话框属性 */
 interface ResidueDiagnosticsDialogProps {
-  /** 非 null 表示打开该插件的残留诊断。 */
+  /** 打开的插件 ID，null 时关闭 */
   pluginId: string | null;
-  /** 只读展示；权限由调用方与 session 能力共同决定。 */
+  /** 是否可重启宿主 */
   canRestart: boolean;
-  /** 打开状态变化的回调。 */
+  /** 打开状态变化回调 */
   onOpenChange: (open: boolean) => void;
-  /** 需要重启时交由父级关闭本对话框并打开重启确认；默认不提供。 */
+  /** 点击重启按钮时的回调 */
   onRequestRestart?: () => void;
 }
 
-/** 卸载残留诊断对话框：展示该插件的残留状态、旧版本副本与下一步。 */
+/** 卸载残留诊断对话框：状态、旧版本副本与下一步 */
 export function ResidueDiagnosticsDialog({
   pluginId,
   canRestart,
@@ -37,7 +37,7 @@ export function ResidueDiagnosticsDialog({
   const common = useTranslations('common');
   const runtimeT = useTranslations('runtime');
   const account = useSession((state) => state.account);
-  // 与待处理队列共享同一个 SWR key，弹层打开时不产生额外请求。
+  // 与待处理队列共用同一个 SWR key
   const residue = useResidue(account?.capabilities.pluginsView === true);
   const report = pluginId === null ? undefined : residue.data?.find((entry) => entry.pluginId === pluginId);
   const open = pluginId !== null;
@@ -49,7 +49,7 @@ export function ResidueDiagnosticsDialog({
     if (report !== undefined) {
       body = <ResidueDiagnosticsReport report={report} canRestart={canRestart} />;
     } else if (residue.error !== undefined) {
-      // 请求失败与“该插件没有报告”分开呈现。
+      // 请求失败和没有报告分开显示
       body = <ErrorState error={residue.error} onRetry={() => void residue.mutate()} compact />;
     } else if (residue.isLoading) {
       body = <LoadingSection rows={3} compact />;

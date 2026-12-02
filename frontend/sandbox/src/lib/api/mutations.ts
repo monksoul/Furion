@@ -13,7 +13,7 @@ import {
   type TrustedAuthor
 } from '@/lib/api/schemas';
 
-/** 通过 useSWRMutation 写入一次生命周期动作。 */
+/** 发起一次插件生命周期动作 */
 export function useLifecycleMutation(): ReturnType<typeof useSWRMutation<OperationResult, ApiError, string, { path: string; method: 'POST' | 'DELETE' }>> {
   return useSWRMutation(
     apiKeys.plugins,
@@ -32,7 +32,7 @@ export function useLifecycleMutation(): ReturnType<typeof useSWRMutation<Operati
   );
 }
 
-/** 通过 useSWRMutation 写入一个配置键。 */
+/** 写入一个配置键 */
 export function useSettingsMutation(): ReturnType<typeof useSWRMutation<SettingsWrite, ApiError, string, { key: string; value: string | null }>> {
   return useSWRMutation(
     '/settings',
@@ -57,7 +57,7 @@ export function useSettingsMutation(): ReturnType<typeof useSWRMutation<Settings
   );
 }
 
-/** 通过 useSWRMutation 批准受信作者。 */
+/** 批准受信作者 */
 export function useApproveAuthorMutation(): ReturnType<typeof useSWRMutation<TrustedAuthor, ApiError, string, { fingerprint: string; label: string | null }>> {
   return useSWRMutation(
     apiKeys.trustedAuthors,
@@ -71,7 +71,7 @@ export function useApproveAuthorMutation(): ReturnType<typeof useSWRMutation<Tru
   );
 }
 
-/** 通过 useSWRMutation 撤销运行时受信作者。 */
+/** 撤销受信作者 */
 export function useRevokeAuthorMutation(): ReturnType<typeof useSWRMutation<void, ApiError, string, { fingerprint: string }>> {
   return useSWRMutation(
     apiKeys.trustedAuthors,
@@ -81,10 +81,9 @@ export function useRevokeAuthorMutation(): ReturnType<typeof useSWRMutation<void
 }
 
 /**
- * 自助修改当前账号口令。
+ * 修改当前账号口令
  *
- * 走身份插件的 `POST /profile/password`，成功后服务端吊销该账号全部令牌，
- * 调用方必须清掉本地会话并回到登录页。
+ * 成功后服务端吊销该账号全部令牌，调用方需要清掉本地会话
  */
 export function useChangePassword(): ReturnType<typeof useSWRMutation<void, ApiError, string, { currentPassword: string; newPassword: string }>> {
   return useSWRMutation(

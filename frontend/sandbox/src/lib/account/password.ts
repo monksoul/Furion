@@ -4,9 +4,7 @@ import { MAX_PASSWORD_LENGTH } from '@/lib/constants';
 /**
  * 自助改密表单
  *
- * 校验消息写成翻译键，由表单按当前语言渲染。口令强度交给身份插件的口令策略，
- * 失败时按 `user.password_policy` 映射提示；这里只拦宿主硬上限 128 字符
- * 与新口令最小长度 8。
+ * 校验消息为翻译键；这里只限最大长度与新口令最小长度 8
  */
 export const ChangePasswordSchema = z
   .object({
@@ -23,5 +21,5 @@ export const ChangePasswordSchema = z
     }
   });
 
-/** 表单值。 */
+/** 表单值 */
 export type ChangePasswordValues = z.infer<typeof ChangePasswordSchema>;

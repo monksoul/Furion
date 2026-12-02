@@ -15,9 +15,9 @@ import { parseOperation, readEvidence, unconfirmedReceipt } from './receipt-runn
 import { applyFailure, applyReceipt, buildTaskRecord } from './task-updates';
 import type { TaskNotifications } from './use-task-notifications';
 
-/** 启用、禁用、重载与卸载动作。 */
+/** 启用、禁用、重载与卸载动作 */
 export interface LifecycleTaskActions {
-  /** 执行一个生命周期动作并回读回执。 */
+  /** 执行一个生命周期动作并回读回执 */
   startLifecycle: (
     kind: 'enable' | 'disable' | 'reload' | 'uninstall',
     plugin: { pluginId: string; name: string; system: boolean },
@@ -28,10 +28,9 @@ export interface LifecycleTaskActions {
 }
 
 /**
- * 生命周期任务：启用、禁用、重载与卸载。
+ * 生命周期任务：启用、禁用、重载与卸载
  *
- * 请求成功后回读插件状态与待处理台账再定结论；
- * 卸载的回执可能只是“已提交、待重启或待清理”，不能显示清理完成。
+ * 请求成功后回读插件状态与台账再定结论；卸载的回执可能只是已提交、待重启或待清理
  *
  * @param notifications 共享的失败与回执提示
  * @returns 引用稳定的生命周期动作
@@ -44,7 +43,7 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
   lifecycleRef.current = lifecycle.trigger;
 
   /**
-   * 执行启用、禁用、重载或卸载任务。
+   * 执行启用、禁用、重载或卸载任务
    *
    * @param kind 生命周期动作
    * @param plugin 目标插件

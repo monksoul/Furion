@@ -25,19 +25,13 @@ import { replaceLocation } from '@/components/account/navigation';
 
 export { safeReturnTo } from '@/components/account/login-model';
 
-/** 登录页属性。 */
+/** 登录页属性 */
 interface LoginViewProps {
-  /** 当前语言，用于拼接控制台路由与切换语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 凭据登录页
- *
- * lg 及以上为左右等宽的品牌区与登录卡双栏布局，窄屏收起品牌区只保留登录卡。
- * 页面唯一的 h1 是登录标题，品牌区与说明文字不占用标题层级。
- * 已认证状态直接整页跳回目标地址，不在登录页停留。
- */
+/** 登录页，宽屏显示品牌区与登录卡双栏 */
 export function LoginView({ locale }: LoginViewProps) {
   const t = useTranslations();
   const base = useAdminBase(locale);

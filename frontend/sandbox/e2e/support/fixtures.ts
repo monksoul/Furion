@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-/** 当前用户模拟载荷；权限与租户改由访问令牌声明提供。 */
+/** 模拟的当前用户；权限与租户来自访问令牌声明 */
 export const currentUserFixture = {
   id: '1',
   username: 'furion',
@@ -9,7 +9,7 @@ export const currentUserFixture = {
   roles: ['admin']
 } as const;
 
-/** 默认的管理权限码。 */
+/** 默认管理权限码 */
 const DEFAULT_PERMISSIONS = [
   'furion-sandbox.plugins.view',
   'furion-sandbox.plugins.manage',
@@ -20,7 +20,7 @@ const DEFAULT_PERMISSIONS = [
   'furion-sandbox.host.restart'
 ];
 
-/** 构造带权限与租户声明的模拟 JWT。 */
+/** 构造模拟 JWT，载荷带权限与租户声明 */
 export function mockAccessToken(permissions: string[] = DEFAULT_PERMISSIONS): string {
   const payload = {
     sub: '1',
@@ -33,7 +33,7 @@ export function mockAccessToken(permissions: string[] = DEFAULT_PERMISSIONS): st
 
 const now = '2026-01-02T03:04:05Z';
 
-/** 路由到固定模拟响应的 API 表。 */
+/** 路径后缀到固定模拟响应的对照表 */
 const api: Array<[string, unknown]> = [
   ['/auth/providers', [{ pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]],
   ['/auth/furion-identity/refresh', { accessToken: mockAccessToken(), refreshToken: 'mock-refresh', accessTokenExpiresAtUtc: '2026-12-31T00:00:00Z' }],
@@ -84,25 +84,22 @@ const api: Array<[string, unknown]> = [
   ['/settings', { entries: [{ key: 'Furion:PluginHost:InstallDirectory', value: 'furion-plugins', provider: 'JsonConfigurationProvider', isSecret: false }], storage: 'file' }]
 ];
 
-/** 上传接口的模拟结果。 */
+/** 上传接口的模拟结果 */
 export type UploadScenario = 'ok' | 'trust-denied' | 'identity-denied' | 'too-large';
 
-/** 控制台模拟属性。 */
 export interface MockConsoleOptions {
-  /** 是否预先写入已登录会话，默认 true。 */
+  /** 是否预置已登录会话，默认 true */
   authenticated?: boolean;
-  /** 覆盖访问令牌里的权限码；省略时使用默认管理权限。 */
+  /** 覆盖访问令牌里的权限码，省略时用默认管理权限 */
   permissions?: string[];
-  /** 安装/升级上传接口的模拟结果，默认成功。 */
+  /** 安装与升级上传的模拟结果，默认成功 */
   upload?: UploadScenario;
 }
 
 /**
- * 安装 API 模拟与已登录会话。
- * 未列出的请求继续交给静态服务器，便于同时验证资源与深链。
+ * 安装 API 模拟与已登录会话
  *
- * @param page Playwright 页面
- * @param options 会话与上传场景选项
+ * 未列出的请求交给静态服务器
  */
 export async function mockConsole(page: Page, options: MockConsoleOptions = {}): Promise<void> {
   if (options.authenticated !== false) {

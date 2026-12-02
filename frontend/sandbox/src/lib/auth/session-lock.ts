@@ -1,22 +1,22 @@
 import { readStorage, writeStorage } from '@/lib/auth/session-storage';
 
-/** 跨标签页串行化刷新令牌轮换的 Web Locks 名称。 */
+/** 跨标签页串行化刷新令牌轮换的 Web Locks 名称 */
 const REFRESH_LOCK_NAME = 'furion-session-refresh';
 
-/** 浏览器不支持 Web Locks 时的本地存储锁键。 */
+/** 浏览器不支持 Web Locks 时的本地存储锁键 */
 const FALLBACK_LOCK_KEY = 'furion.sandbox.refresh-lock';
 
-/** 本地存储锁的租约时长。 */
+/** 本地存储锁的租约时长 */
 const FALLBACK_LOCK_TTL_MS = 5_000;
 
-/** 本地存储锁的轮询间隔与最长等待。 */
+/** 本地存储锁的轮询间隔与最长等待 */
 const FALLBACK_LOCK_POLL_MS = 50;
 const FALLBACK_LOCK_WAIT_MS = 5_000;
 
 interface FallbackLockState {
-  /** 持锁标签页标识。 */
+  /** 持锁标签页标识 */
   owner: string;
-  /** 租约到期时刻。 */
+  /** 租约到期时刻 */
   expiresAt: number;
 }
 
@@ -66,9 +66,7 @@ async function withFallbackLock<T>(task: () => Promise<T>): Promise<T> {
 /**
  * 串行化刷新令牌轮换
  *
- * 同一浏览器的多个标签页会同时启动并各自刷新；刷新令牌一次性轮换，
- * 并发刷新会让后到的标签页收到 401 并清掉共用会话，表现为来回跳登录页。
- * 支持 Web Locks 时用它跨标签页排队，否则退化为带租约的本地存储锁。
+ * 支持 Web Locks 时用它跨标签页排队，否则用带租约的本地存储锁
  *
  * @param task 需要独占执行的刷新动作
  * @returns 刷新动作的结果

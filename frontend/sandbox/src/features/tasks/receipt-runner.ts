@@ -14,7 +14,7 @@ import { ApiError } from '@/lib/errors';
 import type { OperationEvidence, OperationReceipt } from '@/lib/tasks/receipt';
 
 /**
- * 解析操作结果。
+ * 解析操作结果
  *
  * @param raw 接口原始响应
  * @returns 校验后的操作结果
@@ -33,20 +33,20 @@ export function parseOperation(raw: unknown): OperationResult {
   return parsed.data;
 }
 
-/** 一次可选回读的结果；ok 为 false 表示该来源没有读到，空值不能当作“没有异常”。 */
+/** 一次可选回读的结果；`ok` 为 false 时没有读到 */
 interface OptionalRead<T> {
-  /** 读取成功。 */
+  /** 读取成功 */
   ok: boolean;
-  /** 校验后的数据；读取失败或空响应时为 null。 */
+  /** 校验后的数据；读取失败或空响应时为 null */
   value: T | null;
 }
 
 /**
- * 读取一个可选接口。
+ * 读取一个可选接口
  *
  * @param schema 响应契约
  * @param path 相对 API 基地址的路径
- * @param options.allowNotFound 404 是否按“能力缺失、视为空”处理
+ * @param options.allowNotFound 404 是否按能力缺失处理
  * @returns 读取结果与来源可用性
  */
 async function readOptional<T>(schema: z.ZodType<T>, path: string, options: { allowNotFound?: boolean } = {}): Promise<OptionalRead<T>> {
@@ -62,7 +62,7 @@ async function readOptional<T>(schema: z.ZodType<T>, path: string, options: { al
 }
 
 /**
- * 写操作后回读资源状态与待处理台账。
+ * 写操作后回读资源状态与待处理台账
  *
  * @param pluginId 目标插件标识；未知时为 null
  * @param versionBefore 操作前记录的版本
@@ -77,7 +77,7 @@ export async function readEvidence(pluginId: string | null, versionBefore: strin
     includeDetail ? readOptional(PluginDetailSchema, '/plugins/' + encoded) : Promise.resolve<OptionalRead<never>>({ ok: false, value: null }),
     readOptional(z.array(PendingRestartSchema), '/plugins/pending-restarts'),
     readOptional(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'),
-    // 旧宿主没有死信端点（404）时按“没有可读的死信”处理，403 仍视为读取失败。
+    // 旧宿主没有死信端点，404 按空处理，403 按读取失败处理
     readOptional(z.array(CleanupDeadLetterSchema), '/plugins/cleanup-dead-letters', { allowNotFound: true }),
     readOptional(z.array(ResidueSchema), '/plugins/residue')
   ]);
@@ -102,7 +102,7 @@ export async function readEvidence(pluginId: string | null, versionBefore: strin
 }
 
 /**
- * 证据缺失时的保守回执。
+ * 证据缺失时的保守回执
  *
  * @returns 结论为待确认的回执
  */

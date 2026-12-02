@@ -8,10 +8,10 @@ import {
   errorNextStepKey
 } from '@/lib/errors';
 
-/** 生命周期动作（可带确认参数的四类）。 */
+/** 生命周期动作 */
 export type LifecycleKind = 'enable' | 'disable' | 'reload' | 'uninstall';
 
-/** 生命周期动作名称的翻译键，用于失败 Toast 的“哪个任务”。 */
+/** 生命周期动作名称的翻译键 */
 export function lifecycleActionKey(kind: LifecycleKind): 'kindEnable' | 'kindDisable' | 'kindReload' | 'kindUninstall' {
   switch (kind) {
     case 'enable': return 'kindEnable';
@@ -22,9 +22,9 @@ export function lifecycleActionKey(kind: LifecycleKind): 'kindEnable' | 'kindDis
 }
 
 /**
- * 该错误是否值得提示“需要先重启宿主”。
+ * 该错误是否需要提示“先重启宿主”
  *
- * 隔离态与待重启码重试不会消失，任务托盘与页内面板都应给出直达重启入口。
+ * 隔离态与待重启码重试不会消失
  */
 export function restartRequiredForCode(code: string | null): boolean {
   const bare = bareErrorCode(code);
@@ -34,9 +34,7 @@ export function restartRequiredForCode(code: string | null): boolean {
 }
 
 /**
- * 把任意失败归一化为任务诊断块。
- *
- * 统一在这里产出主文案键与下一步键，任务托盘、页内面板与 Toast 共用同一份口径。
+ * 把任意失败转成任务诊断块
  */
 export function toTaskError(error: unknown): TaskError {
   const description = describeError(error);

@@ -1,6 +1,6 @@
 import { apiRequest } from '@/lib/api/client';
 
-/** 安装或升级上传选项。 */
+/** 安装或升级上传选项 */
 export interface PackageUploadOptions {
   approve?: boolean;
   allowUnsigned?: boolean;
@@ -9,7 +9,7 @@ export interface PackageUploadOptions {
   allowDowngrade?: boolean;
 }
 
-/** 只把显式 true 的布尔选项写进查询串。 */
+/** 只把显式 true 的布尔选项写进查询串 */
 function packageQuery(options: PackageUploadOptions): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(options)) {
@@ -22,12 +22,12 @@ function packageQuery(options: PackageUploadOptions): string {
 /**
  * 上传安装或升级用的插件包
  *
- * 请求体是二进制包，超时放宽到 10 分钟；服务端在响应里给出受理结果或 409 拒绝。
+ * 请求体是二进制包，超时 10 分钟
  *
  * @param file 插件包文件
  * @param kind 安装或升级
  * @param options 特权选项
- * @param signal 中止信号，取消只中止上传
+ * @param signal 中止信号，只中止上传
  * @returns 服务端响应
  */
 export function uploadPackage(

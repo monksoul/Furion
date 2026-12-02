@@ -9,7 +9,7 @@ import { Kbd } from '@astryxdesign/core/Kbd';
 import { AppDialog } from '@/components/common/AppDialog';
 import { useUi } from '@/stores/ui';
 
-/** 快捷键条目：文案键与按键序列。 */
+/** 快捷键条目：文案键与按键序列 */
 const SHORTCUTS = [
   ['palette', ['mod+k']],
   ['search', ['/']],
@@ -21,11 +21,7 @@ const SHORTCUTS = [
   ['observe', ['g', 'e']]
 ] as const;
 
-/**
- * 键盘快捷键参考
- *
- * 用 `?` 或导航栏帮助按钮打开；骨架与按钮行为由 AppDialog 统一。
- */
+/** 键盘快捷键参考对话框 */
 export function ShortcutsDialog() {
   const t = useTranslations('shortcuts');
   const open = useUi((state) => state.shortcutsOpen);

@@ -6,24 +6,19 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
 
-/** 指标条目属性。 */
+/** 指标条目属性 */
 export interface MetricTileProps {
-  /** 指标名称，一句话说明这格是什么。 */
+  /** 指标名称 */
   label: string;
-  /** 主数值，已按当前语言格式化。 */
+  /** 主数值，已按当前语言格式化 */
   value: ReactNode;
-  /** 数值的补充说明，例如单位来源或判定依据。 */
+  /** 数值的补充文字，例如单位或判定依据 */
   hint?: string;
-  /** 右上角图标，只做视觉提示，不承载含义。 */
+  /** 右上角图标 */
   icon?: ReactNode;
 }
 
-/**
- * 单个指标条目
- *
- * 全站指标共用这一种排版：标签、大号数值、补充说明。数值使用等宽数字，
- * 多个指标并排时数位对齐。
- */
+/** 单个指标卡片，显示名称、数值和补充文字 */
 export function MetricTile({ label, value, hint, icon }: MetricTileProps) {
   return (
     <Card padding={4}>

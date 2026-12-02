@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2 } from 'lucide-react';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -9,21 +10,18 @@ import { Text } from '@astryxdesign/core/Text';
 import type { PendingCleanup } from '@/lib/api/schemas';
 import { AttentionSectionCard, type AttentionSectionState } from '@/components/plugins/attention/AttentionSectionCard';
 
-/** 待清理区块属性。 */
+/** 待清理区块属性 */
 export interface PendingCleanupSectionProps {
-  /** 待清理查询状态。 */
+  /** 待清理查询状态 */
   state: AttentionSectionState<PendingCleanup>;
-  /** 条目数量。 */
+  /** 条目数量 */
   count: number;
+  /** 区块头部的重启入口，无权限时为 undefined */
+  restartAction?: ReactNode;
 }
 
-/**
- * 待清理区块
- *
- * 列出宿主后台清理队列中的插件目录。清理由宿主自行重试，
- * 控制台不提供时间承诺，也不把队列为空当成零残留。
- */
-export function PendingCleanupSection({ state, count }: PendingCleanupSectionProps) {
+/** 待清理区块：宿主清理队列中的插件目录 */
+export function PendingCleanupSection({ state, count, restartAction }: PendingCleanupSectionProps) {
   const t = useTranslations('plugins.attention');
   const entries = state.data ?? [];
 
@@ -32,6 +30,7 @@ export function PendingCleanupSection({ state, count }: PendingCleanupSectionPro
       title={t('pendingCleanup')}
       hint={t('pendingCleanupHint')}
       count={count}
+      action={restartAction}
       state={state}
       empty={<EmptyState title={t('noPendingCleanup')} description={t('noPendingCleanupDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />}
     >

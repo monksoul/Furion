@@ -9,11 +9,11 @@ import { hasFocusSearchTarget, FOCUS_SEARCH_EVENT } from '@/hooks/use-focus-sear
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 
-/** 按下 G 之后等待第二个键的时间。 */
+/** 按下 G 之后等待第二个键的时间 */
 const CHORD_TIMEOUT_MS = 1200;
 
 /**
- * 事件目标是否是可输入控件。
+ * 事件目标是否是可输入控件
  *
  * @param target 键盘事件目标
  * @returns 输入框、文本域、下拉框或可编辑区域内为 true
@@ -25,7 +25,7 @@ function isEditable(target: EventTarget | null): boolean {
 }
 
 /**
- * 当前是否有打开的对话框或抽屉。
+ * 当前是否有打开的对话框或抽屉
  *
  * @returns 有打开的 dialog 元素时为 true
  */
@@ -33,18 +33,17 @@ function hasOpenDialog(): boolean {
   return document.querySelector('dialog[open]') !== null;
 }
 
-/** 快捷键属性。 */
+/** 快捷键属性 */
 interface ShortcutOptions {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
 }
 
 /**
  * 全局控制台快捷键
  *
- * 支持 Ctrl/Cmd+K、`/`、`?` 与 G 后接 O/P/R/E。
- * 输入控件、脚本编辑器与已打开的 Dialog 内一律不响应，按键交还给控件本身。
- * Esc 不在这里处理：Astryx 的层栈只关闭最上层覆盖层，并把焦点还给触发元素。
+ * 支持 Ctrl/Cmd+K、`/`、`?` 与 G 后接 O/P/R/E
+ * 输入控件与已打开的 Dialog 内不响应；Esc 交给 Astryx 的层栈
  *
  * @param props.locale 当前语言
  */
@@ -56,7 +55,7 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
 
   useEffect(() => {
     /**
-     * 按能力跳转到工作区。
+     * 按能力跳转到工作区
      *
      * @param workspace 工作区标识
      * @returns 已发起跳转时为 true
@@ -87,7 +86,7 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
 
       if (key === '/') {
         event.preventDefault();
-        // 当前页没有搜索或筛选控件时，`/` 回退到命令面板。
+        // 当前页没有搜索或筛选控件时，`/` 回退到命令面板
         if (hasFocusSearchTarget()) {
           window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
         } else {

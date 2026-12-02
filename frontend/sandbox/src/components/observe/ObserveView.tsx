@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { VStack } from '@astryxdesign/core/VStack';
 import { readQueryView } from '@/lib/query-view';
 import { useQueryParams } from '@/lib/query';
 import { PageLayout } from '@/components/common/PageLayout';
@@ -12,16 +13,16 @@ import { LogsView } from '@/components/observe/LogsView';
 import { DiscoveryView } from '@/components/observe/DiscoveryView';
 import { MetricsView } from '@/components/observe/MetricsView';
 
-/** 观测工作区属性。 */
+/** 观测工作区属性 */
 interface ObserveViewProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 观测工作区的视图白名单，顺序即页签顺序。 */
+/** 观测视图白名单，顺序即页签顺序 */
 const VIEWS = ['events', 'logs', 'discovery', 'metrics'] as const;
 
-/** 各视图的页头说明，全部来自文案表。 */
+/** 各视图的页头文案键 */
 const VIEW_DESCRIPTION_KEYS = {
   events: 'eventsDescription',
   logs: 'logsDescription',
@@ -29,7 +30,7 @@ const VIEW_DESCRIPTION_KEYS = {
   metrics: 'metricsDescription'
 } as const;
 
-/** 观测工作区：事件、日志、发现与指标。页头与视图切换固定在 Layout header 槽。 */
+/** 观测工作区：事件、日志、发现与指标 */
 export function ObserveView({ locale }: ObserveViewProps) {
   const t = useTranslations('observe');
   const params = useQueryParams();
@@ -40,21 +41,24 @@ export function ObserveView({ locale }: ObserveViewProps) {
       <PageLayout
         title={t('title')}
         description={t(VIEW_DESCRIPTION_KEYS[view])}
-        actions={
-          <QueryTabs
-            label={t('title')}
-            value={view}
-            tabs={[
-              { value: 'events', label: t('eventsView') },
-              { value: 'logs', label: t('logsView') },
-              { value: 'discovery', label: t('discoveryView') },
-              { value: 'metrics', label: t('metricsView') }
-            ]}
-          />
-        }
-        headerExtra={parsed.unknown ? (
-          <QueryViewNotice titleKey="common.noticeUnknownView" descriptionKey="common.noticeUnknownViewDescription" />
-        ) : undefined}
+
+        headerExtra={(
+          <VStack gap={2} width="100%">
+            <QueryTabs
+              label={t('title')}
+              value={view}
+              tabs={[
+                { value: 'events', label: t('eventsView') },
+                { value: 'logs', label: t('logsView') },
+                { value: 'discovery', label: t('discoveryView') },
+                { value: 'metrics', label: t('metricsView') }
+              ]}
+            />
+            {parsed.unknown ? (
+              <QueryViewNotice titleKey="common.noticeUnknownView" descriptionKey="common.noticeUnknownViewDescription" />
+            ) : null}
+          </VStack>
+        )}
       >
         {view === 'logs' ? <LogsView locale={locale} /> : null}
         {view === 'discovery' ? <DiscoveryView locale={locale} /> : null}

@@ -12,30 +12,23 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useTableDensity } from '@/hooks/use-table-density';
 import type { SettingsEntry } from '@/lib/api/schemas';
 import type { ConfigRow } from '@/components/runtime/config/config-model';
-
-/** 机密值的固定掩码。 */
+import { TableFrame } from '@/components/common/TableFrame';
+/** 机密值的固定掩码 */
 const SECRET_MASK = '••••••••';
 
-/** 配置表格与列表属性。 */
+/** 配置表格与列表属性 */
 export interface ConfigListProps {
-  /** 已筛选的表格行。 */
+  /** 已筛选的表格行 */
   rows: ConfigRow[];
-  /** 是否桌面宽度：桌面渲染表格，窄屏渲染列表。 */
+  /** 是否桌面宽度 */
   desktop: boolean;
-  /** 是否具备写入权限。 */
+  /** 是否有写入权限 */
   canManage: boolean;
-  /** 打开写入对话框。 */
+  /** 打开写入对话框 */
   onEdit: (entry: SettingsEntry) => void;
 }
 
-/**
- * 配置条目表格与列表
- *
- * 机密项的当前值恒为掩码，列表不提供任何明文回显入口；桌面端表格，
- * 窄屏换成列表，两种形态都提供写入入口，无写入权限时按钮停用。
- *
- * @param props 行数据、宽度形态与写入回调
- */
+/** 配置条目表格与列表，机密值始终显示掩码 */
 export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');
@@ -81,15 +74,17 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
 
   if (desktop) {
     return (
-      <Table
-        data={rows}
-        idKey="id"
-        density={density}
-        dividers="rows"
-        hasHover
-        textOverflow="truncate"
-        columns={columns}
-      />
+      <TableFrame>
+        <Table
+          data={rows}
+          idKey="id"
+          density={density}
+          dividers="rows"
+          hasHover
+          textOverflow="truncate"
+          columns={columns}
+        />
+      </TableFrame>
     );
   }
 
@@ -105,19 +100,19 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
                 <Text type="supporting" color="secondary">{t('value')}</Text>
                 <Text maxLines={2}>{valueText(row)}</Text>
               </HStack>
-              <Text type="supporting" color="secondary" maxLines={1}>{t('provider')}: {row.provider}</Text>
+              <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">
+                <Text type="supporting" color="secondary" maxLines={1}>{t('provider')}: {row.provider}</Text>
+                <Button
+                  label={t('edit')}
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={!canManage}
+                  onClick={() => onEdit(row.entry)}
+                />
+              </HStack>
             </VStack>
           }
           startContent={row.isSecret ? <Token size="sm" color="yellow" label={t('secret')} /> : undefined}
-          endContent={
-            <Button
-              label={t('edit')}
-              variant="ghost"
-              size="sm"
-              isDisabled={!canManage}
-              onClick={() => onEdit(row.entry)}
-            />
-          }
         />
       ))}
     </List>

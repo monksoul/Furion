@@ -3,94 +3,86 @@ import type { SearchableItem } from '@astryxdesign/core/Typeahead';
 import { capitalize } from '@/lib/format';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 命令条目附加数据。 */
+/** 命令条目附加数据 */
 export interface CommandData {
-  /** 分组名，已翻译。 */
+  /** 分组名，已翻译 */
   group: string;
-  /** 图标类型。 */
+  /** 图标类型 */
   icon: 'navigate' | 'inspect' | 'act' | 'help';
-  /** 副标题，可省略。 */
+  /** 副标题，可省略 */
   description?: string;
-  /** 搜索关键词。 */
+  /** 搜索关键词 */
   keywords: string[];
-  /** 选中后执行的动作。 */
+  /** 选中后执行的动作 */
   run: () => void;
 }
 
-/** 命令面板条目。 */
+/** 命令面板条目 */
 export type PaletteCommand = SearchableItem<CommandData>;
 
-/** 命令文案的翻译函数。 */
+/** 命令文案的翻译函数 */
 export type CommandTranslate = (key: string) => string;
 
-/** 命令构建所需的权限。 */
+/** 命令构建所需的权限 */
 export interface CommandPermissions {
-  /** 查看插件。 */
+  /** 查看插件 */
   pluginsView: boolean;
-  /** 安装插件。 */
+  /** 安装插件 */
   pluginsInstall: boolean;
-  /** 启用插件。 */
+  /** 启用插件 */
   pluginsEnable: boolean;
-  /** 禁用插件。 */
+  /** 禁用插件 */
   pluginsDisable: boolean;
-  /** 重载插件。 */
+  /** 重载插件 */
   pluginsReload: boolean;
-  /** 卸载插件。 */
+  /** 卸载插件 */
   pluginsUninstall: boolean;
-  /** 查看配置。 */
+  /** 查看配置 */
   settingsView: boolean;
-  /** 重启宿主。 */
+  /** 重启宿主 */
   hostRestart: boolean;
-  /** 查看观测。 */
+  /** 查看观测 */
   observabilityView: boolean;
 }
 
-/** 命令对应的本地动作。 */
+/** 命令对应的本地动作 */
 export interface CommandActions {
-  /** 跳转控制台路径。 */
+  /** 跳转控制台路径 */
   go: (path: string) => void;
-  /** 切换主题。 */
+  /** 切换主题 */
   toggleTheme: () => void;
-  /** 切换语言。 */
+  /** 切换语言 */
   switchLanguage: () => void;
-  /** 刷新全部数据。 */
+  /** 刷新全部数据 */
   refreshAll: () => void;
-  /** 打开快捷键帮助。 */
+  /** 打开快捷键帮助 */
   openShortcuts: () => void;
 }
 
-/** 命令构建输入。 */
+/** 命令构建输入 */
 export interface CommandBuildInput {
-  /** 命令文案翻译，命名空间为 command。 */
+  /** 命令文案翻译，命名空间为 command */
   t: CommandTranslate;
-  /** 导航名称翻译，命名空间为 rail。 */
+  /** 导航名称翻译，命名空间为 rail */
   nav: CommandTranslate;
-  /** 宿主运行时文案翻译，命名空间为 runtime。 */
+  /** 宿主运行时文案翻译，命名空间为 runtime */
   runtimeT: CommandTranslate;
-  /** 当前账号权限。 */
+  /** 当前账号权限 */
   permissions: CommandPermissions;
-  /** 插件列表，用于查看组与插件动作。 */
+  /** 当前插件列表 */
   plugins: PluginRow[];
-  /** 当前选中的插件标识。 */
+  /** 当前选中的插件标识 */
   selectedId: string | null;
-  /** 本地动作。 */
+  /** 本地动作 */
   actions: CommandActions;
 }
 
-/** 插件动作到权限名的映射。 */
+/** 插件动作名单 */
 const PLUGIN_ACTIONS = ['enable', 'disable', 'reload', 'uninstall'] as const;
 type PluginAction = (typeof PLUGIN_ACTIONS)[number];
 type PluginActionCapability = 'pluginsEnable' | 'pluginsDisable' | 'pluginsReload' | 'pluginsUninstall';
 
-/**
- * 构建命令面板条目
- *
- * 四组命令按固定顺序拼装：导航、查看、动作、帮助。每个条目前置权限判断，
- * 没有权限的命令不出现；插件动作只对已安装且当前打开详情的插件出现。
- *
- * @param input 翻译、权限、插件列表与本地动作
- * @returns 命令条目列表
- */
+/** 构建命令面板的条目列表 */
 export function buildCommands({ t, nav, runtimeT, permissions, plugins, selectedId, actions }: CommandBuildInput): PaletteCommand[] {
   const navigateGroup = t('navigate');
   const inspectGroup = t('inspect');
@@ -187,12 +179,7 @@ export function buildCommands({ t, nav, runtimeT, permissions, plugins, selected
   return list;
 }
 
-/**
- * 命令图标类型对应的图标
- *
- * @param kind 图标类型
- * @returns 图标组件
- */
+/** 返回图标类型对应的图标组件 */
 export function paletteIcon(kind: CommandData['icon']) {
   switch (kind) {
     case 'navigate': return LayoutDashboard;

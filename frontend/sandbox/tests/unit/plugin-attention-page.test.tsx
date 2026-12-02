@@ -107,11 +107,11 @@ describe('插件待处理页', () => {
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
     expect(await screen.findByText('restart-a')).toBeInTheDocument();
-    // 区块头的数量徽标：待重启 1、待清理 2、死信 3、残留报告 5 行。
+    // 区块头的数量徽标：待重启 1、待清理 2、死信 3、残留异常 3（报告共 5 行）。
     expect(screen.getByTitle('1')).toBeInTheDocument();
     expect(screen.getByTitle('2')).toBeInTheDocument();
-    expect(screen.getByTitle('3')).toBeInTheDocument();
-    expect(screen.getByTitle('5')).toBeInTheDocument();
+    expect(screen.getAllByTitle('3')).toHaveLength(2);
+    expect(screen.queryByTitle('5')).toBeNull();
     // 页面总数与总览共用 summarizeAttention：死信 3 + 泄漏 1 + 待重启收尾 1 + 旧副本 1 + 待重启 1 + 待清理 2。
     expect(PAGE_TOTAL).toBe(9);
     expect(screen.getByTitle(String(PAGE_TOTAL))).toBeInTheDocument();
@@ -120,7 +120,8 @@ describe('插件待处理页', () => {
     expect(screen.getByText('2.0.0')).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.reasonUpgrade)).toBeInTheDocument();
     expect(screen.getByText(zhCN.attention.nextRestartUpgrade)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: zhCN.plugins.attention.restartNow })).toBeInTheDocument();
+    // 重启收尾入口在待处理页顶部统一出现一次。
+    expect(screen.getAllByRole('button', { name: zhCN.plugins.attention.restartNow })).toHaveLength(1);
 
     // 待清理：说明是宿主后台清理队列，不承诺时间。
     expect(screen.getByText(zhCN.plugins.attention.pendingCleanupHint)).toBeInTheDocument();

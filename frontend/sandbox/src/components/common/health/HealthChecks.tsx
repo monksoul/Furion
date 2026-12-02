@@ -15,82 +15,77 @@ import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { StatusLabel } from '@/components/common/StatusLabel';
 
-/** 健康检查项：宿主检查与插件检查的公共字段。 */
+/** 健康检查项：宿主检查与插件检查的公共字段 */
 export type HealthCheckItem = {
-  /** 检查项名称。 */
+  /** 检查项名称 */
   name: string;
-  /** 检查项状态，原样来自宿主。 */
+  /** 检查项状态，原样来自宿主 */
   status: string;
-  /** 检查项说明；没有时为 null。 */
+  /** 检查项描述；没有时为 null */
   description?: string | null;
-  /** 检查耗时，单位毫秒。 */
+  /** 检查耗时，单位毫秒 */
   durationMs: number;
-  /** 是否内核检查；省略时不显示来源标记。 */
+  /** 是否内核检查；省略时不显示来源标记 */
   kernel?: boolean;
 };
 
-/** 健康检查表格的列名。 */
+/** 健康检查表格的列名 */
 export interface HealthCheckColumnLabels {
-  /** 检查项名称列。 */
+  /** 检查项名称列 */
   name: string;
-  /** 检查状态列。 */
+  /** 检查状态列 */
   status: string;
-  /** 检查说明列。 */
+  /** 检查描述列 */
   description: string;
-  /** 检查耗时列。 */
+  /** 检查耗时列 */
   duration: string;
 }
 
-/** 列表项的检查来源标记文案。 */
+/** 列表项的检查来源标记文案 */
 export interface HealthCheckSourceLabels {
-  /** 内核检查的标记。 */
+  /** 内核检查的标记 */
   kernel: string;
-  /** 插件检查的标记。 */
+  /** 插件检查的标记 */
   plugin: string;
 }
 
-/** 健康检查渲染属性。 */
+/** 健康检查渲染属性 */
 export interface HealthChecksProps {
-  /** 渲染变体：列表用于页面分区，表格用于对话框。 */
+  /** 渲染变体：列表或表格 */
   variant: 'list' | 'table';
-  /** 整体健康状态；省略时不显示状态行。 */
+  /** 整体健康状态；省略时不显示状态行 */
   status?: string;
-  /** 状态行左侧的字段名；省略时只显示状态标签。 */
+  /** 状态行左侧的字段名；省略时只显示状态标签 */
   statusLabel?: string;
-  /** 状态行右侧的附加信息，例如总耗时或检查时间。 */
+  /** 状态行右侧的附加信息，例如总耗时或检查时间 */
   meta?: ReactNode;
-  /** 检查项。 */
+  /** 检查项 */
   checks: readonly HealthCheckItem[];
-  /** 格式化耗时使用的语言。 */
+  /** 格式化耗时使用的语言 */
   locale: string;
-  /** 没有检查项时的内容。 */
+  /** 没有检查项时的内容 */
   empty: ReactNode;
-  /** 当前错误；没有错误时不传。 */
+  /** 当前错误；没有错误时不传 */
   error?: unknown;
-  /** 重试动作；省略时不显示重试按钮。 */
+  /** 重试动作；省略时不显示重试按钮 */
   onRetry?: () => void;
-  /** 是否首屏加载。 */
+  /** 是否首屏加载 */
   isLoading?: boolean;
-  /** 是否在已有数据上后台刷新。 */
+  /** 是否在已有数据上后台刷新 */
   isValidating?: boolean;
-  /** 是否已有可用数据；默认按 status 是否存在判断。 */
+  /** 是否已有可用数据；默认按 status 是否存在判断 */
   hasData?: boolean;
-  /** 数据是否为空；默认按检查项数量判断。 */
+  /** 数据是否为空；默认按检查项数量判断 */
   isEmpty?: boolean;
-  /** 首屏骨架行数，默认 3。 */
+  /** 首屏骨架行数，默认 3 */
   loadingRows?: number;
-  /** 表格列名；table 变体需要提供。 */
+  /** 表格列名；table 变体需要提供 */
   columnLabels?: HealthCheckColumnLabels;
-  /** 列表项来源标记文案；省略时不显示来源。 */
+  /** 列表项来源标记文案；省略时不显示来源 */
   sourceLabels?: HealthCheckSourceLabels;
 }
 
-/**
- * 健康检查
- *
- * 统一宿主检查与插件检查的状态行、检查项与加载/错误/空态。
- * 列表变体用于页面分区，表格变体用于对话框；状态始终带文字，色点不单独表意。
- */
+/** 健康检查列表或表格，显示状态行与检查项 */
 export function HealthChecks({
   variant,
   status,
@@ -116,7 +111,7 @@ export function HealthChecks({
 
   return (
     <VStack gap={2}>
-      {/* 整体状态放在四态容器之外：没有检查项时也要显示。 */}
+      {/* 状态行固定在数据区上方 */}
       {status !== undefined ? (
         <HStack gap={2} vAlign="center" justify={statusLabel === undefined ? 'start' : 'between'} wrap="wrap">
           <HStack gap={2} vAlign="center">

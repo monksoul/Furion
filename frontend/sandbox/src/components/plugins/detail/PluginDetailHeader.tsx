@@ -2,14 +2,14 @@
 
 import type { ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ArrowRight, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
-import { Card } from '@astryxdesign/core/Card';
 import { Code } from '@astryxdesign/core/Code';
 import { Heading } from '@astryxdesign/core/Heading';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -24,35 +24,33 @@ import { PluginIcon } from '@/components/plugins/PluginRowItem';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 详情头部属性。 */
+/** 详情头部属性 */
 export interface PluginDetailHeaderProps {
-  /** 插件详情数据。 */
+  /** 插件详情数据 */
   plugin: PluginDetail;
-  /** 列表行里的公开地址；没有时为 null。 */
+  /** 列表行里的公开地址，没有时为 null */
   publicPath: string | null;
-  /** 是否显示系统插件信任提示。 */
+  /** 是否显示系统插件信任提示 */
   showsSystemTrustWarning: boolean;
-  /** 动作条。 */
+  /** 动作条 */
   actions: ReactNode;
-  /** 是否允许从失败摘要直接重新启用。 */
+  /** 是否允许从失败摘要重新启用 */
   canReEnable: boolean;
-  /** 失败摘要里的重新启用动作。 */
+  /** 失败摘要里的重新启用动作 */
   onReEnable: () => void;
+  /** 返回插件列表 */
+  onBack: () => void;
 }
 
-/**
- * 插件详情头部
- *
- * 集中展示身份、状态、来源、槽位、系统标记与失败摘要；主操作由调用方给出。
- * 失败摘要保留后端原文并截断，旁边给查看事件与重新启用入口，不自行改写原因。
- */
+/** 插件详情头部：身份、状态与失败摘要 */
 export function PluginDetailHeader({
   plugin,
   publicPath,
   showsSystemTrustWarning,
   actions,
   canReEnable,
-  onReEnable
+  onReEnable,
+  onBack
 }: PluginDetailHeaderProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
@@ -68,8 +66,17 @@ export function PluginDetailHeader({
   };
 
   return (
-    <Card padding={5}>
+    <Section variant="transparent" padding={4}>
       <VStack gap={3}>
+        <HStack>
+          <Button
+            label={t('backToList')}
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={ArrowLeft} size="sm" />}
+            onClick={onBack}
+          />
+        </HStack>
         <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
           <HStack gap={3} vAlign="center">
             <PluginIcon iconUrl={plugin.about.iconUrl} size={40} />
@@ -129,6 +136,6 @@ export function PluginDetailHeader({
           <Banner status="info" title={t('developerSourceTitle')} description={t('developerSourceDescription')} />
         ) : null}
       </VStack>
-    </Card>
+    </Section>
   );
 }

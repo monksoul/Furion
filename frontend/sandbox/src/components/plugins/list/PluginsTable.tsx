@@ -15,36 +15,30 @@ import { PluginIdentityCell } from '@/components/plugins/PluginRowItem';
 import { PluginRowActionMenu, type PluginRowAction } from '@/components/plugins/PluginRowActions';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 表格行需要同时满足 Record 约束。 */
+/** 表格行，满足 Record 约束 */
 type PluginTableRow = PluginRow & Record<string, unknown>;
 
-/** 达到该行数才启用窗口化，短列表保持页面自然高度。 */
+/** 达到该行数才启用窗口化 */
 const VIRTUALIZE_FROM = 50;
 
-/** 各密度下估算的单行总高，含内边距；供窗口化规划首屏。 */
+/** 各密度下的单行估算高度（像素） */
 const ROW_HEIGHTS: Record<TableDensity, number> = {
   compact: 48,
   balanced: 56,
   spacious: 64
 };
 
-/** 插件桌面表格属性。 */
+/** 插件桌面表格属性 */
 export interface PluginsTableProps {
-  /** 当前筛选后的插件行。 */
+  /** 筛选后的插件行 */
   rows: PluginRow[];
-  /** 行内动作回调，包含进入详情。 */
+  /** 行内动作回调 */
   onRowAction: (plugin: PluginRow, action: PluginRowAction) => void;
-  /** 表格数据为空时的占位；与四态空态使用同一个节点。 */
+  /** 无数据时的占位内容 */
   empty: ReactNode;
 }
 
-/**
- * 插件桌面表格
- *
- * 整页形态的桌面端使用；双栏左栏与窄屏改用列表。每行末尾是行内动作菜单。
- * 后端返回全量列表且行数较多时启用官方行窗口化，由表格父容器定高，
- * 表头保持可见、行滚动只在表格内部发生。
- */
+/** 插件桌面表格，长列表启用行窗口化 */
 export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');

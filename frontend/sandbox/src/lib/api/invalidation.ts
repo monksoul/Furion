@@ -1,12 +1,12 @@
 import { mutate } from 'swr';
 import { apiKeys } from '@/lib/api/keys';
 
-/** 生命周期变更后清掉指定插件的健康缓存，禁用后不再显示旧健康。 */
+/** 清掉指定插件的健康缓存 */
 export async function clearPluginHealth(id: string): Promise<void> {
   await mutate(apiKeys.pluginHealth(id), undefined, { revalidate: false });
 }
 
-/** 生命周期变更后重新验证全部插件与健康面；卸载项本身不再请求。 */
+/** 重新验证全部插件与健康面，跳过已卸载的插件 */
 export function refreshPluginSurfaces(removedPluginId?: string): void {
   const removedPrefix = removedPluginId === undefined ? null : '/plugins/' + encodeURIComponent(removedPluginId);
   const isRemoved = (key: string): boolean => {
@@ -14,7 +14,7 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
     const path = key.split('?')[0] ?? key;
     return path === removedPrefix || path.startsWith(removedPrefix + '/');
   };
-  // 单插件的 /health 只在刷新时重新检查：生命周期后立即重取会在插件已停止时得到 404。
+  // 单插件的 /health 不在生命周期变更后重取
   const isPluginHealth = (key: string): boolean => key.startsWith('/plugins/') && key.endsWith('/health');
   void mutate(
     (key: unknown) =>
@@ -31,7 +31,7 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
   );
 }
 
-/** 受管重启后重新验证健康面。 */
+/** 受管重启后重新验证健康面 */
 export function refreshHealthSurfaces(): void {
   void mutate(
     (key: unknown) => typeof key === 'string' && (key === apiKeys.hostHealth || key === apiKeys.pluginHealthList || key.startsWith('/plugins/')),
@@ -40,7 +40,7 @@ export function refreshHealthSurfaces(): void {
   );
 }
 
-/** 升级成功后立即刷新待处理面板，让待重启原因当场可见。 */
+/** 刷新待处理面板 */
 export function refreshAttentionSurfaces(): void {
   void mutate(apiKeys.pendingRestarts);
   void mutate(apiKeys.pendingCleanup);

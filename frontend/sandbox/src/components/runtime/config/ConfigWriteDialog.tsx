@@ -14,21 +14,13 @@ import { AppDialog } from '@/components/common/AppDialog';
 import { ErrorState } from '@/components/common/ErrorState';
 import type { ConfigWriteState } from '@/components/runtime/config/use-config-write';
 
-/** 配置写入对话框属性。 */
+/** 配置写入对话框属性 */
 export interface ConfigWriteDialogProps {
-  /** 写入状态与动作。 */
+  /** 写入状态与动作 */
   write: ConfigWriteState;
 }
 
-/**
- * 配置写入对话框
- *
- * 表单与未保存离开确认共用同一个对话框骨架；机密项输入框显示为密码框且不可回显。
- * 空值提交不改动任何键，勾选移除提交 null；写入失败保留输入，
- * 写入器不可用时明确显示“改动未应用”，其余错误由共享错误映射呈现。
- *
- * @param props.write 写入状态与动作
- */
+/** 配置写入对话框：表单与未保存离开确认 */
 export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');

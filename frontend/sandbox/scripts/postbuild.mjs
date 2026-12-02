@@ -28,7 +28,7 @@ function addContentSecurityPolicy(fullPath, html) {
   if (hashes.size === 0) return html;
   if (/<meta[^>]+http-equiv=["']Content-Security-Policy["']/i.test(html)) return html;
 
-  // 控制台已改为自托管/系统字体栈（不再请求 Google Fonts），CSP 同步收紧。
+  // CSP：script-src 只放行站内资源与内联脚本 hash
   const policy = "default-src 'self'; script-src 'self' " + [...hashes].join(' ')
     + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;"
     + " font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'";
@@ -69,13 +69,7 @@ function walk(directory) {
 }
 walk(out);
 
-/**
- * 修正主题字体地址
- *
- * `assetPrefix` 为相对路径时，Next 生成的字体 URL 会多出一级 `_next`，
- * 在子路径部署下变成 404；CSS 位于 _next/static/css，字体位于 _next/static/media，
- * 这里把多出的一段路径还原为同级相对地址。
- */
+/** 修正 CSS 里多出的一级 _next 字体路径 */
 function fixThemeFontUrls() {
   const cssDir = path.join(out, '_next', 'static', 'css');
   if (!fs.existsSync(cssDir)) return 0;

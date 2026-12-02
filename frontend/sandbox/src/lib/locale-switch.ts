@@ -1,7 +1,7 @@
 import { isAppLocale, type AppLocale } from '@/lib/constants';
 import { persistLocale } from '@/stores/preferences';
 
-/** 另一种受支持的语言。控制台只提供中文与英文两种。 */
+/** 另一种受支持的语言 */
 export function alternateLocale(locale: string): AppLocale {
   return locale === 'zh-CN' ? 'en' : 'zh-CN';
 }
@@ -9,7 +9,7 @@ export function alternateLocale(locale: string): AppLocale {
 /**
  * 把路径里的语言段换成目标语言
  *
- * 只改整段匹配的首个语言段，挂载前缀、插件标识与查询串都不动。
+ * 只改整段匹配的首个语言段
  *
  * @param pathname 原路径
  * @param from 原语言
@@ -44,8 +44,7 @@ function swapReturnToLocale(search: string, from: string, to: string): string {
 /**
  * 记住语言偏好并整页切换到目标语言
  *
- * 静态导出下每种语言是一棵独立页面，切换必须整页导航，
- * 当前路径、查询串、锚点与登录回跳地址都要保留。
+ * 保留当前路径、查询串、锚点与 `returnTo`
  *
  * @param locale 当前语言
  * @param target 目标语言，默认取另一种受支持的语言

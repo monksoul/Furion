@@ -13,23 +13,23 @@ import { formatDateTime } from '@/lib/format';
 import { HealthChecks } from '@/components/common/health/HealthChecks';
 import { AppDialog } from '@/components/common/AppDialog';
 
-/** 插件健康详情对话框属性。 */
+/** 插件健康详情对话框属性 */
 interface PluginHealthDialogProps {
-  /** 非 null 表示打开该插件的健康详情；关闭时不发请求。 */
+  /** 打开的插件 ID，null 时关闭 */
   pluginId: string | null;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
-  /** 打开状态变化的回调。 */
+  /** 打开状态变化回调 */
   onOpenChange: (open: boolean) => void;
 }
 
-/** 插件健康详情对话框：整体状态、检查项表格与加载/错误/空态。 */
+/** 插件健康详情对话框：整体状态与检查项表格 */
 export function PluginHealthDialog({ pluginId, locale, onOpenChange }: PluginHealthDialogProps) {
   const t = useTranslations('plugins.attention');
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
   const health = usePluginHealth(pluginId);
-  // keepPreviousData 会在切换插件时短暂保留上一个插件的载荷；按 pluginId 校验后再展示。
+  // 只展示 pluginId 匹配的载荷
   const payload = health.data !== undefined && health.data.pluginId === pluginId ? health.data : undefined;
   const checks = payload?.checks ?? [];
   const open = pluginId !== null;

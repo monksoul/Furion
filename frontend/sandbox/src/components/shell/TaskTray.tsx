@@ -17,34 +17,19 @@ import { useUi } from '@/stores/ui';
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
 import type { AppLocale } from '@/lib/constants';
 
-/** 任务托盘属性。 */
+/** 任务托盘属性 */
 interface TaskTrayProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
 }
 
-/**
- * 托盘内是否提供取消。
- *
- * 上传任务持有中止控制器时 canCancel 为真；重启任务在运行或等待恢复期间
- * 也有控制器，这两类之外的操作已经发给宿主，不提供取消按钮。
- *
- * @param task 任务记录
- * @returns 可以取消时为 true
- */
+/** 判断任务是否可以取消 */
 function isCancelable(task: TaskRecord): boolean {
   if (task.canCancel) return true;
   return task.kind === 'restart' && isActiveStatus(task.status);
 }
 
-/**
- * 任务托盘
- *
- * 列出进行中与已结束的任务并显示任务计数；关闭托盘不会取消任务。
- * 只有上传与重启任务会得到取消按钮，失败任务带可复制的诊断信息。
- *
- * @param props.locale 当前语言
- */
+/** 任务托盘，列出任务并显示数量 */
 export function TaskTray({ locale }: TaskTrayProps) {
   const t = useTranslations('task');
   const open = useUi((state) => state.taskTrayOpen);

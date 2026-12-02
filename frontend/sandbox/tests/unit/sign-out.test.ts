@@ -50,4 +50,16 @@ describe('退出登录', () => {
     expect(useSession.getState().status).toBe('anonymous');
     expect(window.sessionStorage.getItem('furion.sandbox.flash')).toBe('auth.revokeFailed');
   });
+
+  it('没有可撤销的令牌时不写撤销失败提示', async () => {
+    useSession.getState().setBooting();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await signOut();
+
+    expect(result.revoked).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem('furion.sandbox.flash')).toBeNull();
+  });
 });

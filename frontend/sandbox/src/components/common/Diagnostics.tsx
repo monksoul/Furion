@@ -7,18 +7,13 @@ import { useTranslations } from 'next-intl';
 import { CopyButton } from '@/components/common/CopyButton';
 import type { ApiError } from '@/lib/errors';
 
-/** 诊断信息属性。 */
+/** 诊断信息属性 */
 export interface DiagnosticsProps {
-  /** 需要复制的接口错误。 */
+  /** 需要复制的接口错误 */
   error: ApiError;
 }
 
-/**
- * 可复制的技术细节
- *
- * 复制内容只含状态码、错误码、追踪号与归一化类型，
- * 不带响应体和消息正文，界面主文案始终保持人话。
- */
+/** 可复制的诊断信息，只有状态码、错误码、追踪号和类型 */
 export function Diagnostics({ error }: DiagnosticsProps) {
   const t = useTranslations('common');
   const parts = [

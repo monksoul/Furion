@@ -9,19 +9,19 @@ import { useTranslations } from 'next-intl';
 import { Diagnostics } from '@/components/common/Diagnostics';
 import { ApiError, errorMessageKey, errorNextStepKey } from '@/lib/errors';
 
-/** 错误状态属性。 */
+/** 错误状态属性 */
 export interface ErrorStateProps {
-  /** 捕获到的错误，未知错误按通用网络错误展示。 */
+  /** 捕获到的错误，未知错误按通用网络错误展示 */
   error: unknown;
-  /** 重试回调；省略时不显示重试按钮。 */
+  /** 重试回调；省略时不显示重试按钮 */
   onRetry?: () => void;
-  /** 重试请求是否进行中，默认 false。 */
+  /** 重试请求是否进行中，默认 false */
   isRetrying?: boolean;
-  /** 紧凑模式，用于卡片内部的局部失败，默认 false。 */
+  /** 卡片内使用的紧凑样式，默认 false */
   compact?: boolean;
 }
 
-/** 四态错误界面：人话说明、下一步、重试与可复制诊断。 */
+/** 错误提示，显示错误文案、下一步、重试按钮与诊断信息 */
 export function ErrorState({ error, onRetry, isRetrying = false, compact = false }: ErrorStateProps) {
   const t = useTranslations();
   const apiError = error instanceof ApiError ? error : null;

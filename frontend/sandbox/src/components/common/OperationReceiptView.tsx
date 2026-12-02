@@ -10,29 +10,22 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { restartReasonKey } from '@/lib/enums';
 import type { OperationReceipt } from '@/lib/tasks/receipt';
 
-/** 操作回执展示属性。 */
+/** 操作回执展示属性 */
 export interface OperationReceiptViewProps {
-  /** 回执。 */
+  /** 回执 */
   receipt: OperationReceipt;
-  /** 当前账号是否可以重启宿主。 */
+  /** 当前账号是否可以重启宿主 */
   canRestart: boolean;
-  /** 重启宿主的跳转动作。 */
+  /** 重启宿主的跳转动作 */
   onRestart: () => void;
 }
 
-/**
- * 操作回执正文
- *
- * 展示回读结论、下一步、待重启原因、目标版本与宿主原文；
- * 待重启结论只在具备 host.restart 权限时给出直达重启入口。
- */
+/** 操作回执内容，显示结论、下一步、版本和重启按钮 */
 export function OperationReceiptView({ receipt, canRestart, onRestart }: OperationReceiptViewProps) {
   const rootT = useTranslations();
   return (
     <VStack gap={1}>
-      {receipt.outcome !== 'completed' ? (
-        <Text type="body">{rootT(receipt.messageKey)}</Text>
-      ) : null}
+      <Text type="body">{rootT(receipt.messageKey)}</Text>
       {receipt.caveatKey !== null ? (
         <Text type="supporting" color="secondary">{rootT(receipt.caveatKey)}</Text>
       ) : null}

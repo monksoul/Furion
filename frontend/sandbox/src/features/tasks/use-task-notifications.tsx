@@ -11,18 +11,18 @@ import type { OperationReceipt } from '@/lib/tasks/receipt';
 import { toTaskError } from '@/lib/tasks/task-feedback';
 import { openTaskTray } from '@/stores/ui';
 
-/** 任务动作共享的失败与回执提示。 */
+/** 任务动作共享的失败与回执提示 */
 export interface TaskNotifications {
-  /** 失败提示：Toast 说明是什么失败，托盘给出错误码与下一步。 */
+  /** 失败提示：Toast 显示动作与错误文案，托盘给出错误码与下一步 */
   notifyFailure: (actionLabel: string, error: unknown, taskId: string) => void;
-  /** 回执提示：主文案来自回执结论，待重启/待清理给出下一步。 */
+  /** 回执提示：主文案来自回执结论，待重启/待清理给出下一步 */
   notifyReceipt: (receipt: OperationReceipt, taskId: string) => void;
 }
 
 /**
- * 构造任务动作共享的提示函数。
+ * 构造任务动作共享的提示函数
  *
- * 失败与回执两种提示都从任务托盘给出下一步入口；取消类错误只打开托盘，不额外弹失败 Toast。
+ * 取消类错误只打开托盘，不弹失败 Toast
  *
  * @returns 引用稳定的提示函数集合
  */
@@ -70,7 +70,7 @@ export function useTaskNotifications(): TaskNotifications {
       });
       return;
     }
-    // 只有需要用户收尾的结论自动打开托盘；“已受理待确认”只给提示，模态层会挡住后续操作。
+    // 需要用户收尾的结论自动打开托盘；已受理待确认只给提示
     if (receipt.outcome === 'pending-restart' || receipt.outcome === 'pending-cleanup' || receipt.outcome === 'cleanup-blocked') {
       openTaskTray();
     }

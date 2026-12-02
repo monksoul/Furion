@@ -13,9 +13,10 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Icon } from '@astryxdesign/core/Icon';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Section } from '@astryxdesign/core/Section';
 import { useEvents, useEventCaptureEnabled } from '@/lib/api/hooks';
 import { consoleHref } from '@/lib/api/base';
-import { levelFilterOptions } from '@/lib/observability';
+import { BRAIN_PUBLISHER_ID, levelFilterOptions } from '@/lib/observability';
 import { useAdminBase } from '@/lib/location';
 import { useDesktop } from '@/lib/media';
 import { goToQueryUrl, readPage, setQueryValue, useDebouncedValue, useQueryParams, useResetPageOnFilterChange, useUrlDraft } from '@/lib/query';
@@ -30,18 +31,13 @@ import { EventsMobileList } from '@/components/observe/EventsMobileList';
 import { EventPayloadDialog } from '@/components/observe/EventPayloadDialog';
 import type { EventRow } from '@/lib/api/schemas';
 
-/** 事件视图属性。 */
+/** 事件视图属性 */
 export interface EventsViewProps {
-  /** 当前语言，用于时间格式化。 */
+  /** 当前语言 */
   locale: string;
 }
 
-/**
- * 事件缓冲视图
- *
- * 事件表格只显示一页，筛选与分页由服务端完成。插件列以目标插件为主、
- * 发布者作次要说明；采集关闭时给出空态说明。
- */
+/** 事件缓冲视图：筛选、分页与负载详情 */
 export function EventsView({ locale }: EventsViewProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
@@ -55,7 +51,7 @@ export function EventsView({ locale }: EventsViewProps) {
   const visible = useDocumentVisible();
   const [auto, setAuto] = useState(false);
   const [selected, setSelected] = useState<EventRow | null>(null);
-  // URL 是筛选值的最终来源；输入框保留本地草稿，写入 query 后光标不跳回旧值。
+  // URL 是筛选值的来源，输入框保留本地草稿
   const [eventTypeValue, setEventTypeValue] = useUrlDraft('eventType', params);
   const debouncedEventType = useDebouncedValue(eventTypeValue, 250);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -73,12 +69,12 @@ export function EventsView({ locale }: EventsViewProps) {
     setQueryValue('eventType', trimmed.length > 0 ? trimmed : null, 'replace');
   }, [debouncedEventType]);
 
-  // 任一筛选变化都回到第一页，深链不会停在越界页码。
+  // 筛选变化时回到第一页
   useResetPageOnFilterChange([pluginFilter, levelFilter, eventTypeFilter]);
 
   const pluginOptions = [
     { value: '', label: t('allPlugins') },
-    ...(events.data?.plugins ?? []).map((plugin) => ({ value: plugin, label: plugin }))
+    ...(events.data?.plugins ?? []).map((plugin) => ({ value: plugin, label: plugin === BRAIN_PUBLISHER_ID ? common('hostScope') : plugin }))
   ];
   const levelOptions = levelFilterOptions(t('allLevels'), levelLabel);
   const items = events.data?.items ?? [];
@@ -92,7 +88,7 @@ export function EventsView({ locale }: EventsViewProps) {
   ) : undefined;
   const emptyState = captureEnabled === false ? (
     <EmptyState
-      headingLevel={2}
+      headingLevel={3}
       title={t('noEventsCaptureDisabled')}
       description={t('noEventsCaptureDisabledDescription')}
       actions={captureAction}
@@ -101,7 +97,7 @@ export function EventsView({ locale }: EventsViewProps) {
     />
   ) : (
     <EmptyState
-      headingLevel={2}
+      headingLevel={3}
       title={t('noEvents')}
       description={t('noEventsDescription')}
       actions={captureAction}
@@ -111,63 +107,60 @@ export function EventsView({ locale }: EventsViewProps) {
   );
 
   return (
-    <VStack gap={3} width="100%">
-      <PagedBufferView
-        title={t('eventsTitle')}
-        filters={
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <TextInput
-              ref={searchRef}
-              label={t('filterEventType')}
-              isLabelHidden
-              placeholder={t('filterEventTypePlaceholder')}
-              value={eventTypeValue}
-              onChange={setEventTypeValue}
-              startIcon={<Icon icon={Search} size="sm" />}
-              hasClear
-              width={260}
-              size="sm"
-            />
-            <Selector label={t('filterPlugin')} isLabelHidden options={pluginOptions} value={pluginFilter ?? ''} onChange={(value) => setQueryValue('plugin', value.length > 0 ? value : null, 'replace')} width={200} size="sm" />
-            <Selector label={t('filterLevel')} isLabelHidden options={levelOptions} value={levelFilter ?? ''} onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')} width={160} size="sm" />
-            <Switch label={t('autoRefresh')} value={auto} onChange={setAuto} size="sm" labelTooltip={t('autoRefreshHint')} />
-          </HStack>
-        }
-        refresh={{ label: common('refresh'), isRefreshing: events.isValidating, onRefresh: () => void events.mutate() }}
-        status={{
-          isLoading: events.isLoading,
-          isValidating: events.isValidating,
-          error: events.error,
-          hasData: events.data !== undefined,
-          isEmpty: items.length === 0,
-          onRetry: () => void events.mutate()
-        }}
-        empty={
-          <VStack gap={2}>
-            <Text type="supporting" color="secondary">{t('filterPluginHint')}</Text>
-            {emptyState}
+    <Section variant="transparent" padding={4}>
+      <VStack gap={3} width="100%">
+        <Text type="supporting" color="secondary">{t('filterPluginHint')}</Text>
+        <PagedBufferView
+          title={t('eventsTitle')}
+          filters={
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <TextInput
+                ref={searchRef}
+                label={t('filterEventType')}
+                isLabelHidden
+                placeholder={t('filterEventTypePlaceholder')}
+                value={eventTypeValue}
+                onChange={setEventTypeValue}
+                startIcon={<Icon icon={Search} size="sm" />}
+                hasClear
+                width={260}
+                size="sm"
+              />
+              <Selector label={t('filterPlugin')} isLabelHidden options={pluginOptions} value={pluginFilter ?? ''} onChange={(value) => setQueryValue('plugin', value.length > 0 ? value : null, 'replace')} width={200} size="sm" />
+              <Selector label={t('filterLevel')} isLabelHidden options={levelOptions} value={levelFilter ?? ''} onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')} width={160} size="sm" />
+              <Switch label={t('autoRefresh')} value={auto} onChange={setAuto} size="sm" labelTooltip={t('autoRefreshHint')} />
+            </HStack>
+          }
+          refresh={{ label: common('refresh'), isRefreshing: events.isValidating, onRefresh: () => void events.mutate() }}
+          status={{
+            isLoading: events.isLoading,
+            isValidating: events.isValidating,
+            error: events.error,
+            hasData: events.data !== undefined,
+            isEmpty: items.length === 0,
+            onRetry: () => void events.mutate()
+          }}
+          empty={emptyState}
+        >
+          <VStack gap={3} width="100%">
+            {captureEnabled === false && items.length > 0 ? (
+              <Banner
+                status="warning"
+                title={t('noEventsCaptureDisabled')}
+                description={t('noEventsCaptureDisabledDescription')}
+                collapsible={false}
+                endContent={captureAction}
+              />
+            ) : null}
+            {desktop ? (
+              <EventsTable items={items} paging={paging} locale={locale} onSelect={setSelected} />
+            ) : (
+              <EventsMobileList items={items} paging={paging} locale={locale} onSelect={setSelected} />
+            )}
           </VStack>
-        }
-      >
-        <VStack gap={3} width="100%">
-          <Text type="supporting" color="secondary">{t('filterPluginHint')}</Text>
-          {captureEnabled === false && items.length > 0 ? (
-            <Banner
-              status="warning"
-              title={t('noEventsCaptureDisabled')}
-              description={t('noEventsCaptureDisabledDescription')}
-              collapsible={false}
-              endContent={captureAction}
-            />
-          ) : null}
-          {desktop ? (
-            <EventsTable items={items} paging={paging} locale={locale} onSelect={setSelected} />
-          ) : (
-            <EventsMobileList items={items} paging={paging} locale={locale} onSelect={setSelected} />
-          )}
-        </VStack>
-      </PagedBufferView>
-      <EventPayloadDialog event={selected} locale={locale} onClose={() => setSelected(null)} />
-    </VStack>
+        </PagedBufferView>
+        <EventPayloadDialog event={selected} locale={locale} onClose={() => setSelected(null)} />
+      </VStack>
+    </Section>
   );
 }

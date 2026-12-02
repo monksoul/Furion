@@ -133,6 +133,19 @@ describe('运行时配置视图', () => {
     expect(calls.filter((call) => call.url.includes('/settings'))).toHaveLength(1);
   });
 
+  it('未知配置节回退到全部配置并说明', async () => {
+    queryState.params = new URLSearchParams('section=Ghost');
+    const calls = stubSettings([
+      { match: (call) => call.url.includes('section=Ghost'), body: { code: 'configuration.invalid_key', detail: 'unknown section' }, status: 400 },
+      { match: () => true, body: SETTINGS }
+    ]);
+    renderConsole(<ConfigView />);
+
+    expect(await screen.findByText(zhCN.runtime.configSectionUnknown.replace('{section}', 'Ghost'))).toBeInTheDocument();
+    expect(await screen.findByText('Logging:LogLevel:Default')).toBeInTheDocument();
+    expect(calls.some((call) => call.url.includes('/settings') && !call.url.includes('section='))).toBe(true);
+  });
+
   it('键名搜索跨节过滤，无匹配时显示搜索空态', async () => {
     stubSettings([{ match: () => true, body: SETTINGS }]);
     renderConsole(<ConfigView />);

@@ -21,13 +21,7 @@ import { useSession } from '@/stores/session';
 import { AppLinkProvider } from '@/components/providers/AppLinkProvider';
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
 
-/**
- * 登录后同步宿主公布的 apiPrefix
- *
- * `/frontend` 需要认证与 `plugins.view` 权限，缺权限时不发这次注定 403 的请求。
- * 拿到载荷之前使用路径推导前缀，拿到之后以载荷为准；该请求与
- * `/frontend` 共享 SWR 键，总览等页面不会重复请求。
- */
+/** 登录后同步宿主公布的 apiPrefix */
 function BootstrapPrefixSync() {
   const status = useSession((state) => state.status);
   const canPlugins = useSession((state) => state.account?.capabilities.pluginsView === true);
@@ -41,24 +35,21 @@ function BootstrapPrefixSync() {
   return null;
 }
 
-/** 应用运行时属性。 */
+/** 应用运行时属性 */
 interface AppProvidersProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
-  /** 受外壳包裹的页面内容。 */
+  /** 页面内容 */
   children: React.ReactNode;
 }
 
-/** 每个控制台页面共享的客户端运行时：主题、SWR、偏好、任务与会话。 */
+/** 控制台共享的客户端运行时：主题、SWR、偏好、任务与会话 */
 export function AppProviders({ locale, children }: AppProvidersProps) {
   setRequestCulture(locale);
   const booted = useRef(false);
   const mode: ThemeMode = usePreferences((state) => state.theme);
 
-  /*
-   * 首屏 data-theme 由 THEME_INIT_SCRIPT 写入，根 Theme 挂载时先按 system 处理。
-   * 首帧绘制前必须把已保存的模式交回 store，否则深色偏好会闪一帧浅色。
-   */
+  /* 首帧前把已保存的主题模式写回 store */
   useLayoutEffect(() => {
     let stored: string | null;
     try {

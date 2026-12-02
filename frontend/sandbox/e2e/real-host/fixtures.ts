@@ -6,24 +6,10 @@ import path from 'node:path';
 /**
  * 真实宿主 e2e 公共夹具
  *
- * 与 mock e2e 的区别：这里所有数据都来自真实示例宿主，登录、插件生命周期、
- * 配置写入与可观测读的都是宿主真实端点，不做 `page.route` 拦截。
- *
- * 凭据来源按优先级：
- * 1. `FURION_ADMIN_PASSWORD`（以及可选的 `FURION_ADMIN_USER`）
- * 2. `FURION_ADMIN_PASSWORD_FILE` 指向的 `{ "username": ..., "password": ... }` JSON
- * 3. `scripts/real-host-start.mjs` 写出的 `<dataDir>/real-host-state.json` 里的初始管理员凭据文件
- * 4. 默认隔离数据目录 `<tmp>/furion-real-host/data-<port>/furion-identity/initial-admin.json`
- * 5. 仓库内示例宿主数据目录的 `initial-admin.json`（手工 `dotnet run` 且尚未登录时存在）
- *
- * 身份插件只在启动期写出初始管理员凭据文件；首次登录后该文件可能被宿主清理，
- * 因此重复执行请用 FURION_ADMIN_PASSWORD 或重新启动隔离宿主。
+ * 数据全部来自真实示例宿主，不做 page.route 拦截
  */
 
-/**
- * 从当前工作目录向上查找仓库根（含 backend/samples/Furion.Samples.Host 的目录）。
- * Playwright 以 CommonJS 加载 TS 夹具，不能用 import.meta.url。
- */
+/** 从当前目录向上找含 backend/samples/Furion.Samples.Host 的仓库根 */
 function findRepoRoot(): string {
   let directory = process.cwd();
   for (let depth = 0; depth < 8; depth += 1) {
@@ -40,26 +26,26 @@ function findRepoRoot(): string {
 const repoRoot = findRepoRoot();
 
 const hostPort = process.env.FURION_HOST_PORT ?? '5120';
-/** 宿主源地址（无末尾斜杠）。 */
+/** 宿主源地址，无末尾斜杠 */
 export const hostUrl = (process.env.FURION_HOST_URL ?? `http://127.0.0.1:${hostPort}`).replace(/\/+$/, '');
-/** 控制台路由前缀（无末尾斜杠），默认 /furion。 */
+/** 控制台路由前缀，无末尾斜杠，默认 /furion */
 export const prefix = normalizePrefix(process.env.FURION_PREFIX ?? '/furion');
-/** 宿主管理面绝对地址：宿主源 + 前缀。 */
+/** 管理面地址：宿主源 + 前缀 */
 export const apiBase = hostUrl + prefix;
-/** 是否跑在非默认前缀（非 /furion）的宿主上。 */
+/** 宿主前缀是否不是 /furion */
 export const isNonDefaultPrefix = prefix !== '/furion';
-/** 认证插件标识。 */
+/** 认证插件标识 */
 export const authProvider = process.env.FURION_AUTH_PROVIDER ?? 'furion-identity';
-/** 安装/生命周期专项使用的样例插件标识。 */
+/** 安装与生命周期用例的样例插件标识 */
 export const testPluginId = process.env.FURION_TEST_PLUGIN_ID ?? 'sample-static-frontend';
-/** 受信作者专项使用的 64 位十六进制指纹（仅测试用，非真实作者）。 */
+/** 受信作者用例的 64 位十六进制指纹，仅测试用 */
 export const testTrustFingerprint = 'A1'.repeat(32);
 
-/** 配置读写专项使用的非敏感配置键与测试值。 */
+/** 配置读写用例的配置键与测试值 */
 export const CONFIG_TEST_KEY = 'Logging:LogLevel:Default';
 export const CONFIG_TEST_VALUE = 'Debug';
 
-/** 解析安装用例使用的样例 .fpkg；找不到时返回 null，用例据此跳过并说明原因。 */
+/** 查找安装用例的样例 .fpkg，找不到时返回 null */
 export function resolveSampleFpkg(): string | null {
   const explicit = process.env.FURION_SAMPLE_FPKG;
   const candidates: string[] = [];
@@ -72,7 +58,7 @@ export function resolveSampleFpkg(): string | null {
   return null;
 }
 
-/** 把前缀规范为 `/{segment}` 形式。 */
+/** 把前缀规范为 /xxx 形式 */
 function normalizePrefix(value: string): string {
   const trimmed = value.trim();
   if (trimmed.length === 0) return '/furion';
@@ -80,7 +66,7 @@ function normalizePrefix(value: string): string {
   return withLeading.replace(/\/+$/, '') || '/furion';
 }
 
-/** 真实宿主启动脚本写出的状态文件路径。 */
+/** 启动脚本写出的状态文件路径 */
 function statePath(): string {
   const explicit = process.env.FURION_REAL_HOST_STATE;
   if (explicit !== undefined && explicit.length > 0) return explicit;
@@ -96,7 +82,7 @@ interface RealHostState {
   initialAdminPath?: string | null;
 }
 
-/** 读取启动脚本写出的宿主状态；不存在时返回 null。 */
+/** 读取启动脚本写出的宿主状态，不存在时返回 null */
 function readState(): RealHostState | null {
   const file = statePath();
   if (!fs.existsSync(file)) return null;
@@ -109,20 +95,23 @@ function readState(): RealHostState | null {
 
 const state = readState();
 
-/** 进程内缓存已解析的凭据：身份插件会在首次登录成功后删除 initial-admin.json。 */
+/** 凭据缓存：身份插件首次登录成功后会删除 initial-admin.json */
 let cachedCredentials: { username: string; password: string } | null = null;
 
 /**
  * 当前浏览器可用的刷新令牌
  *
- * 身份插件签发的刷新令牌一次性轮换：每个新 page 都注入同一个旧令牌会拿到 401。
- * 用例串行执行时，从成功启动的控制台页面回读轮换后的新令牌并更新这里，
- * 让后续用例共用同一条真实令牌链；同时也避免每个用例各登录一次触发宿主
- * 登录端点的 10 次/分钟 IP 限流。
+ * 刷新令牌一次性轮换，用例串行时回读新令牌并更新这里
  */
 let currentRefreshToken: string | null = null;
 
-/** 读取凭据 JSON，字段不完整时返回 null。 */
+/** 种子管理员首次登录必须换成的口令 */
+const E2E_ADMIN_PASSWORD = 'Furion-E2E-Change-2026!x';
+
+/** 当前 worker 是否已完成种子管理员改密 */
+let passwordPrepared = false;
+
+/** 读取凭据 JSON，字段不完整时返回 null */
 function readCredentialFile(file: string): { username: string; password: string } | null {
   if (!fs.existsSync(file)) return null;
   try {
@@ -131,12 +120,12 @@ function readCredentialFile(file: string): { username: string; password: string 
       return { username: parsed.username, password: parsed.password };
     }
   } catch {
-    /* 落到下一个来源 */
+    /* 换下一个来源 */
   }
   return null;
 }
 
-/** 解析真实登录凭据；找不到时给出可执行的修复说明。 */
+/** 解析真实登录凭据，找不到时抛错 */
 export function resolveCredentials(): { username: string; password: string } {
   if (cachedCredentials !== null) return cachedCredentials;
 
@@ -161,7 +150,7 @@ export function resolveCredentials(): { username: string; password: string } {
     candidates.push(state.initialAdminPath);
   }
   if (state?.dataDir !== undefined) {
-    // real-host-start.mjs 在登录清掉 initial-admin.json 前留的副本。
+    // real-host-start.mjs 留下的凭据副本
     candidates.push(path.join(state.dataDir, 'real-host-admin.json'));
     candidates.push(path.join(state.dataDir, 'furion-identity', 'initial-admin.json'));
   }
@@ -186,22 +175,21 @@ export function resolveCredentials(): { username: string; password: string } {
   );
 }
 
-/** 一次真实登录得到的控制台会话。 */
+/** 一次真实登录得到的控制台会话 */
 export interface ConsoleSession {
-  /** 访问令牌，用于 API 断言与清理。 */
+  /** 访问令牌 */
   accessToken: string;
-  /** 刷新令牌，用于把浏览器恢复到已登录状态。 */
+  /** 刷新令牌，注入浏览器后即已登录状态 */
   refreshToken: string;
-  /** 用户名。 */
   username: string;
 }
 
-/** 组装 Bearer 请求头。 */
+/** 组装 Bearer 请求头 */
 export function authHeaders(session: ConsoleSession): Record<string, string> {
   return { Authorization: 'Bearer ' + session.accessToken };
 }
 
-/** 通过真实管理面登录端点取得会话；失败时给出明确的阻塞原因。 */
+/** 用真实管理面登录端点取得会话，失败时抛错 */
 export async function apiLogin(request: APIRequestContext): Promise<ConsoleSession> {
   const providersResponse = await request.get(apiBase + '/auth/providers');
   if (!providersResponse.ok()) {
@@ -220,14 +208,19 @@ export async function apiLogin(request: APIRequestContext): Promise<ConsoleSessi
   }
 
   const credentials = resolveCredentials();
+  return loginWith(request, credentials.username, credentials.password);
+}
+
+/** 用指定口令登录真实宿主，响应不完整时抛错 */
+async function loginWith(request: APIRequestContext, username: string, password: string): Promise<ConsoleSession> {
   const loginResponse = await request.post(apiBase + '/auth/' + encodeURIComponent(authProvider) + '/login', {
-    data: { username: credentials.username, password: credentials.password }
+    data: { username, password }
   });
   if (!loginResponse.ok()) {
     const body = await loginResponse.text();
     throw new Error(
       `真实登录失败：HTTP ${loginResponse.status()}，${body.slice(0, 400)}。` +
-      `\n用户名 ${credentials.username}；口令来自环境变量或初始管理员凭据文件。` +
+      `\n用户名 ${username}；口令来自环境变量或初始管理员凭据文件。` +
       '\n若凭据文件已被宿主清理，请重启隔离宿主或设置 FURION_ADMIN_PASSWORD。'
     );
   }
@@ -245,16 +238,85 @@ export async function apiLogin(request: APIRequestContext): Promise<ConsoleSessi
   return {
     accessToken,
     refreshToken,
-    username: typeof payload.username === 'string' ? payload.username : credentials.username
+    username: typeof payload.username === 'string' ? payload.username : username
   };
 }
 
-/** 把真实刷新令牌注入浏览器存储，让页面按真实会话启动。 */
+/**
+ * 初始化真实宿主管理员会话
+ *
+ * 种子管理员带“必须先改密”标记时权限端点返回 403，先改密再重新登录
+ */
+export async function prepareAdminSession(request: APIRequestContext): Promise<ConsoleSession> {
+  if (passwordPrepared) {
+    const credentials = resolveCredentials();
+    return loginWith(request, credentials.username, credentials.password);
+  }
+
+  const credentials = resolveCredentials();
+  let session: ConsoleSession;
+  try {
+    session = await apiLogin(request);
+  } catch (initialError) {
+    // 凭据文件仍是初始口令时用新口令登录
+    try {
+      session = await loginWith(request, credentials.username, E2E_ADMIN_PASSWORD);
+      cachedCredentials = { username: credentials.username, password: E2E_ADMIN_PASSWORD };
+      passwordPrepared = true;
+      persistAdminPassword(credentials.username, E2E_ADMIN_PASSWORD);
+      return session;
+    } catch {
+      throw initialError;
+    }
+  }
+
+  const changed = await request.post(apiBase + '/furion-identity/profile/password', {
+    headers: authHeaders(session),
+    data: { currentPassword: credentials.password, newPassword: E2E_ADMIN_PASSWORD }
+  });
+  if (changed.status() === 204) {
+    cachedCredentials = { username: credentials.username, password: E2E_ADMIN_PASSWORD };
+    passwordPrepared = true;
+    persistAdminPassword(credentials.username, E2E_ADMIN_PASSWORD);
+    return apiLogin(request);
+  }
+
+  if (changed.status() === 400) {
+    try {
+      const renewed = await loginWith(request, credentials.username, E2E_ADMIN_PASSWORD);
+      cachedCredentials = { username: credentials.username, password: E2E_ADMIN_PASSWORD };
+      passwordPrepared = true;
+      persistAdminPassword(credentials.username, E2E_ADMIN_PASSWORD);
+      return renewed;
+    } catch {
+      /* 新口令不可用 */
+    }
+  }
+
+  const body = await changed.text();
+  throw new Error(
+    `初始化管理员改密失败：POST profile/password 返回 HTTP ${changed.status()}，${body.slice(0, 400)}。` +
+    '请确认种子管理员仍处于“首次登录需改密”状态且新口令满足宿主口令策略。'
+  );
+}
+
+/** 把改密后的凭据写回启动脚本留下的副本 */
+function persistAdminPassword(username: string, password: string): void {
+  const file = state?.initialAdminPath ?? (state?.dataDir === undefined ? null : path.join(state.dataDir, 'real-host-admin.json'));
+  if (file === null) return;
+  try {
+    fs.writeFileSync(file, JSON.stringify({ username, password }), 'utf8');
+  } catch {
+    /* 状态文件不可写时忽略 */
+  }
+}
+
+/** 把真实刷新令牌注入浏览器存储 */
 export async function signInPage(page: Page, session: ConsoleSession): Promise<void> {
   const refreshToken = currentRefreshToken ?? session.refreshToken;
   await page.addInitScript(
     ([nextRefreshToken, provider]: [string, string]) => {
-      // 只在没有会话时写入：同一页面后续导航会带上刷新后轮换的新令牌。
+      // 已有会话时不覆盖，导航后会带上轮换后的新令牌
       if (window.localStorage.getItem('furion.sandbox.refresh') === null) {
         window.localStorage.setItem('furion.sandbox.refresh', nextRefreshToken);
         window.localStorage.setItem('furion.sandbox.provider', provider);
@@ -264,7 +326,7 @@ export async function signInPage(page: Page, session: ConsoleSession): Promise<v
   );
 }
 
-/** 等待控制台外壳（已登录）就绪，并记录页面里轮换后的刷新令牌。 */
+/** 等待已登录的控制台外壳出现，并记录轮换后的刷新令牌 */
 export async function waitForConsoleReady(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: '插件', exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('h1').first()).toBeVisible();
@@ -275,14 +337,14 @@ export async function waitForConsoleReady(page: Page): Promise<void> {
   if (rotated !== null && rotated.length > 0) currentRefreshToken = rotated;
 }
 
-/** 以真实会话打开控制台路由（相对 baseURL 的路径，例如 `zh-CN/plugins/`）。 */
+/** 用真实会话打开控制台路由，例如 zh-CN/plugins/ */
 export async function openConsole(page: Page, session: ConsoleSession, route: string): Promise<void> {
   await signInPage(page, session);
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await waitForConsoleReady(page);
 }
 
-/** 插件列表条目（只保留断言需要的字段）。 */
+/** 插件列表条目，只含断言用到的字段 */
 export interface PluginSummary {
   pluginId: string;
   name: string;
@@ -291,7 +353,7 @@ export interface PluginSummary {
   system: boolean;
 }
 
-/** 读取真实插件列表。 */
+/** 读取真实插件列表 */
 export async function getPlugins(request: APIRequestContext, session: ConsoleSession): Promise<PluginSummary[]> {
   const response = await request.get(apiBase + '/plugins', { headers: authHeaders(session) });
   if (!response.ok()) throw new Error('GET /plugins 失败：HTTP ' + response.status());
@@ -299,7 +361,7 @@ export async function getPlugins(request: APIRequestContext, session: ConsoleSes
   return Array.isArray(payload.items) ? payload.items : [];
 }
 
-/** 读取单个插件详情；插件不存在（404）时返回 null。 */
+/** 读取插件详情，404 时返回 null */
 export async function getPluginDetail(
   request: APIRequestContext,
   session: ConsoleSession,
@@ -313,17 +375,12 @@ export async function getPluginDetail(
   return (await response.json()) as { identity?: { state?: string }; deployment?: { source?: string } };
 }
 
-/** 当前打开的模态框；Astryx 的 Dialog 与 AlertDialog 都渲染为原生 dialog 元素。 */
+/** 当前打开的模态框，Astryx 的 Dialog 与 AlertDialog 都是原生 dialog */
 export function openedDialog(page: Page) {
   return page.locator('dialog[open]');
 }
 
-/**
- * 关闭当前打开的覆盖层
- *
- * 安装或生命周期操作后任务托盘可能自动打开，模态层会挡住后续操作；
- * 这里按 Esc 逐层关闭，直到没有打开的 dialog。
- */
+/** 按 Esc 逐层关闭打开的覆盖层，最多三次 */
 export async function dismissOverlays(page: Page): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (await page.locator('dialog[open]').count() === 0) return;
@@ -332,7 +389,7 @@ export async function dismissOverlays(page: Page): Promise<void> {
   }
 }
 
-/** 卸载测试插件；不存在视为已清理。 */
+/** 卸载测试插件，不存在视为已清理 */
 export async function deletePlugin(request: APIRequestContext, session: ConsoleSession, pluginId: string): Promise<void> {
   const response = await request.delete(
     apiBase + '/plugins/' + encodeURIComponent(pluginId) + '?confirmSystem=false&removeData=false',
@@ -340,12 +397,12 @@ export async function deletePlugin(request: APIRequestContext, session: ConsoleS
   );
   if (response.ok() || response.status() === 404) return;
   const body = await response.text();
-  // 管理面把“未安装”表达为 400 + plugin.not_found，清理阶段按已清理处理。
+  // 未安装时管理面返回 400 + plugin.not_found，按已清理处理
   if (response.status() === 400 && body.includes('plugin.not_found')) return;
   throw new Error('清理测试插件失败：HTTP ' + response.status() + ' ' + body.slice(0, 300));
 }
 
-/** 读取运行时配置项的值；键不存在时返回 null。 */
+/** 读取配置项的值，键不存在时返回 null */
 export async function getSettingsValue(
   request: APIRequestContext,
   session: ConsoleSession,
@@ -355,7 +412,7 @@ export async function getSettingsValue(
   if (!response.ok()) throw new Error('GET /settings 失败：HTTP ' + response.status());
   const payload = (await response.json()) as { entries?: Array<{ key?: string; value?: string | null }> };
   const entries = Array.isArray(payload.entries) ? payload.entries : [];
-  // 配置面按“运行时提供程序在前、静态配置在后”列出；第一个同名键即运行时写入的值。
+  // 同名键可能有多个，第一个是运行时写入的值
   for (const entry of entries) {
     if (entry.key === key) {
       return entry.value ?? null;
@@ -364,7 +421,7 @@ export async function getSettingsValue(
   return null;
 }
 
-/** 全部受信作者指纹。 */
+/** 读取全部受信作者指纹 */
 export async function getTrustedAuthorFingerprints(
   request: APIRequestContext,
   session: ConsoleSession
@@ -378,7 +435,7 @@ export async function getTrustedAuthorFingerprints(
     .filter((fingerprint): fingerprint is string => fingerprint !== null);
 }
 
-/** 触发样例插件事件，用于观测面断言（匿名端点，无需令牌）。 */
+/** 调样例插件的匿名端点发一次事件 */
 export async function publishDemoEvent(request: APIRequestContext): Promise<void> {
   const response = await request.post(apiBase + '/plugin-demo/demo/ping');
   if (!response.ok()) {
@@ -389,25 +446,21 @@ export async function publishDemoEvent(request: APIRequestContext): Promise<void
 /**
  * 浏览器诊断收集器
  *
- * 默认任何 console error/warning 与 pageerror 都让用例失败；
- * 用例可以用 `allowResourceFailure` 显式登记“已确认的预期资源失败”（按响应 URL 匹配），
- * 并在用例里写明原因，避免把真实缺陷静默吞掉。
+ * 默认任何 console error/warning 与 pageerror 都判失败
+ * `allowResourceFailure` 可按响应 URL 登记预期内的资源失败
  */
 export interface ConsoleDiagnostics {
-  /** 已收集的诊断文案。 */
+  /** 收集到的诊断文案 */
   readonly messages: string[];
-  /** 登记允许的浏览器资源加载失败（按实际响应 URL 匹配）。 */
+  /** 登记可忽略的资源加载失败，按响应 URL 匹配 */
   allowResourceFailure(urlPattern: RegExp): void;
 }
 
 /**
  * 真实宿主 test 入口
  *
- * - `session`：整个 worker 复用的真实登录会话。宿主的登录端点有按 IP 的
- *   10 次/分钟限流（Furion:RequestSecurity:IpLimitPermitLimit 默认 10），
- *   每个用例各登录一次会把真实宿主打到 429，所以只在 worker 启动时登录一次。
- * - `diagnostics`：auto 夹具，任何浏览器 error/warning 都让用例失败；
- *   `FURION_EXPECT_CONSOLE_CLEAN=0` 可显式关闭该断言（仅用于排查宿主自身噪音）。
+ * session 全 worker 复用；diagnostics 收集浏览器诊断并判失败
+ * FURION_EXPECT_CONSOLE_CLEAN=0 可关闭断言
  */
 export const test = base.extend<
   { diagnostics: ConsoleDiagnostics; session: ConsoleSession },
@@ -417,7 +470,7 @@ export const test = base.extend<
     async ({ playwright }, use) => {
       const api = await playwright.request.newContext({ baseURL: hostUrl });
       try {
-        const session = await apiLogin(api);
+        const session = await prepareAdminSession(api);
         currentRefreshToken = session.refreshToken;
         await use(session);
       } finally {
@@ -456,8 +509,8 @@ export const test = base.extend<
       await use(diagnostics);
 
       if (process.env.FURION_EXPECT_CONSOLE_CLEAN === '0') return;
-      // 浏览器的资源 404 文案不带 URL，用同页面观察到的失败响应把 URL 对回去；
-      // 只有登记过的 URL 才允许，其余仍按失败处理。
+      // 资源 404 的文案不带 URL，用同页面观察到的失败响应匹配登记的 URL
+      // 登记过的 URL 放过，其余判失败
       const unexpected = messages.filter((message) => {
         if (!message.startsWith('error: Failed to load resource')) return true;
         return !resourceFailures.some(

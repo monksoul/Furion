@@ -8,15 +8,10 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { BrandMark } from '@/components/common/BrandMark';
 
-/** 核心能力列表：三项控制台主能力，使用同一图标与层级。 */
+/** 品牌面板的三项能力文案键 */
 const FEATURES = ['auth.panelFeaturePlugins', 'auth.panelFeatureAttention', 'auth.panelFeatureObserve'] as const;
 
-/**
- * 登录页品牌面板
- *
- * 宽屏双栏布局的左侧区域；没有请求与四态，全部是静态产品说明。
- * 面板内不出现 h1，页面唯一标题由登录卡承担。
- */
+/** 登录页左侧品牌面板 */
 export function LoginBrandPanel() {
   const t = useTranslations();
 

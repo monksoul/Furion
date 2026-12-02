@@ -14,28 +14,19 @@ import { usePreferences } from '@/stores/preferences';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
 import { languageOptions, themeOptions } from '@/components/shell/command-bar/menu-options';
 
-/** 账户菜单属性。 */
+/** 账户菜单属性 */
 export interface UserMenuProps {
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: AppLocale;
-  /** 用户展示名。 */
+  /** 用户展示名 */
   displayName: string;
-  /** 是否收进菜单：窄屏把主题、语言与刷新都放在这里。 */
+  /** 是否收进窄屏菜单 */
   isCompact: boolean;
-  /** 打开快捷键帮助。 */
+  /** 打开快捷键帮助 */
   onOpenShortcuts: () => void;
 }
 
-/**
- * 账户菜单
- *
- * 始终提供快捷键帮助、账户与退出；窄屏另外承载主题、语言与全量刷新。
- *
- * @param props.locale 当前语言
- * @param props.displayName 用户展示名
- * @param props.isCompact 是否收进窄屏菜单
- * @param props.onOpenShortcuts 打开快捷键帮助
- */
+/** 账户菜单，提供帮助、账户、退出，窄屏时另有主题、语言与刷新 */
 export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: UserMenuProps) {
   const t = useTranslations('commandBar');
   const shortcuts = useTranslations('shortcuts');

@@ -3,10 +3,10 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { mockConsole } from '../support/fixtures';
 
-/** 截图输出根目录，位于仓库根的本地工作记录目录。 */
+/** 截图输出根目录 */
 const OUTPUT_ROOT = path.resolve(process.cwd(), '../../.frontend-refactor/screenshots');
 
-/** 需要截图的页面与其地址。 */
+/** 页面名、地址、登录态与就绪判据 */
 const PAGES = [
   { name: 'login', url: 'zh-CN/login/', authenticated: false, ready: 'form' },
   { name: 'overview', url: 'zh-CN/overview/', authenticated: true, ready: 'heading' },
@@ -25,7 +25,7 @@ const PAGES = [
   { name: 'about', url: 'zh-CN/about/', authenticated: true, ready: 'heading' }
 ] as const;
 
-/** 每种主题与宽度组合生成一组截图。 */
+/** 主题与宽度组合 */
 const VARIANTS = [
   { mode: 'system', width: 1440, height: 900, suffix: 'light-1440' },
   { mode: 'dark', width: 1440, height: 900, suffix: 'dark-1440' },
@@ -33,12 +33,7 @@ const VARIANTS = [
   { mode: 'system', width: 390, height: 844, suffix: 'light-390' }
 ] as const;
 
-/**
- * 等待页面进入可截图状态
- *
- * @param page 当前页面
- * @param ready 页面就绪判据
- */
+/** 等页面到达可截图状态 */
 async function waitReady(page: import('@playwright/test').Page, ready: 'form' | 'heading'): Promise<void> {
   if (ready === 'form') {
     await expect(page.getByRole('textbox').first()).toBeVisible();
@@ -77,7 +72,7 @@ test('capture representative console screenshots', async ({ browser }) => {
     await context.close();
   }
 
-  // 弹窗取证：事件负载对话框（按现有事件行的入口按钮定位，找不到时跳过该张图）。
+  // 事件负载对话框截图，找不到入口按钮就跳过
   const dialogContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
   const dialogPage = await dialogContext.newPage();
   await mockConsole(dialogPage);

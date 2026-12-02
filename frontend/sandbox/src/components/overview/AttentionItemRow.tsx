@@ -18,23 +18,17 @@ import type { AttentionOverlays } from '@/hooks/use-attention-overlays';
 import { attentionIconTone, attentionPresentation } from '@/lib/attention-presentation';
 import type { AttentionItem } from '@/lib/attention-summary';
 
-/** 单条待处理事项属性。 */
+/** 单条待处理事项属性 */
 export interface AttentionItemRowProps {
-  /** 已合并排序的事项。 */
+  /** 已合并排序的事项 */
   item: AttentionItem;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
-  /** 共享的弹层与重启动作。 */
+  /** 共享的弹层与重启动作 */
   overlays: AttentionOverlays;
 }
 
-/**
- * 单条待处理事项
- *
- * 一行给出插件标识、类型、状态与下一步，行尾是唯一的直达动作。
- * 动作是否出现由调用方传入的弹层能力决定；没有权限时不渲染按钮。
- * 窄屏把动作放到说明下方，说明文字不在按钮旁折行。
- */
+/** 单条待处理事项，显示插件、类型、状态和动作按钮 */
 export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowProps) {
   const attentionT = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');
@@ -45,7 +39,7 @@ export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowPro
   const presentation = attentionPresentation(item.kind, item.status, item.reason);
   const statusLabel = labels.statusLabel(item);
 
-  /** 行尾只保留一个直达动作；没有权限时不渲染。 */
+  /** 返回行尾的直达动作按钮 */
   function rowAction(): ReactNode {
     if (presentation.restartable && overlays.canRestart) {
       return (

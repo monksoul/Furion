@@ -13,22 +13,17 @@ import { attentionPresentation } from '@/lib/attention-presentation';
 import type { PendingRestart } from '@/lib/api/schemas';
 import { AttentionSectionCard, type AttentionSectionState } from '@/components/plugins/attention/AttentionSectionCard';
 
-/** 待重启区块属性。 */
+/** 待重启区块属性 */
 export interface PendingRestartsSectionProps {
-  /** 待重启查询状态。 */
+  /** 待重启查询状态 */
   state: AttentionSectionState<PendingRestart>;
-  /** 条目数量。 */
+  /** 条目数量 */
   count: number;
-  /** 区块头部的重启入口；无重启权限时为 undefined。 */
+  /** 区块头部的重启入口，无权限时为 undefined */
   restartAction?: ReactNode;
 }
 
-/**
- * 待重启区块
- *
- * 逐条列出版本、原因与下一步：旧副本、禁用与升级在宿主重启后回收或生效，
- * 共享契约换版必须重启后才能装载。重启入口只在有 host.restart 权限时出现。
- */
+/** 待重启区块：版本与下一步 */
 export function PendingRestartsSection({ state, count, restartAction }: PendingRestartsSectionProps) {
   const t = useTranslations('plugins.attention');
   const attentionT = useTranslations('attention');

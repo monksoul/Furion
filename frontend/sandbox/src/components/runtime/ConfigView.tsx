@@ -1,11 +1,15 @@
 'use client';
 
+import { Fragment, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SearchX, Settings2 } from 'lucide-react';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Section } from '@astryxdesign/core/Section';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
+import { ApiError } from '@/lib/errors';
 import { useSettings } from '@/lib/api/hooks';
 import { useDesktop } from '@/lib/media';
 import { useQueryParams } from '@/lib/query';
@@ -18,19 +22,30 @@ import { ConfigWriteDialog } from '@/components/runtime/config/ConfigWriteDialog
 import { useConfigSections } from '@/components/runtime/config/use-config-sections';
 import { useConfigWrite } from '@/components/runtime/config/use-config-write';
 
-/**
- * 运行时配置视图
- *
- * 选中配置节时只请求该节，减少首包；未选节时请求全部并按顶层节分组，
- * 键名搜索跨全部节过滤。写入成功后按服务端返回的 changed/note 与存储形态提示，
- * 失败时保留输入并展示后端说明；没有写入权限时配置只读。
- */
+/** 运行时配置视图：节筛选、键搜索与写入 */
 export function ConfigView() {
   const t = useTranslations('runtime');
   const params = useQueryParams();
   const rawSection = params.get('section');
-  const section = rawSection === null || rawSection.length === 0 ? null : rawSection;
+  const sectionParam = rawSection === null || rawSection.length === 0 ? null : rawSection;
+  // 后端拒绝未知节时回退到全部配置
+  const [forceAll, setForceAll] = useState(false);
+  const [unknownSection, setUnknownSection] = useState<string | null>(null);
+  const section = forceAll ? null : sectionParam;
   const settings = useSettings({ section });
+
+  useEffect(() => {
+    if (sectionParam === null || forceAll) return;
+    if (settings.error instanceof ApiError && settings.error.status === 400) {
+      setUnknownSection(sectionParam);
+      setForceAll(true);
+    }
+  }, [forceAll, sectionParam, settings.error]);
+
+  useEffect(() => {
+    setForceAll(false);
+    setUnknownSection(null);
+  }, [sectionParam]);
   const account = useSession((state) => state.account);
   const canManage = account?.capabilities.settingsManage === true;
   const desktop = useDesktop();
@@ -41,49 +56,59 @@ export function ConfigView() {
   });
 
   return (
-    <VStack gap={4} width="100%">
-      <ConfigToolbar
-        sections={sections}
-        storageLabel={write.storageLabel}
-        desktop={desktop}
-        onRefresh={() => void settings.mutate()}
-        isRefreshing={settings.isValidating}
-      />
-
-      <VStack gap={1}>
-        <Text type="supporting" color="secondary">{t('configRestartHint')}</Text>
-        {section === null ? <Text type="supporting" color="secondary">{t('configGroupingHint')}</Text> : null}
-        {sections.hasSecrets ? <Text type="supporting" color="secondary">{t('secretNotRevealable')}</Text> : null}
-        {canManage ? null : <Text type="supporting" color="secondary">{t('manageForbiddenHint')}</Text>}
-      </VStack>
-
-      <AsyncSection
-        isLoading={settings.isLoading}
-        isValidating={settings.isValidating}
-        error={settings.error}
-        hasData={settings.data !== undefined}
-        isEmpty={sections.filteredEntries.length === 0}
-        onRetry={() => void settings.mutate()}
-        skeleton={<LoadingSection rows={8} compact />}
-        empty={
-          sections.keySearch.trim().length > 0
-            ? <EmptyState title={t('noMatchingEntries')} description={t('noMatchingEntriesDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />
-            : <EmptyState title={t('noEntries')} description={t('noEntriesDescription')} icon={<Icon icon={Settings2} size="lg" color="secondary" />} isCompact />
-        }
-      >
-        <VStack gap={4} width="100%">
-          {sections.groups.map((group) => (
-            <ConfigSectionCard
-              key={group.section}
-              section={group.section}
-              rows={group.rows}
-              desktop={desktop}
-              canManage={canManage}
-              onEdit={write.openEditor}
-            />
-          ))}
+    <VStack gap={0} width="100%">
+      <Section variant="transparent" padding={4}>
+        <VStack gap={3} width="100%">
+          <ConfigToolbar
+            sections={sections}
+            storageLabel={write.storageLabel}
+            desktop={desktop}
+            onRefresh={() => void settings.mutate()}
+            isRefreshing={settings.isValidating}
+          />
+          <VStack gap={1}>
+            {unknownSection !== null ? (
+              <Text type="supporting" color="secondary">{t('configSectionUnknown', { section: unknownSection })}</Text>
+            ) : null}
+            <Text type="supporting" color="secondary">{t('configRestartHint')}</Text>
+            {section === null ? <Text type="supporting" color="secondary">{t('configGroupingHint')}</Text> : null}
+            {sections.hasSecrets ? <Text type="supporting" color="secondary">{t('secretNotRevealable')}</Text> : null}
+            {canManage ? null : <Text type="supporting" color="secondary">{t('manageForbiddenHint')}</Text>}
+          </VStack>
         </VStack>
-      </AsyncSection>
+      </Section>
+
+      <Section variant="transparent" padding={4}>
+        <AsyncSection
+          isLoading={settings.isLoading}
+          isValidating={settings.isValidating}
+          error={settings.error}
+          hasData={settings.data !== undefined}
+          isEmpty={sections.filteredEntries.length === 0}
+          onRetry={() => void settings.mutate()}
+          skeleton={<LoadingSection rows={8} compact />}
+          empty={
+            sections.keySearch.trim().length > 0
+              ? <EmptyState title={t('noMatchingEntries')} description={t('noMatchingEntriesDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />
+              : <EmptyState title={t('noEntries')} description={t('noEntriesDescription')} icon={<Icon icon={Settings2} size="lg" color="secondary" />} isCompact />
+          }
+        >
+          <VStack gap={4} width="100%">
+            {sections.groups.map((group, index) => (
+              <Fragment key={group.section}>
+                <ConfigSectionCard
+                  section={group.section}
+                  rows={group.rows}
+                  desktop={desktop}
+                  canManage={canManage}
+                  onEdit={write.openEditor}
+                />
+                {index < sections.groups.length - 1 ? <Divider /> : null}
+              </Fragment>
+            ))}
+          </VStack>
+        </AsyncSection>
+      </Section>
 
       <ConfigWriteDialog write={write} />
     </VStack>

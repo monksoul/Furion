@@ -25,30 +25,24 @@ import {
 } from '@/components/plugins/PluginRowActions';
 import type { PluginDetail } from '@/lib/api/schemas';
 
-/** 详情动作条属性。 */
+/** 详情动作条属性 */
 export interface PluginActionsProps {
-  /** 插件详情数据。 */
+  /** 插件详情数据 */
   plugin: PluginDetail;
-  /** 由共享判定得到的动作矩阵。 */
+  /** 动作可用性矩阵 */
   matrix: PluginActionMatrix;
-  /** 当前语言。 */
+  /** 当前语言 */
   locale: string;
-  /** 待确认的破坏性动作，由本组件或 URL 动作写入。 */
+  /** 待确认的破坏性动作 */
   pending: PluginDestructiveAction | null;
-  /** 待确认动作变化回调。 */
+  /** 待确认动作变化回调 */
   onPendingChange: (action: PluginDestructiveAction | null) => void;
 }
 
-/** 详情页「更多」菜单包含的动作，顺序固定。 */
+/** 「更多」菜单里的动作，顺序固定 */
 const MORE_ACTIONS: readonly PluginActionKind[] = ['reload', 'upgrade', 'uninstall'];
 
-/**
- * 详情页动作条
- *
- * 头部只放一个主操作：启用或禁用中当前可用的那个；重载、升级与卸载收进
- * 「更多」菜单。权限不足的动作不渲染，状态或来源不允许的显示为禁用项并给出原因。
- * 破坏性动作统一走确认框，执行复用生命周期任务与回执。
- */
+/** 详情页动作条：主操作与「更多」菜单 */
 export function PluginActions({ plugin, matrix, locale, pending, onPendingChange }: PluginActionsProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);

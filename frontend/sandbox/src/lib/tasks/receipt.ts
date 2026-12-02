@@ -7,70 +7,70 @@ import type {
 } from '@/lib/api/schemas';
 
 /**
- * 操作回执结论
+ * 回执结论
  *
- * completed 表示回读到的资源状态符合预期；pending-* 表示操作已落到后端台账，
- * 仍需重启或后台清理；failed 表示回读到的资源状态为失败；accepted 表示请求成功但无法确认结果。
+ * completed：资源状态符合预期；pending-*：已进台账，待重启或清理；
+ * failed：资源状态为失败；accepted：请求成功但结果无法确认
  */
 export type ReceiptOutcome = 'completed' | 'pending-restart' | 'pending-cleanup' | 'cleanup-blocked' | 'failed' | 'accepted';
 
-/** 一次写操作后回读到的证据；读取失败的接口以空值参与判定。 */
+/** 写操作后回读的证据；读取失败的接口以空值参与判定 */
 export interface OperationEvidence {
-  /** 目标插件标识。 */
+  /** 目标插件标识 */
   pluginId: string;
-  /** 列表行；插件不在列表时为 null。 */
+  /** 列表行；插件不在列表时为 null */
   row: PluginRow | null;
-  /** 详情；插件不存在或接口失败时为 null。 */
+  /** 详情；插件不存在或接口失败时为 null */
   detail: PluginDetail | null;
-  /** 待重启台账。 */
+  /** 待重启台账 */
   pendingRestarts: PendingRestart[];
-  /** 待清理文件。 */
+  /** 待清理文件 */
   pendingCleanup: string[];
-  /** 放弃清理的死信。 */
+  /** 放弃清理的死信 */
   deadLetters: CleanupDeadLetter[];
-  /** 卸载残留报告。 */
+  /** 卸载残留报告 */
   residues: Residue[];
-  /** 操作开始前记录的版本；未知时为 null。 */
+  /** 操作前的版本；未知时为 null */
   versionBefore: string | null;
-  /** 每个证据来源是否读取成功；读取失败时对应空值不能证明“没有异常”。 */
+  /** 每个证据来源是否读取成功；读取失败时空值不可信 */
   reads: EvidenceReads;
 }
 
-/** 回读证据的来源可用性。 */
+/** 回读证据的来源可用性 */
 export interface EvidenceReads {
-  /** 插件列表读取成功。 */
+  /** 插件列表读取成功 */
   list: boolean;
-  /** 插件详情读取成功。 */
+  /** 插件详情读取成功 */
   detail: boolean;
-  /** 待重启台账读取成功。 */
+  /** 待重启台账读取成功 */
   pendingRestarts: boolean;
-  /** 待清理台账读取成功。 */
+  /** 待清理台账读取成功 */
   pendingCleanup: boolean;
-  /** 清理死信读取成功。 */
+  /** 清理死信读取成功 */
   deadLetters: boolean;
-  /** 卸载残留报告读取成功。 */
+  /** 卸载残留报告读取成功 */
   residue: boolean;
 }
 
-/** 任务上保存的操作回执。 */
+/** 任务上保存的操作回执 */
 export interface OperationReceipt {
-  /** 回执结论。 */
+  /** 回执结论 */
   outcome: ReceiptOutcome;
-  /** 结论主文案的翻译键。 */
+  /** 结论主文案的翻译键 */
   messageKey: string;
-  /** 结论限定说明的翻译键；说明结论的证据边界，没有时为空。 */
+  /** 结论限定语的翻译键；没有时为 null */
   caveatKey: string | null;
-  /** 下一步建议的翻译键；没有时为空。 */
+  /** 下一步的翻译键；没有时为 null */
   nextStepKey: string | null;
-  /** 待重启原因；非待重启结论时为空。 */
+  /** 待重启的 `reason`；非待重启结论时为 null */
   reason: string | null;
-  /** 升级暂存的目标版本；非升级暂存时为空。 */
+  /** 升级暂存的目标版本；其他结论为 null */
   targetVersion: string | null;
-  /** 宿主或插件给出的原文说明；没有时为空。 */
+  /** 宿主或插件给出的原文；没有时为 null */
   detail: string | null;
 }
 
-/** 结论对应的任务阶段文案键。 */
+/** 结论对应的任务阶段文案键 */
 export function receiptStageKey(outcome: ReceiptOutcome): string {
   switch (outcome) {
     case 'completed': return 'stage.completed';
@@ -82,27 +82,27 @@ export function receiptStageKey(outcome: ReceiptOutcome): string {
   }
 }
 
-/** 详情优先的插件状态。 */
+/** 取详情或列表行的插件状态 */
 function stateOf(evidence: OperationEvidence): string | null {
   return evidence.detail?.identity.state ?? evidence.row?.state ?? null;
 }
 
-/** 待重启台账中匹配原因的第一条记录。 */
+/** 待重启台账中 `reason` 匹配的第一条记录 */
 function restartOf(evidence: OperationEvidence, reasons: readonly string[]): PendingRestart | null {
   return evidence.pendingRestarts.find((entry) => entry.pluginId === evidence.pluginId && reasons.includes(entry.reason)) ?? null;
 }
 
-/** 目标插件的残留报告。 */
+/** 目标插件的残留报告 */
 function residueOf(evidence: OperationEvidence): Residue | null {
   return evidence.residues.find((entry) => entry.pluginId === evidence.pluginId) ?? null;
 }
 
-/** 目标插件是否仍在列表。 */
+/** 目标插件是否仍在列表 */
 function stillListed(evidence: OperationEvidence): boolean {
   return evidence.row !== null;
 }
 
-/** 构造一条回执。 */
+/** 构造一条回执 */
 function receipt(outcome: ReceiptOutcome, messageKey: string, options: { caveatKey?: string | null; nextStepKey?: string | null; reason?: string | null; targetVersion?: string | null; detail?: string | null } = {}): OperationReceipt {
   return {
     outcome,
@@ -116,7 +116,7 @@ function receipt(outcome: ReceiptOutcome, messageKey: string, options: { caveatK
 }
 
 /**
- * 安装/升级的回执判定
+ * 安装或升级的回执
  *
  * @param kind 任务类型
  * @param evidence 回读证据
@@ -160,7 +160,7 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
 }
 
 /**
- * 生命周期动作的回执判定
+ * 生命周期动作的回执
  *
  * @param kind 启停类动作或卸载
  * @param evidence 回读证据
@@ -198,9 +198,9 @@ export function buildLifecycleReceipt(kind: 'enable' | 'disable' | 'reload' | 'u
 }
 
 /**
- * 卸载回执：先看清理死信与待清理，再看待重启，最后看残留报告。
+ * 卸载回执：依次看死信、待清理、待重启与残留报告
  *
- * 残留报告为空、为 clean 或读取失败都不能证明零残留；只有报告存在时才能引用它的结论。
+ * 残留报告为空、为 `clean` 或读取失败都不能证明零残留
  */
 function buildUninstallReceipt(evidence: OperationEvidence): OperationReceipt {
   if (stillListed(evidence)) {
@@ -224,8 +224,8 @@ function buildUninstallReceipt(evidence: OperationEvidence): OperationReceipt {
   if (residue !== null && residue.status === 'leak-suspected') {
     return receipt('cleanup-blocked', 'task.receipt.residueLeak', { nextStepKey: 'task.receipt.checkResidueThenRestart' });
   }
-  // 卸载只需 plugins.uninstall，回读台账需要 plugins.view；任一来源读取失败，
-  // 空值就不能证明“没有待清理/待重启/死信/残留”，只能按待确认呈现。
+  // 卸载只需 plugins.uninstall，回读台账需要 plugins.view。任一来源读取失败时，
+  // 空值不能当作没有待清理、待重启、死信或残留，只能按待确认呈现
   const confirmed = evidence.reads.list
     && evidence.reads.pendingRestarts
     && evidence.reads.pendingCleanup

@@ -7,11 +7,12 @@ import { SESSION_KEYS } from '@/lib/constants';
 import { useSession } from '@/stores/session';
 import { useTasks } from '@/stores/tasks';
 
-/** 本地退出，并请求宿主撤销当前用户令牌。 */
+/** 本地退出，并请求宿主撤销当前用户令牌 */
 export async function signOut(): Promise<{ revoked: boolean }> {
   const provider = getProvider();
+  const attempted = provider !== null && getAccessToken() !== null;
   let revoked = false;
-  if (provider !== null && getAccessToken() !== null) {
+  if (attempted) {
     try {
       await apiRequest<void>('auth/' + encodeURIComponent(provider) + '/logout', {
         method: 'POST',
@@ -27,11 +28,11 @@ export async function signOut(): Promise<{ revoked: boolean }> {
   resetApiPrefix();
   useSession.getState().setAnonymous();
   useTasks.setState({ tasks: [] });
-  if (!revoked) {
+  if (attempted && !revoked) {
     try {
       window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.revokeFailed');
     } catch {
-      // 会话存储被禁用只会丢失提示，不影响本地退出。
+      // 会话存储被禁用时只丢失提示
     }
   }
   return { revoked };

@@ -37,7 +37,7 @@ async function runBoot(force: boolean): Promise<void> {
   }
 }
 
-/** 只恢复一次浏览器会话；后续调用复用同一份工作。 */
+/** 恢复浏览器会话；并发调用复用同一次 */
 export function bootSession(force = false): Promise<void> {
   if (force) {
     booting = null;

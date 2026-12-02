@@ -1,27 +1,27 @@
 import { enumMessageKey, RESIDUE_STATUS_KEYS, RESTART_REASON_KEYS } from '@/lib/enums';
 import type { DotTone } from '@/lib/status-tone';
 
-/** 残留状态的标签、说明、语气与下一步。 */
+/** 残留状态的标签、备注、语气与下一步 */
 export interface ResiduePresentation {
-  /** 状态标签键，取 `plugins.attention` 命名空间。 */
+  /** `plugins.attention` 命名空间下的标签键 */
   labelKey: string;
-  /** 状态说明键，取 `plugins.attention` 命名空间。 */
+  /** `plugins.attention` 命名空间下的备注键 */
   noteKey: string;
-  /** 下一步文案键，取 `attention` 命名空间。 */
+  /** `attention` 命名空间下的下一步键 */
   nextStepKey: string;
-  /** 状态点语气。 */
+  /** 状态点语气 */
   tone: DotTone;
 }
 
-/** 待重启原因的标签与下一步。 */
+/** 待重启 `reason` 的标签与下一步 */
 export interface RestartReasonPresentation {
-  /** 原因标签键，取 `plugins.attention` 命名空间。 */
+  /** `plugins.attention` 命名空间下的标签键 */
   labelKey: string;
-  /** 下一步文案键，取 `attention` 命名空间。 */
+  /** `attention` 命名空间下的下一步键 */
   nextStepKey: string;
 }
 
-/** 待重启原因到下一步文案键；未知原因走兜底。 */
+/** `reason` 到下一步文案键；未知值用默认键 */
 const RESTART_NEXT_STEP_KEYS: Record<string, string> = {
   unload: 'nextRestartUnload',
   disable: 'nextRestartDisable',
@@ -29,7 +29,7 @@ const RESTART_NEXT_STEP_KEYS: Record<string, string> = {
   contract: 'nextRestartContract'
 };
 
-/** 残留状态到下一步文案键；未知取值走兜底。 */
+/** 残留状态到下一步文案键；未知值用默认键 */
 const RESIDUE_NEXT_STEP_KEYS: Record<string, string> = {
   clean: 'nextResidueClean',
   'no-load-context': 'nextResidueNoLoadContext',
@@ -38,10 +38,10 @@ const RESIDUE_NEXT_STEP_KEYS: Record<string, string> = {
 };
 
 /**
- * 待重启原因的文案与下一步。
+ * 待重启 `reason` 的标签键与下一步键
  *
  * @param reason 后端 `pending-restarts[].reason`
- * @returns 原因标签键与下一步文案键
+ * @returns 标签键与下一步键
  */
 export function restartReasonPresentation(reason: string): RestartReasonPresentation {
   return {
@@ -51,15 +51,13 @@ export function restartReasonPresentation(reason: string): RestartReasonPresenta
 }
 
 /**
- * 残留状态到标签、说明、语气与下一步。
+ * 残留状态到标签、备注、语气与下一步
  *
- * `clean` 只代表宿主报告已回收，HTTP 行没有 `loadContextReclaimed` 字段，
- * 后端还会把 `Unknown` 折叠成 `clean`。`no-load-context` 表示不适用进程内
- * 装载上下文回收判定，不是干净。合成值 `stale-backup` 代表旧版本副本待清理。
+ * `clean` 可能是后端把 `Unknown` 折叠后的值；`no-load-context` 不是干净状态
  *
  * @param status 残留状态
  * @param staleBackup 是否留有升级备份目录
- * @returns 状态标签键、说明键、下一步键与状态点语气
+ * @returns 标签键、备注键、下一步键与状态点语气
  */
 export function residuePresentation(status: string, staleBackup: boolean): ResiduePresentation {
   if (status === 'stale-backup' || (status === 'clean' && staleBackup)) {
