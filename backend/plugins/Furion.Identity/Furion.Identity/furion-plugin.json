@@ -2,7 +2,7 @@
   "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
   "id": "furion-identity",
   "name": "Identity",
-  "version": "6.0.0-preview.4",
+  "version": "6.0.0-preview.5",
   "description": "用户/角色/登录身份域插件",
   "author": "百小僧",
   "company": "百签科技（广东）有限公司",
