@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { LoginResponseSchema } from '@/lib/api/schemas';
 import { applyTokens } from '@/lib/auth/session';
+import { forgetRememberedUsername, rememberUsername } from '@/lib/auth/remembered-username';
 import { bootSession } from '@/lib/auth/boot';
 import { ApiError } from '@/lib/errors';
 import { replaceLocation } from '@/components/account/navigation';
@@ -42,6 +43,8 @@ export function useLoginSubmit(provider: string | null, returnTo: string, rememb
         return;
       }
       applyTokens(parsed.data.tokens, provider, remember);
+      if (remember) rememberUsername(values.username);
+      else forgetRememberedUsername();
       await bootSession(true);
       replaceLocation(returnTo);
     } catch (submitError) {

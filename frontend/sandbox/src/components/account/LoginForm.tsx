@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -21,6 +21,7 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { LoginSchema, loginErrorMessage, type LoginValues } from '@/components/account/login-model';
 import { useLoginSubmit } from '@/components/account/use-login-submit';
+import { readRememberedUsername } from '@/lib/auth/remembered-username';
 
 /** 登录表单属性 */
 export interface LoginFormProps {
@@ -33,7 +34,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
   const t = useTranslations();
   const providers = useAuthProviders();
   const [providerId, setProviderId] = useState<string | null>(null);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
   const options = useMemo(
     () => (providers.data ?? []).map((provider) => ({ value: provider.pluginId, label: provider.displayName })),
     [providers.data]
@@ -47,6 +48,14 @@ export function LoginForm({ returnTo }: LoginFormProps) {
   });
   const { submitting, error, submit } = useLoginSubmit(activeProvider, returnTo, remember);
   const onSubmit = form.handleSubmit((values) => void submit(values));
+
+  useEffect(() => {
+    const saved = readRememberedUsername();
+    if (saved !== null) {
+      form.setValue('username', saved);
+      setRemember(true);
+    }
+  }, [form]);
 
   if (providers.isLoading) return <LoadingSection rows={2} compact />;
   if (providers.error !== undefined && providers.error !== null) {

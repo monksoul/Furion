@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { RefreshCw, UserCog } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Grid } from '@astryxdesign/core/Grid';
 import { Icon } from '@astryxdesign/core/Icon';
 import { VStack } from '@astryxdesign/core/VStack';
 import { PageLayout } from '@/components/common/PageLayout';
@@ -75,8 +76,10 @@ export function AccountView({ locale }: AccountViewProps) {
           onSignOut={() => void signOutNow()}
         />
         <AccountPermissionsSection account={account} />
-        <AccountPreferencesSection locale={locale} />
-        <AccountPasswordSection locale={locale} base={base} />
+        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0} align="start">
+          <AccountPreferencesSection locale={locale} />
+          <AccountPasswordSection locale={locale} base={base} />
+        </Grid>
       </VStack>
     </PageLayout>
   );
