@@ -19,7 +19,7 @@ namespace Furion.Sandbox.Tests;
 /// 宿主生命周期控制器测试
 /// </summary>
 /// <remarks>
-/// 受管重启成功回 202，拉起失败回 503 并带出原因。
+/// 重启受理回 202，立即失败回 503 并带出原因。
 /// 两种结果都要留下管理审计。
 /// </remarks>
 public sealed class HostControllerTests
@@ -58,6 +58,53 @@ public sealed class HostControllerTests
         var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
         await Assert.That(body.Restarted).IsFalse();
         await Assert.That(body.FailureReason).IsEqualTo("process path unavailable");
+    }
+
+    /// <summary>
+    /// 验证慢重启先返回 202，后台完成后再写最终审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_SlowLifecycle_Returns202AndAuditsFinalResult(CancellationToken cancellationToken)
+    {
+        var loggerFactory = new CapturingLoggerFactory();
+        var lifecycle = new StubHostLifecycle { Pending = new TaskCompletionSource<FurionRestartResult>(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var controller = Create(lifecycle, loggerFactory);
+
+        var result = await controller.Restart(cancellationToken);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(objectResult.StatusCode).IsEqualTo(202);
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(1);
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[0]).Contains("accepted");
+
+        lifecycle.Pending.SetResult(new FurionRestartResult(true, null));
+        await TestWait.WaitUntilAsync(
+            () => loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count >= 2,
+            TimeSpan.FromSeconds(5),
+            cancellationToken);
+
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(2);
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[1]).Contains("restarted");
+    }
+
+    /// <summary>
+    /// 验证立即异常返回 503 并写审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_ImmediateException_Returns503AndAuditsError(CancellationToken cancellationToken)
+    {
+        var loggerFactory = new CapturingLoggerFactory();
+        var controller = Create(new StubHostLifecycle { Throw = new InvalidOperationException("boom") }, loggerFactory);
+
+        var result = await controller.Restart(cancellationToken);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(objectResult.StatusCode).IsEqualTo(503);
+        var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
+        await Assert.That(body.FailureReason).IsEqualTo("boom");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsGreaterThanOrEqualTo(1);
     }
 
     /// <summary>
@@ -183,8 +230,21 @@ internal sealed class StubHostLifecycle : IFurionHostLifecycle
     /// </summary>
     public FurionRestartResult Result { get; set; } = new(false, null);
 
+    /// <summary>
+    /// 未完成的重启任务，非空时优先于 <see cref="Result" />
+    /// </summary>
+    public TaskCompletionSource<FurionRestartResult>? Pending { get; set; }
+
+    /// <summary>
+    /// 重启时抛出的异常
+    /// </summary>
+    public Exception? Throw { get; set; }
+
     /// <inheritdoc />
-    public Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken = default) => Task.FromResult(Result);
+    public Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken = default)
+        => Throw is not null
+            ? Task.FromException<FurionRestartResult>(Throw)
+            : Pending?.Task ?? Task.FromResult(Result);
 
     /// <inheritdoc />
     public Task<FurionRestartResult> StopAsync(CancellationToken cancellationToken = default) => Task.FromResult(Result);

@@ -71,14 +71,16 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
     /// <remarks>
     /// 启动回调在新实例写出准备信号后调用。
     /// 准备信号前失败不停旧实例，准备后失败不可回滚。
+    /// 就绪超时保留新进程与日志，使其可在旧实例释放端口后继续启动。
     /// </remarks>
     /// <exception cref="ArgumentNullException">启动信息为空时抛出</exception>
     /// <exception cref="OperationCanceledException">取消时抛出，已启动的新进程先终止</exception>
     [ExcludeFromCodeCoverage]
-    public async Task<(bool Success, string? FailureReason)> TryStartAsync(ProcessStartInfo startInfo, Action? onLaunched = null, CancellationToken cancellationToken = default)
+    public async Task<(bool Success, string? FailureReason)> TryStartAsync(ProcessStartInfo startInfo, Action? onLaunched = null, FurionHostLifecycleOptions? lifecycleOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(startInfo);
         cancellationToken.ThrowIfCancellationRequested();
+        var options = lifecycleOptions ?? new FurionHostLifecycleOptions();
         var token = Guid.NewGuid().ToString("N");
         var launchedFile = Path.Combine(Path.GetTempPath(), RestartHandoffFilePrefix + token + ".launched");
         var preparedFile = Path.Combine(Path.GetTempPath(), RestartHandoffFilePrefix + token + ".prepared");
@@ -91,6 +93,9 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
         startInfo.Environment[FurionHostLifecycle.RestartReadyFileEnvironmentVariable] = readinessFile;
 
         IFurionHostChildProcess? process = null;
+        var launchTimeoutMilliseconds = ToMilliseconds(options.LaunchTimeout);
+        var preparedTimeoutMilliseconds = ToMilliseconds(options.PreparedTimeout);
+        var readyTimeoutMilliseconds = ToMilliseconds(options.ReadinessTimeout);
         try
         {
             process = _startProcess(startInfo);
@@ -99,14 +104,14 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
                 return (false, "The operating system did not start the new host process.");
             }
 
-            var launched = await WaitForSignalAsync(process, launchedFile, FurionHostLifecycle.RestartLaunchTimeoutMilliseconds, "launch", cancellationToken).ConfigureAwait(false);
+            var launched = await WaitForSignalAsync(process, launchedFile, launchTimeoutMilliseconds, "launch", cancellationToken).ConfigureAwait(false);
             if (!launched.Success)
             {
                 TryKill(process);
                 return (false, launched.FailureReason);
             }
 
-            var prepared = await WaitForSignalAsync(process, preparedFile, FurionHostLifecycle.RestartReadinessTimeoutMilliseconds, "preparedness", cancellationToken).ConfigureAwait(false);
+            var prepared = await WaitForSignalAsync(process, preparedFile, preparedTimeoutMilliseconds, "preparedness", cancellationToken).ConfigureAwait(false);
             if (!prepared.Success)
             {
                 _logger?.LogWarning("The new host process signaled launch but did not report preparedness; the current instance keeps running because it was never scheduled to stop.");
@@ -116,11 +121,14 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
 
             onLaunched?.Invoke();
 
-            var ready = await WaitForSignalAsync(process, readinessFile, FurionHostLifecycle.RestartReadinessTimeoutMilliseconds, "readiness", CancellationToken.None).ConfigureAwait(false);
+            var ready = await WaitForSignalAsync(process, readinessFile, readyTimeoutMilliseconds, "readiness", CancellationToken.None).ConfigureAwait(false);
             if (!ready.Success)
             {
-                _logger?.LogWarning("The new host process reported preparedness but not readiness; the current instance is already scheduled to stop to release the port and cannot be rolled back. An external restart may be required.");
-                TryKill(process);
+                _ = startInfo.Environment.TryGetValue(FurionHostLifecycle.RestartLogFileEnvironmentVariable, out var restartLogFile);
+                _logger?.LogWarning(
+                    "The new host process reported preparedness but not readiness within {Timeout} ms; the current instance is already scheduled to stop. The new process is left running at {LogFile} so it can finish binding after the old instance releases the port.",
+                    readyTimeoutMilliseconds,
+                    restartLogFile);
                 return (false, ready.FailureReason);
             }
 
@@ -149,6 +157,14 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
             TryDelete(readinessFile);
         }
     }
+
+    /// <summary>
+    /// 把超时转为毫秒并夹取到有效范围
+    /// </summary>
+    /// <param name="timeout">超时</param>
+    /// <returns>不小于 1 的毫秒数</returns>
+    private static int ToMilliseconds(TimeSpan timeout) =>
+        (int)Math.Clamp(Math.Ceiling(timeout.TotalMilliseconds), 1, int.MaxValue);
 
     /// <summary>
     /// 等待新实例写出指定信号文件

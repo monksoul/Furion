@@ -44,7 +44,7 @@ describe('受管重启任务', () => {
     expect(task?.receipt).toBeNull();
   });
 
-  it('收到 202 且健康可用时判定重启成功', async () => {
+  it('收到 202 但健康未中断时结论为已受理待确认', async () => {
     stubFetchRoutes([
       { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
       { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } }
@@ -54,7 +54,27 @@ describe('受管重启任务', () => {
     act(() => {
       void result.current.startRestart();
     });
-    await waitFor(() => expect(onlyTask()?.status).toBe('success'), { timeout: 5000 });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 5000 });
+
+    const task = onlyTask();
+    expect(task?.stage).toBe('stage.accepted');
+    expect(task?.error?.code).toBe('console.restart_unconfirmed');
+    expect(task?.error?.messageKey).toBe('task.restartUnconfirmed');
+    expect(task?.resultState).toBe('healthy');
+  });
+
+  it('收到 202 且健康中断后恢复时判定重启成功', async () => {
+    stubFetchRoutes([
+      { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
+      { path: 'health', status: 503, body: { code: 'test.unavailable' }, once: true },
+      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } }
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('success'), { timeout: 8000 });
 
     const task = onlyTask();
     expect(task?.stage).toBe('stage.restarted');
@@ -76,7 +96,7 @@ describe('受管重启任务', () => {
 
     const task = onlyTask();
     expect(task?.error?.code).toBe('console.restart_unverified_no_health');
-    expect(task?.error?.messageKey).toBe('task.restartLaunchNoHealth');
+    expect(task?.error?.messageKey).toBe('task.restartAcceptedNoHealth');
     expect(requested.some((entry) => entry.includes('/health'))).toBe(false);
   });
 

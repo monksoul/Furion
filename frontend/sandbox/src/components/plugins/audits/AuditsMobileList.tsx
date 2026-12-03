@@ -31,7 +31,7 @@ export function AuditsMobileList({ entries, locale }: AuditsMobileListProps) {
           label={(
             <HStack as="span" gap={2} vAlign="center" wrap="wrap">
               <Text type="body" hasTabularNumbers>{formatDateTime(entry.timestampUtc, locale)}</Text>
-              <AuditOutcomeBadge outcome={entry.outcome} />
+              <AuditOutcomeBadge outcome={entry.outcome} statusCode={entry.statusCode} />
             </HStack>
           )}
           description={(

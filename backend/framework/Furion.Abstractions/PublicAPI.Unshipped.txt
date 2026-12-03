@@ -1596,3 +1596,15 @@ Furion.FurionObservabilityOptions.LogCaptureMinimumLevel.get -> Microsoft.Extens
 Furion.FurionObservabilityOptions.LogCaptureMinimumLevel.set -> void
 Furion.FurionObservabilityOptions.LogCaptureCategoryPrefixes.get -> string![]!
 Furion.FurionObservabilityOptions.LogCaptureCategoryPrefixes.set -> void
+Furion.FurionHostLifecycleOptions
+Furion.FurionHostLifecycleOptions.FurionHostLifecycleOptions() -> void
+Furion.FurionHostLifecycleOptions.LaunchTimeout.get -> System.TimeSpan
+Furion.FurionHostLifecycleOptions.LaunchTimeout.set -> void
+Furion.FurionHostLifecycleOptions.PreparedTimeout.get -> System.TimeSpan
+Furion.FurionHostLifecycleOptions.PreparedTimeout.set -> void
+Furion.FurionHostLifecycleOptions.ReadinessTimeout.get -> System.TimeSpan
+Furion.FurionHostLifecycleOptions.ReadinessTimeout.set -> void
+Furion.FurionHostLifecycleOptions.ShutdownWaitTimeout.get -> System.TimeSpan
+Furion.FurionHostLifecycleOptions.ShutdownWaitTimeout.set -> void
+Furion.FurionOptions.HostLifecycle.get -> Furion.FurionHostLifecycleOptions!
+Furion.FurionOptions.HostLifecycle.set -> void

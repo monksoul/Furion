@@ -11,8 +11,9 @@ namespace Furion.Hosting;
 /// 受管重启与优雅停机的生命周期实现
 /// </summary>
 /// <remarks>
-/// 重启时启动新实例并在准备信号后停止当前实例，准备信号前失败不停止当前实例。
-/// 同一时间只允许一次重启或停机，取消令牌只在启动与准备等待阶段生效。
+/// 重启时启动新实例，并在准备信号后停止当前实例，准备信号前失败不停止当前实例。
+/// 启动、准备、就绪与旧实例退出等待由 <c>Furion:HostLifecycle</c> 配置节控制。
+/// 同一时间只允许一次重启或停机，取消令牌只在发布重启事件与启动、准备等待阶段生效。
 /// </remarks>
 internal sealed class FurionHostLifecycle : IFurionHostLifecycle
 {
@@ -25,12 +26,12 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     internal const int DefaultWaitMilliseconds = 5000;
 
     /// <summary>
-    /// 环境变量可设置的新实例等待时长上限
+    /// 新实例等待旧实例退出的时长上限
     /// </summary>
     /// <remarks>
-    /// 值为 60000 毫秒。
+    /// 值为 600000 毫秒，即 10 分钟。
     /// </remarks>
-    internal const int MaxWaitMilliseconds = 60000;
+    internal const int MaxWaitMilliseconds = 600000;
 
     /// <summary>
     /// 新实例等待旧实例退出时的缓冲毫秒数
@@ -70,20 +71,9 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     internal const string RestartParentProcessIdEnvironmentVariable = "FURION_RESTART_PARENT_PID";
 
     /// <summary>
-    /// 新实例启动信号等待上限
+    /// 新实例重启日志文件环境变量名
     /// </summary>
-    /// <remarks>
-    /// 值为 15000 毫秒。
-    /// </remarks>
-    internal const int RestartLaunchTimeoutMilliseconds = 15000;
-
-    /// <summary>
-    /// 新实例准备信号与就绪信号的等待上限
-    /// </summary>
-    /// <remarks>
-    /// 值为 30000 毫秒。
-    /// </remarks>
-    internal const int RestartReadinessTimeoutMilliseconds = 30000;
+    internal const string RestartLogFileEnvironmentVariable = "FURION_RESTART_LOG_FILE";
 
     /// <summary>
     /// 旧实例退出探测间隔，50 毫秒
@@ -116,6 +106,11 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
+    /// 宿主生命周期选项
+    /// </summary>
+    private readonly FurionHostLifecycleOptions _hostLifecycleOptions;
+
+    /// <summary>
     /// 重启或停机已开始的标记
     /// </summary>
     private int _stopping;
@@ -133,8 +128,9 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     /// <param name="logger">日志记录器</param>
     /// <param name="timeProvider">时钟，空时使用系统时钟</param>
     /// <param name="processControl">宿主进程控制，空时使用系统实现</param>
+    /// <param name="options">大脑选项，空时使用默认生命周期预算</param>
     /// <exception cref="ArgumentNullException">生命周期、事件总线或日志记录器为空时抛出</exception>
-    public FurionHostLifecycle(IHostApplicationLifetime lifetime, IFurionEventBus eventBus, ILogger<FurionHostLifecycle> logger, TimeProvider? timeProvider = null, IFurionHostProcessControl? processControl = null)
+    public FurionHostLifecycle(IHostApplicationLifetime lifetime, IFurionEventBus eventBus, ILogger<FurionHostLifecycle> logger, TimeProvider? timeProvider = null, IFurionHostProcessControl? processControl = null, FurionOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(lifetime);
         ArgumentNullException.ThrowIfNull(eventBus);
@@ -144,10 +140,11 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
         _logger = logger;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _processControl = processControl ?? new FurionSystemHostProcessControl(logger);
+        _hostLifecycleOptions = options?.HostLifecycle ?? new FurionHostLifecycleOptions();
     }
 
     /// <inheritdoc />
-    /// <exception cref="OperationCanceledException">发布重启事件或等待新实例期间取消时抛出</exception>
+    /// <exception cref="OperationCanceledException">发布重启事件或启动、准备等待期间取消时抛出</exception>
     public async Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken)
     {
         if (Interlocked.Exchange(ref _stopping, 1) == 1)
@@ -221,13 +218,13 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     /// <summary>
     /// 启动新实例并等待就绪
     /// </summary>
-    /// <param name="onLaunched">新进程创建后的回调</param>
+    /// <param name="onLaunched">新进程写出准备信号后执行的回调</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>启动结果与失败原因</returns>
     private Task<(bool Success, string? FailureReason)> TryStartSelfAsync(Action onLaunched, CancellationToken cancellationToken)
     {
         var processPath = Environment.ProcessPath;
-        return TryStartSelfCoreAsync(processPath, BuildRelaunchArguments(processPath, Environment.GetCommandLineArgs()), _processControl, onLaunched, cancellationToken);
+        return TryStartSelfCoreAsync(processPath, BuildRelaunchArguments(processPath, Environment.GetCommandLineArgs()), _processControl, onLaunched, _hostLifecycleOptions, cancellationToken);
     }
 
     /// <summary>
@@ -275,15 +272,19 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     /// <summary>
     /// 拉起新实例
     /// </summary>
+    /// <remarks>
+    /// Windows 与当前控制台同附，Unix 使用分离会话。
+    /// </remarks>
     /// <param name="processPath">当前进程可执行文件路径</param>
     /// <param name="arguments">完整启动参数</param>
     /// <param name="processControl">宿主进程控制</param>
-    /// <param name="onLaunched">新进程创建后的回调，空时跳过</param>
+    /// <param name="onLaunched">新进程写出准备信号后执行的回调，空时跳过</param>
+    /// <param name="lifecycleOptions">宿主生命周期等待预算，空时使用默认值</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>启动结果与失败原因</returns>
     /// <exception cref="ArgumentNullException">进程控制为空时抛出</exception>
     /// <exception cref="OperationCanceledException">启动与准备阶段取消时抛出</exception>
-    internal static async Task<(bool Success, string? FailureReason)> TryStartSelfCoreAsync(string? processPath, string[] arguments, IFurionHostProcessControl processControl, Action? onLaunched, CancellationToken cancellationToken = default)
+    internal static async Task<(bool Success, string? FailureReason)> TryStartSelfCoreAsync(string? processPath, string[] arguments, IFurionHostProcessControl processControl, Action? onLaunched, FurionHostLifecycleOptions? lifecycleOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(processControl);
         if (string.IsNullOrWhiteSpace(processPath))
@@ -291,27 +292,64 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
             return (false, "The current process path is unavailable, so a new instance cannot be launched.");
         }
 
+        var options = lifecycleOptions ?? new FurionHostLifecycleOptions();
         var startInfo = new ProcessStartInfo
         {
             FileName = processPath,
             WorkingDirectory = Environment.CurrentDirectory,
             UseShellExecute = false,
-            CreateNoWindow = false
+            CreateNoWindow = false,
+            StartDetached = !OperatingSystem.IsWindows()
         };
         foreach (var argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
-        startInfo.Environment[FurionDefaults.RestartWaitVariable] = DefaultWaitMilliseconds.ToString(CultureInfo.InvariantCulture);
+        var shutdownWaitMilliseconds = (int)Math.Clamp(
+            Math.Ceiling(options.ShutdownWaitTimeout.TotalMilliseconds),
+            1,
+            MaxWaitMilliseconds);
+        startInfo.Environment[FurionDefaults.RestartWaitVariable] = shutdownWaitMilliseconds.ToString(CultureInfo.InvariantCulture);
         startInfo.Environment[RestartParentProcessIdEnvironmentVariable] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
+
+        var restartLog = Path.Combine(Path.GetTempPath(), "furion-restart-" + Guid.NewGuid().ToString("N") + ".log");
+        startInfo.Environment[RestartLogFileEnvironmentVariable] = restartLog;
+        TryPruneRestartLogs();
         try
         {
-            return await processControl.TryStartAsync(startInfo, onLaunched, cancellationToken).ConfigureAwait(false);
+            using var logHandle = File.OpenHandle(restartLog, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+            startInfo.StandardOutputHandle = logHandle;
+            startInfo.StandardErrorHandle = logHandle;
+            return await processControl.TryStartAsync(startInfo, onLaunched, options, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (false, $"The restart log file '{restartLog}' could not be opened: {ex.Message}");
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
         {
             return (false, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// 清理一天前的重启日志，失败时忽略
+    /// </summary>
+    private static void TryPruneRestartLogs()
+    {
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.GetTempPath(), "furion-restart-*.log"))
+            {
+                if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddDays(-1))
+                {
+                    File.Delete(file);
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 

@@ -2,8 +2,8 @@ import { apiRequest } from '@/lib/api/client';
 import { HostHealthSchema } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
 
-/** 重启后最多检查几次健康状态 */
-const MAX_RESTART_ATTEMPTS = 30;
+/** 重启后最多检查几次健康状态，覆盖默认启动、准备与就绪预算 */
+const MAX_RESTART_ATTEMPTS = 180;
 /** 重启后每两次健康检查的间隔 */
 const RESTART_INTERVAL_MS = 2000;
 /** 重启后第一次健康检查前的等待时间 */

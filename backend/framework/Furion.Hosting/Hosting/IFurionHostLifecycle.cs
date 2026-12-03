@@ -9,8 +9,8 @@ namespace Furion.Hosting;
 /// </summary>
 /// <remarks>
 /// 普通插件解析不到本契约，只有宿主与管理控制台槽位插件能调用。
-/// 新实例写出准备信号前失败时旧实例继续服务，写出准备信号后失败需外部重新启动。
-/// 优雅停机不用本契约，用原生 <c>IHostApplicationLifetime.StopApplication</c> 即可。
+/// 准备前失败旧实例继续服务，准备后失败不可回滚且旧实例仍会停止。
+/// 就绪超时后新进程保留并等待端口释放，优雅停机用原生 <c>IHostApplicationLifetime.StopApplication</c>。
 /// </remarks>
 public interface IFurionHostLifecycle
 {
@@ -19,6 +19,6 @@ public interface IFurionHostLifecycle
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>重启结果</returns>
-    /// <exception cref="OperationCanceledException">启动或等待准备信号期间取消时抛出</exception>
+    /// <exception cref="OperationCanceledException">发布重启事件或启动、准备等待期间取消时抛出</exception>
     Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken = default);
 }

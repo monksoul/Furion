@@ -24,7 +24,7 @@ export interface HostRestartActions {
 /**
  * 受管重启任务：提交重启请求并轮询宿主健康
  *
- * 202 为新实例已拉起；健康恢复只能证明已重新连接，无法确认实例身份
+ * 202 为重启已受理，不代表新实例已就绪；只有观察到健康中断后再恢复才算确认
  *
  * @param notifications 共享的失败提示
  * @returns 引用稳定的重启动作
@@ -49,13 +49,13 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
 
     try {
       let failureReason: string | null = null;
-      // 202 为新实例已拉起；超时或网络中断不判定成功或失败
-      let launchConfirmed = false;
+      // 202 为重启已受理；超时或网络中断不判定成功或失败
+      let accepted = false;
       try {
         const raw = await apiRequest<unknown>('host/restart', { method: 'POST', signal: controller.signal, timeoutMs: 30_000 });
         const parsed = RestartResultSchema.safeParse(raw);
         if (parsed.success) {
-          if (parsed.data.restarted) launchConfirmed = true;
+          if (parsed.data.restarted) accepted = true;
           else failureReason = parsed.data.failureReason;
         }
       } catch (error) {
@@ -98,7 +98,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
             code: 'console.restart_unverified_no_health',
             traceId: null,
             message: 'This account lacks health.view, so host recovery cannot be verified.',
-            messageKey: launchConfirmed ? 'task.restartLaunchNoHealth' : 'task.restartNoHealth',
+            messageKey: accepted ? 'task.restartAcceptedNoHealth' : 'task.restartNoHealth',
             nextStepKey: 'task.restartNoHealthNext'
           }
         });
@@ -107,7 +107,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
         return;
       }
       const { lastStatus, sawOutage, authLost } = await probeRestartHealth(controller.signal);
-      const unconfirmed = lastStatus !== null && !launchConfirmed && !sawOutage;
+      const unconfirmed = lastStatus !== null && (!accepted || !sawOutage);
       if (lastStatus === null) {
         if (authLost) {
           useTasks.getState().patch(task.id, {
@@ -132,7 +132,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
               status: null,
               code: 'console.restart_timeout',
               traceId: null,
-              message: 'The host did not answer health checks within 60 seconds.',
+              message: 'The host did not answer health checks within 6 minutes.',
               messageKey: 'task.restartTimeout',
               nextStepKey: 'task.restartTimeoutNext'
             }

@@ -57,6 +57,10 @@ public sealed class FurionPluginInvocationGuardTests
                 var context = CreateGuardContext(services, pluginId);
                 await middleware.InvokeAsync(context);
                 await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status504GatewayTimeout);
+                await TestWait.WaitUntilAsync(
+                    () => FurionAbandonedInvocationCensus.Count(pluginId) == 0,
+                    TimeSpan.FromSeconds(5),
+                    cancellationToken);
             }
 
             var quarantined = CreateGuardContext(services, pluginId);

@@ -150,6 +150,17 @@ describe('插件审计视图', () => {
     expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
   });
 
+  it('202 审计结果显示为已受理', async () => {
+    stubApi([{
+      path: '/plugins/audits',
+      body: [{ ...AUDITS[0], action: 'Host.Restart', statusCode: 202 }]
+    }]);
+    renderWithIntl(<AuditsView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.plugins.audits.outcomeAccepted)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.audits.outcomeSucceeded)).toBeNull();
+  });
+
   it('窄屏降级为列表，结果与复制入口仍可用', async () => {
     stubNarrow();
     stubApi([{ path: '/plugins/audits', body: AUDITS }]);

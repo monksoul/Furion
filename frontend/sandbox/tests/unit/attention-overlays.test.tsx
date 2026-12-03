@@ -141,7 +141,7 @@ describe('插件待处理页直接重启宿主', () => {
     expect(vi.mocked(goToQueryUrl)).not.toHaveBeenCalled();
 
     await waitFor(
-      () => expect(useTasks.getState().tasks.find((entry) => entry.kind === 'restart')?.status).toBe('success'),
+      () => expect(useTasks.getState().tasks.find((entry) => entry.kind === 'restart')?.status).toBe('accepted'),
       { timeout: 8000 }
     );
     expect(vi.mocked(goToQueryUrl)).not.toHaveBeenCalled();

@@ -24,7 +24,7 @@ public sealed class FurionSystemHostProcessControlTests
         var startInfo = new ProcessStartInfo("furion-no-such-host-" + Guid.NewGuid().ToString("N"));
         var launched = 0;
 
-        var (success, failureReason) = await control.TryStartAsync(startInfo, () => launched++, cancellationToken);
+        var (success, failureReason) = await control.TryStartAsync(startInfo, () => launched++, null, cancellationToken);
 
         await Assert.That(success).IsFalse();
         await Assert.That(failureReason).IsNotNull();
@@ -51,7 +51,7 @@ public sealed class FurionSystemHostProcessControlTests
         startInfo.UseShellExecute = false;
         startInfo.CreateNoWindow = true;
 
-        var (success, failureReason) = await control.TryStartAsync(startInfo, () => launched++, cancellationToken);
+        var (success, failureReason) = await control.TryStartAsync(startInfo, () => launched++, null, cancellationToken);
 
         await Assert.That(success).IsFalse();
         await Assert.That(failureReason).IsNotNull();

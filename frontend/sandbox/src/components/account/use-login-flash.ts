@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { SESSION_KEYS, isFlashMessage, type FlashMessage } from '@/lib/constants';

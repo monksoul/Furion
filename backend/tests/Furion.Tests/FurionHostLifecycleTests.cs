@@ -81,10 +81,10 @@ public sealed class FurionHostLifecycleTests
     public async Task TryStartSelfCore_BlankProcessPath_FailsHonestly(CancellationToken cancellationToken)
     {
         var control = new FakeProcessControl();
-        var blank = await FurionHostLifecycle.TryStartSelfCoreAsync(null, [], control, null, cancellationToken);
+        var blank = await FurionHostLifecycle.TryStartSelfCoreAsync(null, [], control, null, null, cancellationToken);
         await Assert.That(blank.Success).IsFalse();
         await Assert.That(blank.FailureReason).Contains("unavailable");
-        var whitespace = await FurionHostLifecycle.TryStartSelfCoreAsync(" ", [], control, null, cancellationToken);
+        var whitespace = await FurionHostLifecycle.TryStartSelfCoreAsync(" ", [], control, null, null, cancellationToken);
         await Assert.That(whitespace.Success).IsFalse();
         await Assert.That(whitespace.FailureReason).Contains("unavailable");
     }
@@ -105,16 +105,16 @@ public sealed class FurionHostLifecycleTests
                 return true;
             }
         };
-        var result = await FurionHostLifecycle.TryStartSelfCoreAsync(@"C:\app\host.exe", ["--urls", "http://127.0.0.1:0"], control, null, cancellationToken);
+        var result = await FurionHostLifecycle.TryStartSelfCoreAsync(@"C:\app\host.exe", ["--urls", "http://127.0.0.1:0"], control, null, null, cancellationToken);
         await Assert.That(result.Success).IsTrue();
         await Assert.That(result.FailureReason).IsNull();
         await Assert.That(captured).IsNotNull();
         await Assert.That(captured.FileName).IsEqualTo(@"C:\app\host.exe");
         await Assert.That([.. captured.ArgumentList]).IsEquivalentTo(["--urls", "http://127.0.0.1:0"], CollectionOrdering.Matching);
         await Assert.That(captured.UseShellExecute).IsFalse();
-        await Assert.That(captured.StartDetached).IsFalse().Because("Detaching the child on Windows drops the console window after the old instance exits.");
+        await Assert.That(captured.StartDetached).IsEqualTo(!OperatingSystem.IsWindows()).Because("Windows keeps the replacement attached to the console so the window survives; Unix detaches from the terminal.");
         await Assert.That(captured.Environment[FurionHostLifecycle.RestartParentProcessIdEnvironmentVariable]).IsEqualTo(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
-        await Assert.That(captured.Environment[FurionDefaults.RestartWaitVariable]).IsEqualTo(FurionHostLifecycle.DefaultWaitMilliseconds.ToString(CultureInfo.InvariantCulture));
+        await Assert.That(captured.Environment[FurionDefaults.RestartWaitVariable]).IsEqualTo(((int)new FurionHostLifecycleOptions().ShutdownWaitTimeout.TotalMilliseconds).ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -142,17 +142,17 @@ public sealed class FurionHostLifecycleTests
     public async Task TryStartSelfCore_LauncherThrows_CapturesFailureReason(CancellationToken cancellationToken)
     {
         var invalid = new FakeProcessControl { Start = _ => throw new InvalidOperationException("invalid") };
-        var invalidResult = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], invalid, null, cancellationToken);
+        var invalidResult = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], invalid, null, null, cancellationToken);
         await Assert.That(invalidResult.Success).IsFalse();
         await Assert.That(invalidResult.FailureReason).IsEqualTo("invalid");
 
         var win32 = new FakeProcessControl { Start = _ => throw new Win32Exception(2, "win32") };
-        var win32Result = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], win32, null, cancellationToken);
+        var win32Result = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], win32, null, null, cancellationToken);
         await Assert.That(win32Result.Success).IsFalse();
         await Assert.That(win32Result.FailureReason).Contains("win32");
 
         var unsupported = new FakeProcessControl { Start = _ => throw new NotSupportedException("unsupported") };
-        var unsupportedResult = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], unsupported, null, cancellationToken);
+        var unsupportedResult = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], unsupported, null, null, cancellationToken);
         await Assert.That(unsupportedResult.Success).IsFalse();
         await Assert.That(unsupportedResult.FailureReason).IsEqualTo("unsupported");
     }
@@ -378,7 +378,7 @@ public sealed class FurionHostLifecycleTests
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
         var launched = 0;
 
-        var exception = (await Assert.That(async () => await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => launched++, cts.Token)).Throws<OperationCanceledException>())!;
+        var exception = (await Assert.That(async () => await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => launched++, null, cts.Token)).Throws<OperationCanceledException>())!;
 
         await Assert.That(exception).IsNotNull();
         await Assert.That(launched).IsEqualTo(0).Because("cancellation before the launch signal must not schedule the old instance to stop.");
@@ -416,6 +416,7 @@ public sealed class FurionHostLifecycleTests
                 cts.Cancel();
                 File.WriteAllText(readinessFile, "furion");
             },
+            null,
             cts.Token);
 
         await Assert.That(success).IsTrue();
@@ -444,7 +445,7 @@ public sealed class FurionHostLifecycleTests
         });
         var launched = 0;
 
-        var (success, failureReason) = await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => launched++, CancellationToken.None);
+        var (success, failureReason) = await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => launched++, null, CancellationToken.None);
 
         await Assert.That(success).IsFalse();
         await Assert.That(launched).IsEqualTo(0).Because("the old instance must keep serving until the new instance signals preparedness.");
@@ -467,7 +468,7 @@ public sealed class FurionHostLifecycleTests
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
-        await Assert.That(async () => await control.TryStartAsync(new ProcessStartInfo("fake-host"), null, cts.Token)).Throws<OperationCanceledException>();
+        await Assert.That(async () => await control.TryStartAsync(new ProcessStartInfo("fake-host"), null, null, cts.Token)).Throws<OperationCanceledException>();
 
         await Assert.That(started).IsEqualTo(0).Because("an already cancelled token must not leave a newly spawned child process behind.");
         await Assert.That(child.KillCalls).IsEqualTo(0);
@@ -489,7 +490,7 @@ public sealed class FurionHostLifecycleTests
         });
         var launched = 0;
 
-        var (success, failureReason) = await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => launched++, CancellationToken.None);
+        var (success, failureReason) = await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => launched++, null, CancellationToken.None);
 
         await Assert.That(success).IsTrue();
         await Assert.That(failureReason).IsNull();
@@ -624,7 +625,7 @@ public sealed class FurionHostLifecycleTests
         public TimeSpan StopDelay { get; set; }
 
         /// <inheritdoc />
-        public Task<(bool Success, string? FailureReason)> TryStartAsync(ProcessStartInfo startInfo, Action? onLaunched = null, CancellationToken cancellationToken = default)
+        public Task<(bool Success, string? FailureReason)> TryStartAsync(ProcessStartInfo startInfo, Action? onLaunched = null, FurionHostLifecycleOptions? lifecycleOptions = null, CancellationToken cancellationToken = default)
         {
             var started = Start(startInfo);
             if (started)
@@ -752,5 +753,83 @@ public sealed class FurionHostLifecycleTests
 
         /// <inheritdoc />
         public void Dispose() => Disposed = true;
+    }
+
+    /// <summary>
+    /// 验证就绪超时后保留仍可能启动的新进程，不再把它杀掉
+    /// </summary>
+    [Test]
+    public async Task TryStartAsync_ReadinessTimeout_LeavesChildRunning()
+    {
+        var child = new FakeChildProcess();
+        var control = new FurionSystemHostProcessControl(
+            null,
+            startInfo =>
+            {
+                File.WriteAllText(startInfo.Environment[FurionHostLifecycle.RestartLaunchedFileEnvironmentVariable]!, "furion");
+                File.WriteAllText(startInfo.Environment[FurionHostLifecycle.RestartPreparedFileEnvironmentVariable]!, "furion");
+                return child;
+            });
+        var options = new FurionHostLifecycleOptions
+        {
+            LaunchTimeout = TimeSpan.FromSeconds(1),
+            PreparedTimeout = TimeSpan.FromSeconds(1),
+            ReadinessTimeout = TimeSpan.FromMilliseconds(50)
+        };
+
+        var (success, failureReason) = await control.TryStartAsync(new ProcessStartInfo("fake-host"), () => { }, options);
+
+        await Assert.That(success).IsFalse();
+        await Assert.That(failureReason).Contains("readiness");
+        await Assert.That(child.KillCalls).IsEqualTo(0).Because("a slow but alive replacement must not be killed after the old host already committed to stopping.");
+        await Assert.That(child.Disposed).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证 Windows 同附控制台、Unix 分离会话
+    /// </summary>
+    [Test]
+    public async Task TryStartSelfCore_UsesPlatformConsoleAttachment()
+    {
+        ProcessStartInfo? captured = null;
+        var control = new FakeProcessControl
+        {
+            Start = startInfo =>
+            {
+                captured = startInfo;
+                return true;
+            }
+        };
+
+        var result = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], control, null);
+
+        await Assert.That(result.Success).IsTrue();
+        await Assert.That(captured).IsNotNull();
+        await Assert.That(captured!.CreateNoWindow).IsFalse().Because("the replacement must keep a visible console when the host owns one.");
+        await Assert.That(captured.StartDetached).IsEqualTo(!OperatingSystem.IsWindows()).Because("Windows keeps the console attached so the window survives; Unix detaches from the terminal.");
+    }
+
+    /// <summary>
+    /// 验证自定义生命周期预算写入子进程等待变量
+    /// </summary>
+    [Test]
+    public async Task TryStartSelfCore_CustomOptions_WritesShutdownWaitToChild()
+    {
+        ProcessStartInfo? captured = null;
+        var control = new FakeProcessControl
+        {
+            Start = startInfo =>
+            {
+                captured = startInfo;
+                return true;
+            }
+        };
+        var options = new FurionHostLifecycleOptions { ShutdownWaitTimeout = TimeSpan.FromSeconds(321) };
+
+        var result = await FurionHostLifecycle.TryStartSelfCoreAsync("host", [], control, null, options);
+
+        await Assert.That(result.Success).IsTrue();
+        await Assert.That(captured).IsNotNull();
+        await Assert.That(captured.Environment[FurionDefaults.RestartWaitVariable]).IsEqualTo("321000");
     }
 }

@@ -37,7 +37,7 @@ export const OperationResultSchema = z.object({
 }).loose();
 export type OperationResult = z.infer<typeof OperationResultSchema>;
 
-/** 宿主重启响应；202 为新实例已拉起，503 为未拉起 */
+/** 宿主重启响应；202 为重启已受理，503 为启动阶段立即失败 */
 export const RestartResultSchema = z.object({
   restarted: z.boolean(),
   failureReason: NullableText

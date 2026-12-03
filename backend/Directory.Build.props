@@ -11,7 +11,7 @@
     <WarningsAsErrors>$(WarningsAsErrors);IDE0005</WarningsAsErrors>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NuGetAudit>true</NuGetAudit>
+    <NuGetAudit Condition="'$(NuGetAudit)' == ''">true</NuGetAudit>
     <NeutralLanguage>zh-CN</NeutralLanguage>
     <SatelliteResourceLanguages>zh-Hans;zh-CN;en</SatelliteResourceLanguages>
     <Version>6.0.0-preview.5</Version>

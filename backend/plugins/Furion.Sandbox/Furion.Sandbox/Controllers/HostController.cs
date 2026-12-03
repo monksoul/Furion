@@ -44,23 +44,69 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
     /// 受管重启宿主
     /// </summary>
     /// <remarks>
-    /// 新实例已拉起回 202，当前实例即将停止。
-    /// 拉起失败回 503 并带出原因。
-    /// 准备信号前失败时旧实例继续运行，之后的失败需要外部重新启动。
+    /// 后台启动重启，最多等 500 毫秒观察是否立即完成。
+    /// 立即完成时按结果返回 202 或 503，未完成时先回 202。
+    /// 202 之后的失败只写管理审计和日志，由客户端轮询 /health。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>重启结果</returns>
     [HttpPost("restart")]
     public async Task<IActionResult> Restart(CancellationToken cancellationToken)
     {
-        var result = await lifecycle.RestartAsync(cancellationToken).ConfigureAwait(false);
+        var operatorName = OperatorName ?? "unknown";
+        var restartTask = Task.Run(() => lifecycle.RestartAsync(CancellationToken.None));
+        var completed = await Task.WhenAny(restartTask, Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken)).ConfigureAwait(false);
+        if (completed == restartTask)
+        {
+            FurionRestartResult result;
+            try
+            {
+                result = await restartTask.ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _audit?.LogError(exception, "Host administration restart failed for operator {Operator}.", operatorName);
+                return new ObjectResult(new FurionSandboxHostRestartResult(false, exception.Message)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+            }
+
+            _audit?.LogInformation(
+                "Host administration {Action} by operator {Operator} with outcome {Outcome}.",
+                "restart",
+                operatorName,
+                result.Restarted ? "restarted" : "failed");
+            return result.Restarted
+                ? new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted }
+                : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+        }
+
         _audit?.LogInformation(
             "Host administration {Action} by operator {Operator} with outcome {Outcome}.",
             "restart",
-            OperatorName ?? "unknown",
-            result.Restarted ? "restarted" : "failed");
-        return result.Restarted
-            ? new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted }
-            : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+            operatorName,
+            "accepted");
+        _ = ObserveRestartAsync(restartTask, operatorName);
+        return new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted };
+    }
+
+    /// <summary>
+    /// 观察后台重启结果并写管理审计
+    /// </summary>
+    /// <param name="restartTask">重启任务</param>
+    /// <param name="operatorName">操作者名称</param>
+    private async Task ObserveRestartAsync(Task<FurionRestartResult> restartTask, string operatorName)
+    {
+        try
+        {
+            var result = await restartTask.ConfigureAwait(false);
+            _audit?.LogInformation(
+                "Host administration {Action} by operator {Operator} with outcome {Outcome}.",
+                "restart",
+                operatorName,
+                result.Restarted ? "restarted" : "failed");
+        }
+        catch (Exception exception)
+        {
+            _audit?.LogError(exception, "Host administration restart failed in the background for operator {Operator}.", operatorName);
+        }
     }
 }

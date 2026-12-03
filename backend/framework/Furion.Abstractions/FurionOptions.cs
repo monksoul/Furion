@@ -209,6 +209,31 @@ public sealed class FurionOptions
     private FurionModuleOptions _modules = new();
 
     /// <summary>
+    /// 宿主生命周期选项
+    /// </summary>
+    /// <remarks>
+    /// 受管重启的启动/准备/就绪/旧实例退出等待预算。
+    /// 配置节 <c>Furion:HostLifecycle</c>。
+    /// </remarks>
+    /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
+    /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
+    public FurionHostLifecycleOptions HostLifecycle
+    {
+        get => _hostLifecycle;
+        set
+        {
+            ThrowIfFrozen();
+            ArgumentNullException.ThrowIfNull(value, nameof(HostLifecycle));
+            _hostLifecycle = value;
+        }
+    }
+
+    /// <summary>
+    /// 宿主生命周期选项的存储字段
+    /// </summary>
+    private FurionHostLifecycleOptions _hostLifecycle = new();
+
+    /// <summary>
     /// 创建供插件模块读取的独立快照
     /// </summary>
     /// <remarks>
@@ -222,6 +247,7 @@ public sealed class FurionOptions
         var clone = (FurionOptions)MemberwiseClone();
         clone._pluginHost = PluginHost.Snapshot();
         clone._cacheEviction = CacheEviction.Snapshot();
+        clone._hostLifecycle = HostLifecycle.Snapshot();
         clone._requestSecurity = RequestSecurity.Snapshot();
         clone._pluginCall = PluginCall.Snapshot();
         clone._observability = Observability.Snapshot();
@@ -269,6 +295,7 @@ public sealed class FurionOptions
         PluginHost.Validate();
         CacheEviction.Validate();
         CacheEviction.Freeze();
+        HostLifecycle.Validate();
         RequestSecurity.Validate();
         PluginCall.Validate();
         Observability.Validate();

@@ -1,0 +1,132 @@
+// 版权归百小僧及百签科技（广东）有限公司所有。
+//
+// 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
+
+namespace Furion;
+
+/// <summary>
+/// 宿主生命周期选项
+/// </summary>
+/// <remarks>
+/// 配置节 <c>Furion:HostLifecycle</c>，管理受管重启的信号等待与旧实例退出预算。
+/// 各预算须大于 0 且不超过 10 分钟。
+/// 这些预算独立于插件启动/停机选项，但应按插件规模配置，宿主不会修改用户给出的值。
+/// </remarks>
+public sealed class FurionHostLifecycleOptions
+{
+    /// <summary>
+    /// 单个等待预算允许的最大值，10 分钟
+    /// </summary>
+    private static readonly TimeSpan s_maxTimeout = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// 新实例启动信号等待上限，默认 30 秒
+    /// </summary>
+    public TimeSpan LaunchTimeout
+    {
+        get => _launchTimeout;
+        set
+        {
+            _launchTimeout = value;
+        }
+    }
+
+    /// <summary>
+    /// 启动信号等待上限的存储字段
+    /// </summary>
+    private TimeSpan _launchTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// 新实例准备信号等待上限，默认 120 秒
+    /// </summary>
+    public TimeSpan PreparedTimeout
+    {
+        get => _preparedTimeout;
+        set
+        {
+            _preparedTimeout = value;
+        }
+    }
+
+    /// <summary>
+    /// 准备信号等待上限的存储字段
+    /// </summary>
+    private TimeSpan _preparedTimeout = TimeSpan.FromSeconds(120);
+
+    /// <summary>
+    /// 新实例就绪信号等待上限，默认 180 秒
+    /// </summary>
+    public TimeSpan ReadinessTimeout
+    {
+        get => _readinessTimeout;
+        set
+        {
+            _readinessTimeout = value;
+        }
+    }
+
+    /// <summary>
+    /// 就绪信号等待上限的存储字段
+    /// </summary>
+    private TimeSpan _readinessTimeout = TimeSpan.FromSeconds(180);
+
+    /// <summary>
+    /// 新实例等待旧实例退出的上限，默认 120 秒
+    /// </summary>
+    public TimeSpan ShutdownWaitTimeout
+    {
+        get => _shutdownWaitTimeout;
+        set
+        {
+            _shutdownWaitTimeout = value;
+        }
+    }
+
+    /// <summary>
+    /// 旧实例退出等待上限的存储字段
+    /// </summary>
+    private TimeSpan _shutdownWaitTimeout = TimeSpan.FromSeconds(120);
+
+    /// <summary>
+    /// 创建独立快照
+    /// </summary>
+    /// <returns>各超时值已复制的快照</returns>
+    internal FurionHostLifecycleOptions Snapshot() => new()
+    {
+        _launchTimeout = _launchTimeout,
+        _preparedTimeout = _preparedTimeout,
+        _readinessTimeout = _readinessTimeout,
+        _shutdownWaitTimeout = _shutdownWaitTimeout
+    };
+
+    /// <summary>
+    /// 校验配置
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">任一超时不为正数或超过 10 分钟时抛出</exception>
+    internal void Validate()
+    {
+        ValidateTimeout(LaunchTimeout, nameof(LaunchTimeout));
+        ValidateTimeout(PreparedTimeout, nameof(PreparedTimeout));
+        ValidateTimeout(ReadinessTimeout, nameof(ReadinessTimeout));
+        ValidateTimeout(ShutdownWaitTimeout, nameof(ShutdownWaitTimeout));
+    }
+
+    /// <summary>
+    /// 校验单个等待预算
+    /// </summary>
+    /// <param name="value">等待预算</param>
+    /// <param name="name">属性名</param>
+    /// <exception cref="ArgumentOutOfRangeException">预算不为正数或超过上限时抛出</exception>
+    private static void ValidateTimeout(TimeSpan value, string name)
+    {
+        if (value <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(name, $"{name} must be positive.");
+        }
+
+        if (value > s_maxTimeout)
+        {
+            throw new ArgumentOutOfRangeException(name, $"{name} must not exceed {s_maxTimeout.TotalMinutes:0} minutes.");
+        }
+    }
+}

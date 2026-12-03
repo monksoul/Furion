@@ -34,6 +34,8 @@ export interface FetchRoute {
   body: unknown;
   /** 响应状态码，默认 200。 */
   status?: number;
+  /** 只匹配一次；之后继续尝试后续路由。 */
+  once?: boolean;
 }
 
 /**
@@ -43,16 +45,22 @@ export interface FetchRoute {
  */
 export function stubFetchRoutes(routes: FetchRoute[]): string[] {
   const requested: string[] = [];
+  const consumed = new Set<number>();
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = init?.method ?? 'GET';
       requested.push(method + ' ' + url);
-      const route = routes.find((candidate) => url.includes(candidate.path) && (candidate.method === undefined || candidate.method === method));
+      const routeIndex = routes.findIndex((candidate, index) => !consumed.has(index) && url.includes(candidate.path) && (candidate.method === undefined || candidate.method === method));
+      if (routeIndex < 0) {
+        return jsonResponse({ code: 'test.not_found', detail: 'No mock route for ' + method + ' ' + url }, 404);
+      }
+      const route = routes[routeIndex];
       if (route === undefined) {
         return jsonResponse({ code: 'test.not_found', detail: 'No mock route for ' + method + ' ' + url }, 404);
       }
+      if (route.once === true) consumed.add(routeIndex);
       return jsonResponse(route.body, route.status ?? 200);
     })
   );

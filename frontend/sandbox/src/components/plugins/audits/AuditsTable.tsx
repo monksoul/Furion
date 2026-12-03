@@ -63,7 +63,7 @@ export function AuditsTable({ entries, locale }: AuditsTableProps) {
           key: 'outcome',
           header: t('columnOutcome'),
           width: pixel(100),
-          renderCell: (row) => <AuditOutcomeBadge outcome={String(row.outcome ?? '')} />
+          renderCell: (row) => <AuditOutcomeBadge outcome={String(row.outcome ?? '')} statusCode={row.statusCode} />
         },
         {
           key: 'statusCode',
