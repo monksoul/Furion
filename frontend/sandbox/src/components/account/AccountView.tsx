@@ -75,11 +75,11 @@ export function AccountView({ locale }: AccountViewProps) {
           isSigningOut={signingOut}
           onSignOut={() => void signOutNow()}
         />
-        <AccountPermissionsSection account={account} />
         <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0} align="start">
           <AccountPreferencesSection locale={locale} />
           <AccountPasswordSection locale={locale} base={base} />
         </Grid>
+        <AccountPermissionsSection account={account} />
       </VStack>
     </PageLayout>
   );

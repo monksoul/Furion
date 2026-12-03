@@ -63,8 +63,9 @@ describe('账户能力清单', () => {
     resetConsoleSession();
   });
 
-  it('14 项能力按五个分组呈现，标签走账户文案并说明权限来源', () => {
+  it('14 项能力按五个分组呈现，标签走账户文案并说明权限来源', async () => {
     renderAccount(<AccountView locale="zh-CN" />);
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
 
     const groupHeadings = screen
       .getAllByRole('heading', { level: 4 })
@@ -82,9 +83,10 @@ describe('账户能力清单', () => {
     expect(screen.getByText(EXTRA_ACCOUNT.permissionSource)).toBeInTheDocument();
   });
 
-  it('每项能力按派生结果显示已授予或未授予', () => {
+  it('每项能力按派生结果显示已授予或未授予', async () => {
     signIn({ pluginsInstall: false, settingsManage: false });
     renderAccount(<AccountView locale="zh-CN" />);
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
 
     const pluginList = screen.getByRole('list', { name: EXTRA_ACCOUNT.groupPlugins });
     const installLabel = within(pluginList).getByText(zhCN.account.cap_pluginsInstall);
@@ -109,7 +111,7 @@ describe('账户能力清单', () => {
       permissions: [SANDBOX_PERMISSIONS.pluginsInstall, SANDBOX_PERMISSIONS.hostRestart, '*']
     });
     renderAccount(<AccountView locale="zh-CN" />);
-
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
     const trigger = screen.getByRole('button', { name: new RegExp(zhCN.account.rawPermissions) });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
@@ -122,6 +124,7 @@ describe('账户能力清单', () => {
 
   it('没有原始权限码时折叠区给出无权限说明', async () => {
     renderAccount(<AccountView locale="zh-CN" />);
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
 
     const trigger = screen.getByRole('button', { name: new RegExp(zhCN.account.rawPermissions) });
     await userEvent.click(trigger);

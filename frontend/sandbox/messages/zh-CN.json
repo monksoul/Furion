@@ -1018,6 +1018,7 @@
     "username": "用户名",
     "tenant": "租户",
     "permissions": "权限",
+    "permissionsDetails": "查看能力详情",
     "permissionsDescription": "服务端授予本控制台的能力；最终拒绝仍由服务端判定。",
     "preferences": "偏好",
     "density": "表格密度",

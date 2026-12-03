@@ -1,10 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
 import { List, ListItem } from '@astryxdesign/core/List';
+import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { PageSection } from '@/components/common/PageSection';
@@ -78,41 +80,59 @@ export function AccountPermissionsSection({ account }: AccountPermissionsSection
   const [pluginsGroup, ...restGroups] = CAPABILITY_GROUPS;
 
   return (
-    <PageSection title={t('permissions')} description={t('permissionsDescription')}>
+    <>
+      <Section variant="transparent" padding={4}>
+        <Banner
+          status="info"
+          title={t('noUserManagement')}
+          description={t('noUserManagementDescription')}
+          container="card"
+          collapsible={false}
+        />
+      </Section>
+      <PageSection title={t('permissions')} description={t('permissionsDescription')}>
       <VStack gap={4}>
         <Text type="supporting">{t('capabilitySummary', { granted, total: ALL_CAPABILITIES.length })}</Text>
-        <VStack gap={1}>
-          <Heading level={3}>{t('capabilities')}</Heading>
-          <Text type="supporting" color="secondary">{t('permissionSource')}</Text>
-        </VStack>
-        <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
-          {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
-          <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
-            {restGroups.map((group) => (
-              <CapabilityGroup key={group.key} group={group} account={account} t={t} />
-            ))}
-          </Grid>
-        </Grid>
         <Collapsible
           defaultIsOpen={false}
-          trigger={<Text type="supporting" color="secondary">{t('rawPermissions')}</Text>}
+          trigger={<Text type="supporting" color="secondary">{t('permissionsDetails')}</Text>}
         >
-          <VStack gap={2}>
-            {account.permissions.length === 0 ? (
-              <Text type="supporting" color="secondary">{t('noPermissionsDescription')}</Text>
-            ) : (
-              <VStack gap={1}>
-                {account.permissions.map((permission) => (
-                  <Text key={permission} type="code" wordBreak="break-all">{permission}</Text>
+          <VStack gap={4}>
+            <VStack gap={1}>
+              <Heading level={3}>{t('capabilities')}</Heading>
+              <Text type="supporting" color="secondary">{t('permissionSource')}</Text>
+            </VStack>
+            <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
+              {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
+              <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
+                {restGroups.map((group) => (
+                  <CapabilityGroup key={group.key} group={group} account={account} t={t} />
                 ))}
+              </Grid>
+            </Grid>
+            <Collapsible
+              defaultIsOpen={false}
+              trigger={<Text type="supporting" color="secondary">{t('rawPermissions')}</Text>}
+            >
+              <VStack gap={2}>
+                {account.permissions.length === 0 ? (
+                  <Text type="supporting" color="secondary">{t('noPermissionsDescription')}</Text>
+                ) : (
+                  <VStack gap={1}>
+                    {account.permissions.map((permission) => (
+                      <Text key={permission} type="code" wordBreak="break-all">{permission}</Text>
+                    ))}
+                  </VStack>
+                )}
+                {account.permissions.includes('*') ? (
+                  <Text type="supporting" color="secondary">{t('wildcardPermissions')}</Text>
+                ) : null}
               </VStack>
-            )}
-            {account.permissions.includes('*') ? (
-              <Text type="supporting" color="secondary">{t('wildcardPermissions')}</Text>
-            ) : null}
+            </Collapsible>
           </VStack>
         </Collapsible>
       </VStack>
-    </PageSection>
+      </PageSection>
+    </>
   );
 }

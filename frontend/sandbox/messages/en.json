@@ -1018,6 +1018,7 @@
     "username": "Username",
     "tenant": "Tenant",
     "permissions": "Permissions",
+    "permissionsDetails": "View capability details",
     "permissionsDescription": "Capabilities granted to this console by the server; the server still makes the final decision.",
     "preferences": "Preferences",
     "density": "Table density",

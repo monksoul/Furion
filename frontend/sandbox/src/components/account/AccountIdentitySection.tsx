@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LogOut } from 'lucide-react';
 import { Avatar } from '@astryxdesign/core/Avatar';
-import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -91,13 +90,6 @@ export function AccountIdentitySection({ account, locale, isSigningOut, onSignOu
             </MetadataListItem>
           </MetadataList>
         </Grid>
-        <Banner
-          status="info"
-          title={t('noUserManagement')}
-          description={t('noUserManagementDescription')}
-          container="card"
-          collapsible={false}
-        />
       </VStack>
     </PageSection>
   );
