@@ -8,8 +8,8 @@ import { goToQueryUrl } from '@/lib/query';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { useTasks, type TaskRecord } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
-import { TaskCardActions, TaskCardHeader, TaskCardNotes, TaskCardOutcome } from '@/components/common/tasks/task-card-sections';
-import { TaskIdentitySection, TaskTrustSection } from '@/components/common/tasks/task-card-prompts';
+import { TaskCardActions, TaskCardHeader, TaskCardNotes, TaskCardOutcome } from '@/components/common/tasks/TaskCardSections';
+import { TaskIdentitySection, TaskTrustSection } from '@/components/common/tasks/TaskCardPrompts';
 
 /** 任务卡片排版变体：托盘完整版与表单页内紧凑版 */
 export type TaskCardVariant = 'tray' | 'inline';

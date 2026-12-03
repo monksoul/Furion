@@ -310,6 +310,7 @@
     "passwordPlaceholder": "输入口令",
     "signIn": "登录",
     "signingIn": "正在登录",
+    "rememberMe": "记住我",
     "noProvidersTitle": "没有可用的认证方式",
     "noProvidersMessage": "宿主没有启用的身份插件。启用身份插件后重试，或联系管理员配置登录方式。",
     "invalidCredentials": "用户名或口令不正确。",

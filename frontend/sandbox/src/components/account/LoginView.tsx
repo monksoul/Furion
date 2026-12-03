@@ -17,9 +17,9 @@ import { SANDBOX_VERSION } from '@/lib/version';
 import { useSession } from '@/stores/session';
 import { BrandMark } from '@/components/common/BrandMark';
 import { safeReturnTo } from '@/components/account/login-model';
-import { useLoginFlash } from '@/components/account/login-flash';
-import { LoginBrandPanel } from '@/components/account/login-brand-panel';
-import { LoginPanel } from '@/components/account/login-panel';
+import { useLoginFlash } from '@/components/account/use-login-flash';
+import { LoginBrandPanel } from '@/components/account/LoginBrandPanel';
+import { LoginPanel } from '@/components/account/LoginPanel';
 import { loginStyles } from '@/components/account/login.stylex';
 import { replaceLocation } from '@/components/account/navigation';
 

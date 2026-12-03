@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { LogIn } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -32,6 +33,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
   const t = useTranslations();
   const providers = useAuthProviders();
   const [providerId, setProviderId] = useState<string | null>(null);
+  const [remember, setRemember] = useState(true);
   const options = useMemo(
     () => (providers.data ?? []).map((provider) => ({ value: provider.pluginId, label: provider.displayName })),
     [providers.data]
@@ -43,7 +45,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
     defaultValues: { username: '', password: '' },
     mode: 'onSubmit'
   });
-  const { submitting, error, submit } = useLoginSubmit(activeProvider, returnTo);
+  const { submitting, error, submit } = useLoginSubmit(activeProvider, returnTo, remember);
   const onSubmit = form.handleSubmit((values) => void submit(values));
 
   if (providers.isLoading) return <LoadingSection rows={2} compact />;
@@ -130,6 +132,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
       {error !== null ? (
         <Banner role="alert" status="error" title={loginErrorMessage(error, t)} container="card" collapsible={false} />
       ) : null}
+      <CheckboxInput label={t('auth.rememberMe')} value={remember} onChange={setRemember} size="sm" />
       <Button
         type="submit"
         variant="primary"

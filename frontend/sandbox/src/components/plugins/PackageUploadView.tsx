@@ -22,7 +22,7 @@ import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { useSession } from '@/stores/session';
 import { TaskInlinePanel } from '@/components/plugins/TaskInlinePanel';
-import { PackageUploadFields } from '@/components/plugins/package-upload-fields';
+import { PackageUploadFields } from '@/components/plugins/PackageUploadFields';
 import { PackageUploadSchema, type PackageUploadValues } from '@/components/plugins/package-upload-model';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { ErrorState } from '@/components/common/ErrorState';

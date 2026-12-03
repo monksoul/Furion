@@ -1,12 +1,39 @@
 import { getApiBase, apiUrl } from '@/lib/api/base';
 import { SESSION_KEYS } from '@/lib/constants';
 import { TokenPairSchema, type TokenPair } from '@/lib/api/schemas';
-import { readStorage, writeStorage } from '@/lib/auth/session-storage';
+import { readSessionStorage, readStorage, writeSessionStorage, writeStorage } from '@/lib/auth/session-storage';
 import { withRefreshLock } from '@/lib/auth/session-lock';
 
 let accessToken: string | null = null;
 let accessTokenExpiresAt = 0;
 let refreshPromise: Promise<RenewalOutcome> | null = null;
+let sessionArea: 'local' | 'session' = 'local';
+
+const SESSION_FIELDS = [
+  SESSION_KEYS.refreshToken,
+  SESSION_KEYS.refreshTokenExpiresAt,
+  SESSION_KEYS.provider
+] as const;
+
+/** 读取本地或会话存储中的字段 */
+function readSessionField(key: string): string | null {
+  return readStorage(key) ?? readSessionStorage(key);
+}
+
+/** 清空指定存储里的会话字段 */
+function clearSessionArea(area: 'local' | 'session'): void {
+  for (const key of SESSION_FIELDS) {
+    if (area === 'local') writeStorage(key, null);
+    else writeSessionStorage(key, null);
+  }
+}
+
+/** 根据现有刷新令牌判断会话存储位置 */
+function detectSessionArea(): 'local' | 'session' {
+  if (readStorage(SESSION_KEYS.refreshToken) !== null) return 'local';
+  if (readSessionStorage(SESSION_KEYS.refreshToken) !== null) return 'session';
+  return sessionArea;
+}
 
 /** 刷新令牌无法恢复会话时发出的事件 */
 export const SESSION_EXPIRED_EVENT = 'furion:session-expired';
@@ -26,12 +53,12 @@ export function getAccessToken(): string | null {
 
 /** 登录时记住的认证方式插件标识 */
 export function getProvider(): string | null {
-  return readStorage(SESSION_KEYS.provider);
+  return readSessionField(SESSION_KEYS.provider);
 }
 
 /** 当前浏览器会话是否保存了刷新令牌 */
 export function hasRefreshToken(): boolean {
-  return (readStorage(SESSION_KEYS.refreshToken) ?? '').length > 0;
+  return (readSessionField(SESSION_KEYS.refreshToken) ?? '').length > 0;
 }
 
 /** 刷新令牌到期时刻（ISO 字符串） */
@@ -42,30 +69,39 @@ let refreshTokenExpiresAtUtc: string | null = null;
  *
  * @param tokens 访问令牌、刷新令牌与到期时间
  * @param provider 签发令牌的认证方式插件标识，省略时不覆盖已保存的值
+ * @param remember 是否写入长期存储；省略时沿用当前令牌所在位置
  */
-export function applyTokens(tokens: TokenPair, provider?: string): void {
+export function applyTokens(tokens: TokenPair, provider?: string, remember?: boolean): void {
   accessToken = tokens.accessToken;
   accessTokenExpiresAt = Date.parse(tokens.accessTokenExpiresAtUtc);
   refreshTokenExpiresAtUtc = tokens.refreshTokenExpiresAtUtc ?? null;
-  writeStorage(SESSION_KEYS.refreshToken, tokens.refreshToken);
-  writeStorage(SESSION_KEYS.refreshTokenExpiresAt, refreshTokenExpiresAtUtc);
-  if (provider !== undefined) writeStorage(SESSION_KEYS.provider, provider);
+  if (remember !== undefined) {
+    clearSessionArea('local');
+    clearSessionArea('session');
+    sessionArea = remember ? 'local' : 'session';
+  } else {
+    sessionArea = detectSessionArea();
+  }
+  const write = sessionArea === 'local' ? writeStorage : writeSessionStorage;
+  write(SESSION_KEYS.refreshToken, tokens.refreshToken);
+  write(SESSION_KEYS.refreshTokenExpiresAt, refreshTokenExpiresAtUtc);
+  if (provider !== undefined) write(SESSION_KEYS.provider, provider);
 }
 
 /** 刷新令牌到期时刻；签发方不公开或尚未取得时为 null */
 export function getRefreshTokenExpiresAt(): string | null {
   if (refreshTokenExpiresAtUtc !== null) return refreshTokenExpiresAtUtc;
-  return readStorage(SESSION_KEYS.refreshTokenExpiresAt);
+  return readSessionField(SESSION_KEYS.refreshTokenExpiresAt);
 }
 
-/** 清除内存与本地存储中的会话 */
+/** 清除内存与存储中的会话 */
 export function clearSession(): void {
   accessToken = null;
   accessTokenExpiresAt = 0;
   refreshTokenExpiresAtUtc = null;
-  writeStorage(SESSION_KEYS.refreshToken, null);
-  writeStorage(SESSION_KEYS.refreshTokenExpiresAt, null);
-  writeStorage(SESSION_KEYS.provider, null);
+  sessionArea = 'local';
+  clearSessionArea('local');
+  clearSessionArea('session');
 }
 
 /** 清除会话并通知应用会话已无法续期 */
@@ -92,8 +128,8 @@ export function accessTokenNeedsRefresh(): boolean {
  * 刷新令牌一次性轮换；存储里出现新值时用新值重试一次
  */
 async function requestRefresh(): Promise<RenewalOutcome> {
-  const provider = readStorage(SESSION_KEYS.provider);
-  let refreshToken = readStorage(SESSION_KEYS.refreshToken);
+  const provider = readSessionField(SESSION_KEYS.provider);
+  let refreshToken = readSessionField(SESSION_KEYS.refreshToken);
   if (provider === null || provider === '' || refreshToken === null || refreshToken === '') {
     return 'rejected';
   }
@@ -117,7 +153,7 @@ async function requestRefresh(): Promise<RenewalOutcome> {
         return 'renewed';
       }
       if (response.status === 400 || response.status === 401 || response.status === 404) {
-        const latest = readStorage(SESSION_KEYS.refreshToken);
+        const latest = readSessionField(SESSION_KEYS.refreshToken);
         if (attempt === 0 && latest !== null && latest !== refreshToken) {
           refreshToken = latest;
           continue;

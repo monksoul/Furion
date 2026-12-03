@@ -8,7 +8,7 @@ import {
   PluginAttentionCard,
   PluginCountsCard,
   PluginQuickActionsCard
-} from '@/components/plugins/plugins-workspace-cards';
+} from '@/components/plugins/PluginsWorkspaceCards';
 
 /** 插件工作区概览属性 */
 export interface PluginsWorkspaceOverviewProps {

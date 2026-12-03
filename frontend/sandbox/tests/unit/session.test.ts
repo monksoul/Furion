@@ -39,12 +39,43 @@ describe('会话令牌', () => {
       refreshToken: 'refresh',
       accessTokenExpiresAtUtc: future,
       refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z'
-    }, 'furion-identity');
+    }, 'furion-identity', true);
 
     expect(getAccessToken()).toBe('access');
     expect(hasRefreshToken()).toBe(true);
     expect(getRefreshTokenExpiresAt()).toBe('2026-12-31T00:00:00Z');
     expect(window.localStorage.getItem(SESSION_KEYS.refreshTokenExpiresAt)).toBe('2026-12-31T00:00:00Z');
+    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
+  });
+
+  it('不记住登录时只写入会话存储', () => {
+    applyTokens({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      accessTokenExpiresAtUtc: future,
+      refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z'
+    }, 'furion-identity', false);
+
+    expect(hasRefreshToken()).toBe(true);
+    expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
+    expect(window.localStorage.getItem(SESSION_KEYS.provider)).toBeNull();
+    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBe('refresh');
+    expect(window.sessionStorage.getItem(SESSION_KEYS.provider)).toBe('furion-identity');
+  });
+
+  it('不记住登录时刷新令牌仍写回会话存储', async () => {
+    applyTokens({
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      accessTokenExpiresAtUtc: future,
+      refreshTokenExpiresAtUtc: null
+    }, 'furion-identity', false);
+    vi.stubGlobal('fetch', vi.fn(async () => tokenResponse()));
+
+    await expect(renewAccessToken(true)).resolves.toBe('renewed');
+
+    expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
+    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBe('new-refresh');
   });
 
   it('会话过期写入一次性提示并清空本地会话', () => {

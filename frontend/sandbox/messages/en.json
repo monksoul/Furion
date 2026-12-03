@@ -310,6 +310,7 @@
     "passwordPlaceholder": "Enter your password",
     "signIn": "Sign in",
     "signingIn": "Signing in",
+    "rememberMe": "Remember me",
     "noProvidersTitle": "No authentication provider",
     "noProvidersMessage": "The host has no enabled identity plugin. Enable one and retry, or ask an administrator to configure sign-in.",
     "invalidCredentials": "The username or password is incorrect.",

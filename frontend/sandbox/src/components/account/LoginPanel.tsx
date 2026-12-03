@@ -10,8 +10,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { switchLocale } from '@/lib/locale-switch';
 import type { FlashMessage } from '@/lib/constants';
-import { LoginFlash } from '@/components/account/login-flash';
-import { LoginForm } from '@/components/account/login-form';
+import { LoginFlash } from '@/components/account/LoginFlash';
+import { LoginForm } from '@/components/account/LoginForm';
 
 /** 登录卡片属性 */
 export interface LoginPanelProps {

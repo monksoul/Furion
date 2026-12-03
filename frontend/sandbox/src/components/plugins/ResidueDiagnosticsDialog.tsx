@@ -9,7 +9,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { useResidue } from '@/lib/api/hooks';
 import { useSession } from '@/stores/session';
-import { needsHostRestart, ResidueDiagnosticsReport } from '@/components/plugins/residue-diagnostics-report';
+import { needsHostRestart, ResidueDiagnosticsReport } from '@/components/plugins/ResidueDiagnosticsReport';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { ErrorState } from '@/components/common/ErrorState';
 import { AppDialog } from '@/components/common/AppDialog';

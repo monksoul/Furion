@@ -1,9 +1,8 @@
-'use client';
+﻿'use client';
 
-import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Banner } from '@astryxdesign/core/Banner';
-import { SESSION_KEYS, isFlashMessage, type FlashMessage } from '@/lib/constants';
+import type { FlashMessage } from '@/lib/constants';
 import { FLASH_DESCRIPTION_KEYS } from '@/components/account/login-model';
 
 /** 一次性提示的语气与读屏角色 */
@@ -19,24 +18,6 @@ const FLASH_TITLE_KEYS: Record<FlashMessage, string> = {
   'auth.revokeFailed': 'auth.revokeFailed',
   'auth.sessionExpired': 'auth.sessionExpiredTitle'
 };
-
-/** 读取并清除一次性提示 */
-export function useLoginFlash(): FlashMessage | null {
-  const [flash, setFlash] = useState<FlashMessage | null>(null);
-
-  useEffect(() => {
-    let stored: string | null;
-    try {
-      stored = window.sessionStorage.getItem(SESSION_KEYS.flash);
-      if (isFlashMessage(stored)) window.sessionStorage.removeItem(SESSION_KEYS.flash);
-    } catch {
-      stored = null;
-    }
-    setFlash(isFlashMessage(stored) ? stored : null);
-  }, []);
-
-  return flash;
-}
 
 /** 一次性提示条属性 */
 export interface LoginFlashProps {

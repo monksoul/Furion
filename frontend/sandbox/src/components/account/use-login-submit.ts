@@ -20,7 +20,7 @@ export interface LoginSubmitState {
 }
 
 /** 登录提交，成功后写入令牌并跳回目标地址 */
-export function useLoginSubmit(provider: string | null, returnTo: string): LoginSubmitState {
+export function useLoginSubmit(provider: string | null, returnTo: string, remember: boolean): LoginSubmitState {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -41,7 +41,7 @@ export function useLoginSubmit(provider: string | null, returnTo: string): Login
         setError(new ApiError({ status: 0, code: 'console.schema_mismatch', message: 'Login response mismatch', kind: 'schema' }));
         return;
       }
-      applyTokens(parsed.data.tokens, provider);
+      applyTokens(parsed.data.tokens, provider, remember);
       await bootSession(true);
       replaceLocation(returnTo);
     } catch (submitError) {
