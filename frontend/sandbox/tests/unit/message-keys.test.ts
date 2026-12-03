@@ -11,14 +11,6 @@ import {
 } from '@/lib/enums';
 import { CAPABILITY_KEYS } from '@/lib/constants';
 
-/**
- * 由枚举值拼装出来的翻译键。
- *
- * 这些键在运行期才成型（`'kind' + 枚举值`、`'status.' + 状态`），TypeScript
- * 与 ESLint 都看不出漏翻，只能靠这份用例在测试期拦住。
- */
-
-/** 按点分路径取值；取不到返回 undefined。 */
 function read(messages: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((node, key) => {
     if (typeof node !== 'object' || node === null) return undefined;

@@ -7,13 +7,10 @@ import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-/** 四个台账接口的路径。 */
 const LEDGER_PATHS = ['/plugins/pending-restarts', '/plugins/pending-cleanup', '/plugins/cleanup-dead-letters', '/plugins/residue'];
 
-/** 四个台账都为空。 */
 const EMPTY_LEDGERS = LEDGER_PATHS.map((path) => ({ path, body: [] }));
 
-/** 页面级数据夹具：待重启 1、待清理 2、死信 3、残留 5 行（覆盖四种状态与旧副本）。 */
 const PAGE_FIXTURE = {
   restarts: [{ pluginId: 'restart-a', version: '2.0.0', reason: 'upgrade' }],
   cleanup: [{ pluginId: 'cleanup-a' }, { pluginId: 'cleanup-b' }],
@@ -31,7 +28,6 @@ const PAGE_FIXTURE = {
   ]
 };
 
-/** 数据夹具对应的待处理总数；干净与不适用回收判定的残留不计入。 */
 const PAGE_TOTAL = summarizeAttention(buildAttentionItems({
   restarts: PAGE_FIXTURE.restarts,
   cleanup: PAGE_FIXTURE.cleanup,
@@ -108,32 +104,25 @@ describe('插件待处理页', () => {
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
     expect(await screen.findByText('restart-a')).toBeInTheDocument();
-    // 区块头的数量徽标：待重启 1、待清理 2、死信 3、残留异常 3（报告共 5 行）。
     expect(screen.getByTitle('1')).toBeInTheDocument();
     expect(screen.getByTitle('2')).toBeInTheDocument();
     expect(screen.getAllByTitle('3')).toHaveLength(2);
     expect(screen.queryByTitle('5')).toBeNull();
-    // 页面总数与总览共用 summarizeAttention：死信 3 + 泄漏 1 + 待重启收尾 1 + 旧副本 1 + 待重启 1 + 待清理 2。
     expect(PAGE_TOTAL).toBe(9);
     expect(screen.getByTitle(String(PAGE_TOTAL))).toBeInTheDocument();
 
-    // 待重启：版本、原因与重启后生效的下一步。
     expect(screen.getByText('2.0.0')).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.reasonUpgrade)).toBeInTheDocument();
     expect(screen.getByText(zhCN.attention.nextRestartUpgrade)).toBeInTheDocument();
-    // 重启收尾入口在待处理页顶部统一出现一次。
     expect(screen.getAllByRole('button', { name: zhCN.plugins.attention.restartNow })).toHaveLength(1);
 
-    // 待清理：说明是宿主后台清理队列，不承诺时间。
     expect(screen.getByText(zhCN.plugins.attention.pendingCleanupHint)).toBeInTheDocument();
     expect(screen.getAllByText(zhCN.plugins.attention.pendingCleanupItemHint).length).toBe(2);
 
-    // 清理已放弃：失败次数与人工检查指引。
     expect(screen.getByText('3 次失败')).toBeInTheDocument();
     expect(screen.getAllByText(zhCN.plugins.attention.cleanupBlockedHint).length).toBeGreaterThan(0);
     expect((await screen.findAllByRole('button', { name: zhCN.plugins.attention.deadLetterDiagnostics })).length).toBe(3);
 
-    // 残留四状态：每种状态一句“这意味着什么/不代表什么”。
     expect(screen.getByText(zhCN.plugins.attention.statusClean)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.residueMeaningClean)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.statusNoLoadContext)).toBeInTheDocument();
@@ -144,7 +133,6 @@ describe('插件待处理页', () => {
     expect(screen.getByText(zhCN.plugins.attention.residueMeaningLeakSuspected)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.staleBackup)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.staleBackupHint)).toBeInTheDocument();
-    // 疑似泄漏与待重启收尾提供残留诊断入口。
     expect((await screen.findAllByRole('button', { name: zhCN.plugins.attention.viewResidueDiagnostics })).length).toBe(2);
   });
 

@@ -27,22 +27,13 @@ interface AttentionOptions {
   health: boolean;
 }
 
-/**
- * 待处理队列
- *
- * 合并待重启、待清理、死信、残留与健康失败，按严重度排序
- *
- * @param props.plugins 是否读取插件相关接口
- * @param props.health 是否读取健康接口
- * @returns 事项列表、计数、加载状态、错误与重试函数
- */
+/** 待处理队列 */
 export function useAttention({ plugins, health }: AttentionOptions) {
   const restarts = usePendingRestarts(plugins);
   const cleanup = usePendingCleanup(plugins);
   const deadLetters = useCleanupDeadLetters(plugins);
   const residue = useResidue(plugins);
   const healthList = usePluginHealthList(health);
-  // 旧宿主没有死信端点时按空处理，404 不算错误
   const deadLettersUnavailable = isCleanupDeadLettersUnavailable(deadLetters.error);
 
   const restartsData = restarts.data;
@@ -51,7 +42,6 @@ export function useAttention({ plugins, health }: AttentionOptions) {
   const residueData = residue.data;
   const healthData = healthList.data;
 
-  // 五个接口的数据合成一份列表；数据未变时复用排序结果
   const items = useMemo<AttentionItem[]>(
     () => buildAttentionItems({
       health: healthData?.items ?? [],
@@ -93,17 +83,11 @@ export function useAttention({ plugins, health }: AttentionOptions) {
 export interface AttentionLabels {
   /** 类型文案 */
   kindLabel: (kind: AttentionKind) => string;
-  /** 状态文案；没有状态时返回空串 */
+  /** 状态文案 */
   statusLabel: (item: AttentionItem) => string;
 }
 
-/**
- * 待处理事项的本地化文案
- *
- * 类型与状态都用 `attention-presentation` 的映射
- *
- * @returns 类型文案与状态文案函数
- */
+/** 待处理事项的本地化文案 */
 export function useAttentionLabels(): AttentionLabels {
   const kindT = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');

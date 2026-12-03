@@ -10,13 +10,9 @@ import {
   waitForConsoleReady
 } from './fixtures';
 
-/** 非默认 RoutePrefix 专项：前缀下的登录、静态资源、深链与 404 边界 */
-
-/** 非默认前缀宿主未启动时的跳过文案 */
 const SKIP_REASON =
   '当前宿主前缀为 ' + prefix + '；非默认前缀专项需要以 FURION_PREFIX=/admin FURION_HOST_PORT=5121 启动宿主（node scripts/real-host-start.mjs 会用隔离临时数据目录），再用同一组环境变量运行 Playwright';
 
-/** 转义正则特殊字符 */
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -40,7 +36,6 @@ test.describe('非默认 RoutePrefix 专项', () => {
       expect(new URL(asset).pathname.startsWith(prefix + '/'), asset + ' 应位于前缀 ' + prefix + ' 下').toBe(true);
     }
 
-    // 控制台挂载点由管理槽的静态壳承载
     const shell = await request.get(apiBase + '/');
     expect(shell.status(), '控制台挂载点应可访问').toBe(200);
   });
@@ -57,19 +52,16 @@ test.describe('非默认 RoutePrefix 专项', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('总览');
     expect(new URL(page.url()).pathname.startsWith(prefix + '/')).toBe(true);
 
-    // 整页刷新后会话与前缀不变
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForConsoleReady(page);
     expect(new URL(page.url()).pathname.startsWith(prefix + '/')).toBe(true);
 
-    // query 深链刷新后仍保留视图参数
     await page.goto('zh-CN/plugins/?view=attention', { waitUntil: 'domcontentloaded' });
     await waitForConsoleReady(page);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForConsoleReady(page);
     await expect(page).toHaveURL(/view=attention/);
 
-    // 引导载荷里的 apiPrefix 与宿主配置一致
     const bootstrap = await request.get(apiBase + '/frontend', { headers: authHeaders(session) });
     expect(bootstrap.status()).toBe(200);
     const payload = (await bootstrap.json()) as { apiPrefix?: string };
@@ -87,11 +79,9 @@ test.describe('非默认 RoutePrefix 专项', () => {
       expect(response.status(), path + ' 不应再提供控制台').toBe(404);
     }
 
-    // 前缀下的控制台壳仍可访问，未知多段路由返回 404
     expect((await request.get(apiBase + '/')).status()).toBe(200);
     expect((await request.get(apiBase + '/zh-CN/nope/deep/path')).status()).toBe(404);
 
-    // 前缀变动后 API 前缀同步移动
     const bootstrap = await request.get(apiBase + '/frontend', { headers: authHeaders(session) });
     const payload = (await bootstrap.json()) as { apiPrefix?: string };
     expect(payload.apiPrefix).toBe(prefix);

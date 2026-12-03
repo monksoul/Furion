@@ -13,7 +13,7 @@ export interface DiagnosticsProps {
   error: ApiError;
 }
 
-/** 可复制的诊断信息，只有状态码、错误码、追踪号和类型 */
+/** 可复制的诊断信息 */
 export function Diagnostics({ error }: DiagnosticsProps) {
   const t = useTranslations('common');
   const parts = [

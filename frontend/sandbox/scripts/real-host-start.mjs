@@ -1,6 +1,3 @@
-// 真实宿主启动辅助
-// 临时目录保存宿主数据与插件
-// 启动后写 <dataDir>/real-host-state.json
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,7 +22,6 @@ const hostDll = path.join(hostProject, 'bin', configuration, tfm, 'Furion.Sample
 const readinessUrl = hostUrl + prefix + '/zh-CN/login/';
 const identityDataDir = path.join(dataDir, 'furion-identity');
 const initialAdminPath = path.join(identityDataDir, 'initial-admin.json');
-// 身份插件首次登录成功后会删除 initial-admin.json，启动时先复制一份
 const adminCopyPath = path.join(dataDir, 'real-host-admin.json');
 const statePath = path.join(dataDir, 'real-host-state.json');
 
@@ -34,7 +30,6 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   process.exit(0);
 }
 
-/** 把前缀规范为 /xxx 形式 */
 function normalizePrefix(value) {
   const trimmed = value.trim();
   if (trimmed.length === 0) return '/furion';
@@ -50,7 +45,6 @@ if (!fs.existsSync(hostDll)) {
   process.exit(2);
 }
 
-// 端口已有宿主响应就退出，清空数据目录会破坏运行中的宿主
 async function existingHostRunning() {
   try {
     const response = await fetch(hostUrl + prefix + '/auth/providers', { signal: AbortSignal.timeout(1500) });
@@ -93,7 +87,6 @@ const child = spawn('dotnet', [hostDll], {
   stdio: ['ignore', 'pipe', 'pipe']
 });
 
-/** 环形缓冲，启动失败时打印尾部日志 */
 const tail = [];
 function forward(stream, target) {
   let buffer = '';
@@ -118,7 +111,6 @@ child.on('exit', (code, signal) => {
   console.error(`REAL_HOST_EXITED code=${code} signal=${signal}`);
 });
 
-/** 进程退出时一并结束宿主进程 */
 function shutdown(reason) {
   if (exited) return;
   console.log('REAL_HOST_STOPPING reason=' + reason);
@@ -142,7 +134,6 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGHUP', () => shutdown('SIGHUP'));
 
-/** 轮询等登录页可访问 */
 async function waitForReady(timeoutMs = 120_000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -160,7 +151,6 @@ async function waitForReady(timeoutMs = 120_000) {
 
 try {
   await waitForReady();
-  // 等身份插件写出初始管理员凭据，最多 10 秒
   const credentialDeadline = Date.now() + 10_000;
   while (!fs.existsSync(initialAdminPath) && Date.now() < credentialDeadline) {
     await new Promise((resolve) => setTimeout(resolve, 200));

@@ -18,7 +18,7 @@ const ProblemSchema = {
   }
 };
 
-/** 读取 409 信任拒绝体；缺少指纹或插件标识时返回 null */
+/** 读取 409 信任拒绝体 */
 function readTrust(value: Record<string, unknown>): TrustDenial | null {
   if (typeof value.fingerprint !== 'string' || typeof value.pluginId !== 'string') return null;
   return {
@@ -30,7 +30,7 @@ function readTrust(value: Record<string, unknown>): TrustDenial | null {
   };
 }
 
-/** 读取 409 身份拒绝体；缺少 `reason` 或插件标识时返回 null */
+/** 读取 409 身份拒绝体 */
 function readIdentity(value: Record<string, unknown>): IdentityDenial | null {
   if (typeof value.reason !== 'string' || typeof value.pluginId !== 'string') return null;
   return {
@@ -41,14 +41,7 @@ function readIdentity(value: Record<string, unknown>): IdentityDenial | null {
   };
 }
 
-/**
- * 解析响应文本里的 JSON 对象
- *
- * 不依赖 content-type；空文本、非 JSON、数组与标量返回 null
- *
- * @param text 响应原文
- * @returns 解析后的 JSON 对象；无法解析时返回 null
- */
+/** 解析响应文本里的 JSON 对象 */
 function readJsonObject(text: string): Record<string, unknown> | null {
   const trimmed = text.trim();
   if (!trimmed.startsWith('{')) return null;
@@ -62,14 +55,7 @@ function readJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
-/**
- * 读取 ValidationProblemDetails 的 `errors` 表
- *
- * 模型校验失败时只有 `errors`，没有稳定 `code`
- *
- * @param value 已解析的 JSON 错误体
- * @returns 字段错误表；不存在时返回 null
- */
+/** 读取 ValidationProblemDetails 的 `errors` 表 */
 function readValidationErrors(value: Record<string, unknown>): Record<string, unknown> | null {
   const errors = value.errors;
   return typeof errors === 'object' && errors !== null && !Array.isArray(errors)
@@ -77,16 +63,7 @@ function readValidationErrors(value: Record<string, unknown>): Record<string, un
     : null;
 }
 
-/**
- * 把 JSON 错误体转成 ApiError
- *
- * 409 的 trust/identity 专用体按字段分流，其余按 problem 处理
- *
- * @param response 非 2xx 响应
- * @param value 已解析的 JSON 错误体
- * @param retryAfterMs 已解析的 Retry-After 毫秒数
- * @returns API 错误
- */
+/** 把 JSON 错误体转成 ApiError */
 function jsonApiError(response: Response, value: Record<string, unknown>, retryAfterMs: number | null): ApiError {
   const trust = response.status === 409 ? readTrust(value) : null;
   if (trust !== null) {
@@ -134,14 +111,7 @@ function jsonApiError(response: Response, value: Record<string, unknown>, retryA
   });
 }
 
-/**
- * 把非 2xx 响应转成 ApiError
- *
- * 覆盖 problem+json、空 body、纯文本 413、校验 ProblemDetails 与 409 专用体
- *
- * @param response 非 2xx 响应
- * @returns API 错误
- */
+/** 把非 2xx 响应转成 ApiError */
 export async function toApiError(response: Response): Promise<ApiError> {
   const retryAfterMs = parseRetryAfter(response.headers.get('retry-after'));
   const text = await response.text().catch(() => '');

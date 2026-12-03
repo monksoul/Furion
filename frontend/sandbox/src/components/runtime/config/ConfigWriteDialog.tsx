@@ -20,7 +20,7 @@ export interface ConfigWriteDialogProps {
   write: ConfigWriteState;
 }
 
-/** 配置写入对话框：表单与未保存离开确认 */
+/** 配置写入对话框 */
 export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');

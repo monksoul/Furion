@@ -2,11 +2,11 @@ import type { SettingsEntry } from '@/lib/api/schemas';
 
 /** 配置行 */
 export interface ConfigRow extends Record<string, unknown> {
-  /** 行标识，表格与列表的稳定键 */
+  /** 行标识 */
   id: string;
   /** 配置键全路径 */
   key: string;
-  /** 当前值，机密项恒为空 */
+  /** 当前值 */
   value: string | null;
   /** 提供程序名 */
   provider: string;
@@ -22,7 +22,7 @@ export function sectionOf(key: string): string {
   return index > 0 ? key.slice(0, index) : key;
 }
 
-/** 配置键是否属于指定节，大小写不敏感 */
+/** 配置键是否属于指定节 */
 export function isInSection(key: string, section: string): boolean {
   const normalizedKey = key.toLowerCase();
   const normalizedSection = section.toLowerCase();
@@ -61,7 +61,7 @@ export function buildRows(entries: readonly SettingsEntry[]): ConfigRow[] {
 
 /** 按顶层节分组的配置 */
 export interface ConfigGroup {
-  /** 分组名，取配置键的顶层节 */
+  /** 分组名 */
   section: string;
   /** 该组的表格行 */
   rows: ConfigRow[];

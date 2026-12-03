@@ -6,10 +6,8 @@ import { useUi } from '@/stores/ui';
 import { applyTestTokens, resetConsoleSession } from '../support/render';
 import { renderTaskActions } from './task-actions-harness';
 
-/** 上传任务的标签，用于在任务队列里定位它。 */
 const PACKAGE_LABEL = 'demo.fpkg';
 
-/** 取当前上传任务。 */
 function uploadTask() {
   return useTasks.getState().tasks.find((candidate) => candidate.targetLabel === PACKAGE_LABEL);
 }

@@ -17,13 +17,13 @@ import type { PluginRow } from '@/lib/api/schemas';
 
 /** 插件图标属性 */
 export interface PluginIconProps {
-  /** 图标地址，null 时用通用图标 */
+  /** 图标地址 */
   iconUrl: string | null;
-  /** 图标边长像素，默认 32 */
+  /** 图标边长像素 */
   size?: 32 | 40;
 }
 
-/** 插件图标，加载失败时用通用图标 */
+/** 插件图标 */
 export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
   const [failed, setFailed] = useState(false);
   const showImage = iconUrl !== null && !failed;
@@ -53,7 +53,7 @@ export interface PluginIdentityCellProps {
   plugin: PluginRow;
 }
 
-/** 插件身份单元格：图标、名称、来源标记、标识与版本 */
+/** 插件身份单元格 */
 export function PluginIdentityCell({ plugin }: PluginIdentityCellProps) {
   const t = useTranslations('plugins');
   return (
@@ -81,11 +81,11 @@ export interface PluginRowItemProps {
   onSelect: () => void;
   /** 行内动作菜单节点 */
   rowActions?: ReactNode;
-  /** 是否为当前选中项，默认 false */
+  /** 是否为当前选中项 */
   isSelected?: boolean;
 }
 
-/** 插件行：图标、名称、状态、行内动作与进入箭头 */
+/** 插件行 */
 export function PluginRowItem({ plugin, onSelect, rowActions, isSelected = false }: PluginRowItemProps) {
   const t = useTranslations('plugins');
   const stateLabel = usePluginStateLabel();

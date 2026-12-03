@@ -25,11 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/**
- * 语言段的根布局
- *
- * 首屏主题脚本内联注入；语言与文案由 next-intl 在服务端下发
- */
+/** 语言段的根布局 */
 export default async function LocaleLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) {

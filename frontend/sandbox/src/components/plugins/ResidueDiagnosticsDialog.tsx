@@ -16,7 +16,7 @@ import { AppDialog } from '@/components/common/AppDialog';
 
 /** 残留诊断对话框属性 */
 interface ResidueDiagnosticsDialogProps {
-  /** 打开的插件 ID，null 时关闭 */
+  /** 打开的插件 ID */
   pluginId: string | null;
   /** 是否可重启宿主 */
   canRestart: boolean;
@@ -26,7 +26,7 @@ interface ResidueDiagnosticsDialogProps {
   onRequestRestart?: () => void;
 }
 
-/** 卸载残留诊断对话框：状态、旧版本副本与下一步 */
+/** 卸载残留诊断对话框 */
 export function ResidueDiagnosticsDialog({
   pluginId,
   canRestart,
@@ -37,7 +37,6 @@ export function ResidueDiagnosticsDialog({
   const common = useTranslations('common');
   const runtimeT = useTranslations('runtime');
   const account = useSession((state) => state.account);
-  // 与待处理队列共用同一个 SWR key
   const residue = useResidue(account?.capabilities.pluginsView === true);
   const report = pluginId === null ? undefined : residue.data?.find((entry) => entry.pluginId === pluginId);
   const open = pluginId !== null;
@@ -49,7 +48,6 @@ export function ResidueDiagnosticsDialog({
     if (report !== undefined) {
       body = <ResidueDiagnosticsReport report={report} canRestart={canRestart} />;
     } else if (residue.error !== undefined) {
-      // 请求失败和没有报告分开显示
       body = <ErrorState error={residue.error} onRetry={() => void residue.mutate()} compact />;
     } else if (residue.isLoading) {
       body = <LoadingSection rows={3} compact />;

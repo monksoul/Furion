@@ -21,7 +21,7 @@ export interface PluginLastReceiptProps {
   locale: string;
 }
 
-/** 最近一次操作回执，任务托盘打开时不显示 */
+/** 最近一次操作回执 */
 export function PluginLastReceipt({ pluginId, locale }: PluginLastReceiptProps) {
   const t = useTranslations('plugins');
   const tasks = useTasks((state) => state.tasks);

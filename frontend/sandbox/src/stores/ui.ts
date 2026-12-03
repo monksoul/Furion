@@ -5,7 +5,7 @@ import { create } from 'zustand';
 /** 受互斥约束的四个覆盖层 */
 type OverlayKey = 'paletteOpen' | 'shortcutsOpen' | 'attentionOpen' | 'taskTrayOpen';
 
-/** 覆盖层属性的初始值：全部关闭 */
+/** 覆盖层属性的初始值 */
 const CLOSED = {
   paletteOpen: false,
   shortcutsOpen: false,
@@ -19,7 +19,7 @@ function openedOnly(key: OverlayKey): Record<OverlayKey, boolean> {
 }
 
 interface UiState extends Record<OverlayKey, boolean> {
-  /** 全量刷新是否正在进行；命令栏与命令面板都读这一标记 */
+  /** 全量刷新是否正在进行 */
   isRefreshingAll: boolean;
   /** 打开或关闭命令面板 */
   setPaletteOpen: (open: boolean) => void;
@@ -33,11 +33,7 @@ interface UiState extends Record<OverlayKey, boolean> {
   setRefreshingAll: (isRefreshing: boolean) => void;
 }
 
-/**
- * 全局覆盖层开关：命令面板、快捷键帮助、待处理抽屉与任务托盘
- *
- * 同一时刻最多打开一个
- */
+/** 全局覆盖层开关 */
 export const useUi = create<UiState>()((set) => ({
   ...CLOSED,
   isRefreshingAll: false,
@@ -48,7 +44,7 @@ export const useUi = create<UiState>()((set) => ({
   setRefreshingAll: (isRefreshingAll) => set({ isRefreshingAll })
 }));
 
-/** 打开任务托盘；其余覆盖层随之关闭 */
+/** 打开任务托盘 */
 export function openTaskTray(): void {
   useUi.getState().setTaskTrayOpen(true);
 }

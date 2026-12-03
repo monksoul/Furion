@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { safeReturnTo } from '@/components/account/LoginView';
 
-/** 控制台默认挂载前缀与总览页。 */
 const BASE = '/furion/';
 const OVERVIEW = '/furion/zh-CN/overview/';
 

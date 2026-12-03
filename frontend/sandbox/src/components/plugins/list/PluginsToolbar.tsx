@@ -17,9 +17,9 @@ import { usePluginSlotLabel, usePluginStateLabel } from '@/hooks/use-enum-label'
 import type { usePluginFilters } from '@/hooks/use-plugin-filters';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 状态筛选项，顺序即下拉顺序 */
+/** 状态筛选项 */
 const STATES: PluginRow['state'][] = ['enabled', 'disabled', 'failed', 'installed', 'unknown'];
-/** 槽位筛选项，顺序即下拉顺序 */
+/** 槽位筛选项 */
 const SLOTS = ['plugin', 'admin', 'root', 'fixed'];
 
 interface FilterSelector {
@@ -34,15 +34,15 @@ interface FilterSelector {
 export interface PluginsToolbarProps {
   /** 筛选状态与动作 */
   filters: ReturnType<typeof usePluginFilters>;
-  /** 筛选结果数量，数据未就绪时为 null */
+  /** 筛选结果数量 */
   count: number | null;
-  /** 是否桌面整页形态：横排，否则折行 */
+  /** 是否桌面整页形态 */
   showTable: boolean;
-  /** 工具栏末尾动作，省略时不显示 */
+  /** 工具栏末尾动作 */
   action?: ReactNode;
 }
 
-/** 插件列表工具栏：搜索、筛选、计数与重置 */
+/** 插件列表工具栏 */
 export function PluginsToolbar({ filters, count, showTable, action }: PluginsToolbarProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');

@@ -678,7 +678,7 @@
     },
     "installForm": {
       "fileLabel": "插件包",
-      "fileHint": "选择一个 .fpkg 文件；控制台只提示扩展名，包结构与签名以宿主校验为准。",
+      "fileHint": "选择或拖拽一个 .fpkg 文件；控制台只提示扩展名，包结构与签名以宿主校验为准。",
       "maxSizeHint": "宿主默认上限 100 MiB，实际上限由宿主配置决定；超过上限时宿主返回 413 纯文本说明。",
       "allowUnsigned": "允许未签名包",
       "allowUnsignedHint": "仅对本次安装放行未签名包。",
@@ -686,7 +686,7 @@
       "confirmSystemHint": "系统插件受保护，必须显式确认。",
       "privilegedHint": "未签名包与系统插件替换还需要受信作者权限；需要这些选项时请联系管理员。",
       "submit": "开始安装",
-      "chooseFile": "选择 .fpkg 文件"
+      "chooseFile": "点击选择或拖拽 .fpkg 文件"
     },
     "upgradeForm": {
       "currentVersion": "当前版本",

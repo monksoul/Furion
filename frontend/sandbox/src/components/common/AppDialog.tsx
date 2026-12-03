@@ -11,15 +11,15 @@ export interface AppDialogProps {
   isOpen: boolean;
   /** 打开状态变化回调 */
   onOpenChange: (open: boolean) => void;
-  /** 标题，同时作为对话框可访问名 */
+  /** 标题 */
   title: string;
   /** 标题下的副标题 */
   subtitle?: string;
-  /** 宽度档位，默认详情档 */
+  /** 宽度档位 */
   size?: DialogSize;
-  /** 固定页脚动作；省略时只显示关闭按钮 */
+  /** 固定页脚动作 */
   footer?: ReactNode;
-  /** 正文内容，超出高度时内部滚动 */
+  /** 正文内容 */
   children: ReactNode;
 }
 

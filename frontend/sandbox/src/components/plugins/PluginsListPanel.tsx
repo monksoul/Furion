@@ -25,7 +25,7 @@ import type { PluginRow } from '@/lib/api/schemas';
 export interface PluginsListPanelProps {
   /** 打开插件详情 */
   onSelect: (pluginId: string) => void;
-  /** 展示形态：整页或双栏左栏，默认整页 */
+  /** 展示形态 */
   variant?: 'page' | 'panel';
   /** 当前选中插件的标识 */
   selectedId?: string | null;
@@ -41,7 +41,7 @@ interface PendingRowAction {
   action: PluginDestructiveAction;
 }
 
-/** 插件列表：工具栏加表格或列表，破坏性动作弹确认框 */
+/** 插件列表 */
 export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null, action }: PluginsListPanelProps) {
   const t = useTranslations('plugins');
   const locale = useLocale();
@@ -65,7 +65,6 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
     <EmptyState title={t('noMatches')} description={t('noMatchesDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />
   );
 
-  /** 执行行内动作 */
   const handleRowAction = (plugin: PluginRow, action: PluginRowAction): void => {
     if (action === 'view') {
       onSelect(plugin.pluginId);

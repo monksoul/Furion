@@ -25,7 +25,7 @@ export interface LoginFlashProps {
   flash: FlashMessage;
 }
 
-/** 登录页的一次性提示条，按提示类型选择语气 */
+/** 登录页的一次性提示条 */
 export function LoginFlash({ flash }: LoginFlashProps) {
   const t = useTranslations();
   const presentation = FLASH_PRESENTATION[flash];

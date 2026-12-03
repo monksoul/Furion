@@ -14,7 +14,7 @@ interface CopyButtonProps {
   label: string;
 }
 
-/** 复制按钮，复制后显示已复制状态 */
+/** 复制按钮 */
 export function CopyButton({ text, label }: CopyButtonProps) {
   const t = useTranslations('common');
   const { copy, isCopied } = useClipboard({ announce: t('copied') });

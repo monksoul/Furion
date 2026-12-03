@@ -18,13 +18,13 @@ import { AttentionSectionCard, type AttentionSectionState } from '@/components/p
 export interface ResidueSectionProps {
   /** 残留查询状态 */
   state: AttentionSectionState<Residue>;
-  /** 报告条目数量，含 clean 行 */
+  /** 报告条目数量 */
   count: number;
   /** 打开残留诊断对话框 */
   onOpenResidue: (pluginId: string) => void;
 }
 
-/** 卸载残留区块：按状态显示提示与诊断入口 */
+/** 卸载残留区块 */
 export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionProps) {
   const t = useTranslations('plugins.attention');
   const entries = state.data ?? [];

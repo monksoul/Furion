@@ -25,7 +25,7 @@ interface ChangePasswordFieldsProps {
   base: string;
 }
 
-/** 自助改密表单，含当前口令、新口令和确认口令 */
+/** 自助改密表单 */
 export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps) {
   const t = useTranslations('account');
   const errors = useTranslations();
@@ -48,7 +48,7 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
         try {
           window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.passwordChanged');
         } catch {
-          // 会话存储被禁用只会丢提示，不影响回到登录页
+          void 0;
         }
         assignLocation(consoleHref(base, locale, 'login'));
       } catch (error) {

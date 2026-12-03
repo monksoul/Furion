@@ -8,9 +8,9 @@ const STATES = ['unknown', 'installed', 'enabled', 'disabled', 'failed'] as cons
 const SOURCES = ['installed', 'developer'] as const satisfies readonly PluginSource[];
 const SLOTS = ['unknown', 'plugin', 'admin', 'root', 'fixed'] as const satisfies readonly PluginSlot[];
 
-/** 插件列表的筛选条件；每项为 null 时不限 */
+/** 插件列表的筛选条件 */
 export interface PluginFilterState {
-  /** 搜索词，匹配名称、标识与版本 */
+  /** 搜索词 */
   q: string;
   /** 运行状态筛选 */
   state: PluginState | null;
@@ -22,11 +22,7 @@ export interface PluginFilterState {
   system: boolean | null;
 }
 
-/**
- * 由地址承载的插件列表筛选
- *
- * 输入框用 replace 写入地址；`filters` 只读地址，`query` 是输入框草稿
- */
+/** 由地址承载的插件列表筛选 */
 export function usePluginFilters() {
   const params = useQueryParams();
   const urlQuery = params.get('q') ?? '';

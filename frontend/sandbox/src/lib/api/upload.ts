@@ -19,17 +19,7 @@ function packageQuery(options: PackageUploadOptions): string {
   return text.length > 0 ? '?' + text : '';
 }
 
-/**
- * 上传安装或升级用的插件包
- *
- * 请求体是二进制包，超时 10 分钟
- *
- * @param file 插件包文件
- * @param kind 安装或升级
- * @param options 特权选项
- * @param signal 中止信号，只中止上传
- * @returns 服务端响应
- */
+/** 上传安装或升级用的插件包 */
 export function uploadPackage(
   file: File,
   kind: 'install' | 'upgrade',

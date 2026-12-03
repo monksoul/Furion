@@ -63,7 +63,7 @@ export interface ResidueDiagnosticsReportProps {
   canRestart: boolean;
 }
 
-/** 残留报告正文：状态、下一步、探针、泄漏与诊断提示 */
+/** 残留报告正文 */
 export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnosticsReportProps) {
   const t = useTranslations('plugins.attention');
   const pluginsT = useTranslations('plugins');

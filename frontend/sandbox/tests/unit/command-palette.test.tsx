@@ -15,7 +15,6 @@ import { stubApi } from '../support/api';
 const routerPush = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: routerPush }) }));
 
-/** 地址查询串由用例控制，`id` 供插件动作判断选中项。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
@@ -27,7 +26,6 @@ const PLUGIN_ROWS: PluginRow[] = [
 ];
 const PLUGIN_LIST = { items: PLUGIN_ROWS };
 
-/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染命令面板。 */
 function renderPalette(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zhCN}>

@@ -29,7 +29,7 @@ interface CommandBarProps {
   locale: AppLocale;
 }
 
-/** 控制台顶栏，显示查找、刷新、主题、语言、待处理、任务与账户入口 */
+/** 控制台顶栏 */
 export function CommandBar({ locale }: CommandBarProps) {
   const t = useTranslations('commandBar');
   const rail = useTranslations('rail');

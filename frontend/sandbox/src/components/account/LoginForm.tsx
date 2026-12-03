@@ -29,7 +29,7 @@ export interface LoginFormProps {
   returnTo: string;
 }
 
-/** 登录表单，含认证方式、用户名、密码和登录按钮 */
+/** 登录表单 */
 export function LoginForm({ returnTo }: LoginFormProps) {
   const t = useTranslations();
   const providers = useAuthProviders();

@@ -7,7 +7,6 @@ import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-/** 一条插件列表行。 */
 function pluginRow(pluginId: string, state: string) {
   return { pluginId, name: pluginId, version: '1.0.0', state, source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: null };
 }
@@ -31,7 +30,6 @@ const EVENTS = {
   captureEnabled: true
 };
 
-/** 台账夹具，与插件待处理页共用同一套计数口径。 */
 const LEDGERS = {
   restarts: [{ pluginId: 'restart-a', version: '2.0.0', reason: 'upgrade' }],
   cleanup: [{ pluginId: 'cleanup-a' }, { pluginId: 'cleanup-b' }],
@@ -52,7 +50,6 @@ const LEDGER_TOTAL = summarizeAttention(buildAttentionItems({
   residue: LEDGERS.residue
 })).total;
 
-/** 台账路由必须排在宽泛的 `/plugins` 之前；用例覆盖项放在最前。 */
 function routes(overrides: { path: string; body: unknown; status?: number }[] = []) {
   return [
     ...overrides,
@@ -103,7 +100,6 @@ describe('总览页', () => {
     expect(screen.getByRole('heading', { name: zhCN.overview.healthTitle })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: zhCN.overview.activityTitle })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: zhCN.overview.quickActionsTitle })).toBeInTheDocument();
-    // 系统状态先于待处理：先给宿主上下文，再给行动项。
     const pulse = screen.getByRole('heading', { name: zhCN.overview.pulseTitle });
     const attention = screen.getByRole('heading', { name: zhCN.plugins.attention.title });
     expect(pulse.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -151,11 +147,9 @@ describe('总览页', () => {
 
     expect(await screen.findByTitle(String(LEDGER_TOTAL))).toBeInTheDocument();
     expect(LEDGER_TOTAL).toBe(9);
-    // 没有健康查看权限时不显示“健康失败 0”，避免暗示已检查。
     expect(await screen.findByText(/待重启 1 · 待清理 2 · 清理已放弃 3 · 残留 3/)).toBeInTheDocument();
     expect(screen.queryByText(/健康失败/)).not.toBeInTheDocument();
 
-    // 列表前六条：死信（3）→ 泄漏（1）→ 待重启（1）→ 待清理（1）。
     const rows = screen.getAllByRole('listitem').slice(0, 6).map((row) => row.textContent ?? '');
     ['dead-a', 'dead-b', 'dead-c', 'res-leak', 'restart-a', 'cleanup-a'].forEach((pluginId, index) => {
       expect(rows[index]).toContain(pluginId);
@@ -167,7 +161,6 @@ describe('总览页', () => {
     expect(screen.getByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: zhCN.plugins.attention.viewPending }).length).toBeGreaterThan(0);
 
-    // 系统状态只展示后端有证据的字段：版本、前缀、插件规模与健康权限提示。
     expect(screen.getByText('1 运行中 · 1 已禁用 · 1 异常')).toBeInTheDocument();
     expect(screen.getByText(zhCN.overview.healthPermissionMissing)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.overview.healthTitle)).not.toBeInTheDocument();
@@ -218,7 +211,6 @@ describe('总览页', () => {
     expect(await screen.findAllByRole('button', { name: zhCN.plugins.attention.openHealthDetail })).not.toHaveLength(0);
     expect(screen.queryByRole('heading', { name: zhCN.overview.pulseTitle })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: zhCN.overview.healthTitle })).toBeInTheDocument();
-    // /health 与 /health/plugins 仍会请求；插件与引导端点不应请求。
     const pluginRequests = requested.filter((url) => !url.includes('/health'));
     expect(pluginRequests.every((url) => !url.includes('/plugins'))).toBe(true);
     expect(requested.some((url) => url.includes('/health'))).toBe(true);

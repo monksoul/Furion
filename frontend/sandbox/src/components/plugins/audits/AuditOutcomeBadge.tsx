@@ -22,11 +22,11 @@ function isKnownOutcome(outcome: string): outcome is KnownOutcome {
 export interface AuditOutcomeBadgeProps {
   /** 宿主返回的审计结果原文 */
   outcome: string;
-  /** 响应状态码；202 为已受理 */
+  /** 响应状态码 */
   statusCode?: number;
 }
 
-/** 审计结果徽标，未知结果显示为未识别 */
+/** 审计结果徽标 */
 export function AuditOutcomeBadge({ outcome, statusCode }: AuditOutcomeBadgeProps) {
   const t = useTranslations('plugins.audits');
   if (statusCode === 202) return <Badge variant="neutral" label={t('outcomeAccepted')} />;

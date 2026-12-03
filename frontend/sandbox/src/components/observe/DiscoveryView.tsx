@@ -42,14 +42,13 @@ export interface DiscoveryViewProps {
   locale: string;
 }
 
-/** 发现记录视图：汇总指标、筛选与记录表 */
+/** 发现记录视图 */
 export function DiscoveryView({ locale }: DiscoveryViewProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
   const params = useQueryParams();
   const pluginFilter = params.get('plugin');
   const account = useSession((state) => state.account);
-  // 无 plugins.view 权限时不请求插件下拉数据
   const plugins = usePlugins(account?.capabilities.pluginsView === true);
   const discovery = useDiscovery(pluginFilter);
   const desktop = useDesktop();
@@ -60,7 +59,6 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
   const records = discovery.data?.items ?? [];
   const summary = discovery.data?.summary;
   const pluginOptions = [{ value: '', label: t('allPlugins') }, ...(plugins.data?.items ?? []).map((plugin) => ({ value: plugin.pluginId, label: plugin.name }))];
-  // 大脑自身的插件 ID 显示为宿主
   const pluginLabel = (pluginId: string): string => (pluginId === BRAIN_PUBLISHER_ID ? common('hostScope') : pluginId);
 
   return (

@@ -48,8 +48,6 @@ const server = http.createServer((request, response) => {
     response.writeHead(404).end('not found');
     return;
   }
-  // 静态导出用相对资源前缀，目录路由要带尾斜杠
-  // 无扩展名的目录路由先 301 到带尾斜杠的地址
   if (!url.pathname.endsWith('/')) {
     const relativePath = url.pathname.slice(prefix.length);
     if (relativePath === '' || path.extname(relativePath) === '') {
@@ -70,7 +68,6 @@ const server = http.createServer((request, response) => {
   }
   const file = resolveFile(url.pathname);
   if (file === null || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-    // 未知路由用构建出的 404 页回答
     const notFoundFile = path.join(root, '404.html');
     if (fs.existsSync(notFoundFile) && !path.extname(url.pathname)) {
       response.writeHead(404, { 'Content-Type': contentTypes.get('.html') });

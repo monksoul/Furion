@@ -13,27 +13,27 @@ import { RefreshIndicator } from '@/components/common/RefreshIndicator';
 
 /** 工作区页面骨架属性 */
 export interface PageLayoutProps {
-  /** 页面主标题，同时是内容区的可访问名 */
+  /** 页面主标题 */
   title: string;
   /** 标题下的补充文字 */
   description?: string;
   /** 页头右侧的主操作区 */
   actions?: ReactNode;
-  /** 页头下方附加区，放视图切换等整条控件 */
+  /** 页头下方附加区 */
   headerExtra?: ReactNode;
   /** 页面正文 */
   children: ReactNode;
-  /** 内容最大宽度，默认 1600 */
+  /** 内容最大宽度 */
   contentWidth?: number | string;
-  /** 页面高度策略：填满视口或随内容增高，默认填满 */
+  /** 页面高度策略 */
   height?: 'fill' | 'auto';
-  /** 左侧辅助栏，放列表 */
+  /** 左侧辅助栏 */
   start?: ReactNode;
-  /** 正文是否可滚动；省略时按剩余高度自动处理 */
+  /** 正文是否可滚动 */
   isContentScrollable?: boolean;
-  /** 正文内边距档位，默认 0 */
+  /** 正文内边距档位 */
   contentPadding?: 0 | 0.5 | 1 | 1.5 | 2 | 3 | 4 | 5 | 6 | 8 | 10;
-  /** 内容区可访问名，默认取标题 */
+  /** 内容区可访问名 */
   contentLabel?: string;
 }
 

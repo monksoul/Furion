@@ -17,7 +17,7 @@ export const apiKeys = {
   cleanupDeadLetters: '/plugins/cleanup-dead-letters',
   residue: '/plugins/residue',
   trustedAuthors: '/plugins/trusted-authors',
-  /** 审计记录；`limit` 由宿主限制在 1..500，默认 100 */
+  /** 审计记录 */
   audits: (limit: number) => withQuery('/plugins/audits', { limit }),
   hostHealth: '/health',
   pluginHealthList: '/health/plugins',
@@ -28,6 +28,6 @@ export const apiKeys = {
     withQuery('/observability/logs', { level, search, page: page > 1 ? page : null }),
   discovery: (plugin: string | null) => withQuery('/observability/discovery', { pluginId: plugin }),
   settings: '/settings',
-  /** 按节读取配置；null 为全部配置 */
+  /** 按节读取配置 */
   settingsFor: (section: string | null) => withQuery('/settings', { section })
 } as const;

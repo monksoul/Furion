@@ -9,10 +9,8 @@ import { applyTokens, clearSession } from '@/lib/auth/session';
 import type { Account, Capabilities } from '@/lib/api/schemas';
 import { useSession } from '@/stores/session';
 
-/** 组件测试共享的固定时刻，避免依赖真实时钟。 */
 export const NOW_UTC = '2026-01-02T03:04:05Z';
 
-/** 控制台全部能力；单个用例按需覆盖。 */
 export const ALL_CAPABILITIES: Capabilities = {
   pluginsView: true,
   pluginsInstall: true,
@@ -30,7 +28,6 @@ export const ALL_CAPABILITIES: Capabilities = {
   hostRestart: true
 };
 
-/** 写入已登录会话；默认全部能力可用、不处于强制改密或管理面阻断状态。 */
 export function signIn(capabilities: Partial<Capabilities> = {}, mustChangePassword = false, managingBlocked = false): Account {
   const account: Account = {
     user: {
@@ -51,7 +48,6 @@ export function signIn(capabilities: Partial<Capabilities> = {}, mustChangePassw
   return account;
 }
 
-/** 给受保护请求一个本地访问令牌，避免客户端把它当成匿名会话。 */
 export function applyTestTokens(): void {
   applyTokens(
     {
@@ -63,13 +59,11 @@ export function applyTestTokens(): void {
   );
 }
 
-/** 用例之间复位会话与令牌。 */
 export function resetConsoleSession(): void {
   useSession.setState({ status: 'booting', account: null });
   clearSession();
 }
 
-/** 统一的中英文 provider + 独立 SWR 缓存；isolated=false 时使用默认全局缓存。 */
 export function renderWithIntl(ui: ReactNode, locale: 'zh-CN' | 'en' = 'zh-CN', options: { isolated?: boolean } = {}): RenderResult {
   const content = (
     <NextIntlClientProvider locale={locale} messages={locale === 'zh-CN' ? zhCN : en}>

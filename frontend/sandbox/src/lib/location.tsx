@@ -6,7 +6,7 @@ import { resolveAdminBase } from '@/lib/api/base';
 
 const LocationContext = createContext('');
 
-/** 监听 query 写入与浏览器前进后退，向 React 树给出当前地址 */
+/** 监听 query 写入与浏览器前进后退 */
 export function LocationProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [location, setLocation] = useState('');
@@ -27,12 +27,12 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   return <LocationContext.Provider value={location}>{children}</LocationContext.Provider>;
 }
 
-/** 当前路径与查询串；服务端渲染时为空字符串 */
+/** 当前路径与查询串 */
 export function useLocation(): string {
   return useContext(LocationContext);
 }
 
-/** 从当前地址推导挂载基地址，取不到时返回 `/` */
+/** 从当前地址推导挂载基地址 */
 export function useAdminBase(locale: string): string {
   const location = useLocation();
   if (location.length === 0) return '/';

@@ -23,7 +23,7 @@ const EMPTY_TEXT = '—';
 
 /** 身份与会话区块属性 */
 export interface AccountIdentitySectionProps {
-  /** 当前账户，来自内存会话 */
+  /** 当前账户 */
   account: Account;
   /** 当前语言 */
   locale: string;
@@ -33,10 +33,9 @@ export interface AccountIdentitySectionProps {
   onSignOut: () => void;
 }
 
-/** 身份与会话区块，显示用户资料与令牌到期时间 */
+/** 身份与会话区块 */
 export function AccountIdentitySection({ account, locale, isSigningOut, onSignOut }: AccountIdentitySectionProps) {
   const t = useTranslations('account');
-  // 刷新令牌到期时间在挂载后读取
   const [refreshExpiry, setRefreshExpiry] = useState<string | null>(null);
 
   useEffect(() => {

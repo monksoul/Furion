@@ -23,7 +23,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/zh-CN/plugins/'
 }));
 
-// 抽屉与命令面板的跳转只断言目标地址，不做整页导航。
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
   return { ...actual, goToQueryUrl: vi.fn() };
@@ -39,13 +38,11 @@ const ATTENTION_ROUTES = [
   { path: '/health/plugins', body: { items: [{ pluginId: 'health-demo', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] } }
 ];
 
-/** 把四个覆盖层与任务列表复位到空白状态。 */
 function resetShell(): void {
   useUi.setState({ paletteOpen: false, shortcutsOpen: false, attentionOpen: false, taskTrayOpen: false, isRefreshingAll: false });
   useTasks.setState({ tasks: [] });
 }
 
-/** 构造任务记录。 */
 function task(overrides: Partial<TaskRecord>): TaskRecord {
   return {
     id: 'task-1',
@@ -140,7 +137,6 @@ describe('覆盖层层级', () => {
 });
 
 describe('快捷键与焦点归还', () => {
-  /** 只挂快捷键监听的探针。 */
   function ShortcutProbe() {
     useKeyboardShortcuts({ locale: 'zh-CN' });
     return <input aria-label="shortcut-probe" />;

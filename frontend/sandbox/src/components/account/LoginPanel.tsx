@@ -23,7 +23,7 @@ export interface LoginPanelProps {
   flash: FlashMessage | null;
 }
 
-/** 登录卡片，含标题、语言切换、提示条和登录表单 */
+/** 登录卡片 */
 export function LoginPanel({ locale, returnTo, flash }: LoginPanelProps) {
   const t = useTranslations();
 

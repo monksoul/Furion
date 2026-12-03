@@ -12,23 +12,23 @@ export interface AsyncSectionProps {
   isLoading: boolean;
   /** 是否在已有数据上后台刷新 */
   isValidating: boolean;
-  /** 当前错误，已取消请求会由调用方过滤 */
+  /** 当前错误 */
   error: unknown;
   /** 是否已经有数据 */
   hasData: boolean;
-  /** 数据是否为空，默认 false */
+  /** 数据是否为空 */
   isEmpty?: boolean;
-  /** 重试回调；省略时不显示重试按钮 */
+  /** 重试回调 */
   onRetry?: () => void;
-  /** 首屏加载占位，默认使用 LoadingSection */
+  /** 首屏加载占位 */
   skeleton?: ReactNode;
-  /** 空数据占位，isEmpty 为 true 时展示 */
+  /** 空数据占位 */
   empty?: ReactNode;
   /** 有数据时的正文 */
   children: ReactNode;
 }
 
-/** 数据区域容器，按加载、错误、空数据和有数据四种状态显示 */
+/** 数据区域容器 */
 export function AsyncSection({
   isLoading,
   isValidating,

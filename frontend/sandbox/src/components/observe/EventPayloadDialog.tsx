@@ -16,7 +16,7 @@ import type { EventRow } from '@/lib/api/schemas';
 
 /** 事件负载对话框属性 */
 export interface EventPayloadDialogProps {
-  /** 当前查看的事件，null 时关闭 */
+  /** 当前查看的事件 */
   event: EventRow | null;
   /** 当前语言 */
   locale: string;

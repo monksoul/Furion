@@ -80,11 +80,7 @@ export function useRevokeAuthorMutation(): ReturnType<typeof useSWRMutation<void
   );
 }
 
-/**
- * 修改当前账号口令
- *
- * 成功后服务端吊销该账号全部令牌，调用方需要清掉本地会话
- */
+/** 修改当前账号口令 */
 export function useChangePassword(): ReturnType<typeof useSWRMutation<void, ApiError, string, { currentPassword: string; newPassword: string }>> {
   return useSWRMutation(
     'profile/password',

@@ -26,21 +26,17 @@ function applyRootTheme(theme: ThemeMode): void {
   writePreference(PREFERENCE_KEYS.theme, theme);
 }
 
-/** 偏好持久化尽力而为；存储不可用时只影响本次会话 */
+/** 偏好持久化尽力而为 */
 function writePreference(key: string, value: string): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // 存储不可用时只丢失跨会话记忆
+    void 0;
   }
 }
 
-/**
- * 写入语言偏好
- *
- * 根入口与 404 脚本只认 `furion.sandbox.locale`；语言由 URL 的 locale 段决定
- */
+/** 写入语言偏好 */
 function applyLocalePreference(locale: AppLocale): void {
   writePreference(PREFERENCE_KEYS.locale, locale);
 }
@@ -51,9 +47,7 @@ export function persistLocale(locale: AppLocale): void {
   applyLocalePreference(locale);
 }
 
-/**
- * 操作者的本地偏好：主题、导航折叠与表格密度
- */
+/** 操作者的本地偏好 */
 export const usePreferences = create<PreferencesState>()(
   persist(
     (set) => ({

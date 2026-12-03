@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import en from '../../messages/en.json';
 
-/** 把嵌套消息对象摊平成文案键集合。 */
 function flattenKeys(value: unknown, prefix = ''): Set<string> {
   const keys = new Set<string>();
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return keys;

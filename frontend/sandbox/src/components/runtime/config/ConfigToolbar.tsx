@@ -16,7 +16,7 @@ import type { ConfigSectionsState } from '@/components/runtime/config/use-config
 export interface ConfigToolbarProps {
   /** 节筛选与键搜索状态 */
   sections: ConfigSectionsState;
-  /** 存储形态文案，未知形态为 null */
+  /** 存储形态文案 */
   storageLabel: string | null;
   /** 是否桌面宽度 */
   desktop: boolean;
@@ -26,7 +26,7 @@ export interface ConfigToolbarProps {
   isRefreshing: boolean;
 }
 
-/** 配置工具栏：搜索、节选择、存储形态与刷新 */
+/** 配置工具栏 */
 export function ConfigToolbar({ sections, storageLabel, desktop, onRefresh, isRefreshing }: ConfigToolbarProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');

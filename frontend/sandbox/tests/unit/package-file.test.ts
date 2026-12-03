@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PackageFileSchema } from '@/lib/plugins/package-file';
 
-/** 取校验失败时的提示键；成功返回 null。 */
 function errorKeyFor(value: unknown): string | null {
   const parsed = PackageFileSchema.safeParse(value);
   if (parsed.success) return null;

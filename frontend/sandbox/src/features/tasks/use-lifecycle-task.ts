@@ -27,14 +27,7 @@ export interface LifecycleTaskActions {
   ) => Promise<void>;
 }
 
-/**
- * 生命周期任务：启用、禁用、重载与卸载
- *
- * 请求成功后回读插件状态与台账再定结论；卸载的回执可能只是已提交、待重启或待清理
- *
- * @param notifications 共享的失败与回执提示
- * @returns 引用稳定的生命周期动作
- */
+/** 生命周期任务 */
 export function useLifecycleTask(notifications: TaskNotifications): LifecycleTaskActions {
   const t = useTranslations('task');
   const { notifyFailure, notifyReceipt } = notifications;
@@ -42,15 +35,6 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
   const lifecycleRef = useRef(lifecycle.trigger);
   lifecycleRef.current = lifecycle.trigger;
 
-  /**
-   * 执行启用、禁用、重载或卸载任务
-   *
-   * @param kind 生命周期动作
-   * @param plugin 目标插件
-   * @param confirmSystem 是否已确认系统插件
-   * @param onSuccess 成功后的回调
-   * @param removeData 卸载时是否删除插件数据，默认 false
-   */
   const startLifecycle = useCallback(
     async (kind: 'enable' | 'disable' | 'reload' | 'uninstall', plugin: { pluginId: string; name: string; system: boolean }, confirmSystem: boolean, onSuccess?: () => void, removeData = false) => {
       const task = buildTaskRecord({

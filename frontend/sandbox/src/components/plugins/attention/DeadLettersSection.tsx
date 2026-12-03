@@ -16,7 +16,7 @@ import { AttentionSectionCard, type AttentionSectionState } from '@/components/p
 
 /** 死信区块属性 */
 export interface DeadLettersSectionProps {
-  /** 死信查询状态，404 时父级隐藏本区块 */
+  /** 死信查询状态 */
   state: AttentionSectionState<CleanupDeadLetter>;
   /** 条目数量 */
   count: number;
@@ -24,7 +24,7 @@ export interface DeadLettersSectionProps {
   locale: string;
 }
 
-/** 死信区块：失败次数与进入详情的入口 */
+/** 死信区块 */
 export function DeadLettersSection({ state, count, locale }: DeadLettersSectionProps) {
   const t = useTranslations('plugins.attention');
   const base = useAdminBase(locale);

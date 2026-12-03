@@ -16,7 +16,7 @@ import type { TaskNotifications } from './use-task-notifications';
 
 /** 安装/升级任务动作 */
 export interface PackageTaskActions {
-  /** 新建安装/升级任务并开始上传，返回任务标识 */
+  /** 新建安装/升级任务并开始上传 */
   startPackage: (
     kind: 'install' | 'upgrade',
     file: File,
@@ -33,14 +33,7 @@ export interface PackageTaskActions {
   retryIdentity: (taskId: string) => void;
 }
 
-/**
- * 安装与升级任务：上传、回读回执、信任与身份冲突
- *
- * 取消只中止上传；信任与身份冲突转成需要确认的任务状态
- *
- * @param notifications 共享的失败与回执提示
- * @returns 引用稳定的安装/升级动作
- */
+/** 安装与升级任务 */
 export function usePackageTask(notifications: TaskNotifications): PackageTaskActions {
   const t = useTranslations('task');
   const { notifyFailure, notifyReceipt } = notifications;
@@ -53,7 +46,6 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
   const triggerRef = useRef(packageTrigger.trigger);
   triggerRef.current = packageTrigger.trigger;
 
-  /** 上传并处理安装/升级任务；信任与身份冲突转成需要确认的状态 */
   const executePackage = useCallback(async (task: TaskRecord, overrides: TaskOptions): Promise<void> => {
     if (task.file === null) {
       useTasks.getState().patch(task.id, {
@@ -117,7 +109,6 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
           trust: error.trust,
           options
         });
-        // 信任冲突由任务托盘给出批准入口
         openTaskTray();
         return;
       }
@@ -140,7 +131,6 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     }
   }, [notifyFailure, notifyReceipt, t]);
 
-  /** 新建安装/升级任务并开始上传 */
   const startPackage = useCallback(
     (kind: 'install' | 'upgrade', file: File, options: TaskOptions, label: string, targetId: string | null, versionBefore: string | null = null) => {
       const task = buildTaskRecord({
@@ -160,11 +150,6 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     [executePackage]
   );
 
-  /**
-   * 重新上传失败任务的文件
-   *
-   * @param taskId 任务标识
-   */
   const retryPackage = useCallback(
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
@@ -174,11 +159,6 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     [executePackage]
   );
 
-  /**
-   * 批准作者后重试
-   *
-   * @param taskId 任务标识
-   */
   const retryTrust = useCallback(
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
@@ -188,11 +168,6 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     [executePackage]
   );
 
-  /**
-   * 覆盖保留身份后重试
-   *
-   * @param taskId 任务标识
-   */
   const retryIdentity = useCallback(
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);

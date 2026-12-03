@@ -33,7 +33,7 @@ export interface HostViewProps {
   locale: string;
 }
 
-/** 宿主状态视图：身份、健康与受管重启 */
+/** 宿主状态视图 */
 export function HostView({ locale }: HostViewProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');
@@ -51,7 +51,6 @@ export function HostView({ locale }: HostViewProps) {
   const checks = health.data?.checks ?? [];
 
   useEffect(() => {
-    // URL 带 action=restart 时打开重启确认框并清掉该参数
     if (params.get('action') === 'restart' && canRestart) {
       setConfirmOpen(true);
       writeQuery((next) => next.delete('action'), 'replace');
@@ -59,11 +58,9 @@ export function HostView({ locale }: HostViewProps) {
   }, [canRestart, params]);
 
   useEffect(() => {
-    // 记录健康数据到达时的本地时间
     if (health.data !== undefined) setFetchedAt(new Date().toISOString());
   }, [health.data]);
 
-  /** 发起受管重启并打开任务托盘 */
   const restart = (): void => {
     setConfirmOpen(false);
     void actions.startRestart();

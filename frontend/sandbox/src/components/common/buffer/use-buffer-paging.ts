@@ -15,9 +15,9 @@ export interface BufferPagePayload {
 
 /** 事件与日志共用的服务端分页信息 */
 export interface BufferPaging {
-  /** 当前页，优先取后端返回值 */
+  /** 当前页 */
   currentPage: number;
-  /** 每页条数，优先取后端返回值 */
+  /** 每页条数 */
   pageSize: number;
   /** 总条数 */
   total: number;

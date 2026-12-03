@@ -10,8 +10,6 @@ import { useUi } from '@/stores/ui';
 import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-// jsdom 的 window.location.assign 不可配置，无法 spy；这里只替换跳转函数，
-// 保留 writeQuery 等其余实现，用调用参数断言「跳转动作」而不是伪造整页导航。
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
   return { ...actual, goToQueryUrl: vi.fn() };
@@ -38,7 +36,6 @@ function openDrawerAtStart(): void {
 }
 
 describe('待处理抽屉按条目类型给出不同动作', () => {
-  // 弹层走 next/dynamic 懒加载；冷缓存下首次导入可能晚于断言窗口，提前加载只影响测试计时。
   beforeAll(async () => {
     await Promise.all([
       import('@/components/plugins/PluginHealthDialog'),
@@ -129,7 +126,6 @@ describe('插件待处理页直接重启宿主', () => {
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
     await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.attention.restartNow }));
-    // 沿用 runtime 的重启文案，而不是跳到运行时页自动弹确认框。
     expect(await screen.findByText('重启宿主？')).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.restartDescription)).toBeInTheDocument();
 

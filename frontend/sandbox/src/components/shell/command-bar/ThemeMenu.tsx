@@ -7,7 +7,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { usePreferences } from '@/stores/preferences';
 import { themeOptions } from '@/components/shell/command-bar/menu-options';
 
-/** 主题菜单，切换浅色、深色或跟随系统 */
+/** 主题菜单 */
 export function ThemeMenu() {
   const t = useTranslations('commandBar');
   const theme = usePreferences((state) => state.theme);

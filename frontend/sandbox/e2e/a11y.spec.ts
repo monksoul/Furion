@@ -5,7 +5,6 @@ import { openConsole, waitForConsoleShell, waitForContent } from './support/wait
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
-/** 检查页面的 critical/serious 违规，失败时列出规则与节点数 */
 async function expectNoBlockingViolations(page: Page, label: string): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(tags).analyze();
   const blocking = result.violations.filter((violation) => violation.impact === 'critical' || violation.impact === 'serious');
@@ -77,7 +76,6 @@ test('覆盖层无 critical/serious 可访问性问题', async ({ page }) => {
 test('错误页无 critical/serious 可访问性问题', async ({ page }) => {
   await mockConsole(page, { permissions: [] });
   await page.goto('zh-CN/plugins/', { waitUntil: 'domcontentloaded' });
-  // 无权限视图没有 h1，先等外壳再等 Banner
   await waitForConsoleShell(page);
   await expect(page.getByText('无权访问')).toBeVisible();
   await expectNoBlockingViolations(page, 'forbidden-inline');
@@ -94,7 +92,6 @@ test('深色模式与移动端无 critical/serious 可访问性问题', async ({
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 390, height: 844 });
 
-  // 等各视图的数据标记出现再跑 axe
   const views: Array<{ path: string; markers: (page: Page) => Locator[] }> = [
     { path: 'zh-CN/overview/', markers: (page) => [page.getByText('示例事件')] },
     { path: 'zh-CN/plugins/?view=detail&id=demo', markers: (page) => [page.getByText('示例插件')] },

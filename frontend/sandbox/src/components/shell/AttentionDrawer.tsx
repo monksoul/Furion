@@ -29,7 +29,7 @@ interface AttentionDrawerProps {
   locale: AppLocale;
 }
 
-/** 待处理抽屉，列出待处理事项并显示每项的动作按钮 */
+/** 待处理抽屉 */
 export function AttentionDrawer({ locale }: AttentionDrawerProps) {
   const t = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');
@@ -44,13 +44,11 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
     health: account?.capabilities.healthView === true
   });
 
-  /** 关闭抽屉并打开插件工作区 */
   const openPlugins = (): void => {
     setOpen(false);
     goToQueryUrl(consoleHref(base, locale, 'plugins'));
   };
 
-/** 关闭抽屉并执行条目对应的动作 */
   const runAction = (item: AttentionItem): void => {
     const presentation = attentionPresentation(item.kind, item.status, item.reason);
     setOpen(false);
@@ -65,13 +63,11 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
     goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'));
   };
 
-/** 关闭抽屉并打开重启确认框 */
   const requestRestart = (): void => {
     setOpen(false);
     overlays.requestRestart();
   };
 
-/** 返回每行主操作按钮的文案 */
   const actionLabel = (item: AttentionItem): string => {
     const presentation = attentionPresentation(item.kind, item.status, item.reason);
     if (presentation.action === 'open-health') return pluginT('openHealthDetail');

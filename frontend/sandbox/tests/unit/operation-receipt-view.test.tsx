@@ -5,7 +5,6 @@ import zhCN from '../../messages/zh-CN.json';
 import { OperationReceiptView } from '@/components/common/OperationReceiptView';
 import type { OperationReceipt } from '@/lib/tasks/receipt';
 
-/** 完成结论的回执；成功正文与状态标签同样需要展示。 */
 const COMPLETED: OperationReceipt = {
   outcome: 'completed',
   messageKey: 'task.receipt.installed',

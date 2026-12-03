@@ -15,7 +15,7 @@ import { PluginIdentityCell } from '@/components/plugins/PluginRowItem';
 import { PluginRowActionMenu, type PluginRowAction } from '@/components/plugins/PluginRowActions';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 表格行，满足 Record 约束 */
+/** 表格行 */
 type PluginTableRow = PluginRow & Record<string, unknown>;
 
 /** 达到该行数才启用窗口化 */
@@ -38,7 +38,7 @@ export interface PluginsTableProps {
   empty: ReactNode;
 }
 
-/** 插件桌面表格，长列表启用行窗口化 */
+/** 插件桌面表格 */
 export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');

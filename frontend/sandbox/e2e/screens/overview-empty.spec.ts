@@ -3,10 +3,8 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { mockConsole } from '../support/fixtures';
 
-/** 待处理为空时的截图目录 */
 const OUTPUT_ROOT = path.resolve(process.cwd(), '../../.frontend-refactor/screenshots/overview-empty');
 
-/** 截取待处理为 0 时的总览，四个台账与插件健康返回空集合 */
 test('capture overview with empty attention', async ({ browser }) => {
   for (const viewport of [{ width: 1440, height: 900, suffix: 'light-1440' }, { width: 390, height: 844, suffix: 'light-390' }]) {
     const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height }, locale: 'zh-CN' });

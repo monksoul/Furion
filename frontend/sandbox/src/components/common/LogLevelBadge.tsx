@@ -5,9 +5,9 @@ import { logLevelBadgeTone, type BadgeTone } from '@/lib/status-tone';
 
 /** 日志级别徽标属性 */
 export interface LogLevelBadgeProps {
-  /** 后端返回的级别原文，例如 information、warning */
+  /** 后端返回的级别原文 */
   level: string;
-  /** 已翻译的级别文案；省略时直接显示级别原文 */
+  /** 已翻译的级别文案 */
   label?: string;
 }
 
@@ -20,7 +20,7 @@ const TONE_TOKEN_COLOR: Record<BadgeTone, 'red' | 'orange' | 'green' | 'blue' | 
   neutral: 'gray'
 };
 
-/** 日志级别徽标，颜色随级别变化 */
+/** 日志级别徽标 */
 export function LogLevelBadge({ level, label }: LogLevelBadgeProps) {
   return (
     <Token

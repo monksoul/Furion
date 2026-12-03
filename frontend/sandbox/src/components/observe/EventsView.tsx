@@ -37,7 +37,7 @@ export interface EventsViewProps {
   locale: string;
 }
 
-/** 事件缓冲视图：筛选、分页与负载详情 */
+/** 事件缓冲视图 */
 export function EventsView({ locale }: EventsViewProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
@@ -51,7 +51,6 @@ export function EventsView({ locale }: EventsViewProps) {
   const visible = useDocumentVisible();
   const [auto, setAuto] = useState(false);
   const [selected, setSelected] = useState<EventRow | null>(null);
-  // URL 是筛选值的来源，输入框保留本地草稿
   const [eventTypeValue, setEventTypeValue] = useUrlDraft('eventType', params);
   const debouncedEventType = useDebouncedValue(eventTypeValue, 250);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -69,7 +68,6 @@ export function EventsView({ locale }: EventsViewProps) {
     setQueryValue('eventType', trimmed.length > 0 ? trimmed : null, 'replace');
   }, [debouncedEventType]);
 
-  // 筛选变化时回到第一页
   useResetPageOnFilterChange([pluginFilter, levelFilter, eventTypeFilter]);
 
   const pluginOptions = [

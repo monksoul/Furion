@@ -34,7 +34,7 @@ export function writeQuery(
   window.dispatchEvent(new Event('furion:location'));
 }
 
-/** 写入一个 query 键，值为空或 null 时删除 */
+/** 写入一个 query 键 */
 export function setQueryValue(key: string, value: string | null, mode: QueryWriteMode = 'replace'): void {
   writeQuery((params) => {
     if (value === null || value.length === 0) params.delete(key);
@@ -52,11 +52,7 @@ export function useDebouncedValue<T>(value: T, delayMs = 250): T {
   return debounced;
 }
 
-/**
- * 以地址为最终来源的输入草稿
- *
- * 地址被外部改动时草稿跟随重置
- */
+/** 以地址为最终来源的输入草稿 */
 export function useUrlDraft(key: string, params: URLSearchParams): [string, (value: string) => void] {
   const urlValue = params.get(key) ?? '';
   const [draft, setDraft] = useState(urlValue);
@@ -68,13 +64,7 @@ export function useUrlDraft(key: string, params: URLSearchParams): [string, (val
   return [draft, setDraft];
 }
 
-/**
- * 筛选变化时把页码退回第一页
- *
- * 首次渲染不改写地址
- *
- * @param filters 参与比较的筛选值
- */
+/** 筛选变化时把页码退回第一页 */
 export function useResetPageOnFilterChange(filters: readonly (string | null)[]): void {
   const signature = filters.map((value) => value ?? '').join('\u0000');
   const previous = useRef<string | null>(null);
@@ -87,14 +77,14 @@ export function useResetPageOnFilterChange(filters: readonly (string | null)[]):
   }, [signature]);
 }
 
-/** 读取枚举 query 值，只接受已知成员 */
+/** 读取枚举 query 值 */
 export function readEnum<T extends string>(params: URLSearchParams, key: string, allowed: readonly T[]): T | null {
   const value = params.get(key);
   if (value === null) return null;
   return (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }
 
-/** 读取正整数页码，非法输入归到第一页 */
+/** 读取正整数页码 */
 export function readPage(params: URLSearchParams, key = 'page'): number {
   const raw = Number(params.get(key) ?? '1');
   return Number.isFinite(raw) && raw >= 1 ? Math.trunc(raw) : 1;
@@ -111,13 +101,7 @@ export function withQuery(path: string, values: Record<string, string | number |
   return search.length > 0 ? path + '?' + search : path;
 }
 
-/**
- * 跳转到带查询串的控制台地址
- *
- * 同路径写入 query；跨页面整页导航
- *
- * @param href 目标地址
- */
+/** 跳转到带查询串的控制台地址 */
 export function goToQueryUrl(href: string): void {
   const url = new URL(href, window.location.origin);
   if (url.pathname === window.location.pathname) {

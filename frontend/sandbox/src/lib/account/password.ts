@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { MAX_PASSWORD_LENGTH } from '@/lib/constants';
 
-/**
- * 自助改密表单
- *
- * 校验消息为翻译键；这里只限最大长度与新口令最小长度 8
- */
+/** 自助改密表单 */
 export const ChangePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'validation.currentPasswordRequired').max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong'),

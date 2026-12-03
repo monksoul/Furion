@@ -17,25 +17,17 @@ import { reconcileOpenTasks } from './task-reconciliation';
 
 /** 受管重启动作 */
 export interface HostRestartActions {
-  /** 执行受管重启，并在页面可见时轮询健康状态直到宿主恢复 */
+  /** 执行受管重启 */
   startRestart: () => Promise<void>;
 }
 
-/**
- * 受管重启任务：提交重启请求并轮询宿主健康
- *
- * 202 为重启已受理，不代表新实例已就绪；只有观察到健康中断后再恢复才算确认
- *
- * @param notifications 共享的失败提示
- * @returns 引用稳定的重启动作
- */
+/** 受管重启任务 */
 export function useHostRestart(notifications: TaskNotifications): HostRestartActions {
   const t = useTranslations('task');
   const toast = useToast();
   const { notifyFailure } = notifications;
   const canHealth = useSession((state) => state.account?.capabilities.healthView === true);
 
-  /** 执行受管重启，并在页面可见时轮询健康状态直到宿主恢复 */
   const startRestart = useCallback(async () => {
     const task = buildTaskRecord({
       kind: 'restart',
@@ -49,7 +41,6 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
 
     try {
       let failureReason: string | null = null;
-      // 202 为重启已受理；超时或网络中断不判定成功或失败
       let accepted = false;
       try {
         const raw = await apiRequest<unknown>('host/restart', { method: 'POST', signal: controller.signal, timeoutMs: 30_000 });
@@ -87,7 +78,6 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
 
       useTasks.getState().patch(task.id, { status: 'waiting', stage: 'stage.waitingForHost' });
       if (!canHealth) {
-        // 恢复轮询依赖 health.view；缺少权限时只能给出已受理结论
         useTasks.getState().patch(task.id, {
           status: 'accepted',
           stage: 'stage.accepted',

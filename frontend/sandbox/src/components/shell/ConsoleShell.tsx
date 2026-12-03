@@ -62,7 +62,7 @@ function BootSurface() {
   );
 }
 
-/** 控制台外壳，按会话状态显示加载、错误提示或页面框架 */
+/** 控制台外壳 */
 export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const t = useTranslations('auth');
   const common = useTranslations('common');
@@ -137,7 +137,6 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
         variant="elevated"
         sideNav={<GlobalRail locale={locale} />}
         topNav={<CommandBar locale={locale} />}
-        // 静态导出时默认桌面布局
         mobileNav={{ defaultIsMobile: false }}
       >
         {children}

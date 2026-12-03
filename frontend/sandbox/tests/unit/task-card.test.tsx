@@ -5,7 +5,6 @@ import { TaskCard, type TaskCardVariant } from '@/components/common/tasks/TaskCa
 import { useTasks, type TaskRecord } from '@/stores/tasks';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 
-/** 构造任务卡片测试数据。 */
 function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
     id: 'task-1',
@@ -30,7 +29,6 @@ function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
   };
 }
 
-/** 失败任务的诊断块。 */
 const FAILURE = {
   status: 400,
   code: 'plugin.activation_quarantined',
@@ -40,7 +38,6 @@ const FAILURE = {
   nextStepKey: 'errors.activationQuarantined.next'
 };
 
-/** 渲染一张任务卡片。 */
 function renderCard(task: TaskRecord, variant: TaskCardVariant) {
   return renderWithIntl(<TaskCard task={task} locale="zh-CN" variant={variant} />);
 }

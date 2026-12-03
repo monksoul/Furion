@@ -8,12 +8,7 @@ import type { OperationReceipt } from '@/lib/tasks/receipt';
 /** 由任务托盘跟踪的长时运维动作 */
 export type TaskKind = 'install' | 'upgrade' | 'enable' | 'disable' | 'reload' | 'uninstall' | 'restart';
 
-/**
- * 任务状态
- *
- * success：证据充分的完成；pending：已进待重启/待清理台账；
- * blocked：自动清理已放弃或需人工处理；accepted：请求成功但结果无法确认
- */
+/** 任务状态 */
 export type TaskStatus =
   | 'queued'
   | 'running'
@@ -45,7 +40,7 @@ export interface TaskError {
   traceId: string | null;
   message: string;
   messageKey?: string;
-  /** 下一步的翻译键，与主文案一起展示 */
+  /** 下一步的翻译键 */
   nextStepKey?: string;
 }
 
@@ -64,7 +59,7 @@ export interface TaskRecord {
   identity: IdentityDenial | null;
   resultPlugins: string[];
   resultState: string | null;
-  /** 写操作回读得到的回执；进行中或重启任务为 null */
+  /** 写操作回读得到的回执 */
   receipt: OperationReceipt | null;
   /** 升级前的版本 */
   versionBefore: string | null;
@@ -85,7 +80,7 @@ interface TaskState {
 /** 托盘最多保留的任务条数 */
 const MAX_TASKS = 30;
 
-/** 任务是否已到终态，终态任务会释放文件对象 */
+/** 任务是否已到终态 */
 function isTerminal(status: TaskStatus): boolean {
   return status === 'success'
     || status === 'pending'
@@ -101,17 +96,12 @@ export function isActiveStatus(status: TaskStatus): boolean {
   return status === 'queued' || status === 'running' || status === 'waiting' || status === 'needs-trust' || status === 'needs-identity';
 }
 
-/** 任务是否需要继续关注：进行中、待输入、待重启/待清理与清理受阻 */
+/** 任务是否需要继续关注 */
 export function isOpenStatus(status: TaskStatus): boolean {
   return isActiveStatus(status) || status === 'pending' || status === 'blocked';
 }
 
-/**
- * 长时运维任务队列
- *
- * 任务存在会话存储里，刷新后仍在；未跑完的任务由 `markInterrupted` 标记为中断
- * 文件对象不写进存储，刷新后重试需要重新选择文件
- */
+/** 长时运维任务队列 */
 export const useTasks = create<TaskState>()(
   persist(
     (set) => ({
@@ -168,7 +158,7 @@ export function activeTaskCount(tasks: TaskRecord[]): number {
   return tasks.filter((task) => isOpenStatus(task.status)).length;
 }
 
-/** 创建任务标识；没有 `crypto.randomUUID` 时用时间戳与随机数 */
+/** 创建任务标识 */
 export function newTaskId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();

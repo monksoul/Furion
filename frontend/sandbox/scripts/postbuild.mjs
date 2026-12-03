@@ -28,7 +28,6 @@ function addContentSecurityPolicy(fullPath, html) {
   if (hashes.size === 0) return html;
   if (/<meta[^>]+http-equiv=["']Content-Security-Policy["']/i.test(html)) return html;
 
-  // CSP：script-src 只放行站内资源与内联脚本 hash
   const policy = "default-src 'self'; script-src 'self' " + [...hashes].join(' ')
     + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;"
     + " font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'";
@@ -69,7 +68,6 @@ function walk(directory) {
 }
 walk(out);
 
-/** 修正 CSS 里多出的一级 _next 字体路径 */
 function fixThemeFontUrls() {
   const cssDir = path.join(out, '_next', 'static', 'css');
   if (!fs.existsSync(cssDir)) return 0;

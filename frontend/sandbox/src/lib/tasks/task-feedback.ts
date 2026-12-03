@@ -21,11 +21,7 @@ export function lifecycleActionKey(kind: LifecycleKind): 'kindEnable' | 'kindDis
   }
 }
 
-/**
- * 该错误是否需要提示“先重启宿主”
- *
- * 隔离态与待重启码重试不会消失
- */
+/** 该错误是否需要提示“先重启宿主” */
 export function restartRequiredForCode(code: string | null): boolean {
   const bare = bareErrorCode(code);
   return bare === 'plugin.activation_quarantined'
@@ -33,9 +29,7 @@ export function restartRequiredForCode(code: string | null): boolean {
     || bare === 'plugin.enable_pending_restart';
 }
 
-/**
- * 把任意失败转成任务诊断块
- */
+/** 把任意失败转成任务诊断块 */
 export function toTaskError(error: unknown): TaskError {
   const description = describeError(error);
   const messageKey = error instanceof ApiError

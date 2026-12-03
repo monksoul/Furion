@@ -11,7 +11,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 export interface ObserveToolbarProps {
   /** 工具栏可访问名 */
   label: string;
-  /** 起始区内容，放筛选或汇总时刻 */
+  /** 起始区内容 */
   startContent?: ReactNode;
   /** 刷新按钮的可访问名 */
   refreshLabel: string;
@@ -21,7 +21,7 @@ export interface ObserveToolbarProps {
   onRefresh: () => void;
 }
 
-/** 观测视图筛选条：起始区内容与刷新按钮 */
+/** 观测视图筛选条 */
 export function ObserveToolbar({ label, startContent, refreshLabel, isRefreshing, onRefresh }: ObserveToolbarProps) {
   return (
     <Toolbar

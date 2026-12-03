@@ -10,19 +10,16 @@ import { ObserveView } from '@/components/observe/ObserveView';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
   return { ...actual, useQueryParams: () => queryState.params };
 });
 
-/** 指标图表按需加载，页面用例不渲染 Recharts。 */
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
 
 const NOW_UTC = '2026-01-02T03:04:05Z';
 
-/** 各视图共用的最小响应。 */
 const EVENTS = { items: [], total: 0, page: 1, pageSize: 20, plugins: [], captureEnabled: true };
 const LOGS = { items: [], total: 0, page: 1, pageSize: 20 };
 const DISCOVERY = { summary: { total: 0, active: 0, superseded: 0, failed: 0, generatedAtUtc: NOW_UTC }, items: [] };
@@ -32,7 +29,6 @@ const METRICS = {
   watchdog: { timeouts: 0, activeGuards: 0 }
 };
 
-/** 观测工作区四视图的全部模拟响应。 */
 function observeApi(): string[] {
   return stubApi([
     { path: '/observability/events', body: EVENTS },
@@ -42,7 +38,6 @@ function observeApi(): string[] {
   ]);
 }
 
-/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染观测工作区。 */
 function renderObserve(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zhCN}>

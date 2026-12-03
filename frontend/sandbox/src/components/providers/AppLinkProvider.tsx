@@ -8,7 +8,7 @@ import { LinkProvider } from '@astryxdesign/core/Link';
 interface RouterLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
   /** 站内目标地址 */
   href: string;
-  /** Astryx 传入的字段，代码里不使用 */
+  /** Astryx 传入的字段 */
   to?: string;
   /** 链接内容 */
   children?: ReactNode;
@@ -20,7 +20,7 @@ function RouterLink({ href, to, children, ...rest }: RouterLinkProps) {
   return <NextLink href={href} prefetch={false} {...rest}>{children}</NextLink>;
 }
 
-/** 应用级链接提供者，Astryx 链接交给 Next.js 路由 */
+/** 应用级链接提供者 */
 export function AppLinkProvider({ children }: { children: ReactNode }) {
   return <LinkProvider component={RouterLink}>{children}</LinkProvider>;
 }

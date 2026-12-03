@@ -14,17 +14,10 @@ export interface ReconcileResult {
   completed: number;
 }
 
-/** 同一时刻只跑一轮；并发调用复用同一次回读 */
+/** 同一时刻只跑一轮 */
 let inFlight: Promise<ReconcileResult> | null = null;
 
-/**
- * 重新判定仍未收尾的插件任务
- *
- * 用后端最新台账重算回执：台账已清的转为完成，仍在的更新回执，读不到的保持原状
- * 重启任务不做回读
- *
- * @returns 判定统计；并发调用复用同一次结果
- */
+/** 重新判定仍未收尾的插件任务 */
 export function reconcileOpenTasks(): Promise<ReconcileResult> {
   if (inFlight !== null) return inFlight;
   inFlight = runReconcile().finally(() => {
@@ -33,7 +26,7 @@ export function reconcileOpenTasks(): Promise<ReconcileResult> {
   return inFlight;
 }
 
-/** 任务是否需要复核：只处理插件类且仍待关注的终态 */
+/** 任务是否需要复核 */
 function isCandidate(task: TaskRecord): boolean {
   if (task.kind === 'restart') return false;
   if (task.targetId === null) return false;
@@ -53,7 +46,6 @@ function isReceiptChanged(previous: OperationReceipt | null, next: OperationRece
 /** 按任务类型重新读取证据并生成回执 */
 async function rebuildReceipt(task: TaskRecord): Promise<OperationReceipt | null> {
   if (task.kind === 'restart') return null;
-  // 回执只读列表行与台账，不读详情
   const evidence = await readEvidence(task.targetId, task.versionBefore, false);
   if (evidence === null) return null;
   if (task.kind === 'install' || task.kind === 'upgrade') return buildPackageReceipt(task.kind, evidence);

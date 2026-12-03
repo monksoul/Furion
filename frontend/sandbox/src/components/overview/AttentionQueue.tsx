@@ -24,7 +24,7 @@ export interface AttentionQueueProps {
   locale: string;
 }
 
-/** 待处理事项面板，显示前几条待处理事项 */
+/** 待处理事项面板 */
 export function AttentionQueue({ locale }: AttentionQueueProps) {
   const t = useTranslations('overview');
   const attentionMsgT = useTranslations('attention');

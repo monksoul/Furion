@@ -17,9 +17,9 @@ import {
 
 /** 配置页的节筛选与键搜索状态 */
 export interface ConfigSectionsState {
-  /** 地址里的节名，null 时为全部配置 */
+  /** 地址里的节名 */
   section: string | null;
-  /** 节选择器选项，含「全部配置」与未知节 */
+  /** 节选择器选项 */
   sectionOptions: Array<{ value: string; label: string }>;
   /** 切换节筛选并同步地址 */
   selectSection: (value: string) => void;
@@ -45,7 +45,6 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   const [keySearch, setKeySearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   useFocusSearch(searchRef);
-  // 只请求当前节时仍保留出现过的节
   const knownSectionsRef = useRef(new Set<string>());
 
   const sections = useMemo(() => {
@@ -67,7 +66,6 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   const sectionEntries = useMemo(() => filterBySection(entries ?? [], section), [entries, section]);
   const filteredEntries = useMemo(() => filterBySearch(sectionEntries, keySearch), [keySearch, sectionEntries]);
   const rows = useMemo(() => buildRows(filteredEntries), [filteredEntries]);
-  // 选中节时只保留一个分组
   const groups = useMemo<ConfigGroup[]>(
     () => section === null
       ? groupBySection(filteredEntries)
@@ -76,7 +74,6 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   );
   const hasSecrets = sectionEntries.some((entry) => entry.isSecret);
 
-  /** 切换节并清掉页码 */
   const selectSection = (value: string): void => {
     writeQuery((next) => {
       if (value.length > 0) next.set('section', value);

@@ -12,19 +12,19 @@ import { VStack } from '@astryxdesign/core/VStack';
 export interface PageSectionProps {
   /** 区块标题 */
   title: string;
-  /** 标题下的一句话描述，省略时不渲染 */
+  /** 标题下的一句话描述 */
   description?: string;
-  /** 标题旁的数量徽标，省略时不渲染 */
+  /** 标题旁的数量徽标 */
   count?: number;
-  /** 标题右侧动作，省略时不渲染 */
+  /** 标题右侧动作 */
   action?: ReactNode;
-  /** 使用弱化底色区分重点区块，默认 false */
+  /** 使用弱化底色区分重点区块 */
   isMuted?: boolean;
   /** 区块正文 */
   children: ReactNode;
 }
 
-/** 页面区块，显示标题、描述、数量和右侧操作 */
+/** 页面区块 */
 export function PageSection({ title, description, count, action, isMuted = false, children }: PageSectionProps) {
   return (
     <Section variant={isMuted ? 'muted' : 'transparent'} padding={4}>

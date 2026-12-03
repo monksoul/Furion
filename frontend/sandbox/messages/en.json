@@ -678,7 +678,7 @@
     },
     "installForm": {
       "fileLabel": "Package",
-      "fileHint": "Choose a .fpkg file; the console only checks the extension, and the host validates structure and signature.",
+      "fileHint": "Choose or drop a .fpkg file; the console only checks the extension, and the host validates structure and signature.",
       "maxSizeHint": "The host default limit is 100 MiB, and the actual limit comes from host configuration; over-limit uploads return a plain-text 413.",
       "allowUnsigned": "Allow an unsigned package",
       "allowUnsignedHint": "Allows an unsigned package for this installation only.",
@@ -686,7 +686,7 @@
       "confirmSystemHint": "System plugins are protected and require an explicit confirmation.",
       "privilegedHint": "Unsigned packages and system plugin replacement also need the trusted-author permission; ask an administrator if you need these options.",
       "submit": "Start installation",
-      "chooseFile": "Choose a .fpkg file"
+      "chooseFile": "Click or drop a .fpkg file"
     },
     "upgradeForm": {
       "currentVersion": "Current version",

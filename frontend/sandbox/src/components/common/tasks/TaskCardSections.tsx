@@ -22,7 +22,7 @@ import { OperationReceiptView } from '@/components/common/OperationReceiptView';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { statusIcon, statusKey } from '@/components/common/tasks/task-card-model';
 
-/** 重启任务的目标标识；界面上显示为「宿主」 */
+/** 重启任务的目标标识 */
 const HOST_TARGET = 'host';
 
 /** 状态头属性 */
@@ -35,7 +35,7 @@ interface TaskCardHeaderProps {
   locale: string;
 }
 
-/** 卡片状态头：状态图标、任务与目标、阶段与时间 */
+/** 卡片状态头 */
 export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
   const t = useTranslations('task');
   const rootT = useTranslations();
@@ -48,7 +48,6 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
           <Icon icon={statusIcon(task.status)} size="sm" />
           <VStack gap={0.5}>
             {isTray ? <Text type="body" weight="semibold">{kindLabel} · {targetLabel}</Text> : null}
-            {/* 阶段行是实时播报区域；页内与托盘同开时只由托盘播报 */}
             {isTray ? (
               <Text type="supporting" color="secondary" role="status" aria-live="polite" aria-atomic>{t(task.stage)}</Text>
             ) : (
@@ -80,7 +79,7 @@ interface TaskCardOutcomeProps {
   onRestart: () => void;
 }
 
-/** 回执或错误区：先显示回执，否则显示错误与下一步 */
+/** 回执或错误区 */
 export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCardOutcomeProps) {
   const t = useTranslations('task');
   const rootT = useTranslations();
@@ -104,7 +103,6 @@ export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCar
           onClick={onRestart}
         />
       ) : null}
-      {/* 托盘给完整诊断，页内只给错误码 */}
       {isTray ? (
         task.error.code !== null || task.error.traceId !== null ? (
           <Diagnostics error={new ApiError({
@@ -132,7 +130,7 @@ interface TaskCardNotesProps {
   reselectFile: boolean;
 }
 
-/** 任务提示区：文件不可用、卸载不可取消、卸载受理中与重新选文件 */
+/** 任务提示区 */
 export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: TaskCardNotesProps) {
   const t = useTranslations('task');
   return (
@@ -175,7 +173,7 @@ interface TaskCardActionsProps {
   locale: string;
 }
 
-/** 动作区：取消、重试、打开目标与从托盘移除 */
+/** 动作区 */
 export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, locale }: TaskCardActionsProps) {
   const t = useTranslations('task');
   const common = useTranslations('common');
@@ -195,7 +193,6 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
         ) : null}
         {isTray ? (
           <>
-            {/* 目标已不存在时不显示打开入口 */}
             {task.targetId !== null && !targetGone ? (
               <Button
                 label={t('openTarget')}

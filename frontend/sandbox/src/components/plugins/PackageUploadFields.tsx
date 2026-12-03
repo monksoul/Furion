@@ -19,7 +19,7 @@ export interface PackageUploadFieldsProps {
   canTrust: boolean;
 }
 
-/** 插件包上传字段：文件选择、大小提示与特权选项 */
+/** 插件包上传字段 */
 export function PackageUploadFields({ form, upgrading, canTrust }: PackageUploadFieldsProps) {
   const t = useTranslations('plugins');
   const rootT = useTranslations();
@@ -33,6 +33,7 @@ export function PackageUploadFields({ form, upgrading, canTrust }: PackageUpload
             <FileInput
               label={t('installForm.fileLabel')}
               description={t('installForm.fileHint')}
+              mode="dropzone"
               value={field.value instanceof File ? field.value : null}
               onChange={(files) => {
                 const next = Array.isArray(files) ? files[0] ?? null : files;

@@ -28,7 +28,7 @@ export interface AuditsToolbarProps {
   onRefresh: () => void;
 }
 
-/** 审计工具栏：读取条数与刷新 */
+/** 审计工具栏 */
 export function AuditsToolbar({ limit, onLimitChange, isRefreshing, onRefresh }: AuditsToolbarProps) {
   const t = useTranslations('plugins.audits');
   const common = useTranslations('common');

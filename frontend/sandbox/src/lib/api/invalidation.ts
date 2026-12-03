@@ -6,7 +6,7 @@ export async function clearPluginHealth(id: string): Promise<void> {
   await mutate(apiKeys.pluginHealth(id), undefined, { revalidate: false });
 }
 
-/** 重新验证全部插件与健康面，跳过已卸载的插件 */
+/** 重新验证全部插件与健康面 */
 export function refreshPluginSurfaces(removedPluginId?: string): void {
   const removedPrefix = removedPluginId === undefined ? null : '/plugins/' + encodeURIComponent(removedPluginId);
   const isRemoved = (key: string): boolean => {
@@ -14,7 +14,6 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
     const path = key.split('?')[0] ?? key;
     return path === removedPrefix || path.startsWith(removedPrefix + '/');
   };
-  // 单插件的 /health 不在生命周期变更后重取
   const isPluginHealth = (key: string): boolean => key.startsWith('/plugins/') && key.endsWith('/health');
   void mutate(
     (key: unknown) =>

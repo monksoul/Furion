@@ -29,7 +29,7 @@ function isCancelable(task: TaskRecord): boolean {
   return task.kind === 'restart' && isActiveStatus(task.status);
 }
 
-/** 任务托盘，列出任务并显示数量 */
+/** 任务托盘 */
 export function TaskTray({ locale }: TaskTrayProps) {
   const t = useTranslations('task');
   const open = useUi((state) => state.taskTrayOpen);

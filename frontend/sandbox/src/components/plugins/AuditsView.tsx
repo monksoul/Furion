@@ -33,7 +33,7 @@ export interface AuditsViewProps {
   locale: string;
 }
 
-/** 读取地址里的读取条数，非四档值时用默认 100 */
+/** 读取地址里的读取条数 */
 function readLimit(params: URLSearchParams): AuditLimit {
   const parsed = Number(params.get('limit'));
   return (AUDIT_LIMITS as readonly number[]).includes(parsed) ? (parsed as AuditLimit) : DEFAULT_AUDIT_LIMIT;
@@ -49,7 +49,7 @@ function isEndpointMissing(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-/** 插件管理审计视图：只读记录表、读取条数与刷新 */
+/** 插件管理审计视图 */
 export function AuditsView({ locale }: AuditsViewProps) {
   const t = useTranslations('plugins.audits');
   const params = useQueryParams();
@@ -61,7 +61,6 @@ export function AuditsView({ locale }: AuditsViewProps) {
   const entries = audits.data ?? [];
   const storageUnavailable = isStorageUnavailable(audits.error);
   const endpointMissing = isEndpointMissing(audits.error);
-  // 存储不可用或接口缺失且无数据时不显示空态
   const showList = !((storageUnavailable || endpointMissing) && entries.length === 0);
 
   const changeLimit = (next: AuditLimit): void => {

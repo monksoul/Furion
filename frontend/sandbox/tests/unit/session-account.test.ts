@@ -5,7 +5,6 @@ import { stubApi } from '../support/api';
 
 const CURRENT_USER = { id: '1', username: 'furion', displayName: 'Administrator', email: null, roles: ['admin'] };
 
-/** 构造带权限声明的访问令牌。 */
 function token(permissions: string[]): string {
   const encoded = Buffer.from(JSON.stringify({ 'furion:permission': permissions })).toString('base64url');
   return encoded + '.' + encoded + '.signature';

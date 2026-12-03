@@ -13,13 +13,7 @@ import {
 import { ApiError } from '@/lib/errors';
 import type { OperationEvidence, OperationReceipt } from '@/lib/tasks/receipt';
 
-/**
- * 解析操作结果
- *
- * @param raw 接口原始响应
- * @returns 校验后的操作结果
- * @throws {ApiError} 响应不符合控制台契约
- */
+/** 解析操作结果 */
 export function parseOperation(raw: unknown): OperationResult {
   const parsed = OperationResultSchema.safeParse(raw);
   if (!parsed.success) {
@@ -33,22 +27,15 @@ export function parseOperation(raw: unknown): OperationResult {
   return parsed.data;
 }
 
-/** 一次可选回读的结果；`ok` 为 false 时没有读到 */
+/** 一次可选回读的结果 */
 interface OptionalRead<T> {
   /** 读取成功 */
   ok: boolean;
-  /** 校验后的数据；读取失败或空响应时为 null */
+  /** 校验后的数据 */
   value: T | null;
 }
 
-/**
- * 读取一个可选接口
- *
- * @param schema 响应契约
- * @param path 相对 API 基地址的路径
- * @param options.allowNotFound 404 是否按能力缺失处理
- * @returns 读取结果与来源可用性
- */
+/** 读取一个可选接口 */
 async function readOptional<T>(schema: z.ZodType<T>, path: string, options: { allowNotFound?: boolean } = {}): Promise<OptionalRead<T>> {
   try {
     const parsed = schema.safeParse(await apiRequest<unknown>(path));
@@ -61,14 +48,7 @@ async function readOptional<T>(schema: z.ZodType<T>, path: string, options: { al
   }
 }
 
-/**
- * 写操作后回读资源状态与待处理台账
- *
- * @param pluginId 目标插件标识；未知时为 null
- * @param versionBefore 操作前记录的版本
- * @param includeDetail 是否读取插件详情，默认 true
- * @returns 回读证据；插件标识未知时为 null
- */
+/** 写操作后回读资源状态与待处理台账 */
 export async function readEvidence(pluginId: string | null, versionBefore: string | null, includeDetail = true): Promise<OperationEvidence | null> {
   if (pluginId === null || pluginId.length === 0) return null;
   const encoded = encodeURIComponent(pluginId);
@@ -77,7 +57,6 @@ export async function readEvidence(pluginId: string | null, versionBefore: strin
     includeDetail ? readOptional(PluginDetailSchema, '/plugins/' + encoded) : Promise.resolve<OptionalRead<never>>({ ok: false, value: null }),
     readOptional(z.array(PendingRestartSchema), '/plugins/pending-restarts'),
     readOptional(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'),
-    // 旧宿主没有死信端点，404 按空处理，403 按读取失败处理
     readOptional(z.array(CleanupDeadLetterSchema), '/plugins/cleanup-dead-letters', { allowNotFound: true }),
     readOptional(z.array(ResidueSchema), '/plugins/residue')
   ]);
@@ -101,11 +80,7 @@ export async function readEvidence(pluginId: string | null, versionBefore: strin
   };
 }
 
-/**
- * 证据缺失时的保守回执
- *
- * @returns 结论为待确认的回执
- */
+/** 证据缺失时的保守回执 */
 export function unconfirmedReceipt(): OperationReceipt {
   return {
     outcome: 'accepted',

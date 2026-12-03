@@ -13,7 +13,7 @@ import type { AuditEntry } from '@/lib/api/schemas';
 
 /** 审计记录窄屏列表属性 */
 export interface AuditsMobileListProps {
-  /** 审计记录，按时间从新到旧 */
+  /** 审计记录 */
   entries: AuditEntry[];
   /** 当前语言 */
   locale: string;

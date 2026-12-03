@@ -11,7 +11,7 @@ import { useSession } from '@/stores/session';
 import { TaskCardActions, TaskCardHeader, TaskCardNotes, TaskCardOutcome } from '@/components/common/tasks/TaskCardSections';
 import { TaskIdentitySection, TaskTrustSection } from '@/components/common/tasks/TaskCardPrompts';
 
-/** 任务卡片排版变体：托盘完整版与表单页内紧凑版 */
+/** 任务卡片排版变体 */
 export type TaskCardVariant = 'tray' | 'inline';
 
 /** 任务卡片属性 */
@@ -20,11 +20,11 @@ export interface TaskCardProps {
   task: TaskRecord;
   /** 当前语言 */
   locale: string;
-  /** 排版变体：托盘展示完整信息，页内保留紧凑布局 */
+  /** 排版变体 */
   variant: TaskCardVariant;
 }
 
-/** 任务卡片，显示任务状态、回执、错误和动作 */
+/** 任务卡片 */
 export function TaskCard({ task, locale, variant }: TaskCardProps) {
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);

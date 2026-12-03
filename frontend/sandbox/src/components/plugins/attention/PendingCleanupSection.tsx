@@ -16,11 +16,11 @@ export interface PendingCleanupSectionProps {
   state: AttentionSectionState<PendingCleanup>;
   /** 条目数量 */
   count: number;
-  /** 区块头部的重启入口，无权限时为 undefined */
+  /** 区块头部的重启入口 */
   restartAction?: ReactNode;
 }
 
-/** 待清理区块：宿主清理队列中的插件目录 */
+/** 待清理区块 */
 export function PendingCleanupSection({ state, count, restartAction }: PendingCleanupSectionProps) {
   const t = useTranslations('plugins.attention');
   const entries = state.data ?? [];

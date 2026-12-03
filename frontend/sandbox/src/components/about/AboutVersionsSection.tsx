@@ -17,7 +17,7 @@ import { useSession } from '@/stores/session';
 /** 空文本占位符 */
 const EMPTY_TEXT = '—';
 
-/** 版本信息区块，显示宿主版本、管理前缀与控制台版本 */
+/** 版本信息区块 */
 export function AboutVersionsSection() {
   const t = useTranslations('about');
   const runtimeT = useTranslations('runtime');

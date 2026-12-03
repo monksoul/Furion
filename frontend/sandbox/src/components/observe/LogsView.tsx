@@ -32,7 +32,7 @@ export interface LogsViewProps {
   locale: string;
 }
 
-/** 日志缓冲视图：搜索、分页与详情 */
+/** 日志缓冲视图 */
 export function LogsView({ locale }: LogsViewProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
@@ -44,7 +44,6 @@ export function LogsView({ locale }: LogsViewProps) {
   const visible = useDocumentVisible();
   const [auto, setAuto] = useState(false);
   const [selected, setSelected] = useState<LogRow | null>(null);
-  // URL 是搜索词的来源，输入框保留本地草稿
   const [search, setSearch] = useUrlDraft('q', params);
   const debounced = useDebouncedValue(search, 250);
   const desktop = useDesktop();
@@ -57,7 +56,6 @@ export function LogsView({ locale }: LogsViewProps) {
     setQueryValue('q', debounced.length > 0 ? debounced : null, 'replace');
   }, [debounced]);
 
-  // 级别或搜索词变化时回到第一页
   useResetPageOnFilterChange([levelFilter, queryFilter]);
 
   const levelOptions = levelFilterOptions(t('allLevels'), levelLabel);

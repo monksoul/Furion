@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
@@ -8,7 +8,6 @@ import { useUi } from '@/stores/ui';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { jsonResponse, stubApi } from '../support/api';
 
-/** 插件列表接口的模拟行。 */
 const PLUGIN_ROWS = [
   {
     pluginId: 'demo',
@@ -23,7 +22,6 @@ const PLUGIN_ROWS = [
   }
 ];
 
-/** 插件列表接口的模拟路由。 */
 function pluginRoutes() {
   return [{ path: '/plugins', body: { items: PLUGIN_ROWS } }];
 }
@@ -63,6 +61,18 @@ describe('插件包上传视图', () => {
     expect(screen.getByText(zhCN.plugins.installForm.confirmSystem)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.plugins.upgradeForm.allowDowngrade)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.installForm.submit })).toBeInTheDocument();
+  });
+
+  it('拖拽 .fpkg 到上传区域后选中文件', async () => {
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.drop(input.parentElement as HTMLElement, {
+      dataTransfer: { files: [new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' })] }
+    });
+    expect(await screen.findByText('demo.fpkg')).toBeInTheDocument();
   });
 
   it('升级形态显示目标当前版本与降级选项', async () => {
@@ -128,12 +138,10 @@ describe('插件包上传视图', () => {
     await userEvent.upload(input, new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' }));
     await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
 
-    // 413 是纯文本响应：原文原样展示，并给出上限口径说明，而不是解析 JSON。
     expect(await screen.findByText(hostText)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.upload.tooLargeTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.upload.tooLargeHint)).toBeInTheDocument();
 
-    // 失败不丢文件：再次提交会重新上传同一份包。
     await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
     await waitFor(() => expect(requests.filter((entry) => entry.startsWith('POST '))).toHaveLength(2));
   });

@@ -37,7 +37,6 @@ describe('插件健康详情对话框', () => {
     renderDialog();
 
     expect(await screen.findByRole('heading', { name: '健康详情' })).toBeInTheDocument();
-    // 整体状态与 database 检查项各有一个「异常」徽标。
     expect((await screen.findAllByText('异常')).length).toBe(2);
 
     expect(screen.getByRole('columnheader', { name: '检查项' })).toBeInTheDocument();
@@ -52,7 +51,6 @@ describe('插件健康详情对话框', () => {
 
     const selfRow = screen.getByRole('row', { name: /self/ });
     expect(within(selfRow).getByText('健康')).toBeInTheDocument();
-    // 说明为空时显示统一占位符，不渲染 “null”。
     expect(within(selfRow).getByText('无')).toBeInTheDocument();
     expect(within(selfRow).getByText('0.4 ms')).toBeInTheDocument();
     expect(screen.queryByText('null')).not.toBeInTheDocument();

@@ -34,7 +34,6 @@ import {
   restartReasonKey
 } from '@/lib/enums';
 
-/** 断言 schema 接受载荷并返回解析结果；失败时抛出可诊断的问题路径。 */
 function accepted<T>(schema: ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {
@@ -43,7 +42,6 @@ function accepted<T>(schema: ZodType<T>, value: unknown): T {
   return result.data;
 }
 
-/** 后端 GET /frontend 的引导载荷。 */
 interface BootstrapFrontendFixture {
   path: string;
   entry: string;
@@ -88,7 +86,6 @@ function bootstrapPayload(): BootstrapFixture {
   };
 }
 
-/** 后端 GET /plugins/{id} 的详情载荷。 */
 function pluginDetailPayload(): Record<string, unknown> {
   return {
     identity: { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', failure: null },

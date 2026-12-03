@@ -9,13 +9,13 @@ import { read } from './read';
 
 /** 运行时配置读取选项 */
 export interface SettingsReadOptions {
-  /** 是否发请求，默认 true */
+  /** 是否发请求 */
   enabled?: boolean;
-  /** 只读取指定节；null 或省略为全部配置 */
+  /** 只读取指定节 */
   section?: string | null;
 }
 
-/** 运行时配置；传 section 时由后端按节返回 */
+/** 运行时配置 */
 export function useSettings(options: SettingsReadOptions = {}): SWRResponse<Settings, ApiError> {
   const enabled = options.enabled ?? true;
   const section = options.section ?? null;
@@ -25,11 +25,7 @@ export function useSettings(options: SettingsReadOptions = {}): SWRResponse<Sett
   });
 }
 
-/**
- * 事件采集是否开启
- *
- * 优先用 `captureEnabled`；没有该字段且有 settings.view 时读运行时配置；都未知返回 null
- */
+/** 事件采集是否开启 */
 export function useEventCaptureEnabled(payload: boolean | null | undefined, canInspectSettings: boolean): boolean | null {
   const settings = useSettings({ enabled: canInspectSettings && payload === undefined });
   if (payload !== undefined && payload !== null) return payload;

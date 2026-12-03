@@ -18,7 +18,7 @@ export interface PluginsMobileListProps {
   selectedId: string | null;
 }
 
-/** 插件列表形态：窄屏整页与双栏左栏共用 */
+/** 插件列表形态 */
 export function PluginsMobileList({ rows, onSelect, onRowAction, selectedId }: PluginsMobileListProps) {
   return (
     <VStack gap={3} width="100%">

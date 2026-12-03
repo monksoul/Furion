@@ -9,14 +9,12 @@ import zhCN from '../../messages/zh-CN.json';
 import { ConfigView } from '@/components/runtime/ConfigView';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 
-/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
   return { ...actual, useQueryParams: () => queryState.params };
 });
 
-/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染组件。 */
 function renderConsole(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
@@ -36,27 +34,18 @@ const SETTINGS = {
   storage: 'file'
 };
 
-/** 一次被记录的模拟请求。 */
 interface RecordedCall {
-  /** 请求地址。 */
   url: string;
-  /** 请求方法，缺省按 GET。 */
   method: string;
-  /** 请求体原文，没有请求体时为 null。 */
   body: string | null;
 }
 
-/** 一条按声明顺序匹配的模拟响应。 */
 interface StubRoute {
-  /** 判断该路由是否处理这次请求。 */
   match: (call: RecordedCall) => boolean;
-  /** 响应体。 */
   body: unknown;
-  /** 响应状态码，缺省 200。 */
   status?: number;
 }
 
-/** 记录请求方法、地址与请求体的模拟 API。 */
 function stubSettings(routes: StubRoute[]): RecordedCall[] {
   const calls: RecordedCall[] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -71,14 +60,12 @@ function stubSettings(routes: StubRoute[]): RecordedCall[] {
   return calls;
 }
 
-/** 打开第一行的写入对话框。 */
 async function openFirstEditor(): Promise<HTMLElement> {
   const buttons = await screen.findAllByRole('button', { name: zhCN.runtime.edit });
   await userEvent.click(buttons[0]!);
   return await screen.findByRole('dialog');
 }
 
-/** 打开指定键所在行的写入对话框。 */
 async function openEditorByKey(key: string): Promise<HTMLElement> {
   const rows = await screen.findAllByRole('row');
   const row = rows.find((candidate) => candidate.textContent?.includes(key));
@@ -87,7 +74,6 @@ async function openEditorByKey(key: string): Promise<HTMLElement> {
   return await screen.findByRole('dialog');
 }
 
-/** 填写新值并提交写入。 */
 async function writeValue(dialog: HTMLElement, value: string): Promise<void> {
   await userEvent.type(within(dialog).getByLabelText(zhCN.runtime.newValue), value);
   await userEvent.click(within(dialog).getByRole('button', { name: zhCN.runtime.writeConfirm }));

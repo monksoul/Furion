@@ -11,17 +11,17 @@ import { ApiError, errorMessageKey, errorNextStepKey } from '@/lib/errors';
 
 /** 错误状态属性 */
 export interface ErrorStateProps {
-  /** 捕获到的错误，未知错误按通用网络错误展示 */
+  /** 捕获到的错误 */
   error: unknown;
-  /** 重试回调；省略时不显示重试按钮 */
+  /** 重试回调 */
   onRetry?: () => void;
-  /** 重试请求是否进行中，默认 false */
+  /** 重试请求是否进行中 */
   isRetrying?: boolean;
-  /** 卡片内使用的紧凑样式，默认 false */
+  /** 卡片内使用的紧凑样式 */
   compact?: boolean;
 }
 
-/** 错误提示，显示错误文案、下一步、重试按钮与诊断信息 */
+/** 错误提示 */
 export function ErrorState({ error, onRetry, isRetrying = false, compact = false }: ErrorStateProps) {
   const t = useTranslations();
   const apiError = error instanceof ApiError ? error : null;

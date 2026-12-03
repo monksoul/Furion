@@ -9,11 +9,11 @@ import type { AppLocale, Workspace } from '@/lib/constants';
 
 /** 命令栏与命令面板共用的当前位置描述 */
 export interface ConsoleContext {
-  /** 当前工作区标识；地址不在已知工作区时为 null */
+  /** 当前工作区标识 */
   workspace: Workspace | null;
-  /** 工作区名称，已按当前语言翻译 */
+  /** 工作区名称 */
   workspaceLabel: string;
-  /** 详情标题，例如插件名称；不在详情视图时为 null */
+  /** 详情标题 */
   detailTitle: string | null;
 }
 

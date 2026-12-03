@@ -12,7 +12,6 @@ import {
   type PluginActionKind
 } from '@/lib/plugin-actions';
 
-/** 全部插件动作权限可用。 */
 const ALL_CAPABILITIES: PluginActionCapabilities = {
   pluginsEnable: true,
   pluginsDisable: true,
@@ -23,7 +22,6 @@ const ALL_CAPABILITIES: PluginActionCapabilities = {
   pluginsManage: false
 };
 
-/** 构造判定输入；默认是普通安装来源的插件。 */
 function context(overrides: Partial<PluginActionContext> = {}): PluginActionContext {
   return {
     state: 'enabled',
@@ -35,7 +33,6 @@ function context(overrides: Partial<PluginActionContext> = {}): PluginActionCont
   };
 }
 
-/** 只取某个动作的判定结果。 */
 function actionOf(overrides: Partial<PluginActionContext>, action: PluginActionKind) {
   return resolvePluginActions(context(overrides))[action];
 }

@@ -1,10 +1,6 @@
 import type { PluginSlot, PluginState } from '@/lib/api/schemas';
 
-/**
- * 后端枚举到翻译键的映射
- *
- * 未知取值回退到 `unknown` 条目
- */
+/** 后端枚举到翻译键的映射 */
 
 /** 插件运行状态（`plugins` 命名空间） */
 export const PLUGIN_STATE_KEYS: Record<PluginState, string> = {
@@ -67,7 +63,7 @@ export const IDENTITY_REASON_KEYS: Record<string, string> = {
   reservedMountSlot: 'identityReasonReservedMountSlot'
 };
 
-/** 在映射表中查键，未知取值回退到 `unknown` 项 */
+/** 在映射表中查键 */
 export function enumMessageKey(table: Record<string, string>, value: string): string {
   const key = table[value];
   if (key !== undefined) return key;

@@ -12,15 +12,15 @@ import type { SettingsEntry } from '@/lib/api/schemas';
 
 /** 写入表单取值 */
 export interface WriteValues {
-  /** 新值，空串时不改动该键 */
+  /** 新值 */
   value: string;
-  /** 是否移除该键，勾选后写入 null */
+  /** 是否移除该键 */
   remove: boolean;
 }
 
 /** 配置写入的选项 */
 export interface ConfigWriteOptions {
-  /** 服务端存储形态，未知时为 undefined */
+  /** 服务端存储形态 */
   storage: string | undefined;
   /** 写入成功后的回读动作 */
   onWritten: () => Promise<unknown>;
@@ -28,7 +28,7 @@ export interface ConfigWriteOptions {
 
 /** 配置写入的状态与动作 */
 export interface ConfigWriteState {
-  /** 正在编辑的条目，null 时关闭对话框 */
+  /** 正在编辑的条目 */
   editing: SettingsEntry | null;
   /** 写入失败的错误 */
   error: unknown;
@@ -38,7 +38,7 @@ export interface ConfigWriteState {
   errorNote: string | null;
   /** 是否显示未保存离开确认 */
   discardOpen: boolean;
-  /** 存储形态文案，未知形态为 null */
+  /** 存储形态文案 */
   storageLabel: string | null;
   /** 是否正在提交 */
   isSubmitting: boolean;
@@ -48,13 +48,13 @@ export interface ConfigWriteState {
   form: UseFormReturn<WriteValues>;
   /** 打开写入对话框并复位表单 */
   openEditor: (entry: SettingsEntry) => void;
-  /** 请求关闭，有未保存修改时先确认 */
+  /** 请求关闭 */
   requestClose: () => void;
   /** 取消离开确认 */
   cancelDiscard: () => void;
   /** 确认放弃修改并关闭 */
   confirmDiscard: () => void;
-  /** 提交写入，空值时不改动 */
+  /** 提交写入 */
   submit: () => Promise<void>;
 }
 
@@ -63,7 +63,7 @@ function isNotApplied(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 503 || error.code === 'configuration.unavailable');
 }
 
-/** 运行时配置写入：表单、提交与未保存离开确认 */
+/** 运行时配置写入 */
 export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): ConfigWriteState {
   const t = useTranslations('runtime');
   const common = useTranslations('common');
@@ -77,13 +77,10 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     defaultValues: { value: '', remove: false },
     mode: 'onSubmit'
   });
-  // 渲染期读取才能订阅脏状态
   const formDirty = form.formState.isDirty;
-  // 勾选移除后输入框停用
   const removeChecked = form.watch('remove');
   const storageLabel = storage === 'file' ? t('storageFile') : storage === 'memory' ? t('storageMemory') : null;
 
-  /** 打开写入对话框并复位表单 */
   const openEditor = (entry: SettingsEntry): void => {
     setEditing(entry);
     setWriteError(null);
@@ -91,7 +88,6 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     form.reset({ value: '', remove: false });
   };
 
-  /** 请求关闭，有未保存修改时先确认 */
   const requestClose = (): void => {
     if (formDirty) {
       setDiscardOpen(true);
@@ -100,12 +96,10 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     setEditing(null);
   };
 
-  /** 取消离开确认 */
   const cancelDiscard = (): void => {
     setDiscardOpen(false);
   };
 
-  /** 确认放弃修改并关闭对话框 */
   const confirmDiscard = (): void => {
     setDiscardOpen(false);
     setEditing(null);
@@ -116,7 +110,6 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     if (editing === null) return;
     setWriteError(null);
     setNotApplied(false);
-    // 留空且未勾选移除时不发请求
     if (!values.remove && values.value.length === 0) {
       toast({ type: 'info', uniqueID: 'settings-write', body: t('writeNoChange') });
       setEditing(null);
@@ -140,11 +133,10 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
       });
       setEditing(null);
       form.reset({ value: '', remove: false });
-      // 回读失败不影响写入结果
       try {
         await onWritten();
       } catch {
-        // 列表错误由页面显示
+        void 0;
       }
     } catch (error) {
       setWriteError(error);

@@ -7,9 +7,9 @@ import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 
 /** 加载骨架属性 */
 export interface LoadingSectionProps {
-  /** 骨架行数，默认 5 */
+  /** 骨架行数 */
   rows?: number;
-  /** 紧凑模式，行高更小，默认 false */
+  /** 紧凑模式 */
   compact?: boolean;
 }
 

@@ -31,7 +31,7 @@ interface LoginViewProps {
   locale: string;
 }
 
-/** 登录页，宽屏显示品牌区与登录卡双栏 */
+/** 登录页 */
 export function LoginView({ locale }: LoginViewProps) {
   const t = useTranslations();
   const base = useAdminBase(locale);

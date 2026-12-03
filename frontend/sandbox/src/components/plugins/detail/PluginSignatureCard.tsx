@@ -13,13 +13,13 @@ import type { PluginDetail } from '@/lib/api/schemas';
 export interface PluginSignatureCardProps {
   /** 包签名块 */
   signature: PluginDetail['signature'];
-  /** 许可要求，没有许可块时为 null */
+  /** 许可要求 */
   licensing: PluginDetail['licensing'];
   /** 当前语言 */
   locale: string;
 }
 
-/** 插件签名与许可：状态、签名者、指纹、时间与许可要求 */
+/** 插件签名与许可 */
 export function PluginSignatureCard({ signature, licensing, locale }: PluginSignatureCardProps) {
   const t = useTranslations('plugins');
 

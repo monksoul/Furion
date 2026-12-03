@@ -33,7 +33,7 @@ export interface PluginsViewProps {
   locale: string;
 }
 
-/** 插件工作区：列表、详情、安装与升级、受信作者、审计、待处理 */
+/** 插件工作区 */
 export function PluginsView({ locale }: PluginsViewProps) {
   const t = useTranslations('plugins');
   const attentionT = useTranslations('plugins.attention');
@@ -71,11 +71,9 @@ export function PluginsView({ locale }: PluginsViewProps) {
     }, 'push');
   };
 
-
   const tabs = [
     { value: 'list', label: t('views.list') },
     { value: 'trusted-authors', label: t('trustedAuthors') },
-    // 无 plugins.view 权限时不显示审计页签
     ...(canView ? [{ value: 'audits', label: t('audits.title') }] : []),
     { value: 'attention', label: attentionT('title') }
   ];

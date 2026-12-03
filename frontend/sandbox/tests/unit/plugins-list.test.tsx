@@ -9,10 +9,8 @@ import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-// 图标底板使用 StyleX 源码，vitest 不编译 .stylex.ts；这里只替换样式对象。
 vi.mock('@/components/plugins/plugin-icon.stylex', () => ({ pluginIconTile: {} }));
 
-/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
@@ -25,15 +23,12 @@ const ITEMS: PluginRow[] = [
 ];
 const PLUGIN_LIST = { items: ITEMS };
 
-/** 系统插件行：缺少信任权限时其破坏性动作应显示为禁用项。 */
 const SYSTEM_ITEMS: PluginRow[] = [
   { pluginId: 'sys', name: 'Sys', version: '2.0.0', state: 'enabled', source: 'installed', slot: 'admin', system: true, iconUrl: null, publicPath: null }
 ];
 
-/** jsdom 没有媒体查询；这里固定为桌面宽度，让整页形态渲染表格。 */
 const originalMatchMedia = window.matchMedia;
 
-/** 固定桌面宽度。 */
 function stubDesktop(): void {
   window.matchMedia = ((query: string) => ({
     matches: true,
@@ -47,7 +42,6 @@ function stubDesktop(): void {
   })) as typeof window.matchMedia;
 }
 
-/** 固定窄屏宽度。 */
 function stubNarrow(): void {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -61,23 +55,16 @@ function stubNarrow(): void {
   })) as typeof window.matchMedia;
 }
 
-/** 行内动作触发器在该行插件名称下的可访问名。 */
 function moreLabel(name: string): string {
   return zhCN.plugins.actions.moreFor.replace('{name}', name);
 }
 
-/** 打开指定行的动作菜单并返回菜单节点。 */
 async function openRowMenu(name: string): Promise<HTMLElement> {
   await screen.findByText(name);
   await userEvent.click(screen.getByRole('button', { name: moreLabel(name) }));
   return screen.findByRole('menu');
 }
 
-/**
- * 菜单项的可访问名匹配。
- *
- * 禁用项会把「原因」并入可访问名，因此按前缀匹配动作名称。
- */
 function menuItemName(label: string): RegExp {
   return new RegExp('^' + label);
 }
@@ -230,7 +217,6 @@ describe('插件列表行内动作', () => {
     const menu = await openRowMenu('Demo');
     await userEvent.click(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.disable }));
 
-    // 菜单项点击不触发整行进详情。
     expect(onSelect).not.toHaveBeenCalled();
     expect(await screen.findByText(/禁用 Demo/)).toBeInTheDocument();
     expect(onDisabledConfirmation()).toBe(true);
@@ -299,7 +285,6 @@ describe('插件列表行内动作', () => {
   });
 });
 
-/** 确认框主按钮存在即视为确认框已打开。 */
 function onDisabledConfirmation(): boolean {
   return screen.queryByRole('button', { name: zhCN.plugins.confirm.actionDisable }) !== null;
 }

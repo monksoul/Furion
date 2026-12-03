@@ -9,7 +9,6 @@ import { LogsTable } from '@/components/observe/LogsTable';
 import type { EventRow, LogRow } from '@/lib/api/schemas';
 import { renderWithIntl } from '../support/render';
 
-/** 观测缓冲四态容器的固定状态输入。 */
 function bufferStatus(overrides: Partial<Parameters<typeof PagedBufferView>[0]['status']> = {}) {
   return {
     isLoading: false,
@@ -22,10 +21,8 @@ function bufferStatus(overrides: Partial<Parameters<typeof PagedBufferView>[0]['
   };
 }
 
-/** 固定的刷新输入。 */
 const REFRESH = { label: zhCN.common.refresh, isRefreshing: false, onRefresh: () => {} };
 
-/** 一条事件行。 */
 const EVENT: EventRow = {
   timestampUtc: '2026-01-02T03:04:05Z',
   pluginId: 'furion',
@@ -36,7 +33,6 @@ const EVENT: EventRow = {
   data: null
 };
 
-/** 一条日志行。 */
 const LOG: LogRow = {
   timestampUtc: '2026-01-02T03:04:05Z',
   level: 'warning',

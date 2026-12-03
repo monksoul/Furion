@@ -32,13 +32,13 @@ import { PageSection } from '@/components/common/PageSection';
 export interface PackageUploadViewProps {
   /** 当前语言 */
   locale: string;
-  /** 用途：安装新插件或升级目标插件 */
+  /** 用途 */
   kind: 'install' | 'upgrade';
-  /** 升级目标插件 ID，安装时为 null */
+  /** 升级目标插件 ID */
   targetId: string | null;
 }
 
-/** 插件包上传视图，安装与升级共用 */
+/** 插件包上传视图 */
 export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
@@ -57,11 +57,8 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
   );
   const upgrading = kind === 'upgrade';
   const busy = task?.status === 'queued' || task?.status === 'running';
-  // 缺少信任权限时系统插件升级被禁用
   const systemBlocked = upgrading && target?.system === true && !canTrust;
-  // 上传超限时显示宿主的 413 原文与大小上限
   const tooLarge = task?.status === 'error' && task.error?.status === 413;
-  // 任务托盘打开时由托盘显示任务，页内不重复显示
   const showsInlineTask = task !== null && !trayOpen;
   const capabilityReady = upgrading
     ? account?.capabilities.pluginsUpgrade === true
@@ -76,7 +73,6 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
   useEffect(() => {
     if (task === null) return;
     if (upgrading) {
-      // 升级受理 202 后返回详情页看回执
       if ((task.status === 'success' || task.status === 'accepted') && targetId !== null) {
         goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(targetId)));
       }
@@ -184,7 +180,7 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
   );
 }
 
-/** 安装前检查分区：校验、签名与信任三步 */
+/** 安装前检查分区 */
 function InstallGuideSection() {
   const t = useTranslations('plugins');
   return (

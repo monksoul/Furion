@@ -16,7 +16,7 @@ export interface PluginDeploymentCardProps {
   deployment: PluginDetail['deployment'];
 }
 
-/** 插件部署：形状、槽位、入口、目标框架与前后端标记 */
+/** 插件部署 */
 export function PluginDeploymentCard({ deployment }: PluginDeploymentCardProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');

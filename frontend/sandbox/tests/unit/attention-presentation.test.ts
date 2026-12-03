@@ -105,7 +105,6 @@ describe('待处理条目的唯一呈现映射', () => {
     expect(cleanup.nextStepKey).toBe('nextCleanup');
     expect(cleanup.tone).toBe('neutral');
     expect(cleanup.action).toBe('view-pending');
-    // 待清理由宿主后台重试，重启不是承诺的下一步。
     expect(cleanup.restartable).toBe(false);
     expect(cleanup.icon).toBe(Trash2);
 
@@ -162,7 +161,6 @@ describe('严重度与图标语气', () => {
     expect(attentionSeverity('pending-cleanup', null)).toBe(4);
     expect(attentionSeverity('health', 'unhealthy')).toBe(5);
     expect(attentionSeverity('health', 'degraded')).toBe(5);
-    // 残留的待重启收尾与旧副本提示是保护性收尾，排在最后。
     expect(attentionSeverity('residue', 'restart-pending')).toBe(6);
     expect(attentionSeverity('residue', 'stale-backup')).toBe(6);
   });

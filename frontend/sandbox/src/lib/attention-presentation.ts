@@ -9,7 +9,7 @@ export type AttentionKind = 'health' | 'residue' | 'pending-restart' | 'pending-
 /** 事项的动作目标 */
 export type AttentionAction = 'open-health' | 'open-residue' | 'view-pending';
 
-/** 严重度，数值越小越靠前 */
+/** 严重度 */
 export type AttentionSeverity = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** 图标组件类型 */
@@ -19,11 +19,11 @@ export type AttentionIcon = ComponentType<SVGProps<SVGSVGElement>>;
 export interface AttentionPresentation {
   /** `attention` 命名空间下的类型文案键 */
   labelKey: 'healthFailure' | 'residue' | 'pendingRestart' | 'pendingCleanup' | 'cleanupBlocked';
-  /** 状态文案键；没有状态时为 null */
+  /** 状态文案键 */
   statusKey: string | null;
-  /** 状态文案的命名空间；没有状态时为 null */
+  /** 状态文案的命名空间 */
   statusNamespace: 'status' | 'plugins.attention' | null;
-  /** `plugins.attention` 命名空间下的备注键；没有备注时为 null */
+  /** `plugins.attention` 命名空间下的备注键 */
   noteKey: string | null;
   /** `attention` 命名空间下的下一步键 */
   nextStepKey: string;
@@ -40,20 +40,13 @@ export interface AttentionPresentation {
 export { residuePresentation, restartReasonPresentation } from '@/lib/attention-residue';
 export type { ResiduePresentation, RestartReasonPresentation } from '@/lib/attention-residue';
 
-/** 健康状态文案键；未知值返回 `unknown` */
+/** 健康状态文案键 */
 function healthStatusKey(status: string): 'healthy' | 'degraded' | 'unhealthy' | 'unknown' {
   if (status === 'healthy' || status === 'degraded' || status === 'unhealthy') return status;
   return 'unknown';
 }
 
-/**
- * 待处理事项的呈现映射
- *
- * @param kind 条目类型
- * @param status 状态值；没有时为 null
- * @param reason 待重启事项的 `reason`，`status` 为空时用它
- * @returns 文案键、下一步、语气、图标、动作目标与重启能力
- */
+/** 待处理事项的呈现映射 */
 export function attentionPresentation(
   kind: AttentionKind,
   status: string | null,
@@ -129,13 +122,7 @@ export function attentionPresentation(
   }
 }
 
-/**
- * 待处理事项的严重度
- *
- * @param kind 条目类型
- * @param status 状态值；没有时为 null
- * @returns 严重度，1 最靠前，6 最靠后
- */
+/** 待处理事项的严重度 */
 export function attentionSeverity(kind: AttentionKind, status: string | null): AttentionSeverity {
   switch (kind) {
     case 'cleanup-blocked':
@@ -151,12 +138,7 @@ export function attentionSeverity(kind: AttentionKind, status: string | null): A
   }
 }
 
-/**
- * 状态点语气到图标语气
- *
- * @param tone 状态点语气
- * @returns 图标语气；中性用次要文字色
- */
+/** 状态点语气到图标语气 */
 export function attentionIconTone(tone: DotTone): IconTone {
   return tone === 'neutral' ? 'secondary' : tone;
 }

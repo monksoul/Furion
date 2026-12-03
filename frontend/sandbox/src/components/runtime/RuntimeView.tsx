@@ -22,7 +22,7 @@ import { QueryViewNotice } from '@/components/common/QueryViewNotice';
 import { HostView } from '@/components/runtime/HostView';
 import { ConfigView } from '@/components/runtime/ConfigView';
 
-/** 运行时视图，顺序即页签顺序 */
+/** 运行时视图 */
 const VIEWS = ['host', 'config'] as const;
 
 /** 无权访问运行时工作区时的提示 */
@@ -63,7 +63,7 @@ export interface RuntimeViewProps {
   locale: string;
 }
 
-/** 运行时工作区：宿主视图与配置视图 */
+/** 运行时工作区 */
 export function RuntimeView({ locale }: RuntimeViewProps) {
   const t = useTranslations('runtime');
   const params = useQueryParams();

@@ -10,15 +10,15 @@ import { Text } from '@astryxdesign/core/Text';
 export interface MetricTileProps {
   /** 指标名称 */
   label: string;
-  /** 主数值，已按当前语言格式化 */
+  /** 主数值 */
   value: ReactNode;
-  /** 数值的补充文字，例如单位或判定依据 */
+  /** 数值的补充文字 */
   hint?: string;
   /** 右上角图标 */
   icon?: ReactNode;
 }
 
-/** 单个指标卡片，显示名称、数值和补充文字 */
+/** 单个指标卡片 */
 export function MetricTile({ label, value, hint, icon }: MetricTileProps) {
   return (
     <Card padding={4}>

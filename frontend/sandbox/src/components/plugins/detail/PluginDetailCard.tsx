@@ -14,7 +14,7 @@ export interface PluginDetailCardProps {
   title: string;
   /** 标题下的一句话 */
   description?: string;
-  /** 标题右侧的数量徽标，省略时不显示 */
+  /** 标题右侧的数量徽标 */
   count?: number;
   /** 标题行右侧的操作 */
   action?: ReactNode;
@@ -22,7 +22,7 @@ export interface PluginDetailCardProps {
   children: ReactNode;
 }
 
-/** 详情分区：标题、描述与正文 */
+/** 详情分区 */
 export function PluginDetailCard({ title, description, count, action, children }: PluginDetailCardProps) {
   return (
     <Section variant="transparent" padding={4}>

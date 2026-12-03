@@ -36,7 +36,7 @@ function MetricRow({ label, value, locale }: { label: string; value: number; loc
   );
 }
 
-/** 指标子块：标题、描述与内容 */
+/** 指标子块 */
 function MetricGroup({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <VStack gap={3}>

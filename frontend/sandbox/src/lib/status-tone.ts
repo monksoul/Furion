@@ -20,7 +20,7 @@ export function pluginStateDotTone(state: PluginRow['state']): DotTone {
   }
 }
 
-/** 健康状态到状态点语气；未知状态按中性处理 */
+/** 健康状态到状态点语气 */
 export function healthDotTone(status: string): DotTone {
   if (status === 'healthy') return 'success';
   if (status === 'degraded') return 'warning';

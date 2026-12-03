@@ -16,7 +16,6 @@ const AUTHORS = [
 
 let requests: { url: string; method: string }[] = [];
 
-/** 受信作者接口的模拟：GET 列表、POST 新增、DELETE 撤销。 */
 function stubAuthorsApi(): void {
   requests = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

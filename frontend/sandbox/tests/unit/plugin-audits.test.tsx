@@ -7,14 +7,12 @@ import { PluginsView } from '@/components/plugins/PluginsView';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
   return { ...actual, useQueryParams: () => queryState.params };
 });
 
-/** 宿主审计记录样例：成功一条、异常一条，覆盖状态码与请求标识的空值。 */
 const AUDITS = [
   {
     timestampUtc: '2026-01-02T03:04:05Z',
@@ -38,7 +36,6 @@ const AUDITS = [
 
 const originalMatchMedia = window.matchMedia;
 
-/** 固定窄屏：表格降级为列表。 */
 function stubNarrow(): void {
   window.matchMedia = ((query: string) => ({
     matches: false,
@@ -76,7 +73,6 @@ describe('插件审计视图', () => {
     expect(screen.getByText(zhCN.plugins.audits.statusNote)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.audits.retentionNote)).toBeInTheDocument();
     expect(requested.some((url) => url.includes('/plugins/audits') && url.includes('limit=100'))).toBe(true);
-    // 请求标识可复制。
     expect(screen.getByRole('button', { name: zhCN.plugins.audits.copyRequestId })).toBeInTheDocument();
   });
 
@@ -190,7 +186,6 @@ describe('插件审计视图', () => {
     renderWithIntl(<PluginsView locale="zh-CN" />);
 
     expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
-    // 审计由页签标识，内容区不重复渲染同名区块标题。
     expect(screen.getAllByText(zhCN.plugins.audits.title)).toHaveLength(1);
     expect(screen.getByText(zhCN.plugins.views.list)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.trustedAuthors)).toBeInTheDocument();

@@ -6,21 +6,16 @@ import type {
   Residue
 } from '@/lib/api/schemas';
 
-/**
- * 回执结论
- *
- * completed：资源状态符合预期；pending-*：已进台账，待重启或清理；
- * failed：资源状态为失败；accepted：请求成功但结果无法确认
- */
+/** 回执结论 */
 export type ReceiptOutcome = 'completed' | 'pending-restart' | 'pending-cleanup' | 'cleanup-blocked' | 'failed' | 'accepted';
 
-/** 写操作后回读的证据；读取失败的接口以空值参与判定 */
+/** 写操作后回读的证据 */
 export interface OperationEvidence {
   /** 目标插件标识 */
   pluginId: string;
-  /** 列表行；插件不在列表时为 null */
+  /** 列表行 */
   row: PluginRow | null;
-  /** 详情；插件不存在或接口失败时为 null */
+  /** 详情 */
   detail: PluginDetail | null;
   /** 待重启台账 */
   pendingRestarts: PendingRestart[];
@@ -30,9 +25,9 @@ export interface OperationEvidence {
   deadLetters: CleanupDeadLetter[];
   /** 卸载残留报告 */
   residues: Residue[];
-  /** 操作前的版本；未知时为 null */
+  /** 操作前的版本 */
   versionBefore: string | null;
-  /** 每个证据来源是否读取成功；读取失败时空值不可信 */
+  /** 每个证据来源是否读取成功 */
   reads: EvidenceReads;
 }
 
@@ -58,15 +53,15 @@ export interface OperationReceipt {
   outcome: ReceiptOutcome;
   /** 结论主文案的翻译键 */
   messageKey: string;
-  /** 结论限定语的翻译键；没有时为 null */
+  /** 结论限定语的翻译键 */
   caveatKey: string | null;
-  /** 下一步的翻译键；没有时为 null */
+  /** 下一步的翻译键 */
   nextStepKey: string | null;
-  /** 待重启的 `reason`；非待重启结论时为 null */
+  /** 待重启的 `reason` */
   reason: string | null;
-  /** 升级暂存的目标版本；其他结论为 null */
+  /** 升级暂存的目标版本 */
   targetVersion: string | null;
-  /** 宿主或插件给出的原文；没有时为 null */
+  /** 宿主或插件给出的原文 */
   detail: string | null;
 }
 
@@ -115,13 +110,7 @@ function receipt(outcome: ReceiptOutcome, messageKey: string, options: { caveatK
   };
 }
 
-/**
- * 安装或升级的回执
- *
- * @param kind 任务类型
- * @param evidence 回读证据
- * @returns 回执
- */
+/** 安装或升级的回执 */
 export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: OperationEvidence): OperationReceipt {
   const state = stateOf(evidence);
   const failedDetail = evidence.detail?.identity.failure ?? null;
@@ -159,13 +148,7 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
   return receipt('accepted', 'task.receipt.upgradeUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
 }
 
-/**
- * 生命周期动作的回执
- *
- * @param kind 启停类动作或卸载
- * @param evidence 回读证据
- * @returns 回执
- */
+/** 生命周期动作的回执 */
 export function buildLifecycleReceipt(kind: 'enable' | 'disable' | 'reload' | 'uninstall', evidence: OperationEvidence): OperationReceipt {
   if (kind === 'uninstall') return buildUninstallReceipt(evidence);
 
@@ -197,11 +180,7 @@ export function buildLifecycleReceipt(kind: 'enable' | 'disable' | 'reload' | 'u
   return receipt('accepted', 'task.receipt.reloadUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
 }
 
-/**
- * 卸载回执：依次看死信、待清理、待重启与残留报告
- *
- * 残留报告为空、为 `clean` 或读取失败都不能证明零残留
- */
+/** 卸载回执 */
 function buildUninstallReceipt(evidence: OperationEvidence): OperationReceipt {
   if (stillListed(evidence)) {
     return receipt('accepted', 'task.receipt.uninstallUnconfirmed', { nextStepKey: 'task.receipt.refreshList' });
@@ -224,8 +203,6 @@ function buildUninstallReceipt(evidence: OperationEvidence): OperationReceipt {
   if (residue !== null && residue.status === 'leak-suspected') {
     return receipt('cleanup-blocked', 'task.receipt.residueLeak', { nextStepKey: 'task.receipt.checkResidueThenRestart' });
   }
-  // 卸载只需 plugins.uninstall，回读台账需要 plugins.view。任一来源读取失败时，
-  // 空值不能当作没有待清理、待重启、死信或残留，只能按待确认呈现
   const confirmed = evidence.reads.list
     && evidence.reads.pendingRestarts
     && evidence.reads.pendingCleanup

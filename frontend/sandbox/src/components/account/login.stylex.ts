@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
 import { colorVars, spacingVars } from '@astryxdesign/core/theme/tokens.stylex';
 
-/** 网格单元尺寸，取两个间距刻度 */
+/** 网格单元尺寸 */
 const gridStep = `calc(${spacingVars['--spacing-5']} * 2)`;
 
-/** 登录页画布样式，含网格线与顶部高光 */
+/** 登录页画布样式 */
 export const loginStyles = stylex.create({
   blueprint: {
     width: '100%',

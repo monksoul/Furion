@@ -2,7 +2,7 @@ import { apiRequest } from '@/lib/api/client';
 import { HostHealthSchema } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
 
-/** 重启后最多检查几次健康状态，覆盖默认启动、准备与就绪预算 */
+/** 重启后最多检查几次健康状态 */
 const MAX_RESTART_ATTEMPTS = 180;
 /** 重启后每两次健康检查的间隔 */
 const RESTART_INTERVAL_MS = 2000;
@@ -11,7 +11,7 @@ const RESTART_FIRST_DELAY_MS = 1500;
 
 /** 重启恢复轮询的观察结果 */
 export interface RestartProbe {
-  /** 最后读到的宿主健康状态；始终未读到时为 null */
+  /** 最后读到的宿主健康状态 */
   lastStatus: string | null;
   /** 轮询期间是否观察到健康检查不可用 */
   sawOutage: boolean;
@@ -24,14 +24,7 @@ function abortedError(): ApiError {
   return new ApiError({ status: 0, code: 'console.aborted', message: 'Aborted', kind: 'aborted' });
 }
 
-/**
- * 可中止的延时
- *
- * @param milliseconds 延时毫秒数
- * @param signal 中止信号
- * @returns 延时结束
- * @throws {ApiError} 延时期间收到中止信号
- */
+/** 可中止的延时 */
 function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
@@ -50,13 +43,7 @@ function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * 等待页面重新可见
- *
- * @param signal 中止信号
- * @returns 页面可见时完成
- * @throws {ApiError} 等待期间收到中止信号
- */
+/** 等待页面重新可见 */
 function waitUntilVisible(signal: AbortSignal): Promise<void> {
   if (typeof document === 'undefined' || !document.hidden) return Promise.resolve();
   if (signal.aborted) return Promise.reject(abortedError());
@@ -79,15 +66,7 @@ function waitUntilVisible(signal: AbortSignal): Promise<void> {
   });
 }
 
-/**
- * 重启后轮询宿主健康，直到读到状态、会话失效或用尽次数
- *
- * 页面隐藏时暂停，恢复后继续
- *
- * @param signal 中止信号
- * @returns 轮询观察结果
- * @throws {ApiError} 轮询被取消
- */
+/** 重启后轮询宿主健康 */
 export async function probeRestartHealth(signal: AbortSignal): Promise<RestartProbe> {
   let lastStatus: string | null = null;
   let attempts = 0;
@@ -107,7 +86,6 @@ export async function probeRestartHealth(signal: AbortSignal): Promise<RestartPr
       }
     } catch (error) {
       if (error instanceof ApiError && error.kind === 'aborted') throw error;
-      // 会话失效时停止轮询，结论保持未确认
       if (error instanceof ApiError && error.status === 401) {
         authLost = true;
         break;

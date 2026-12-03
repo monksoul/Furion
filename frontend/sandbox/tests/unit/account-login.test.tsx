@@ -15,10 +15,8 @@ vi.mock('@/components/account/navigation', () => ({
 const mockedReplace = vi.mocked(replaceLocation);
 const FUTURE = new Date(Date.now() + 3_600_000).toISOString();
 
-/** 宿主公布的单个认证方式；插件标识故意不是 furion-identity。 */
 const PROVIDER = { pluginId: 'acme-sso', displayName: 'Acme SSO', supportsChallenge: false };
 
-/** 登录成功的 wire 响应。 */
 const LOGIN_OK = {
   tokens: {
     accessToken: 'access-token',
@@ -30,7 +28,6 @@ const LOGIN_OK = {
   roles: ['admin']
 };
 
-/** 登录成功后的当前用户响应。 */
 const CURRENT_USER = {
   id: '1',
   username: 'furion',
@@ -39,13 +36,11 @@ const CURRENT_USER = {
   roles: ['admin']
 };
 
-/** 渲染登录页并填入凭据。 */
 async function fillCredentials(): Promise<void> {
   await userEvent.type(screen.getByLabelText(/^用户名/), 'furion');
   await userEvent.type(screen.getByLabelText(/^口令/), 'Valid1!Password');
 }
 
-/** 点击登录按钮。 */
 async function submit(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: zhCN.auth.signIn }));
 }

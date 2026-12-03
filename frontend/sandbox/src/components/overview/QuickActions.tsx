@@ -30,7 +30,7 @@ export interface ActionRowProps {
   onAction: () => void;
 }
 
-/** 一条快捷操作，整行可点击 */
+/** 一条快捷操作 */
 function ActionRow({ icon, title, description, onAction }: ActionRowProps) {
   return (
     <ListItem
@@ -43,7 +43,7 @@ function ActionRow({ icon, title, description, onAction }: ActionRowProps) {
   );
 }
 
-/** 快捷操作面板，按权限显示安装、插件和重启入口 */
+/** 快捷操作面板 */
 export function QuickActions({ locale }: QuickActionsProps) {
   const t = useTranslations('overview');
   const runtimeT = useTranslations('runtime');

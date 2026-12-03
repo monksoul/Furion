@@ -15,17 +15,17 @@ import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { StatusLabel } from '@/components/common/StatusLabel';
 
-/** 健康检查项：宿主检查与插件检查的公共字段 */
+/** 健康检查项 */
 export type HealthCheckItem = {
   /** 检查项名称 */
   name: string;
-  /** 检查项状态，原样来自宿主 */
+  /** 检查项状态 */
   status: string;
-  /** 检查项描述；没有时为 null */
+  /** 检查项描述 */
   description?: string | null;
-  /** 检查耗时，单位毫秒 */
+  /** 检查耗时 */
   durationMs: number;
-  /** 是否内核检查；省略时不显示来源标记 */
+  /** 是否内核检查 */
   kernel?: boolean;
 };
 
@@ -51,13 +51,13 @@ export interface HealthCheckSourceLabels {
 
 /** 健康检查渲染属性 */
 export interface HealthChecksProps {
-  /** 渲染变体：列表或表格 */
+  /** 渲染变体 */
   variant: 'list' | 'table';
-  /** 整体健康状态；省略时不显示状态行 */
+  /** 整体健康状态 */
   status?: string;
-  /** 状态行左侧的字段名；省略时只显示状态标签 */
+  /** 状态行左侧的字段名 */
   statusLabel?: string;
-  /** 状态行右侧的附加信息，例如总耗时或检查时间 */
+  /** 状态行右侧的附加信息 */
   meta?: ReactNode;
   /** 检查项 */
   checks: readonly HealthCheckItem[];
@@ -65,27 +65,27 @@ export interface HealthChecksProps {
   locale: string;
   /** 没有检查项时的内容 */
   empty: ReactNode;
-  /** 当前错误；没有错误时不传 */
+  /** 当前错误 */
   error?: unknown;
-  /** 重试动作；省略时不显示重试按钮 */
+  /** 重试动作 */
   onRetry?: () => void;
   /** 是否首屏加载 */
   isLoading?: boolean;
   /** 是否在已有数据上后台刷新 */
   isValidating?: boolean;
-  /** 是否已有可用数据；默认按 status 是否存在判断 */
+  /** 是否已有可用数据 */
   hasData?: boolean;
-  /** 数据是否为空；默认按检查项数量判断 */
+  /** 数据是否为空 */
   isEmpty?: boolean;
-  /** 首屏骨架行数，默认 3 */
+  /** 首屏骨架行数 */
   loadingRows?: number;
-  /** 表格列名；table 变体需要提供 */
+  /** 表格列名 */
   columnLabels?: HealthCheckColumnLabels;
-  /** 列表项来源标记文案；省略时不显示来源 */
+  /** 列表项来源标记文案 */
   sourceLabels?: HealthCheckSourceLabels;
 }
 
-/** 健康检查列表或表格，显示状态行与检查项 */
+/** 健康检查列表或表格 */
 export function HealthChecks({
   variant,
   status,
@@ -111,7 +111,6 @@ export function HealthChecks({
 
   return (
     <VStack gap={2}>
-      {/* 状态行固定在数据区上方 */}
       {status !== undefined ? (
         <HStack gap={2} vAlign="center" justify={statusLabel === undefined ? 'start' : 'between'} wrap="wrap">
           <HStack gap={2} vAlign="center">

@@ -1,4 +1,4 @@
-/** 控制台支持的语言，按菜单顺序排列 */
+/** 控制台支持的语言 */
 export const LOCALES = ['zh-CN', 'en'] as const;
 
 /** 控制台语言标识 */
@@ -21,11 +21,7 @@ export const PREFERENCE_KEYS = {
   recentCommands: 'furion.sandbox.recent-commands'
 } as const;
 
-/**
- * 会话相关键
- *
- * 刷新令牌与签发方式存 localStorage，一次性提示存 sessionStorage
- */
+/** 会话相关键 */
 export const SESSION_KEYS = {
   refreshToken: 'furion.sandbox.refresh',
   refreshTokenExpiresAt: 'furion.sandbox.refresh-expires-at',
@@ -34,7 +30,7 @@ export const SESSION_KEYS = {
   flash: 'furion.sandbox.flash'
 } as const;
 
-/** 一次性提示的取值；只认这三种，其他值忽略 */
+/** 一次性提示的取值 */
 export type FlashMessage = 'auth.revokeFailed' | 'auth.passwordChanged' | 'auth.sessionExpired';
 
 /** 判断会话存储里的一次性提示是否为已知取值 */
@@ -45,18 +41,16 @@ export function isFlashMessage(value: string | null | undefined): value is Flash
 /** 观测事件采集开关的配置键 */
 export const EVENT_CAPTURE_KEY = 'Furion:Observability:EventCaptureEnabled';
 
-/** 口令最大长度，与身份插件的上限一致 */
+/** 口令最大长度 */
 export const MAX_PASSWORD_LENGTH = 128;
 
-/** 产品文档地址；打开时带 noopener/noreferrer */
+/** 产品文档地址 */
 export const DOCS_URL = 'https://furion.net';
 
-/**
- * Sandbox 账户端点暴露的能力名
- */
+/** Sandbox 账户端点暴露的能力名 */
 export { CAPABILITY_KEYS, type Capability } from '@/lib/authz';
 
-/** 工作区标识，也是每个控制台页面的第二段路径 */
+/** 工作区标识 */
 export const WORKSPACES = ['overview', 'plugins', 'runtime', 'observe', 'account', 'about'] as const;
 
 /** 工作区标识 */

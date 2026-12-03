@@ -26,7 +26,7 @@ import { StatusLabel } from '@/components/common/StatusLabel';
 export interface PluginRuntimeStripProps {
   /** 插件标识 */
   pluginId: string;
-  /** 插件状态，只有运行中的插件才请求健康结果 */
+  /** 插件状态 */
   state: string;
   /** 当前语言 */
   locale: string;
@@ -42,13 +42,13 @@ interface RuntimeItemProps {
   tone: DotTone;
   /** 下一步文案 */
   nextStep: string;
-  /** 附注，例如版本，没有时省略 */
+  /** 附注 */
   note?: string;
-  /** 行内动作，没有时省略 */
+  /** 行内动作 */
   action?: ReactNode;
 }
 
-/** 运行状态项：名称、状态、附注、下一步与动作 */
+/** 运行状态项 */
 function RuntimeItem({ label, statusLabel, tone, nextStep, note, action }: RuntimeItemProps) {
   return (
     <HStack gap={3} justify="between" vAlign="center" wrap="wrap" width="100%">
@@ -77,7 +77,7 @@ function residueNextStepKey(status: string, staleBackup: boolean): string {
   }
 }
 
-/** 插件运行状态条：健康、待重启、待清理与残留 */
+/** 插件运行状态条 */
 export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStripProps) {
   const t = useTranslations('plugins');
   const attentionT = useTranslations('plugins.attention');
@@ -106,7 +106,6 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
     || cleanupEntry !== null
     || residueEntry?.status === 'restart-pending'
     || residueEntry?.status === 'leak-suspected';
-  // 没有异常时不渲染
   if (restart === null && cleanupEntry === null && !residueAbnormal && healthEntry === null) return null;
 
   return (

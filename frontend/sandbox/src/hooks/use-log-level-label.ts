@@ -11,11 +11,7 @@ const KEYS = {
   critical: 'levelCritical'
 } as const;
 
-/**
- * 把日志与事件级别翻译为当前语言
- *
- * 未知级别显示 `levelUnknown`
- */
+/** 把日志与事件级别翻译为当前语言 */
 export function useLogLevelLabel(): (level: string) => string {
   const t = useTranslations('observe');
   return (level: string) => {

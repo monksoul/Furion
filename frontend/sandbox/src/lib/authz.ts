@@ -1,8 +1,6 @@
 import type { Capabilities } from '@/lib/api/schemas';
 
-/**
- * 管理控制台权限完整码
- */
+/** 管理控制台权限完整码 */
 export const SANDBOX_PERMISSIONS = {
   pluginsView: 'furion-sandbox.plugins.view',
   pluginsInstall: 'furion-sandbox.plugins.install',
@@ -23,21 +21,13 @@ export const SANDBOX_PERMISSIONS = {
 /** 控制台动作能力名 */
 export type Capability = keyof typeof SANDBOX_PERMISSIONS;
 
-/** 能力名清单，顺序即账户页权限清单顺序 */
+/** 能力名清单 */
 export const CAPABILITY_KEYS = Object.keys(SANDBOX_PERMISSIONS) as Capability[];
 
 /** 通配权限码 */
 const WILDCARD = '*';
 
-/**
- * 判断已持有权限是否覆盖目标权限
- *
- * 通配与精确码放行；上级 `manage` 放行其下子权限
- *
- * @param granted 已持有的完整权限码
- * @param required 目标完整权限码
- * @returns 覆盖时为 true
- */
+/** 判断已持有权限是否覆盖目标权限 */
 export function grantsPermission(granted: readonly string[], required: string): boolean {
   if (granted.includes(WILDCARD) || granted.includes(required)) return true;
   for (let index = required.lastIndexOf('.'); index > 0; index = required.lastIndexOf('.', index - 1)) {
@@ -46,14 +36,7 @@ export function grantsPermission(granted: readonly string[], required: string): 
   return false;
 }
 
-/**
- * 由权限码派生控制台动作能力
- *
- * 没有权限码时全部为 false
- *
- * @param permissions 已持有的完整权限码
- * @returns 每项动作能力是否可用
- */
+/** 由权限码派生控制台动作能力 */
 export function deriveCapabilities(permissions: readonly string[]): Capabilities {
   const capabilities = {} as Capabilities;
   for (const capability of CAPABILITY_KEYS) {

@@ -19,11 +19,11 @@ export interface PendingRestartsSectionProps {
   state: AttentionSectionState<PendingRestart>;
   /** 条目数量 */
   count: number;
-  /** 区块头部的重启入口，无权限时为 undefined */
+  /** 区块头部的重启入口 */
   restartAction?: ReactNode;
 }
 
-/** 待重启区块：版本与下一步 */
+/** 待重启区块 */
 export function PendingRestartsSection({ state, count, restartAction }: PendingRestartsSectionProps) {
   const t = useTranslations('plugins.attention');
   const attentionT = useTranslations('attention');

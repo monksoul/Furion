@@ -3,11 +3,7 @@
 import { create } from 'zustand';
 import type { Account } from '@/lib/api/schemas';
 
-/**
- * 控制台外壳的认证状态
- *
- * `booting` 为恢复浏览器会话中；`unavailable` 为宿主暂时不可达
- */
+/** 控制台外壳的认证状态 */
 export type SessionStatus = 'booting' | 'anonymous' | 'authenticated' | 'unavailable';
 
 interface SessionState {

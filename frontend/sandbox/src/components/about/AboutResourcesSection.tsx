@@ -11,14 +11,14 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { PageSection } from '@/components/common/PageSection';
 import { DOCS_URL } from '@/lib/constants';
 
-/** 文档链接，新标签打开 */
+/** 文档链接 */
 const DOCS_LINK = {
   href: DOCS_URL,
   target: '_blank',
   rel: 'noopener noreferrer'
 } as const;
 
-/** 文档与资源区块，显示文档链接、许可证和开源声明 */
+/** 文档与资源区块 */
 export function AboutResourcesSection() {
   const t = useTranslations('about');
 

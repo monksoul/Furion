@@ -19,23 +19,19 @@ const ResidueDiagnosticsDialog = dynamic(
 
 /** 待处理表面共享的动作与弹层 */
 export interface AttentionOverlays {
-  /** 当前账号能否重启宿主；无权限时所有重启入口都不渲染 */
+  /** 当前账号能否重启宿主 */
   canRestart: boolean;
   /** 打开插件健康详情对话框 */
   openHealth: (pluginId: string) => void;
   /** 打开插件残留诊断对话框 */
   openResidue: (pluginId: string) => void;
-  /** 打开重启确认框（确认后直接执行受管重启，不离开当前页） */
+  /** 打开重启确认框（确认后直接执行受管重启 */
   requestRestart: () => void;
   /** 挂到当前页面的弹层集合 */
   overlays: ReactNode;
 }
 
-/**
- * 待处理动作与弹层
- *
- * 诊断动作只打开弹层；重启走确认框与任务托盘
- */
+/** 待处理动作与弹层 */
 export function useAttentionOverlays(locale: string): AttentionOverlays {
   const t = useTranslations('runtime');
   const account = useSession((state) => state.account);

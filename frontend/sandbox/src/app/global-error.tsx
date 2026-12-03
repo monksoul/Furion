@@ -1,10 +1,6 @@
 'use client';
 
-/**
- * 根错误边界
- *
- * 不用 `t()` 与主题变量：文案中英双语静态写出，颜色用 CSS 系统色
- */
+/** 根错误边界 */
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en">

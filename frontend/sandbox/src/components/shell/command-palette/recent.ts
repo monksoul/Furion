@@ -20,7 +20,7 @@ export function writeRecentCommands(ids: string[]): void {
   try {
     window.localStorage.setItem(PREFERENCE_KEYS.recentCommands, JSON.stringify(ids.slice(0, RECENT_COMMAND_LIMIT)));
   } catch {
-    // 存储失败时忽略
+    void 0;
   }
 }
 

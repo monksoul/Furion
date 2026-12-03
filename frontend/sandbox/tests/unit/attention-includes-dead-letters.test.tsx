@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAttention } from '@/hooks/use-attention';
 import { applyTokens, clearSession } from '@/lib/auth/session';
 
-/** 构造 JSON 响应。 */
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -13,14 +12,12 @@ function jsonResponse(body: unknown): Response {
   });
 }
 
-/** 读取请求地址。 */
 function requestUrl(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.toString();
   return input.url;
 }
 
-/** 只提供 SWR 缓存的 Hook 包装；本 hook 不依赖文案与主题。 */
 function wrapper({ children }: { children: ReactNode }) {
   return (
     <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>

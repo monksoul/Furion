@@ -2,16 +2,7 @@ import type { ZodType } from 'zod';
 import { apiRequest } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
 
-/**
- * 读取端点并用 schema 解析响应
- *
- * 解析失败时错误详情只保留字段路径
- *
- * @param schema 响应的 Zod schema
- * @param path 相对管理前缀的路径
- * @param anonymous 是否以匿名身份请求
- * @returns 解析后的响应
- */
+/** 读取端点并用 schema 解析响应 */
 export async function read<T>(schema: ZodType<T>, path: string, anonymous = false): Promise<T> {
   const parsed = schema.safeParse(await apiRequest<unknown>(path, { anonymous }));
   if (!parsed.success) {

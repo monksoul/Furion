@@ -50,7 +50,7 @@ export interface PluginDetailProps {
 /** URL 一次性动作的取值集合 */
 const URL_ACTIONS: readonly string[] = ['enable', ...PLUGIN_ACTIONS];
 
-/** 插件详情：组合头部、动作条、运行状态与各信息分区 */
+/** 插件详情 */
 export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack }: PluginDetailProps) {
   const t = useTranslations('plugins');
   const account = useSession((state) => state.account);
@@ -82,7 +82,6 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
       handledActionRef.current = null;
       return;
     }
-    // 详情数据未就绪时先保留 action
     if (plugin === undefined || matrix === null) return;
     if (!URL_ACTIONS.includes(action)) {
       onActionHandled();

@@ -35,7 +35,7 @@ import { LoadingSection } from '@/components/common/LoadingSection';
 import { TrustedAuthorsMobileList } from '@/components/plugins/TrustedAuthorsMobileList';
 import type { TrustedAuthor } from '@/lib/api/schemas';
 
-/** 受信作者输入校验：指纹 64 位十六进制，标签最多 64 字符 */
+/** 受信作者输入校验 */
 const AuthorSchema = z.object({
   fingerprint: z.string().trim().regex(/^[0-9A-Fa-f]{64}$/, 'validation.fingerprintFormat'),
   label: z.string().trim().max(64, 'validation.labelMax')
@@ -43,7 +43,7 @@ const AuthorSchema = z.object({
 
 type AuthorValues = z.infer<typeof AuthorSchema>;
 
-/** 受信作者表格，config 来源只读 */
+/** 受信作者表格 */
 function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
   authors: TrustedAuthor[];
   canTrust: boolean;
@@ -72,7 +72,7 @@ function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
   );
 }
 
-/** 添加受信作者的错误：403/404/400 用专用文案，其余用通用错误 */
+/** 添加受信作者的错误 */
 function AddAuthorError({ error }: { error: unknown }) {
   const t = useTranslations('plugins.trust');
   const apiError = error instanceof ApiError ? error : null;
@@ -100,7 +100,6 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
   const [error, setError] = useState<unknown>(null);
   const form = useForm<AuthorValues>({ resolver: zodResolver(AuthorSchema), defaultValues: { fingerprint: '', label: '' }, mode: 'onSubmit' });
 
-  // 重新打开时清掉上次错误，输入内容保留
   useEffect(() => {
     if (isOpen) setError(null);
   }, [isOpen]);
@@ -149,7 +148,7 @@ function RevokeAuthorConfirm({ target, isPending, onConfirm, onOpenChange }: {
   );
 }
 
-/** 受信作者视图：表格、添加对话框与撤销确认 */
+/** 受信作者视图 */
 export function TrustedAuthorsView() {
   const t = useTranslations('plugins.trust');
   const commonT = useTranslations('common');
@@ -160,7 +159,6 @@ export function TrustedAuthorsView() {
   const toast = useToast();
   const [addOpen, setAddOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<TrustedAuthor | null>(null);
-  // 撤销错误显示在表格上方，添加错误在对话框内
   const [revokeError, setRevokeError] = useState<unknown>(null);
   const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
   const rows = authors.data ?? [];

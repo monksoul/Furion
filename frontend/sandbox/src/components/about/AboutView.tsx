@@ -8,7 +8,7 @@ import { AboutProductSection } from '@/components/about/AboutProductSection';
 import { AboutVersionsSection } from '@/components/about/AboutVersionsSection';
 import { AboutResourcesSection } from '@/components/about/AboutResourcesSection';
 
-/** 关于页，按产品与版本、文档与资源分栏排列 */
+/** 关于页 */
 export function AboutView() {
   const t = useTranslations('about');
 

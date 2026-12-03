@@ -15,7 +15,7 @@ import {
 } from '@/lib/api/schemas';
 import { read } from './read';
 
-/** 事件缓冲，由后端筛选与分页 */
+/** 事件缓冲 */
 export function useEvents(plugin: string | null, level: string | null, eventType: string | null, page: number, refreshMs: number | null): SWRResponse<EventList, ApiError> {
   return useSWR(apiKeys.events(plugin, level, eventType, page), (key: string) => read(EventListSchema, key), {
     refreshInterval: refreshMs ?? 0,
@@ -23,7 +23,7 @@ export function useEvents(plugin: string | null, level: string | null, eventType
   });
 }
 
-/** 日志缓冲，由后端筛选与分页 */
+/** 日志缓冲 */
 export function useLogs(level: string | null, search: string | null, page: number, refreshMs: number | null): SWRResponse<LogList, ApiError> {
   return useSWR(apiKeys.logs(level, search, page), (key: string) => read(LogListSchema, key), {
     refreshInterval: refreshMs ?? 0,

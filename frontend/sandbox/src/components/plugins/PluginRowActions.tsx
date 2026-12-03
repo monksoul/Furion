@@ -21,10 +21,10 @@ import {
 } from '@/lib/plugin-actions';
 import type { PluginRow } from '@/lib/api/schemas';
 
-/** 行内菜单的动作，含查看详情 */
+/** 行内菜单的动作 */
 export type PluginRowAction = 'view' | PluginActionKind;
 
-/** 破坏性动作，需要确认 */
+/** 破坏性动作 */
 export type PluginDestructiveAction = 'disable' | 'reload' | 'uninstall';
 
 /** 动作对应的图标 */
@@ -46,7 +46,7 @@ export interface PluginRowActionMenuProps {
   onAction: (action: PluginRowAction) => void;
 }
 
-/** 行内动作菜单，禁用项带禁用理由 */
+/** 行内动作菜单 */
 export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuProps) {
   const t = useTranslations('plugins');
   const capabilities = useSession((state) => state.account?.capabilities);
@@ -73,7 +73,6 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
   ];
   for (const action of PLUGIN_ACTIONS) {
     const state = matrix[action];
-    // 无权使用的动作不显示，禁用项带禁用理由
     if (state.status === 'hidden') continue;
     items.push({
       label: t(pluginActionLabelKey(action)),
@@ -100,7 +99,6 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
           variant="ghost"
           size="sm"
           onClickCapture={(event) => {
-            // 菜单点击不冒泡到整行
             event.stopPropagation();
             triggerProps.onClickCapture(event);
           }}
@@ -112,9 +110,9 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
 
 /** 生命周期确认框属性 */
 export interface PluginLifecycleConfirmProps {
-  /** 目标插件，为 null 时关闭 */
+  /** 目标插件 */
   plugin: { pluginId: string; name: string; system: boolean } | null;
-  /** 待确认的破坏性动作，为 null 时关闭 */
+  /** 待确认的破坏性动作 */
   action: PluginDestructiveAction | null;
   /** 关闭确认框 */
   onClose: () => void;
@@ -122,14 +120,13 @@ export interface PluginLifecycleConfirmProps {
   onUninstalled?: () => void;
 }
 
-/** 生命周期确认框：禁用、重载与卸载 */
+/** 生命周期确认框 */
 export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled }: PluginLifecycleConfirmProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const { startLifecycle } = useTaskActions();
   const [removeData, setRemoveData] = useState(false);
 
-  // 关闭后重置为不删除数据
   useEffect(() => {
     if (plugin === null || action === null) setRemoveData(false);
   }, [plugin, action]);

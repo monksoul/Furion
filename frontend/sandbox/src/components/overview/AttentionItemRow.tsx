@@ -28,7 +28,7 @@ export interface AttentionItemRowProps {
   overlays: AttentionOverlays;
 }
 
-/** 单条待处理事项，显示插件、类型、状态和动作按钮 */
+/** 单条待处理事项 */
 export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowProps) {
   const attentionT = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');
@@ -39,7 +39,6 @@ export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowPro
   const presentation = attentionPresentation(item.kind, item.status, item.reason);
   const statusLabel = labels.statusLabel(item);
 
-  /** 返回行尾的直达动作按钮 */
   function rowAction(): ReactNode {
     if (presentation.restartable && overlays.canRestart) {
       return (

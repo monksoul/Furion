@@ -1,8 +1,5 @@
 import { expect, resolveCredentials, test, waitForConsoleReady } from './fixtures';
 
-/** 种子管理员首次登录强制改密：只出现改密门，改密后用新口令进入总览 */
-
-/** 新口令，与 real-host 夹具的改密口令相同 */
 const NEW_PASSWORD = 'Furion-E2E-Change-2026!x';
 
 const freshHost = process.env.FURION_FIRST_LOGIN_FRESH === '1';
@@ -11,7 +8,6 @@ test.describe('种子管理员首次登录强制改密', () => {
   test.skip(!freshHost, '需要全新隔离宿主：设置 FURION_FIRST_LOGIN_FRESH=1 并单独运行本 spec');
 
   test('首登只出现强制改密门，改密后用新口令进入总览', async ({ page, diagnostics }) => {
-    // 引导探测会被强制改密拒绝，按预期放行
     diagnostics.allowResourceFailure(/\/frontend$/);
     const credentials = resolveCredentials();
 

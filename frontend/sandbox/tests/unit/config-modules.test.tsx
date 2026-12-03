@@ -15,7 +15,6 @@ import {
 } from '@/components/runtime/config/config-model';
 import { useConfigSections } from '@/components/runtime/config/use-config-sections';
 
-/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
@@ -28,7 +27,6 @@ const ENTRIES: SettingsEntry[] = [
   { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false }
 ];
 
-/** 只提供文案，hook 不依赖其他 Provider。 */
 function wrapper({ children }: { children: ReactNode }) {
   return <NextIntlClientProvider locale="zh-CN" messages={zhCN}>{children}</NextIntlClientProvider>;
 }

@@ -14,7 +14,7 @@ import { StatusLabel } from '@/components/common/StatusLabel';
 import type { Account } from '@/lib/api/schemas';
 import type { Capability } from '@/lib/authz';
 
-/** 能力分组，按组显示能力行 */
+/** 能力分组 */
 const CAPABILITY_GROUPS: ReadonlyArray<{ key: string; capabilities: readonly Capability[] }> = [
   {
     key: 'groupPlugins',
@@ -36,12 +36,12 @@ const CAPABILITY_GROUPS: ReadonlyArray<{ key: string; capabilities: readonly Cap
   { key: 'groupHost', capabilities: ['hostRestart'] }
 ];
 
-/** 全部能力项，顺序与分组展示一致 */
+/** 全部能力项 */
 const ALL_CAPABILITIES = CAPABILITY_GROUPS.flatMap((group) => group.capabilities);
 
 /** 权限与能力区块属性 */
 export interface AccountPermissionsSectionProps {
-  /** 当前账户；能力与原始权限码都由访问令牌声明派生 */
+  /** 当前账户 */
   account: Account;
 }
 
@@ -73,7 +73,7 @@ function CapabilityGroup({ group, account, t }: {
   );
 }
 
-/** 权限与能力区块，按分组列出能力授予结果 */
+/** 权限与能力区块 */
 export function AccountPermissionsSection({ account }: AccountPermissionsSectionProps) {
   const t = useTranslations('account');
   const granted = ALL_CAPABILITIES.filter((capability) => account.capabilities[capability]).length;

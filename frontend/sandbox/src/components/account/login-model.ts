@@ -5,10 +5,9 @@ import { ApiError, errorCodeMessageKey, errorMessageKey } from '@/lib/errors';
 import { MAX_PASSWORD_LENGTH, isAppLocale, type FlashMessage } from '@/lib/constants';
 import { swapLocalePath } from '@/lib/locale-switch';
 
-/** 登录表单：用户名与非空口令；口令长度受宿主硬上限约束 */
+/** 登录表单 */
 export const LoginSchema = z.object({
   username: z.string().trim().min(1, 'validation.usernameRequired').max(32, 'validation.usernameTooLong'),
-  // 口令上限取自身份插件
   password: z.string().min(1, 'validation.passwordRequired').max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong')
 });
 
@@ -41,7 +40,7 @@ function isLoginPath(pathname: string, base: string): boolean {
   return segments.length >= 2 && isAppLocale(segments[last - 1]) && segments[last] === 'login';
 }
 
-/** 校验登录回跳地址，不合法时回退到总览页 */
+/** 校验登录回跳地址 */
 export function safeReturnTo(raw: string | null, base: string, locale: string): string {
   const fallback = consoleHref(base, locale, 'overview');
   if (raw === null || raw.length === 0) return fallback;

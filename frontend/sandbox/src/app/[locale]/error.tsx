@@ -8,11 +8,7 @@ import { Center } from '@astryxdesign/core/Center';
 import { Heading } from '@astryxdesign/core/Heading';
 import { VStack } from '@astryxdesign/core/VStack';
 
-/**
- * 语言段下的错误边界
- *
- * 错误与 digest 写入控制台日志；界面显示错误文案、下一步与重试
- */
+/** 语言段下的错误边界 */
 export default function LocaleError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useTranslations('errors.server');
   const common = useTranslations('common');

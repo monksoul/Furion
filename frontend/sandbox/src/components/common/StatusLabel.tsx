@@ -7,13 +7,13 @@ import type { DotTone } from '@/lib/status-tone';
 
 /** 状态标签属性 */
 export interface StatusLabelProps {
-  /** 状态文案，已按当前语言翻译 */
+  /** 状态文案 */
   label: string;
   /** 状态点语气 */
   tone: DotTone;
 }
 
-/** 状态点加文字，状态点对读屏器隐藏 */
+/** 状态点加文字 */
 export function StatusLabel({ label, tone }: StatusLabelProps) {
   return (
     <HStack as="span" gap={1.5} vAlign="center">

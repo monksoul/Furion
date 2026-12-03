@@ -25,7 +25,7 @@ function isDensity(value: string): value is Density {
   return value === 'compact' || value === 'balanced' || value === 'spacious';
 }
 
-/** 界面偏好区块，显示主题、表格密度和语言选择 */
+/** 界面偏好区块 */
 export function AccountPreferencesSection({ locale }: AccountPreferencesSectionProps) {
   const t = useTranslations('account');
   const commandBarT = useTranslations('commandBar');

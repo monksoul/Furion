@@ -13,13 +13,13 @@ import type { PluginDocuments } from '@/lib/api/schemas';
 const MAX_RENDER_CHARS = 20_000;
 
 interface PluginDocumentsPanelProps {
-  /** 根文档，null 或省略时不渲染 */
+  /** 根文档 */
   documents: PluginDocuments | null | undefined;
 }
 
 type DocumentEntry = { key: 'readme' | 'license' | 'changelog'; labelKey: 'readme' | 'licenseDocument' | 'changelog'; text: string | null };
 
-/** 插件根文档，逐份折叠展示 */
+/** 插件根文档 */
 export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
   const t = useTranslations('plugins');
   if (documents === null || documents === undefined) return null;

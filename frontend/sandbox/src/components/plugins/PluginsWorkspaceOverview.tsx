@@ -16,7 +16,7 @@ export interface PluginsWorkspaceOverviewProps {
   locale: string;
 }
 
-/** 未选择插件时的插件工作区概览：计数、待处理与快捷入口 */
+/** 未选择插件时的插件工作区概览 */
 export function PluginsWorkspaceOverview({ locale }: PluginsWorkspaceOverviewProps) {
   const account = useSession((state) => state.account);
   const canView = account?.capabilities.pluginsView === true;

@@ -17,7 +17,7 @@ export interface OverviewViewProps {
   locale: string;
 }
 
-/** 总览页，依次显示系统状态、待处理、健康、活动和快捷操作 */
+/** 总览页 */
 export function OverviewView({ locale }: OverviewViewProps) {
   const t = useTranslations('overview');
   const account = useSession((state) => state.account);

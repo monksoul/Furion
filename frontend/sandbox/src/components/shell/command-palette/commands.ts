@@ -5,11 +5,11 @@ import type { PluginRow } from '@/lib/api/schemas';
 
 /** 命令条目附加数据 */
 export interface CommandData {
-  /** 分组名，已翻译 */
+  /** 分组名 */
   group: string;
   /** 图标类型 */
   icon: 'navigate' | 'inspect' | 'act' | 'help';
-  /** 副标题，可省略 */
+  /** 副标题 */
   description?: string;
   /** 搜索关键词 */
   keywords: string[];
@@ -61,11 +61,11 @@ export interface CommandActions {
 
 /** 命令构建输入 */
 export interface CommandBuildInput {
-  /** 命令文案翻译，命名空间为 command */
+  /** 命令文案翻译 */
   t: CommandTranslate;
-  /** 导航名称翻译，命名空间为 rail */
+  /** 导航名称翻译 */
   nav: CommandTranslate;
-  /** 宿主运行时文案翻译，命名空间为 runtime */
+  /** 宿主运行时文案翻译 */
   runtimeT: CommandTranslate;
   /** 当前账号权限 */
   permissions: CommandPermissions;

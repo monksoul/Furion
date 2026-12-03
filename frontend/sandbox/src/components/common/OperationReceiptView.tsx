@@ -20,7 +20,7 @@ export interface OperationReceiptViewProps {
   onRestart: () => void;
 }
 
-/** 操作回执内容，显示结论、下一步、版本和重启按钮 */
+/** 操作回执内容 */
 export function OperationReceiptView({ receipt, canRestart, onRestart }: OperationReceiptViewProps) {
   const rootT = useTranslations();
   return (

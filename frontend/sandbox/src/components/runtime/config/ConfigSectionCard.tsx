@@ -11,7 +11,7 @@ import { ConfigList } from '@/components/runtime/config/ConfigList';
 
 /** 配置分组属性 */
 export interface ConfigSectionCardProps {
-  /** 分组名，取配置键的顶层节 */
+  /** 分组名 */
   section: string;
   /** 该组的表格行 */
   rows: ConfigRow[];
@@ -23,7 +23,7 @@ export interface ConfigSectionCardProps {
   onEdit: (entry: SettingsEntry) => void;
 }
 
-/** 单个配置节：节名、条目数与配置列表 */
+/** 单个配置节 */
 export function ConfigSectionCard({ section, rows, desktop, canManage, onEdit }: ConfigSectionCardProps) {
   const t = useTranslations('runtime');
   return (

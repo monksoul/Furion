@@ -2,20 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
 
-/**
- * 管理 API 的五种失败形状
- *
- * 后端不统一错误体：授权层是 problem+json，控制器部分分支是空 body，
- * 上传超限是纯文本 413，模型校验是原生 ValidationProblemDetails，
- * 409 则是 trust/identity 两种专用体。
- */
-
-/** 用固定响应替换全局 fetch。 */
 function stubResponse(response: Response): void {
   vi.stubGlobal('fetch', vi.fn(async () => response));
 }
 
-/** 执行一次匿名请求并返回归一化失败；请求意外成功时抛错。 */
 async function failureOf(path: string): Promise<ApiError> {
   try {
     await apiRequest(path, { anonymous: true, retryAuth: false });

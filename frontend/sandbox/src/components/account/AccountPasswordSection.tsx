@@ -12,7 +12,7 @@ export interface AccountPasswordSectionProps {
   base: string;
 }
 
-/** 自助改密区块，内含改密表单 */
+/** 自助改密区块 */
 export function AccountPasswordSection({ locale, base }: AccountPasswordSectionProps) {
   const t = useTranslations('account');
 

@@ -44,12 +44,11 @@ function sectionState<T>(query: SWRResponse<T[], ApiError>): AttentionSectionSta
   };
 }
 
-/** 插件待处理视图：待重启、待清理、死信与卸载残留 */
+/** 插件待处理视图 */
 export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
   const t = useTranslations('plugins.attention');
   const restarts = usePendingRestarts();
   const cleanup = usePendingCleanup();
-  // 死信接口 404 时隐藏区块，403 显示错误
   const deadLetters = useCleanupDeadLetters();
   const residue = useResidue();
   const overlays = useAttentionOverlays(locale);
@@ -73,7 +72,6 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
     || cleanup.error !== undefined
     || residue.error !== undefined
     || (deadLetters.error !== undefined && !deadLettersUnavailable);
-  // 残留报告为空不算干净，每条为 clean 才算干净
   const allClean = queriesReady
     && !queriesFailed
     && isLedgerAttentionClear({

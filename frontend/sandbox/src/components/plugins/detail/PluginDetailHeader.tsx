@@ -28,7 +28,7 @@ import type { PluginDetail } from '@/lib/api/schemas';
 export interface PluginDetailHeaderProps {
   /** 插件详情数据 */
   plugin: PluginDetail;
-  /** 列表行里的公开地址，没有时为 null */
+  /** 列表行里的公开地址 */
   publicPath: string | null;
   /** 是否显示系统插件信任提示 */
   showsSystemTrustWarning: boolean;
@@ -42,7 +42,7 @@ export interface PluginDetailHeaderProps {
   onBack: () => void;
 }
 
-/** 插件详情头部：身份、状态与失败摘要 */
+/** 插件详情头部 */
 export function PluginDetailHeader({
   plugin,
   publicPath,

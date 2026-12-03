@@ -22,13 +22,12 @@ import { ConfigWriteDialog } from '@/components/runtime/config/ConfigWriteDialog
 import { useConfigSections } from '@/components/runtime/config/use-config-sections';
 import { useConfigWrite } from '@/components/runtime/config/use-config-write';
 
-/** 运行时配置视图：节筛选、键搜索与写入 */
+/** 运行时配置视图 */
 export function ConfigView() {
   const t = useTranslations('runtime');
   const params = useQueryParams();
   const rawSection = params.get('section');
   const sectionParam = rawSection === null || rawSection.length === 0 ? null : rawSection;
-  // 后端拒绝未知节时回退到全部配置
   const [forceAll, setForceAll] = useState(false);
   const [unknownSection, setUnknownSection] = useState<string | null>(null);
   const section = forceAll ? null : sectionParam;

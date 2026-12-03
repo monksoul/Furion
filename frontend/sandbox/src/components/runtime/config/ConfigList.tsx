@@ -28,7 +28,7 @@ export interface ConfigListProps {
   onEdit: (entry: SettingsEntry) => void;
 }
 
-/** 配置条目表格与列表，机密值始终显示掩码 */
+/** 配置条目表格与列表 */
 export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');

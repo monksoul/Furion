@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Text } from '@astryxdesign/core/Text';
 import { PageSection } from '@/components/common/PageSection';
 
-/** 产品信息区块，显示产品名和一句话介绍 */
+/** 产品信息区块 */
 export function AboutProductSection() {
   const t = useTranslations('about');
   const app = useTranslations('app');

@@ -26,7 +26,7 @@ export interface UserMenuProps {
   onOpenShortcuts: () => void;
 }
 
-/** 账户菜单，提供帮助、账户、退出，窄屏时另有主题、语言与刷新 */
+/** 账户菜单 */
 export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: UserMenuProps) {
   const t = useTranslations('commandBar');
   const shortcuts = useTranslations('shortcuts');

@@ -6,7 +6,7 @@ import { writeQuery } from '@/lib/query';
 
 /** 单个工作区页签 */
 export interface QueryTab {
-  /** 页签名，同时写入 query */
+  /** 页签名 */
   value: string;
   /** 页签显示文案 */
   label: string;
@@ -22,11 +22,11 @@ export interface QueryTabsProps {
   value: string;
   /** 全部页签 */
   tabs: QueryTab[];
-  /** 写入 query 的键名，默认 view */
+  /** 写入 query 的键名 */
   viewKey?: string;
 }
 
-/** 分段工作区切换，把视图写入 query */
+/** 分段工作区切换 */
 export function QueryTabs({ label, value, tabs, viewKey = 'view' }: QueryTabsProps) {
   return (
     <SegmentedControl

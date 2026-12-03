@@ -152,7 +152,6 @@ describe('会话令牌', () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}')) as { refreshToken?: string };
       if (body.refreshToken === 'stale-refresh') {
-        // 模拟另一个标签页在请求期间完成轮换并写回新刷新令牌。
         window.localStorage.setItem(SESSION_KEYS.refreshToken, 'rotated-refresh');
         return new Response('{}', { status: 401, headers: { 'content-type': 'application/json' } });
       }

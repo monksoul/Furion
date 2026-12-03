@@ -19,7 +19,7 @@ interface ObserveViewProps {
   locale: string;
 }
 
-/** 观测视图白名单，顺序即页签顺序 */
+/** 观测视图白名单 */
 const VIEWS = ['events', 'logs', 'discovery', 'metrics'] as const;
 
 /** 各视图的页头文案键 */
@@ -30,7 +30,7 @@ const VIEW_DESCRIPTION_KEYS = {
   metrics: 'metricsDescription'
 } as const;
 
-/** 观测工作区：事件、日志、发现与指标 */
+/** 观测工作区 */
 export function ObserveView({ locale }: ObserveViewProps) {
   const t = useTranslations('observe');
   const params = useQueryParams();

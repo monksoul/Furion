@@ -6,7 +6,6 @@ import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-/** 空台账的四个区块；具体用例按需覆盖单块数据。 */
 const EMPTY_LEDGERS = [
   { path: '/plugins/pending-restarts', body: [] },
   { path: '/plugins/pending-cleanup', body: [] },
@@ -14,7 +13,6 @@ const EMPTY_LEDGERS = [
   { path: '/plugins/residue', body: [] }
 ];
 
-/** 残留报告里一条 clean 记录。 */
 const CLEAN_RESIDUE = {
   pluginId: 'clean-demo',
   status: 'clean',

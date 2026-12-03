@@ -38,15 +38,10 @@ function detectSessionArea(): 'local' | 'session' {
 /** 刷新令牌无法恢复会话时发出的事件 */
 export const SESSION_EXPIRED_EVENT = 'furion:session-expired';
 
-/**
- * 换新访问令牌的结果
- *
- * renewed：已有可用令牌；rejected：刷新令牌被拒且已清除会话；
- * transient：网络或服务暂时不可用，会话保留
- */
+/** 换新访问令牌的结果 */
 export type RenewalOutcome = 'renewed' | 'rejected' | 'transient';
 
-/** 当前内存中的访问令牌，不写入本地存储 */
+/** 当前内存中的访问令牌 */
 export function getAccessToken(): string | null {
   return accessToken;
 }
@@ -64,13 +59,7 @@ export function hasRefreshToken(): boolean {
 /** 刷新令牌到期时刻（ISO 字符串） */
 let refreshTokenExpiresAtUtc: string | null = null;
 
-/**
- * 保存新签发的令牌对
- *
- * @param tokens 访问令牌、刷新令牌与到期时间
- * @param provider 签发令牌的认证方式插件标识，省略时不覆盖已保存的值
- * @param remember 是否写入长期存储；省略时沿用当前令牌所在位置
- */
+/** 保存新签发的令牌对 */
 export function applyTokens(tokens: TokenPair, provider?: string, remember?: boolean): void {
   accessToken = tokens.accessToken;
   accessTokenExpiresAt = Date.parse(tokens.accessTokenExpiresAtUtc);
@@ -88,7 +77,7 @@ export function applyTokens(tokens: TokenPair, provider?: string, remember?: boo
   if (provider !== undefined) write(SESSION_KEYS.provider, provider);
 }
 
-/** 刷新令牌到期时刻；签发方不公开或尚未取得时为 null */
+/** 刷新令牌到期时刻 */
 export function getRefreshTokenExpiresAt(): string | null {
   if (refreshTokenExpiresAtUtc !== null) return refreshTokenExpiresAtUtc;
   return readSessionField(SESSION_KEYS.refreshTokenExpiresAt);
@@ -111,7 +100,7 @@ export function expireSession(): void {
     try {
       window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.sessionExpired');
     } catch {
-      // 会话存储不可用时只丢失登录页提示
+      void 0;
     }
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
@@ -122,11 +111,7 @@ export function accessTokenNeedsRefresh(): boolean {
   return accessToken === null || accessTokenExpiresAt - Date.now() < 30_000;
 }
 
-/**
- * 用刷新令牌换一对新令牌
- *
- * 刷新令牌一次性轮换；存储里出现新值时用新值重试一次
- */
+/** 用刷新令牌换一对新令牌 */
 async function requestRefresh(): Promise<RenewalOutcome> {
   const provider = readSessionField(SESSION_KEYS.provider);
   let refreshToken = readSessionField(SESSION_KEYS.refreshToken);
@@ -171,12 +156,7 @@ async function requestRefresh(): Promise<RenewalOutcome> {
   }
 }
 
-/**
- * 换新访问令牌，并发调用共享同一次刷新
- *
- * @param force 为 true 时忽略到期时间强制换新
- * @returns 换新结果；rejected 已清除会话，transient 保留会话
- */
+/** 换新访问令牌 */
 export function renewAccessToken(force = false): Promise<RenewalOutcome> {
   if (!force && accessToken !== null && !accessTokenNeedsRefresh()) {
     return Promise.resolve('renewed');

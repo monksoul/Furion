@@ -39,10 +39,10 @@ export interface PluginActionsProps {
   onPendingChange: (action: PluginDestructiveAction | null) => void;
 }
 
-/** 「更多」菜单里的动作，顺序固定 */
+/** 「更多」菜单里的动作 */
 const MORE_ACTIONS: readonly PluginActionKind[] = ['reload', 'upgrade', 'uninstall'];
 
-/** 详情页动作条：主操作与「更多」菜单 */
+/** 详情页动作条 */
 export function PluginActions({ plugin, matrix, locale, pending, onPendingChange }: PluginActionsProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);

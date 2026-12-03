@@ -14,7 +14,7 @@ export interface PluginAboutCardProps {
   about: PluginDetail['about'];
 }
 
-/** 插件简介：描述、作者、公司、许可证与联系信息 */
+/** 插件简介 */
 export function PluginAboutCard({ about }: PluginAboutCardProps) {
   const t = useTranslations('plugins');
 

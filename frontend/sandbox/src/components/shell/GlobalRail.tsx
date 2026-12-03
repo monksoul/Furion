@@ -31,7 +31,7 @@ interface GlobalRailProps {
   locale: AppLocale;
 }
 
-/** 一级工作区导航，按权限显示各工作区入口 */
+/** 一级工作区导航 */
 export function GlobalRail({ locale }: GlobalRailProps) {
   const t = useTranslations('rail');
   const healthLabel = useHealthLabel();

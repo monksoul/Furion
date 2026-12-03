@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { mockConsole } from './support/fixtures';
 import { openConsole } from './support/wait';
 
-/** 口令输入框，按可访问名前缀匹配，别和「确认新口令」混 */
 const currentPassword = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: /^当前口令/ });
 const newPassword = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: /^新口令/ });
 const confirmPassword = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: /^确认新口令/ });
@@ -10,7 +9,6 @@ const confirmPassword = (page: import('@playwright/test').Page) => page.getByRol
 test('自助改密成功后回到登录页并提示重新登录', async ({ page }) => {
   await mockConsole(page);
 
-  // 提交改密前刷新要成功，提交后刷新返回 401
   let revoked = false;
   await page.route('**/furion/auth/furion-identity/refresh', async (route) => {
     if (!revoked) {
@@ -31,7 +29,6 @@ test('自助改密成功后回到登录页并提示重新登录', async ({ page 
     await route.fulfill({ status: 204 });
   });
 
-  // 账户页没有远端数据，外壳与页头就绪即可填表
   await openConsole(page, 'zh-CN/account/');
 
   await currentPassword(page).fill('Valid1!Password');

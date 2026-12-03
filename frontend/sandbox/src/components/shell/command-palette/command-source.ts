@@ -12,11 +12,11 @@ export interface CommandSourceInput {
   commandById: Map<string, PaletteCommand>;
   /** 最近使用的命令标识 */
   recent: string[];
-  /** 最近使用分组名，已翻译 */
+  /** 最近使用分组名 */
   recentGroup: string;
 }
 
-/** 给命令排序：最近使用优先，其余按分组和名称 */
+/** 给命令排序 */
 export function orderCommands(commands: PaletteCommand[], recent: string[], groupOrder: readonly string[]): PaletteCommand[] {
   const order = new Map(groupOrder.map((group, index) => [group, index]));
   return [...commands].sort((left, right) => {
@@ -32,7 +32,7 @@ export function orderCommands(commands: PaletteCommand[], recent: string[], grou
   });
 }
 
-/** 按搜索词过滤命令，命令名、副标题和关键词都参与匹配 */
+/** 按搜索词过滤命令 */
 export function searchCommands(ordered: PaletteCommand[], query: string): PaletteCommand[] {
   const text = query.trim().toLowerCase();
   if (text.length === 0) return ordered;

@@ -23,7 +23,7 @@ export interface OverviewHeroProps {
   locale: string;
 }
 
-/** 系统状态区块，显示宿主版本、管理前缀、健康状态和指标 */
+/** 系统状态区块 */
 export function OverviewHero({ locale }: OverviewHeroProps) {
   const t = useTranslations('overview');
   const common = useTranslations('common');

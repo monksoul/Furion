@@ -41,9 +41,9 @@ export class ApiError extends Error {
   readonly identity: IdentityDenial | null;
   readonly details: unknown;
   readonly body: string | null;
-  /** 后端随响应给出的备注；没有时为 null */
+  /** 后端随响应给出的备注 */
   readonly note: string | null;
-  /** 限流响应声明的等待毫秒数；没有时为 null */
+  /** 限流响应声明的等待毫秒数 */
   readonly retryAfterMs: number | null;
 
   constructor(init: {
@@ -113,11 +113,7 @@ export function describeError(error: unknown): {
   return { status: null, code: null, traceId: null, message: String(error), kind: null };
 }
 
-/**
- * 解析 `Retry-After` 响应头
- *
- * 支持秒数与 HTTP-date；无法解析时返回 null，已过期返回 0
- */
+/** 解析 `Retry-After` 响应头 */
 export function parseRetryAfter(value: string | null | undefined, now: number = Date.now()): number | null {
   if (value === null || value === undefined) return null;
   const trimmed = value.trim();
@@ -191,15 +187,7 @@ const RATE_LIMIT_DEFAULT_MS = 5000;
 /** 不重试的客户端状态 */
 const TERMINAL_STATUSES = new Set([400, 401, 403, 404, 409, 413, 422]);
 
-/**
- * SWR 重试策略
- *
- * 400/401/403/404/409/413/422、schema 与 aborted 不重试；
- * 429 用 `retryAfterMs`，没有时等 5000ms；
- * 5xx 与网络错误按 1s、2s 退避，最多 {@link MAX_RETRIES} 次
- *
- * @returns 重试间隔毫秒数；null 时不重试
- */
+/** SWR 重试策略 */
 export function retryDelayFor(error: unknown, retryCount: number): number | null {
   if (retryCount >= MAX_RETRIES) return null;
   if (!(error instanceof ApiError)) {

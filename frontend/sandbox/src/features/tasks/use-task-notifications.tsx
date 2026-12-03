@@ -13,19 +13,13 @@ import { openTaskTray } from '@/stores/ui';
 
 /** 任务动作共享的失败与回执提示 */
 export interface TaskNotifications {
-  /** 失败提示：Toast 显示动作与错误文案，托盘给出错误码与下一步 */
+  /** 失败提示 */
   notifyFailure: (actionLabel: string, error: unknown, taskId: string) => void;
-  /** 回执提示：主文案来自回执结论，待重启/待清理给出下一步 */
+  /** 回执提示 */
   notifyReceipt: (receipt: OperationReceipt, taskId: string) => void;
 }
 
-/**
- * 构造任务动作共享的提示函数
- *
- * 取消类错误只打开托盘，不弹失败 Toast
- *
- * @returns 引用稳定的提示函数集合
- */
+/** 构造任务动作共享的提示函数 */
 export function useTaskNotifications(): TaskNotifications {
   const t = useTranslations('task');
   const rootT = useTranslations();
@@ -70,7 +64,6 @@ export function useTaskNotifications(): TaskNotifications {
       });
       return;
     }
-    // 需要用户收尾的结论自动打开托盘；已受理待确认只给提示
     if (receipt.outcome === 'pending-restart' || receipt.outcome === 'pending-cleanup' || receipt.outcome === 'cleanup-blocked') {
       openTaskTray();
     }

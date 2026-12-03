@@ -10,7 +10,7 @@ import type { TaskRecord } from '@/stores/tasks';
 
 /** 带字段名的一行代码文本属性 */
 interface CodeLineProps {
-  /** 字段名，已翻译 */
+  /** 字段名 */
   label: string;
   /** 字段值 */
   value: string;
@@ -38,7 +38,7 @@ interface TaskTrustSectionProps {
   onRetry: () => void;
 }
 
-/** 信任确认区：未受信插件的签字信息与批准入口 */
+/** 信任确认区 */
 export function TaskTrustSection({ task, canTrust, reselectFile, onRetry }: TaskTrustSectionProps) {
   const t = useTranslations('task');
   const pluginsT = useTranslations('plugins');
@@ -73,7 +73,7 @@ interface TaskIdentitySectionProps {
   onRetry: () => void;
 }
 
-/** 身份冲突区：显示保留身份的详情与覆盖按钮 */
+/** 身份冲突区 */
 export function TaskIdentitySection({ task, isTray, canTrust, reselectFile, onRetry }: TaskIdentitySectionProps) {
   const t = useTranslations('task');
   if (task.identity === null) return null;
@@ -82,7 +82,6 @@ export function TaskIdentitySection({ task, isTray, canTrust, reselectFile, onRe
       <Text type="body" weight="semibold">{t('identityTitle')}</Text>
       <Text type="supporting" color="secondary">{t('identityDescription')}</Text>
       <CodeLine label={t('reason')} value={t(identityReasonKey(task.identity.reason))} />
-      {/* 原始标识只在托盘显示 */}
       {isTray ? <CodeLine label={t('reasonCode')} value={task.identity.reason} /> : null}
       {canTrust && !reselectFile ? (
         <HStack gap={2}>

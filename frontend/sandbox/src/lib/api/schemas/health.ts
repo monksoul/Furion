@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { NullableText } from './shared';
 
-/**
- * 插件健康报告中的一项检查
- *
- * `kernel` 为 true 时是宿主内置检查项；`status` 取 healthy/degraded/unhealthy
- */
+/** 插件健康报告中的一项检查 */
 export const HealthCheckSchema = z.object({
   name: z.string(),
   status: z.string(),
@@ -15,7 +11,7 @@ export const HealthCheckSchema = z.object({
 }).loose();
 export type HealthCheck = z.infer<typeof HealthCheckSchema>;
 
-/** 宿主健康检查项；宿主健康项没有 `kernel` 标记 */
+/** 宿主健康检查项 */
 export const HostHealthCheckSchema = z.object({
   name: z.string(),
   status: z.string(),
@@ -24,7 +20,7 @@ export const HostHealthCheckSchema = z.object({
 }).loose();
 export type HostHealthCheck = z.infer<typeof HostHealthCheckSchema>;
 
-/** 宿主健康响应；耗时单位为毫秒 */
+/** 宿主健康响应 */
 export const HostHealthSchema = z.object({
   status: z.string(),
   totalDurationMs: z.number(),
@@ -32,7 +28,7 @@ export const HostHealthSchema = z.object({
 }).loose();
 export type HostHealth = z.infer<typeof HostHealthSchema>;
 
-/** 插件健康响应；每次查询实时评估 */
+/** 插件健康响应 */
 export const PluginHealthSchema = z.object({
   pluginId: z.string(),
   status: z.string(),

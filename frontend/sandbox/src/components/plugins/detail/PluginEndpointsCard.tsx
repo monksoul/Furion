@@ -19,7 +19,7 @@ export interface PluginEndpointsCardProps {
   endpoints: PluginDetail['endpoints'];
 }
 
-/** 插件端点：方法、路径、权限与是否匿名 */
+/** 插件端点 */
 export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');

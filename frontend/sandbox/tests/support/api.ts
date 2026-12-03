@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 
-/** 一条按 URL 子串匹配的模拟响应。 */
 export interface ApiRoute {
   path: string;
   body: unknown;
@@ -20,12 +19,6 @@ function requestUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
-/**
- * 用固定响应替换 fetch，返回实际请求过的 URL 列表。
- *
- * 路由按声明顺序做包含匹配，因此具体路径（如 `/plugins/demo/health`）必须
- * 排在宽泛路径（如 `/plugins`）之前。
- */
 export function stubApi(routes: ApiRoute[]): string[] {
   const requested: string[] = [];
   vi.stubGlobal(

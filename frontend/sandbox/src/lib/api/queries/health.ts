@@ -13,7 +13,7 @@ import {
 } from '@/lib/api/schemas';
 import { read } from './read';
 
-/** 插件健康快照，不随窗口聚焦重取 */
+/** 插件健康快照 */
 export function usePluginHealth(id: string | null): SWRResponse<PluginHealth, ApiError> {
   return useSWR(id === null ? null : apiKeys.pluginHealth(id), (key: string) => read(PluginHealthSchema, key), {
     keepPreviousData: true,
@@ -22,7 +22,7 @@ export function usePluginHealth(id: string | null): SWRResponse<PluginHealth, Ap
   });
 }
 
-/** 宿主健康；缺少 `health.view` 时传 `enabled=false` */
+/** 宿主健康 */
 export function useHostHealth(enabled = true): SWRResponse<HostHealth, ApiError> {
   return useSWR(enabled ? apiKeys.hostHealth : null, () => read(HostHealthSchema, '/health'));
 }

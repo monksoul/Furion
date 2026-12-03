@@ -23,7 +23,7 @@ export interface CapabilityGateProps {
   children: React.ReactNode;
 }
 
-/** 账户具备指定能力时渲染内容，否则显示无权限提示 */
+/** 账户具备指定能力时渲染内容 */
 export function CapabilityGate({ capability, locale, children }: CapabilityGateProps) {
   const t = useTranslations('forbidden');
   const base = useAdminBase(locale);

@@ -11,7 +11,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { AppDialog } from '@/components/common/AppDialog';
 import { DIALOG_WIDTH } from '@/lib/dialog';
 
-/** 确认语气：危险操作（卸载、重启宿主、撤销信任）用 danger，其余用 primary */
+/** 确认语气 */
 export type ConfirmTone = 'danger' | 'primary';
 
 /** 确认框属性 */
@@ -20,27 +20,27 @@ export interface ConfirmDialogProps {
   isOpen: boolean;
   /** 打开状态变化回调 */
   onOpenChange: (open: boolean) => void;
-  /** 标题，写明要执行的动作 */
+  /** 标题 */
   title: string;
-  /** 描述，必须写清后果 */
+  /** 描述 */
   description: string;
-  /** 主按钮文案，写明具体动作 */
+  /** 主按钮文案 */
   actionLabel: string;
   /** 确认后的执行函数 */
   onAction: () => unknown;
-  /** 主按钮加载中，默认 false */
+  /** 主按钮加载中 */
   isActionLoading?: boolean;
-  /** 取消按钮文案，默认取通用取消 */
+  /** 取消按钮文案 */
   cancelLabel?: string;
-  /** 按钮样式，默认 primary */
+  /** 按钮样式 */
   tone?: ConfirmTone;
-  /** 要求逐字输入的目标文本；设置后必须输入完全匹配才允许执行 */
+  /** 要求逐字输入的目标文本 */
   requireMatch?: string;
-  /** 描述下方的附加表单内容，例如卸载时的删除数据开关 */
+  /** 描述下方的附加表单内容 */
   extraContent?: ReactNode;
 }
 
-/** 统一确认框；按钮文案写明具体动作，语气按操作影响分级 */
+/** 统一确认框 */
 export function ConfirmDialog({
   isOpen,
   onOpenChange,
@@ -65,7 +65,6 @@ export function ConfirmDialog({
         title={title}
         description={description}
         actionLabel={actionLabel}
-        // AlertDialog 默认取消文案是英文，这里用本站文案
         cancelLabel={cancelLabel ?? t('cancel')}
         actionVariant={tone === 'danger' ? 'destructive' : 'primary'}
         isActionLoading={isActionLoading}
@@ -115,7 +114,7 @@ export function ConfirmDialog({
   );
 }
 
-/** 系统插件高风险操作确认框，要求逐字输入插件标识 */
+/** 系统插件高风险操作确认框 */
 function SystemConfirmDialog({
   isOpen,
   onOpenChange,
@@ -168,7 +167,6 @@ function SystemConfirmDialog({
           hasAutoFocus
           autoComplete="off"
           onKeyDown={(event) => {
-            // 回车即执行确认动作
             if (event.key !== 'Enter' || !matches) return;
             event.preventDefault();
             void onAction();

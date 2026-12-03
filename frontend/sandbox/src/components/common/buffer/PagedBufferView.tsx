@@ -45,13 +45,13 @@ export interface PagedBufferViewProps {
   refresh: PagedBufferRefresh;
   /** 数据区四态 */
   status: PagedBufferStatus;
-  /** 空数据占位，与错误态分开 */
+  /** 空数据占位 */
   empty: ReactNode;
   /** 有数据时的表格或列表 */
   children: ReactNode;
 }
 
-/** 事件与日志共用的分页视图，含工具栏和四态数据区 */
+/** 事件与日志共用的分页视图 */
 export function PagedBufferView({ title, filters, refresh, status, empty, children }: PagedBufferViewProps) {
   return (
     <VStack gap={3} width="100%">

@@ -5,7 +5,6 @@ import { useUi } from '@/stores/ui';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { renderTaskActions, stubFetchRoutes } from './task-actions-harness';
 
-/** 取当前唯一任务。 */
 function onlyTask() {
   return useTasks.getState().tasks[0];
 }

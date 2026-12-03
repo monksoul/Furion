@@ -118,7 +118,6 @@ describe('待处理页的死信面板', () => {
     vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
       const url = requestUrl(input);
       if (url.includes('/plugins/cleanup-dead-letters')) {
-        // 先挂起，确保面板先渲染加载态，再以 404 收敛。
         return new Promise<Response>((resolve) => {
           resolveDeadLetters = resolve;
         });

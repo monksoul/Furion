@@ -9,7 +9,7 @@ import { Kbd } from '@astryxdesign/core/Kbd';
 import { AppDialog } from '@/components/common/AppDialog';
 import { useUi } from '@/stores/ui';
 
-/** 快捷键条目：文案键与按键序列 */
+/** 快捷键条目 */
 const SHORTCUTS = [
   ['palette', ['mod+k']],
   ['search', ['/']],

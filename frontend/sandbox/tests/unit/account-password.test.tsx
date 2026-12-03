@@ -18,7 +18,6 @@ const mockedAssign = vi.mocked(assignLocation);
 const CURRENT = 'Valid1!Password';
 const NEXT = 'Another1!Password';
 
-/** 渲染账户页并填入合规的三段口令。 */
 async function fillPasswordForm(): Promise<void> {
   renderWithIntl(<AccountView locale="zh-CN" />);
   await userEvent.type(screen.getByLabelText(/^当前口令/), CURRENT);
@@ -26,7 +25,6 @@ async function fillPasswordForm(): Promise<void> {
   await userEvent.type(screen.getByLabelText(/^确认新口令/), NEXT);
 }
 
-/** 提交改密表单。 */
 async function submitPasswordForm(): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: zhCN.account.changePassword }));
 }

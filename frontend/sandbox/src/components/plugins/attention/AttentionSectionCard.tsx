@@ -11,7 +11,7 @@ import { LoadingSection } from '@/components/common/LoadingSection';
 
 /** 待处理区块的查询状态 */
 export interface AttentionSectionState<T> {
-  /** 数据，未加载时为 undefined */
+  /** 数据 */
   data: T[] | undefined;
   /** 是否首屏加载中 */
   isLoading: boolean;
@@ -27,11 +27,11 @@ export interface AttentionSectionState<T> {
 export interface AttentionSectionCardProps {
   /** 区块标题 */
   title: string;
-  /** 标题下的一句话，可省略 */
+  /** 标题下的一句话 */
   hint?: string;
-  /** 条目数量，显示在标题旁；省略时不显示 */
+  /** 条目数量 */
   count?: number;
-  /** 标题右侧动作，可省略 */
+  /** 标题右侧动作 */
   action?: ReactNode;
   /** 查询状态 */
   state: AttentionSectionState<unknown>;
@@ -41,7 +41,7 @@ export interface AttentionSectionCardProps {
   children: ReactNode;
 }
 
-/** 待处理区块：标题、数量、状态与内容 */
+/** 待处理区块 */
 export function AttentionSectionCard({ title, hint, count, action, state, empty, children }: AttentionSectionCardProps) {
   return (
     <VStack gap={3}>

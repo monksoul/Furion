@@ -18,7 +18,7 @@ interface PluginHealthPanelProps {
   pluginId: string;
   /** 当前语言 */
   locale: string;
-  /** 插件是否在运行，未运行时不发健康请求 */
+  /** 插件是否在运行 */
   isRunning: boolean;
 }
 

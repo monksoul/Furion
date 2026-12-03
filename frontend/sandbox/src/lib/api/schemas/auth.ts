@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { NullableText } from './shared';
 
-/**
- * 引导载荷中的插件前端声明
- *
- * path/entry 必有；icon/basePath/cachePolicy 未声明时为 null
- */
+/** 引导载荷中的插件前端声明 */
 export const BootstrapPluginFrontendSchema = z.object({
   path: z.string(),
   entry: z.string(),
@@ -41,11 +37,7 @@ export const AuthProviderSchema = z.object({
 });
 export type AuthProvider = z.infer<typeof AuthProviderSchema>;
 
-/**
- * 登录与续期返回的令牌对
- *
- * `refreshTokenExpiresAtUtc` 可缺省或为 null
- */
+/** 登录与续期返回的令牌对 */
 export const TokenPairSchema = z.object({
   accessToken: z.string(),
   refreshToken: z.string(),

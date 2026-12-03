@@ -21,7 +21,7 @@ export interface RecentActivityProps {
   locale: string;
 }
 
-/** 最近活动面板，显示最新事件和查看全部入口 */
+/** 最近活动面板 */
 export function RecentActivity({ locale }: RecentActivityProps) {
   const t = useTranslations('overview');
   const common = useTranslations('common');

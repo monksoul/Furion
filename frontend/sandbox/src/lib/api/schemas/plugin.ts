@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import { NullableText } from './shared';
 
-/**
- * 运行面报告的插件生命周期状态
- *
- * 未识别状态为 `unknown`
- */
+/** 运行面报告的插件生命周期状态 */
 export const PluginStateSchema = z.enum(['unknown', 'installed', 'enabled', 'disabled', 'failed']);
 export type PluginState = z.infer<typeof PluginStateSchema>;
 
@@ -13,19 +9,11 @@ export type PluginState = z.infer<typeof PluginStateSchema>;
 export const PluginSourceSchema = z.enum(['installed', 'developer']);
 export type PluginSource = z.infer<typeof PluginSourceSchema>;
 
-/**
- * 插件挂载槽位
- *
- * 宿主 `FurionPluginMountSlot` 含 `Unknown = 0`
- */
+/** 插件挂载槽位 */
 export const PluginSlotSchema = z.enum(['unknown', 'plugin', 'admin', 'root', 'fixed']);
 export type PluginSlot = z.infer<typeof PluginSlotSchema>;
 
-/**
- * 未筛选插件列表中的一行
- *
- * `publicPath` 未启用或无法解析时为 null
- */
+/** 未筛选插件列表中的一行 */
 export const PluginRowSchema = z.object({
   pluginId: z.string(),
   name: z.string(),
@@ -67,11 +55,7 @@ export const PluginAboutSchema = z.object({
   homepage: NullableText
 }).loose();
 
-/**
- * 详情响应中的插件部署块
- *
- * `shape` 取 `inProcess`、`process` 或 `frontend`，字段保留字符串类型
- */
+/** 详情响应中的插件部署块 */
 export const PluginDeploymentSchema = z.object({
   shape: z.string(),
   slot: PluginSlotSchema,
@@ -97,7 +81,7 @@ export const PluginEndpointSchema = z.object({
   anonymous: z.boolean()
 }).loose();
 
-/** 插件签名块；`signedAt` 为带时区偏移的 ISO 8601 时间，未签名时为 null */
+/** 插件签名块 */
 export const PluginSignatureSchema = z.object({
   signed: z.boolean(),
   signer: NullableText,
@@ -108,11 +92,7 @@ export const PluginSignatureSchema = z.object({
 /** 插件许可块 */
 export const PluginLicensingSchema = z.object({ required: z.boolean() }).loose();
 
-/**
- * 插件根目录文档
- *
- * 只有详情端点返回；单文件上限 256KB；未给出时为 null
- */
+/** 插件根目录文档 */
 export const PluginDocumentsSchema = z.object({
   readme: NullableText,
   license: NullableText,
@@ -120,11 +100,7 @@ export const PluginDocumentsSchema = z.object({
 }).loose();
 export type PluginDocuments = z.infer<typeof PluginDocumentsSchema>;
 
-/**
- * 完整插件详情
- *
- * `nugetPackages` 的 JSON 名固定为 `nugetPackages`；`licensing` 与 `documents` 可为 null
- */
+/** 完整插件详情 */
 export const PluginDetailSchema = z.object({
   identity: PluginIdentitySchema,
   about: PluginAboutSchema,
@@ -134,7 +110,7 @@ export const PluginDetailSchema = z.object({
   endpoints: z.array(PluginEndpointSchema),
   signature: PluginSignatureSchema,
   licensing: PluginLicensingSchema.nullable(),
-  /** 旧宿主可能缺省，缺省按 null 处理 */
+  /** 旧宿主可能缺省 */
   documents: PluginDocumentsSchema.nullable().default(null)
 }).loose();
 export type PluginDetail = z.infer<typeof PluginDetailSchema>;

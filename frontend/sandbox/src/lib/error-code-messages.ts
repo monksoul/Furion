@@ -1,10 +1,6 @@
-/**
- * 稳定错误码到文案键的映射
- *
- * 表键使用短码：平台码形如 `plugin.*`/`configuration.*`，插件域短码形如 `user.*`
- */
+/** 稳定错误码到文案键的映射 */
 
-/** 平台错误码的首段；这些码按原样查表 */
+/** 平台错误码的首段 */
 const PLATFORM_CODE_DOMAINS: readonly string[] = [
   'plugin',
   'authentication',
@@ -20,11 +16,7 @@ interface ErrorCodeKeys {
   next: string;
 }
 
-/**
- * 错误码到文案键的映射表
- *
- * 未知码不进表，调用方按状态码回退
- */
+/** 错误码到文案键的映射表 */
 const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   'plugin.developer_source_not_manageable': { message: 'errors.developerSource.message', next: 'errors.developerSource.next' },
   'plugin.dependency.blocked_by': { message: 'errors.dependencyBlocked.message', next: 'errors.dependencyBlocked.next' },
@@ -85,14 +77,7 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   'user.password_policy': { message: 'errors.passwordPolicy.message', next: 'errors.passwordPolicy.next' }
 };
 
-/**
- * 返回错误码的查表候选，按优先级排列
- *
- * 平台码只保留原样；插件域码先取首段之后的短码，再退回完整码
- *
- * @param code 非空错误码
- * @returns 依次参与查表的错误码
- */
+/** 返回错误码的查表候选 */
 function codeCandidates(code: string): string[] {
   const separator = code.indexOf('.');
   if (separator <= 0) return [code];
@@ -102,23 +87,13 @@ function codeCandidates(code: string): string[] {
   return shortCode.length > 0 && shortCode !== code ? [shortCode, code] : [code];
 }
 
-/**
- * 归一化错误码：平台码原样返回，插件域码返回首段之后的短码
- *
- * @param code 原始错误码，可为 null
- * @returns 归一化后的错误码；入参为 null 时返回 null
- */
+/** 归一化错误码 */
 export function bareErrorCode(code: string | null): string | null {
   if (code === null) return null;
   return codeCandidates(code)[0] ?? null;
 }
 
-/**
- * 按候选顺序在映射表里取第一个命中的键组
- *
- * @param code 原始错误码，可为 null
- * @returns 命中的文案键组；没有专用映射时返回 null
- */
+/** 按候选顺序在映射表里取第一个命中的键组 */
 function lookupErrorCode(code: string | null): ErrorCodeKeys | null {
   if (code === null) return null;
   for (const candidate of codeCandidates(code)) {
@@ -128,22 +103,12 @@ function lookupErrorCode(code: string | null): ErrorCodeKeys | null {
   return null;
 }
 
-/**
- * 按稳定错误码映射主文案翻译键
- *
- * @param code 原始错误码，可为 null
- * @returns 主文案翻译键；没有专用映射时返回 null，由调用方按状态码回退
- */
+/** 按稳定错误码映射主文案翻译键 */
 export function errorCodeMessageKey(code: string | null): string | null {
   return lookupErrorCode(code)?.message ?? null;
 }
 
-/**
- * 按稳定错误码映射下一步翻译键
- *
- * @param code 原始错误码，可为 null
- * @returns 下一步翻译键；没有专用映射时返回 null，由调用方按状态码回退
- */
+/** 按稳定错误码映射下一步翻译键 */
 export function errorCodeNextStepKey(code: string | null): string | null {
   return lookupErrorCode(code)?.next ?? null;
 }

@@ -40,7 +40,7 @@ interface CommandPaletteHostProps {
   locale: AppLocale;
 }
 
-/** 命令面板，提供导航、查看、动作与帮助四组命令 */
+/** 命令面板 */
 export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   const t = useTranslations('command');
   const nav = useTranslations('rail');
@@ -69,14 +69,12 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
     observabilityView: account?.capabilities.observabilityView === true
   }), [account]);
 
-  // 没有 plugins.view 权限时不请求插件列表
   const plugins = usePlugins(permissions.pluginsView);
 
   useEffect(() => {
     setRecent(readRecentCommands());
   }, []);
 
-  /** 跳转到命令地址；路径带查询串时用查询串跳转 */
   const go = useCallback((path: string) => {
     const href = consoleHref(base, locale, path);
     if (path.includes('?')) goToQueryUrl(href);
@@ -85,7 +83,6 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
 
   const actions = useMemo<CommandActions>(() => ({
     go,
-    // 主题按浅色 → 深色 → 跟随系统循环
     toggleTheme: () => {
       const current = usePreferences.getState().theme;
       setTheme(current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
@@ -117,7 +114,6 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
     [commandById, ordered, recent, t]
   );
 
-  /** 记住选中的命令并执行 */
   const runCommand = useCallback((value: string) => {
     const id = value.startsWith(RECENT_ID_PREFIX) ? value.slice(RECENT_ID_PREFIX.length) : value;
     const command = commandById.get(id);

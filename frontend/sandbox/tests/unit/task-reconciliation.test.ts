@@ -10,7 +10,6 @@ vi.mock('@/features/tasks/receipt-runner', () => ({
 
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
 
-/** 构造一份全空的回读证据。 */
 function evidence(overrides: Partial<OperationEvidence> = {}): OperationEvidence {
   return {
     pluginId: 'demo',
@@ -33,7 +32,6 @@ function evidence(overrides: Partial<OperationEvidence> = {}): OperationEvidence
   };
 }
 
-/** 构造启用中的插件行。 */
 const enabledRow = {
   pluginId: 'demo',
   name: 'Demo',
@@ -46,7 +44,6 @@ const enabledRow = {
   publicPath: null
 };
 
-/** 构造一条已完成回执、仍在待收尾状态的重载任务。 */
 function pendingReloadTask() {
   return {
     ...buildTaskRecord({

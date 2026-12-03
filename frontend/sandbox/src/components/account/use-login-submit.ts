@@ -14,13 +14,13 @@ import type { LoginValues } from '@/components/account/login-model';
 export interface LoginSubmitState {
   /** 是否正在提交 */
   submitting: boolean;
-  /** 提交失败的错误；成功或未提交时为 null */
+  /** 提交失败的错误 */
   error: unknown;
   /** 提交凭据并进入控制台 */
   submit: (values: LoginValues) => Promise<void>;
 }
 
-/** 登录提交，成功后写入令牌并跳回目标地址 */
+/** 登录提交 */
 export function useLoginSubmit(provider: string | null, returnTo: string, remember: boolean): LoginSubmitState {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);

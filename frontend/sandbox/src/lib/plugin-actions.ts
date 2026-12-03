@@ -13,19 +13,19 @@ export type PluginActionStatus = 'available' | 'disabled' | 'hidden';
 export interface PluginActionState {
   /** 显示方式 */
   status: PluginActionStatus;
-  /** 不可用的 `reason`；可用时为 null */
+  /** 不可用的 `reason` */
   reason: PluginActionReason | null;
 }
 
 /** 动作判定需要的插件信息、权限与运行态 */
 export interface PluginActionContext {
-  /** 插件状态：unknown/installed/enabled/disabled/failed */
+  /** 插件状态 */
   state: string;
-  /** 插件来源：installed/developer */
+  /** 插件来源 */
   source: string;
   /** 是否为系统插件 */
   system: boolean;
-  /** 当前账号的插件动作能力；会话未就绪时为 null，按无权限处理 */
+  /** 当前账号的插件动作能力 */
   capabilities: PluginActionCapabilities | null;
   /** 该插件是否有进行中的任务 */
   isBusy?: boolean;
@@ -46,7 +46,7 @@ export type PluginActionCapabilities = Pick<
 /** 全部动作的判定结果 */
 export type PluginActionMatrix = Record<PluginActionKind, PluginActionState>;
 
-/** 动作列表，顺序即菜单顺序 */
+/** 动作列表 */
 export const PLUGIN_ACTIONS: readonly PluginActionKind[] = ['enable', 'disable', 'reload', 'upgrade', 'uninstall'];
 
 /** 动作对应的权限能力字段 */
@@ -58,7 +58,7 @@ const CAPABILITY_OF: Record<PluginActionKind, keyof PluginActionCapabilities> = 
   uninstall: 'pluginsUninstall'
 };
 
-/** 各动作允许的插件状态；未列出的动作要求已安装状态 */
+/** 各动作允许的插件状态 */
 const ALLOWED_STATES: Partial<Record<PluginActionKind, readonly string[]>> = {
   enable: ['installed', 'disabled', 'failed'],
   disable: ['enabled'],
@@ -77,27 +77,12 @@ const REASON_KEYS: Record<PluginActionReason, string> = {
   state: 'pluginActionReasonState'
 };
 
-/**
- * 插件是否处于已安装状态
- *
- * `unknown` 不算已安装
- *
- * @param state 插件状态
- * @returns 已安装时为 true
- */
+/** 插件是否处于已安装状态 */
 export function isInstalledState(state: string): boolean {
   return state === 'installed' || state === 'enabled' || state === 'disabled' || state === 'failed';
 }
 
-/**
- * 判定单个动作的可用性
- *
- * @param action 动作
- * @param context 判定输入
- * @param developer 是否开发模式直载
- * @param canTrustSystem 是否持有系统插件信任权限
- * @returns 动作结果
- */
+/** 判定单个动作的可用性 */
 function resolveOne(
   action: PluginActionKind,
   context: PluginActionContext,
@@ -118,12 +103,7 @@ function resolveOne(
   return { status: 'available', reason: null };
 }
 
-/**
- * 判定全部生命周期动作的可用性
- *
- * @param context 插件信息、权限与运行态
- * @returns 每个动作的结果
- */
+/** 判定全部生命周期动作的可用性 */
 export function resolvePluginActions(context: PluginActionContext): PluginActionMatrix {
   const developer = context.source === 'developer';
   const canTrustSystem = context.capabilities?.pluginsTrust === true || context.capabilities?.pluginsManage === true;
@@ -134,26 +114,14 @@ export function resolvePluginActions(context: PluginActionContext): PluginAction
   return matrix;
 }
 
-/**
- * 详情页头部的主操作
- *
- * 启用与禁用互斥
- *
- * @param matrix 动作判定结果
- * @returns 主操作；两个都不可用时为 null
- */
+/** 详情页头部的主操作 */
 export function primaryPluginAction(matrix: PluginActionMatrix): 'enable' | 'disable' | null {
   if (matrix.enable.status === 'available') return 'enable';
   if (matrix.disable.status === 'available') return 'disable';
   return null;
 }
 
-/**
- * 动作是否需要确认
- *
- * @param action 动作
- * @returns 禁用、重载、卸载返回 true
- */
+/** 动作是否需要确认 */
 export function isDestructiveAction(action: PluginActionKind): action is 'disable' | 'reload' | 'uninstall' {
   return action === 'disable' || action === 'reload' || action === 'uninstall';
 }
@@ -169,12 +137,7 @@ export function pluginActionLabelKey(action: PluginActionKind): string {
   }
 }
 
-/**
- * 动作不可用码的文案键
- *
- * @param reason 不可用码
- * @returns `plugins` 命名空间下的文案键
- */
+/** 动作不可用码的文案键 */
 export function pluginActionReasonKey(reason: PluginActionReason): string {
   return REASON_KEYS[reason];
 }

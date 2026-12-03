@@ -8,11 +8,7 @@ import { SANDBOX_VERSION } from '@/lib/version';
 import { CurrentUserSchema, type Account } from '@/lib/api/schemas';
 import { read } from './read';
 
-/**
- * 探测管理面是否接受当前会话
- *
- * 只有引导接口的 403 算阻断；网络与契约错误不算
- */
+/** 探测管理面是否接受当前会话 */
 async function probeManagingBlocked(permissions: readonly string[]): Promise<boolean> {
   if (!grantsPermission(permissions, SANDBOX_PERMISSIONS.pluginsView)) return false;
   try {
@@ -23,12 +19,7 @@ async function probeManagingBlocked(permissions: readonly string[]): Promise<boo
   }
 }
 
-/**
- * 读取当前会话的账户
- *
- * 用户与角色来自 `/auth/me`；权限与租户来自内存访问令牌的 JWT 负载
- * 令牌无效时权限为空、能力全为 false
- */
+/** 读取当前会话的账户 */
 export async function fetchSessionAccount(): Promise<Account> {
   const user = await read(CurrentUserSchema, '/auth/me');
   const claims = readAccessTokenClaims(getAccessToken());

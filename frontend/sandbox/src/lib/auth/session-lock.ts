@@ -63,14 +63,7 @@ async function withFallbackLock<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-/**
- * 串行化刷新令牌轮换
- *
- * 支持 Web Locks 时用它跨标签页排队，否则用带租约的本地存储锁
- *
- * @param task 需要独占执行的刷新动作
- * @returns 刷新动作的结果
- */
+/** 串行化刷新令牌轮换 */
 export function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === 'undefined'
     ? undefined

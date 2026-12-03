@@ -8,7 +8,7 @@ import { newTaskId, useTasks, type TaskKind, type TaskOptions, type TaskRecord, 
 export interface NewTaskRecordInit {
   /** 任务类型 */
   kind: TaskKind;
-  /** 目标插件标识；宿主任务为 null */
+  /** 目标插件标识 */
   targetId: string | null;
   /** 目标展示名 */
   targetLabel: string;
@@ -16,22 +16,15 @@ export interface NewTaskRecordInit {
   status: TaskStatus;
   /** 初始阶段文案键 */
   stage: string;
-  /** 请求选项，默认空对象 */
+  /** 请求选项 */
   options?: TaskOptions;
-  /** 上传的插件包，默认 null */
+  /** 上传的插件包 */
   file?: File | null;
-  /** 操作前记录的版本，默认 null */
+  /** 操作前记录的版本 */
   versionBefore?: string | null;
 }
 
-/**
- * 构造一条待入队任务
- *
- * 未指定的字段使用默认值
- *
- * @param init 任务类型、目标与起始阶段
- * @returns 已填充默认值的任务记录
- */
+/** 构造一条待入队任务 */
 export function buildTaskRecord(init: NewTaskRecordInit): TaskRecord {
   return {
     id: newTaskId(),
@@ -55,23 +48,14 @@ export function buildTaskRecord(init: NewTaskRecordInit): TaskRecord {
   };
 }
 
-/**
- * 安装或升级失败后的阶段文案键
- *
- * @param kind 任务类型
- * @returns 阶段文案键
- */
+/** 安装或升级失败后的阶段文案键 */
 export function failureStage(kind: TaskKind): string {
   if (kind === 'install') return 'stage.installFailed';
   if (kind === 'upgrade') return 'stage.upgradeFailed';
   return 'stage.failed';
 }
 
-/**
- * 回执结论对应的任务状态
- *
- * 待重启、待清理与清理受阻都不算 success
- */
+/** 回执结论对应的任务状态 */
 export function statusOfReceipt(receipt: OperationReceipt): TaskStatus {
   switch (receipt.outcome) {
     case 'failed': return 'error';
@@ -83,13 +67,7 @@ export function statusOfReceipt(receipt: OperationReceipt): TaskStatus {
   }
 }
 
-/**
- * 把失败写回任务
- *
- * @param taskId 任务标识
- * @param error 捕获到的错误
- * @param kind 任务类型
- */
+/** 把失败写回任务 */
 export function applyFailure(taskId: string, error: unknown, kind: TaskKind): void {
   if (error instanceof ApiError && error.kind === 'aborted') {
     useTasks.getState().patch(taskId, {
@@ -110,17 +88,8 @@ export function applyFailure(taskId: string, error: unknown, kind: TaskKind): vo
   });
 }
 
-/**
- * 把操作回执写回任务
- *
- * 只有回读证据支持时才显示成功
- *
- * @param taskId 任务标识
- * @param receipt 回执
- * @param result 接口返回的操作结果
- */
+/** 把操作回执写回任务 */
 export function applyReceipt(taskId: string, receipt: OperationReceipt, result: OperationResult): void {
-  // 后端卸载回执恒为 uninstalling，展示为已受理、后台清理中
   const uninstallingAccepted = result.state === 'uninstalling' && receipt.outcome === 'accepted';
   useTasks.getState().patch(taskId, {
     status: statusOfReceipt(receipt),

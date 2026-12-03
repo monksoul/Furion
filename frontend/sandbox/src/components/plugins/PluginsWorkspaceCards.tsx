@@ -30,7 +30,7 @@ export interface PluginCountsCardProps {
   rows: PluginRow[];
 }
 
-/** 插件计数：总数、启用、禁用与失败 */
+/** 插件计数 */
 export function PluginCountsCard({ plugins, rows }: PluginCountsCardProps) {
   const t = useTranslations('plugins');
   const overviewT = useTranslations('overview');
@@ -66,7 +66,7 @@ export interface PluginAttentionCardProps {
   locale: string;
 }
 
-/** 待处理：五类待处理计数与入口 */
+/** 待处理 */
 export function PluginAttentionCard({ attention, locale }: PluginAttentionCardProps) {
   const t = useTranslations('plugins');
   const attentionT = useTranslations('plugins.attention');
@@ -160,7 +160,7 @@ export interface PluginQuickActionsCardProps {
   locale: string;
 }
 
-/** 快捷入口：安装、受信作者与观测入口 */
+/** 快捷入口 */
 export function PluginQuickActionsCard({ locale }: PluginQuickActionsCardProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);

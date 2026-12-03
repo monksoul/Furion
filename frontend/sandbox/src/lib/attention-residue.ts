@@ -21,7 +21,7 @@ export interface RestartReasonPresentation {
   nextStepKey: string;
 }
 
-/** `reason` 到下一步文案键；未知值用默认键 */
+/** `reason` 到下一步文案键 */
 const RESTART_NEXT_STEP_KEYS: Record<string, string> = {
   unload: 'nextRestartUnload',
   disable: 'nextRestartDisable',
@@ -29,7 +29,7 @@ const RESTART_NEXT_STEP_KEYS: Record<string, string> = {
   contract: 'nextRestartContract'
 };
 
-/** 残留状态到下一步文案键；未知值用默认键 */
+/** 残留状态到下一步文案键 */
 const RESIDUE_NEXT_STEP_KEYS: Record<string, string> = {
   clean: 'nextResidueClean',
   'no-load-context': 'nextResidueNoLoadContext',
@@ -37,12 +37,7 @@ const RESIDUE_NEXT_STEP_KEYS: Record<string, string> = {
   'leak-suspected': 'nextResidueLeak'
 };
 
-/**
- * 待重启 `reason` 的标签键与下一步键
- *
- * @param reason 后端 `pending-restarts[].reason`
- * @returns 标签键与下一步键
- */
+/** 待重启 `reason` 的标签键与下一步键 */
 export function restartReasonPresentation(reason: string): RestartReasonPresentation {
   return {
     labelKey: enumMessageKey(RESTART_REASON_KEYS, reason),
@@ -50,15 +45,7 @@ export function restartReasonPresentation(reason: string): RestartReasonPresenta
   };
 }
 
-/**
- * 残留状态到标签、备注、语气与下一步
- *
- * `clean` 可能是后端把 `Unknown` 折叠后的值；`no-load-context` 不是干净状态
- *
- * @param status 残留状态
- * @param staleBackup 是否留有升级备份目录
- * @returns 标签键、备注键、下一步键与状态点语气
- */
+/** 残留状态到标签、备注、语气与下一步 */
 export function residuePresentation(status: string, staleBackup: boolean): ResiduePresentation {
   if (status === 'stale-backup' || (status === 'clean' && staleBackup)) {
     return {

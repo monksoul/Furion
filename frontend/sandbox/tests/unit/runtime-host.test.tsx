@@ -14,14 +14,12 @@ import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { stubApi } from '../support/api';
 
-/** 地址查询串由用例控制，组件其余 query 能力保持真实实现。 */
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/query')>();
   return { ...actual, useQueryParams: () => queryState.params };
 });
 
-/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染组件。 */
 function renderConsole(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zhCN}>

@@ -13,12 +13,10 @@ import { SANDBOX_VERSION } from '@/lib/version';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-/** 本次改版新增的关于页文案；用例自带文案，不依赖消息文件的合入时点。 */
 const EXTRA_ABOUT = {
   openSource: '基于开源 Furion 框架构建，管理控制台以插件形式独立发布。'
 } as const;
 
-/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染关于页。 */
 function renderAbout(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ ...zhCN, about: { ...zhCN.about, ...EXTRA_ABOUT } }}>
@@ -46,7 +44,6 @@ describe('关于页版本信息', () => {
     const requested = stubApi([{ path: '/frontend', body: BOOTSTRAP }]);
     renderAbout(<AboutView />);
 
-    // 宿主版本去掉构建元数据，Sandbox 版本来自构建期注入常量。
     expect(await screen.findByText('6.0.0')).toBeInTheDocument();
     expect(await screen.findByText('/furion')).toBeInTheDocument();
     expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
@@ -69,7 +66,6 @@ describe('关于页版本信息', () => {
     renderAbout(<AboutView />);
 
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
-    // 版本区加载不拖住静态资源：控制台版本、许可证与文档入口始终可见。
     expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
     expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);
@@ -89,7 +85,6 @@ describe('关于页版本信息', () => {
     renderAbout(<AboutView />);
 
     expect(await screen.findByText(zhCN.errors.unavailable.message)).toBeInTheDocument();
-    // 版本读取失败只影响远端两项；控制台版本、许可证与文档入口仍然可用。
     expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
     expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);
@@ -107,7 +102,6 @@ describe('关于页版本信息', () => {
     expect(screen.getByText(zhCN.about.bootstrapUnavailable)).toBeInTheDocument();
     expect(requested).toEqual([]);
     expect(screen.queryByText('—')).toBeNull();
-    // 无权限空态仍保留构建期版本、许可证与文档入口。
     expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
     expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);

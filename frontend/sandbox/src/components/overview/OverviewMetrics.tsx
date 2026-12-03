@@ -17,7 +17,7 @@ export interface OverviewMetricsProps {
   locale: string;
 }
 
-/** 插件规模指标带，显示插件总数、运行中、已禁用和异常数 */
+/** 插件规模指标带 */
 export function OverviewMetrics({ locale }: OverviewMetricsProps) {
   const t = useTranslations('overview');
   const plugins = usePlugins();

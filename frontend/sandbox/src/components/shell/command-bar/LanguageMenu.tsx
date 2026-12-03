@@ -14,7 +14,7 @@ export interface LanguageMenuProps {
   locale: AppLocale;
 }
 
-/** 语言菜单，切换语言会整页跳转 */
+/** 语言菜单 */
 export function LanguageMenu({ locale }: LanguageMenuProps) {
   const t = useTranslations('commandBar');
   const items = languageOptions(

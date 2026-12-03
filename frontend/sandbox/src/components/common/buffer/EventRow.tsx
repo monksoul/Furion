@@ -11,9 +11,9 @@ import type { EventRow } from '@/lib/api/schemas';
 
 /** 事件行插件列属性 */
 export interface EventPluginCellProps {
-  /** 事件发布者插件标识；宿主自身事件为 null */
+  /** 事件发布者插件标识 */
   publisherId: string | null;
-  /** 事件目标插件标识；普通事件为 null */
+  /** 事件目标插件标识 */
   targetId: string | null;
   /** 宿主范围文案 */
   hostLabel: string;
@@ -21,7 +21,7 @@ export interface EventPluginCellProps {
   publisherLabel: string;
 }
 
-/** 事件行的插件列，显示主标识和发布者 */
+/** 事件行的插件列 */
 export function EventPluginCell({ publisherId, targetId, hostLabel, publisherLabel }: EventPluginCellProps) {
   const identity = eventPluginIdentity(publisherId, targetId, hostLabel);
   return (
@@ -46,14 +46,14 @@ export interface EventFeedRowProps {
   hostLabel: string;
 }
 
-/** 把事件的标识拼成单行主体：目标优先，发布者不同时以左箭头补充 */
+/** 把事件的标识拼成单行主体 */
 function eventSubject(event: EventRow, hostLabel: string): string {
   const publisher = event.pluginId === BRAIN_PUBLISHER_ID ? hostLabel : event.pluginId ?? hostLabel;
   const target = event.targetPluginId === BRAIN_PUBLISHER_ID ? hostLabel : event.targetPluginId ?? null;
   return target === null || target === publisher ? publisher : target + ' ← ' + publisher;
 }
 
-/** 单条事件行，显示级别、消息、类型、主体和时间 */
+/** 单条事件行 */
 export function EventFeedRow({ event, locale, hostLabel }: EventFeedRowProps) {
   const levelLabel = useLogLevelLabel();
   return (

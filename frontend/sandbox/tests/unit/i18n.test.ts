@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import en from '../../messages/en.json';
 import zhCN from '../../messages/zh-CN.json';
 
-/** 把嵌套文案对象拍平成点分 key，数组按叶子处理（当前文案没有数组）。 */
 function flatten(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [prefix];
   return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
@@ -10,7 +9,6 @@ function flatten(value: unknown, prefix = ''): string[] {
   );
 }
 
-/** 本次新增契约能力的文案 key，中英必须同步存在。 */
 const NEW_KEYS = [
   'observe.filterEventType',
   'observe.filterEventTypePlaceholder',

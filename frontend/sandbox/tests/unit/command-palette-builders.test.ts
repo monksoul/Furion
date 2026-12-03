@@ -37,7 +37,6 @@ const NO_PERMISSIONS: CommandPermissions = {
   observabilityView: false
 };
 
-/** 构造命令动作桩，`go` 记录跳转路径。 */
 function commandActions(): CommandActions {
   return {
     go: vi.fn(),
@@ -48,7 +47,6 @@ function commandActions(): CommandActions {
   };
 }
 
-/** 用固定翻译与权限构建命令；翻译函数返回键名，便于按 id 断言。 */
 function commands(permissions: Partial<CommandPermissions> = {}, selectedId: string | null = null, actions: CommandActions = commandActions()): PaletteCommand[] {
   return buildCommands({
     t: (key) => key,
@@ -61,7 +59,6 @@ function commands(permissions: Partial<CommandPermissions> = {}, selectedId: str
   });
 }
 
-/** 取命令 id 列表。 */
 function ids(list: PaletteCommand[]): string[] {
   return list.map((command) => command.id);
 }

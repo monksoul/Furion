@@ -20,22 +20,20 @@ import { useWideDesktop } from '@/lib/media';
 import { signOut } from '@/lib/auth/sign-out';
 import { useSession } from '@/stores/session';
 
-/** 账户页属性 */
+/** 璐︽埛椤靛睘鎬?*/
 interface AccountViewProps {
-  /** 当前语言 */
+  /** 褰撳墠璇█ */
   locale: string;
 }
 
-/** 账户页，显示身份、权限、偏好和改密区块 */
+/** 璐︽埛椤?*/
 export function AccountView({ locale }: AccountViewProps) {
   const t = useTranslations('account');
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
   const wide = useWideDesktop();
-  // 退出登录请求进行中：按钮显示加载态，同时挡住重复点击
   const [signingOut, setSigningOut] = useState(false);
 
-  /** 退出登录并回到登录页；进行中直接返回 */
   const signOutNow = async (): Promise<void> => {
     if (signingOut) return;
     setSigningOut(true);
@@ -68,7 +66,6 @@ export function AccountView({ locale }: AccountViewProps) {
     <PageLayout
       title={t('title')}
       description={t('subtitle')}
-
     >
       <VStack gap={0}>
         <AccountIdentitySection

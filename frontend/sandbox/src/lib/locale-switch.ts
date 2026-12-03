@@ -6,16 +6,7 @@ export function alternateLocale(locale: string): AppLocale {
   return locale === 'zh-CN' ? 'en' : 'zh-CN';
 }
 
-/**
- * 把路径里的语言段换成目标语言
- *
- * 只改整段匹配的首个语言段
- *
- * @param pathname 原路径
- * @param from 原语言
- * @param to 目标语言
- * @returns 替换后的路径，路径里没有语言段时原样返回
- */
+/** 把路径里的语言段换成目标语言 */
 export function swapLocalePath(pathname: string, from: string, to: string): string {
   const segments = pathname.split('/');
   const index = segments.indexOf(from);
@@ -24,14 +15,7 @@ export function swapLocalePath(pathname: string, from: string, to: string): stri
   return segments.join('/');
 }
 
-/**
- * 把查询串里的 returnTo 语言段换成目标语言
- *
- * @param search 原查询串，带前导问号
- * @param from 原语言
- * @param to 目标语言
- * @returns 处理后的查询串，没有 returnTo 时原样返回
- */
+/** 把查询串里的 returnTo 语言段换成目标语言 */
 function swapReturnToLocale(search: string, from: string, to: string): string {
   if (!search.includes('returnTo=')) return search;
   const params = new URLSearchParams(search);
@@ -41,14 +25,7 @@ function swapReturnToLocale(search: string, from: string, to: string): string {
   return '?' + params.toString();
 }
 
-/**
- * 记住语言偏好并整页切换到目标语言
- *
- * 保留当前路径、查询串、锚点与 `returnTo`
- *
- * @param locale 当前语言
- * @param target 目标语言，默认取另一种受支持的语言
- */
+/** 记住语言偏好并整页切换到目标语言 */
 export function switchLocale(locale: string, target: string = alternateLocale(locale)): void {
   if (!isAppLocale(target)) return;
   persistLocale(target);

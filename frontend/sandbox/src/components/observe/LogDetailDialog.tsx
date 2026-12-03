@@ -15,7 +15,7 @@ import type { LogRow } from '@/lib/api/schemas';
 
 /** 日志详情对话框属性 */
 export interface LogDetailDialogProps {
-  /** 当前查看的日志，null 时关闭 */
+  /** 当前查看的日志 */
   log: LogRow | null;
   /** 当前语言 */
   locale: string;

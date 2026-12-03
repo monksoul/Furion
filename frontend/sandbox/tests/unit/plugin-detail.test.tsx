@@ -8,10 +8,8 @@ import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn }
 import type { ApiRoute } from '../support/api';
 import { stubApi } from '../support/api';
 
-// 图标底板使用 StyleX 源码，vitest 不编译 .stylex.ts；这里只替换样式对象。
 vi.mock('@/components/plugins/plugin-icon.stylex', () => ({ pluginIconTile: {} }));
 
-/** 构造插件详情模拟载荷。 */
 function pluginDetail(options: { source?: 'installed' | 'developer'; system?: boolean; state?: string; failure?: string | null } = {}) {
   return {
     identity: {
@@ -53,7 +51,6 @@ function pluginDetail(options: { source?: 'installed' | 'developer'; system?: bo
   };
 }
 
-/** 插件健康模拟载荷。 */
 const HEALTH = {
   pluginId: 'demo',
   status: 'healthy',
@@ -61,7 +58,6 @@ const HEALTH = {
   checks: [{ name: 'database', status: 'healthy', description: 'ok', durationMs: 1, kernel: false }]
 };
 
-/** 空台账：没有待重启、待清理与残留报告。 */
 const EMPTY_LEDGERS: ApiRoute[] = [
   { path: '/plugins/pending-restarts', body: [] },
   { path: '/plugins/pending-cleanup', body: [] },
@@ -69,7 +65,6 @@ const EMPTY_LEDGERS: ApiRoute[] = [
   { path: '/plugins/residue', body: [] }
 ];
 
-/** 详情、列表、健康与台账的路由表；具体路径排在宽泛路径之前。 */
 function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMPTY_LEDGERS) {
   return [
     { path: '/plugins/demo/health', body: HEALTH },
@@ -94,7 +89,6 @@ function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMP
   ];
 }
 
-/** 渲染插件详情。 */
 function renderDetail(options: { action?: string; onActionHandled?: () => void } = {}) {
   const onActionHandled = options.onActionHandled ?? vi.fn();
   renderWithIntl(
@@ -109,17 +103,11 @@ function renderDetail(options: { action?: string; onActionHandled?: () => void }
   return { onActionHandled };
 }
 
-/** 打开详情头部的「更多」菜单并返回菜单节点。 */
 async function openMoreMenu(): Promise<HTMLElement> {
   await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.more }));
   return screen.findByRole('menu');
 }
 
-/**
- * 菜单项的可访问名匹配。
- *
- * 禁用项会把「原因」并入可访问名，因此按前缀匹配动作名称。
- */
 function menuItemName(label: string): RegExp {
   return new RegExp('^' + label);
 }
@@ -233,7 +221,6 @@ describe('插件详情动作显隐', () => {
     expect(screen.getByText('Activation failed: dependency missing')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.failureViewEvents })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.failureReEnable })).toBeInTheDocument();
-    // 失败插件的主操作是重新启用，失败摘要里另给一个同名入口。
     expect(screen.getByRole('button', { name: zhCN.plugins.actions.enable })).toBeInTheDocument();
   });
 });
@@ -267,7 +254,6 @@ describe('插件详情运行状态条', () => {
     expect(screen.getByText(zhCN.plugins.attention.reasonUpgrade)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.runtimeNextRestart)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.runtimeNextCleanup)).toBeInTheDocument();
-    // 残留报告为 clean 时只陈述报告范围，不能被说成零残留。
     expect(screen.getByText(zhCN.plugins.runtimeNextResidueClean)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
   });

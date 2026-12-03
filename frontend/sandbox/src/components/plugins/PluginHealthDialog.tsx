@@ -15,7 +15,7 @@ import { AppDialog } from '@/components/common/AppDialog';
 
 /** 插件健康详情对话框属性 */
 interface PluginHealthDialogProps {
-  /** 打开的插件 ID，null 时关闭 */
+  /** 打开的插件 ID */
   pluginId: string | null;
   /** 当前语言 */
   locale: string;
@@ -23,13 +23,12 @@ interface PluginHealthDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** 插件健康详情对话框：整体状态与检查项表格 */
+/** 插件健康详情对话框 */
 export function PluginHealthDialog({ pluginId, locale, onOpenChange }: PluginHealthDialogProps) {
   const t = useTranslations('plugins.attention');
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
   const health = usePluginHealth(pluginId);
-  // 只展示 pluginId 匹配的载荷
   const payload = health.data !== undefined && health.data.pluginId === pluginId ? health.data : undefined;
   const checks = payload?.checks ?? [];
   const open = pluginId !== null;

@@ -12,7 +12,6 @@ import {
   stubFetchRoutes
 } from './task-actions-harness';
 
-/** 取当前唯一任务。 */
 function onlyTask() {
   return useTasks.getState().tasks[0];
 }

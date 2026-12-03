@@ -13,7 +13,7 @@ import type { AuditEntry } from '@/lib/api/schemas';
 
 /** 审计记录表格属性 */
 export interface AuditsTableProps {
-  /** 审计记录，按时间从新到旧 */
+  /** 审计记录 */
   entries: AuditEntry[];
   /** 当前语言 */
   locale: string;

@@ -5,14 +5,10 @@ import { useEffect, useRef } from 'react';
 /** `/` 快捷键派发的自定义事件名 */
 export const FOCUS_SEARCH_EVENT = 'furion:focus-search';
 
-/** 已挂载的搜索焦点目标数量；为 0 时全局快捷键回退到命令面板 */
+/** 已挂载的搜索焦点目标数量 */
 const registered = new Set<symbol>();
 
-/**
- * 主内容区里可聚焦的搜索控件
- *
- * @returns 第一个可用的 combobox 或输入框；找不到时为 null
- */
+/** 主内容区里可聚焦的搜索控件 */
 function fallbackTarget(): HTMLElement | null {
   if (typeof document === 'undefined') return null;
   const root = document.querySelector('main') ?? document.body;
@@ -21,15 +17,7 @@ function fallbackTarget(): HTMLElement | null {
   return root.querySelector<HTMLElement>('input:not([type="hidden"]):not([disabled])');
 }
 
-/**
- * 当前页面的搜索或筛选控件响应全局 `/` 快捷键
- *
- * 传入 `ref` 时优先用它作为目标；输入框会全选文本
- * 不传时回退到主内容区第一个 combobox 或输入框
- * 没有目标时由 `useKeyboardShortcuts` 打开命令面板
- *
- * @param ref 可选的搜索控件引用
- */
+/** 当前页面的搜索或筛选控件响应全局 `/` 快捷键 */
 export function useFocusSearch(ref?: React.RefObject<HTMLElement | null>): void {
   const id = useRef<symbol>(Symbol('focus-search'));
 
@@ -50,11 +38,7 @@ export function useFocusSearch(ref?: React.RefObject<HTMLElement | null>): void 
   }, [ref]);
 }
 
-/**
- * 当前页面是否注册了可聚焦的搜索目标
- *
- * @returns 至少注册了一个目标时为 true
- */
+/** 当前页面是否注册了可聚焦的搜索目标 */
 export function hasFocusSearchTarget(): boolean {
   return registered.size > 0;
 }

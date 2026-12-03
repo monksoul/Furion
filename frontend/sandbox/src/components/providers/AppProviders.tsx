@@ -43,13 +43,12 @@ interface AppProvidersProps {
   children: React.ReactNode;
 }
 
-/** 控制台共享的客户端运行时：主题、SWR、偏好、任务与会话 */
+/** 控制台共享的客户端运行时 */
 export function AppProviders({ locale, children }: AppProvidersProps) {
   setRequestCulture(locale);
   const booted = useRef(false);
   const mode: ThemeMode = usePreferences((state) => state.theme);
 
-  /* 首帧前把已保存的主题模式写回 store */
   useLayoutEffect(() => {
     let stored: string | null;
     try {

@@ -6,7 +6,6 @@ import { HealthChecks } from '@/components/common/health/HealthChecks';
 import { ApiError } from '@/lib/errors';
 import { renderWithIntl } from '../support/render';
 
-/** 覆盖健康、降级与内核检查的固定检查项。 */
 const CHECKS = [
   { name: 'database', status: 'degraded', description: 'slow query', durationMs: 12.5, kernel: false },
   { name: 'self', status: 'healthy', description: null, durationMs: 0.4, kernel: true }
@@ -93,7 +92,6 @@ describe('健康检查渲染', () => {
     expect(within(databaseRow).getByText('slow query')).toBeInTheDocument();
     expect(within(databaseRow).getByText('12.5 ms')).toBeInTheDocument();
 
-    // 说明为空的检查项显示统一占位符，不渲染 null。
     const selfRow = screen.getByRole('row', { name: /self/ });
     expect(within(selfRow).getByText('无')).toBeInTheDocument();
     expect(screen.queryByText('null')).not.toBeInTheDocument();

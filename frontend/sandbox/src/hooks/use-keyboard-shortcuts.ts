@@ -12,23 +12,14 @@ import { useUi } from '@/stores/ui';
 /** 按下 G 之后等待第二个键的时间 */
 const CHORD_TIMEOUT_MS = 1200;
 
-/**
- * 事件目标是否是可输入控件
- *
- * @param target 键盘事件目标
- * @returns 输入框、文本域、下拉框或可编辑区域内为 true
- */
+/** 事件目标是否是可输入控件 */
 function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName.toLowerCase();
   return tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
 }
 
-/**
- * 当前是否有打开的对话框或抽屉
- *
- * @returns 有打开的 dialog 元素时为 true
- */
+/** 当前是否有打开的对话框或抽屉 */
 function hasOpenDialog(): boolean {
   return document.querySelector('dialog[open]') !== null;
 }
@@ -39,14 +30,7 @@ interface ShortcutOptions {
   locale: AppLocale;
 }
 
-/**
- * 全局控制台快捷键
- *
- * 支持 Ctrl/Cmd+K、`/`、`?` 与 G 后接 O/P/R/E
- * 输入控件与已打开的 Dialog 内不响应；Esc 交给 Astryx 的层栈
- *
- * @param props.locale 当前语言
- */
+/** 全局控制台快捷键 */
 export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
   const router = useRouter();
   const base = useAdminBase(locale);
@@ -54,12 +38,6 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
   const chordUntil = useRef(0);
 
   useEffect(() => {
-    /**
-     * 按能力跳转到工作区
-     *
-     * @param workspace 工作区标识
-     * @returns 已发起跳转时为 true
-     */
     const navigate = (workspace: Workspace): boolean => {
       if (workspace === 'plugins' && account?.capabilities.pluginsView !== true) return false;
       if (workspace === 'runtime' && account?.capabilities.settingsView !== true && account?.capabilities.hostRestart !== true) return false;
@@ -86,7 +64,6 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
 
       if (key === '/') {
         event.preventDefault();
-        // 当前页没有搜索或筛选控件时，`/` 回退到命令面板
         if (hasFocusSearchTarget()) {
           window.dispatchEvent(new Event(FOCUS_SEARCH_EVENT));
         } else {

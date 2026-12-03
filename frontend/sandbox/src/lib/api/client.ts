@@ -5,7 +5,7 @@ import { expireSession, getAccessToken, renewAccessToken } from '@/lib/auth/sess
 
 /** 管理 API 请求选项 */
 interface RequestOptions {
-  /** HTTP 方法，默认 GET */
+  /** HTTP 方法 */
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** 请求体 */
   body?: BodyInit | null;
@@ -13,13 +13,13 @@ interface RequestOptions {
   headers?: Record<string, string>;
   /** 调用方取消信号 */
   signal?: AbortSignal;
-  /** 超时毫秒数，默认 30 秒 */
+  /** 超时毫秒数 */
   timeoutMs?: number;
-  /** 匿名请求，不附带访问令牌 */
+  /** 匿名请求 */
   anonymous?: boolean;
-  /** 401 时是否尝试续期，默认 true */
+  /** 401 时是否尝试续期 */
   retryAuth?: boolean;
-  /** 显式内容类型；省略时不设置 */
+  /** 显式内容类型 */
   contentType?: string;
 }
 
@@ -27,18 +27,14 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
-/**
- * 判断是否为请求超时
- *
- * 部分运行环境把 `AbortSignal.timeout` 的拒绝归入 `AbortError`
- */
+/** 判断是否为请求超时 */
 function isTimeoutError(error: unknown): boolean {
   if (!(error instanceof DOMException)) return false;
   return error.name === 'TimeoutError'
     || (error.name === 'AbortError' && typeof error.message === 'string' && error.message.toLowerCase().includes('timeout'));
 }
 
-/** 发送一次 HTTP 请求，合并调用方信号与超时 */
+/** 发送一次 HTTP 请求 */
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.contentType !== undefined) headers['Content-Type'] = options.contentType;
@@ -75,16 +71,7 @@ function sessionRenewalError(): ApiError {
   });
 }
 
-/**
- * 发送带 Bearer 认证的管理 API 请求
- *
- * 没有令牌时先续期；401 时换新令牌并重试一次。令牌被拒会清除会话
- *
- * @param path 相对 API 基地址的路径
- * @param options 请求方法、请求体、超时、取消信号与匿名标记
- * @returns JSON 或纯文本；204 时返回 undefined
- * @throws ApiError 网络、超时、取消与 HTTP 错误
- */
+/** 发送带 Bearer 认证的管理 API 请求 */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   try {
     if (options.anonymous !== true && getAccessToken() === null && options.retryAuth !== false) {

@@ -28,7 +28,7 @@ export interface HealthSnapshotProps {
   locale: string;
 }
 
-/** 健康面板，显示宿主检查项和健康异常的插件 */
+/** 健康面板 */
 export function HealthSnapshot({ locale }: HealthSnapshotProps) {
   const t = useTranslations('overview');
   const healthLabel = useHealthLabel();

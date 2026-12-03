@@ -11,7 +11,6 @@ import { SANDBOX_PERMISSIONS } from '@/lib/authz';
 import { useSession } from '@/stores/session';
 import { resetConsoleSession, signIn } from '../support/render';
 
-/** 本次改版新增的账户文案；用例自带文案，不依赖消息文件的合入时点。 */
 const EXTRA_ACCOUNT = {
   groupPlugins: '插件',
   groupHealth: '健康',
@@ -21,7 +20,6 @@ const EXTRA_ACCOUNT = {
   permissionSource: '权限码来自访问令牌的 furion:permission 声明；以下能力由权限码派生，最终由服务端裁决。'
 } as const;
 
-/** 能力分组与 14 项标签的期望顺序。 */
 const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }> = [
   {
     name: EXTRA_ACCOUNT.groupPlugins,
@@ -43,7 +41,6 @@ const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }
   { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostRestart] }
 ];
 
-/** 用中英文案、独立 SWR 缓存与 Astryx 层级容器渲染账户页。 */
 function renderAccount(ui: ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ ...zhCN, account: { ...zhCN.account, ...EXTRA_ACCOUNT } }}>
