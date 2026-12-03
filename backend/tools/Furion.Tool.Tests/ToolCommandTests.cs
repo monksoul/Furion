@@ -880,6 +880,7 @@ public sealed partial class ToolCommandTests
     /// 验证子进程同时写满 stdout 与 stderr 时仍能读完。
     /// 两个输出流并发读取，取消时终止整棵进程树。
     /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task ProcessRunner_HandlesLargeStandardError(CancellationToken cancellationToken)
     {

@@ -228,6 +228,7 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <summary>
     /// 在插件边界限时构造一次服务实例
     /// </summary>
+    /// <typeparam name="T">构造出的实例类型</typeparam>
     /// <param name="activate">构造回调</param>
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="phase">激活阶段</param>

@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -16,7 +17,7 @@ namespace Furion.Identity.Security;
 /// <remarks>
 /// 显式配置优先，未配置且文件不存在时生成 32 个随机字节并持久化。
 /// 重启后继续使用同一密钥，换密钥后旧令牌失效。
-/// 密钥文件非法或不可读时抛错，不静默重建。
+/// 共享冲突时先按 2 秒窗口重试，仍失败则抛错，不静默重建。
 /// </remarks>
 internal static class FurionIdentitySigningSecretStore
 {
@@ -29,6 +30,11 @@ internal static class FurionIdentitySigningSecretStore
     /// 密钥最少字节数
     /// </summary>
     public const int MinimumSecretBytes = 32;
+
+    /// <summary>
+    /// 读取密钥的共享冲突重试窗口，2 秒
+    /// </summary>
+    private static readonly TimeSpan s_readRetryWindow = TimeSpan.FromSeconds(2);
 
     /// <summary>
     /// 首次落盘的进程内同步锁
@@ -108,7 +114,7 @@ internal static class FurionIdentitySigningSecretStore
         string secret;
         try
         {
-            secret = File.ReadAllText(path).Trim();
+            secret = ReadAllTextWithRetry(path).Trim();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -126,6 +132,44 @@ internal static class FurionIdentitySigningSecretStore
 
         return secret;
     }
+
+    /// <summary>
+    /// 共享冲突时在窗口内重试的文本读取
+    /// </summary>
+    /// <remarks>
+    /// 只重试共享冲突，其他读取失败立即抛出。
+    /// 窗口耗尽后抛出最后一次共享冲突异常。
+    /// </remarks>
+    /// <param name="path">文件路径</param>
+    /// <returns>文件文本</returns>
+    /// <exception cref="IOException">共享冲突重试耗尽或其他读取失败时抛出</exception>
+    /// <exception cref="UnauthorizedAccessException">文件没有读取权限时抛出</exception>
+    private static string ReadAllTextWithRetry(string path)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var spinner = new SpinWait();
+        while (true)
+        {
+            try
+            {
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                return reader.ReadToEnd();
+            }
+            catch (IOException exception) when (stopwatch.Elapsed < s_readRetryWindow && IsSharingViolation(exception))
+            {
+                spinner.SpinOnce(sleep1Threshold: 20);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 判断异常是否为 Windows 的共享冲突
+    /// </summary>
+    /// <param name="exception">文件读取异常</param>
+    /// <returns>共享冲突返回真</returns>
+    private static bool IsSharingViolation(IOException exception) =>
+        (exception.HResult & 0xFFFF) is 32 or 33;
 
     /// <summary>
     /// 独占写入密钥并收紧文件权限

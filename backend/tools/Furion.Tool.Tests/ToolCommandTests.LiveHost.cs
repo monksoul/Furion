@@ -23,6 +23,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证安装、升级、禁用、启用、卸载在真实宿主上闭环
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task LiveHost_InstallUpgradeDisableEnableUninstall_RoundTrip(CancellationToken cancellationToken)
@@ -51,6 +52,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证降级未显式放行时被宿主拒绝且提示 --allow-downgrade
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task LiveHost_UpgradeDowngradeWithoutFlag_Exits7_AndNamesAllowDowngrade(CancellationToken cancellationToken)
@@ -75,6 +77,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证 --remove-data 删除插件数据目录，不带开关时保留
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task LiveHost_UninstallRemoveData_DeletesPluginDataDirectory(CancellationToken cancellationToken)
@@ -107,6 +110,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证 diagnose 对干净的真实宿主返回成功
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task LiveHost_DiagnoseClean_ReturnsSuccess(CancellationToken cancellationToken)
@@ -122,6 +126,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 打包两次同输入与同签名时间得到字节一致产物
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task Pack_SignedAtFixed_ProducesByteIdenticalPackage(CancellationToken cancellationToken)
@@ -373,6 +378,10 @@ public sealed partial class ToolCommandTests
         /// <summary>
         /// 启动真实样例宿主
         /// </summary>
+        /// <remarks>
+        /// 没有内置插件包且未配置开发来源时，回退到仓库内身份与沙箱插件的构建输出。
+        /// </remarks>
+        /// <param name="cancellationToken">取消令牌</param>
         /// <returns>已就绪的宿主</returns>
         public static async Task<RealToolHost> StartAsync(CancellationToken cancellationToken)
         {
@@ -406,7 +415,22 @@ public sealed partial class ToolCommandTests
             startInfo.Environment["ASPNETCORE_URLS"] = baseUrl;
             startInfo.Environment["Furion__PluginHost__DataDirectory"] = dataDirectory;
             startInfo.Environment["Furion__PluginHost__InstallDirectory"] = installDirectory;
-            startInfo.Environment["Furion__PluginHost__BundledDirectory"] = Path.Combine(hostDirectory, "furion-bundled");
+            var bundledDirectory = Path.Combine(hostDirectory, "furion-bundled");
+            startInfo.Environment["Furion__PluginHost__BundledDirectory"] = bundledDirectory;
+            if ((!Directory.Exists(bundledDirectory) || Directory.EnumerateFiles(bundledDirectory, "*.fpkg").Any() == false)
+                && !startInfo.Environment.ContainsKey(FurionDefaults.DeveloperPathsVariable))
+            {
+                var pluginRoot = Path.Combine(repositoryRoot, "backend", "plugins");
+                var developerPaths = new[]
+                {
+                    Path.Combine(pluginRoot, "Furion.Identity", "Furion.Identity", "bin", configuration, "net11.0"),
+                    Path.Combine(pluginRoot, "Furion.Sandbox", "Furion.Sandbox", "bin", configuration, "net11.0")
+                }.Where(Directory.Exists).ToArray();
+                if (developerPaths.Length > 0)
+                {
+                    startInfo.Environment[FurionDefaults.DeveloperPathsVariable] = string.Join(Path.PathSeparator, developerPaths);
+                }
+            }
             startInfo.Environment["Furion__PluginHost__PackageTrustPolicy"] = "Warn";
             startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
             var process = Process.Start(startInfo)!;
@@ -540,11 +564,18 @@ public sealed partial class ToolCommandTests
         }
 
         /// <summary>
-        /// 等待宿主管理面就绪
+        /// 等待宿主开始应答
         /// </summary>
+        /// <remarks>
+        /// 4xx 响应含未挂管理控制台时的 404，视为已应答。
+        /// 5xx 视为未就绪并抛错。
+        /// </remarks>
         /// <param name="client">HTTP 客户端</param>
         /// <param name="process">宿主进程</param>
         /// <param name="cancellationToken">取消令牌</param>
+        /// <exception cref="InvalidOperationException">宿主进程退出或管理面返回 5xx 时抛出</exception>
+        /// <exception cref="TimeoutException">120 秒内没有收到响应时抛出</exception>
+        /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
         private static async Task WaitReadyAsync(HttpClient client, Process process, CancellationToken cancellationToken)
         {
             var deadline = DateTime.UtcNow.AddSeconds(120);
@@ -558,10 +589,12 @@ public sealed partial class ToolCommandTests
                 try
                 {
                     using var response = await client.GetAsync("/furion/");
-                    if (response.StatusCode == HttpStatusCode.OK)
+                    if ((int)response.StatusCode >= 500)
                     {
-                        return;
+                        throw new InvalidOperationException("The sample host management surface returned status " + (int)response.StatusCode + ".");
                     }
+
+                    return;
                 }
                 catch (HttpRequestException)
                 {

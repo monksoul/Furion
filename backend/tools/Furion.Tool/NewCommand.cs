@@ -69,7 +69,7 @@ internal static class NewCommand
             return CliExitCodes.IOError;
         }
 
-        var dotnetArgs = new List<string> { "new", TemplateShortName, "-n", settings.Name };
+        var dotnetArgs = new List<string> { "new", TemplateShortName, "-n", settings.Name, "--no-update-check" };
         if (!string.IsNullOrWhiteSpace(settings.Output))
         {
             dotnetArgs.Add("-o");

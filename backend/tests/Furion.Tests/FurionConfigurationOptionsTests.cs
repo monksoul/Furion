@@ -29,6 +29,7 @@ public sealed class FurionConfigurationOptionsTests
     /// <summary>
     /// 验证文件与内存保存方式不抛异常
     /// </summary>
+    /// <param name="persistence">保存方式</param>
     [Test]
     [Arguments(FurionConfigurationPersistence.File)]
     [Arguments(FurionConfigurationPersistence.Memory)]

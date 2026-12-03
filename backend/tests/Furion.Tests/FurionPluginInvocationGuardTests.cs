@@ -33,8 +33,9 @@ public sealed class FurionPluginInvocationGuardTests
     /// <summary>
     /// 验证连续超时达阈值后请求失败且不再执行
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task InvokeAsync_RepeatedTimeouts_QuarantinesAndStopsSpawning()
+    public async Task InvokeAsync_RepeatedTimeouts_QuarantinesAndStopsSpawning(CancellationToken cancellationToken)
     {
         const string pluginId = "spinning-plugin";
         var options = new FurionOptions { PluginCall = new FurionPluginCallOptions { InvocationTimeout = TimeSpan.FromMilliseconds(50) } };
@@ -62,6 +63,12 @@ public sealed class FurionPluginInvocationGuardTests
             await middleware.InvokeAsync(quarantined);
 
             await Assert.That(quarantined.Response.StatusCode).IsEqualTo(StatusCodes.Status504GatewayTimeout);
+            var deadline = Stopwatch.StartNew();
+            while (Volatile.Read(ref invocations) < FurionInvocationTimeoutQuarantine.Threshold && deadline.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(20, cancellationToken);
+            }
+
             await Assert.That(invocations).IsEqualTo(FurionInvocationTimeoutQuarantine.Threshold);
         }
         finally
