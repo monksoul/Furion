@@ -22,7 +22,7 @@ public sealed class FurionPluginFailedEvent : FurionPluginEvent
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="error">失败摘要</param>
-    /// <param name="errorCode">失败错误码，默认 plugin.activation_failed</param>
+    /// <param name="errorCode">失败错误码，默认 <c>plugin.activation_failed</c></param>
     /// <exception cref="ArgumentException">失败错误码为空或只含空白时抛出</exception>
     public FurionPluginFailedEvent(string pluginId, string error, string errorCode = FurionDefaults.PluginActivationFailedCode) : base(pluginId)
     {

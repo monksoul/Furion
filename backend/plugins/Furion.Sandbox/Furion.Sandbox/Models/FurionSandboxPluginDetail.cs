@@ -96,7 +96,7 @@ public sealed record FurionSandboxPluginAbout(
 /// 插件部署形状
 /// </summary>
 /// <remarks>
-/// 形状取值 inProcess、process 或 frontend。
+/// 形状取值 <c>inProcess</c>、<c>process</c> 或 <c>frontend</c>。
 /// </remarks>
 /// <param name="Shape">插件形状标识</param>
 /// <param name="Slot">路由挂载槽位</param>

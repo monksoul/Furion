@@ -8,7 +8,7 @@ namespace Furion;
 /// 宿主生命周期选项
 /// </summary>
 /// <remarks>
-/// 含启动、准备、就绪与旧实例退出等待预算。
+/// 含启动、准备、就绪信号与旧实例退出的等待预算。
 /// 配置节 <c>Furion:HostLifecycle</c>。
 /// </remarks>
 public sealed class FurionHostLifecycleOptions
@@ -85,7 +85,8 @@ public sealed class FurionHostLifecycleOptions
     /// 新实例等待旧实例退出的上限
     /// </summary>
     /// <remarks>
-    /// 默认 120 秒，取值须大于 0 且不超过 10 分钟。
+    /// 默认 120 秒，新进程会按插件停机上限抬高实际等待。
+    /// 取值须大于 0 且不超过 10 分钟。
     /// 配置键 <c>Furion:HostLifecycle:ShutdownWaitTimeout</c>。
     /// </remarks>
     public TimeSpan ShutdownWaitTimeout

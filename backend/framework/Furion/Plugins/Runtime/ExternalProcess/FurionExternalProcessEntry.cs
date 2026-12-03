@@ -261,7 +261,7 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
     /// 逐行读取一个输出流并转发
     /// </summary>
     /// <remarks>
-    /// 固定 4096 字符读缓冲，单行超过 16384 字符的部分丢弃，内存不随超长行增长。
+    /// 单行超过 16384 字符的部分丢弃，内存不随超长行增长。
     /// </remarks>
     /// <param name="reader">子进程输出流读取器</param>
     /// <param name="capture">这个输出流的计数状态</param>

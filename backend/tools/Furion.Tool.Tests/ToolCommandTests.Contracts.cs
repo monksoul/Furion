@@ -24,8 +24,7 @@ public sealed partial class ToolCommandTests
     /// 验证非法 PEM 私钥返回签名材料错误退出码与冻结错误码
     /// </summary>
     /// <remarks>
-    /// 退出码 4 表示签名材料错误，该类失败冻结为 plugin.signing_key_invalid。
-    /// 修复前该输入落到兜底分支，返回 1 与 cli.internal_failure。
+    /// 退出码 4 表示签名材料错误，这类失败冻结为 <c>plugin.signing_key_invalid</c>。
     /// </remarks>
     [Test]
     public async Task Pack_InvalidPemFile_Exits4WithSigningKeyInvalid()
@@ -166,7 +165,6 @@ public sealed partial class ToolCommandTests
     /// <param name="listener">监听器</param>
     /// <param name="accepted">已接受的连接</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>接受循环任务，停止监听后结束</returns>
     private static async Task AcceptAndHoldAsync(TcpListener listener, List<TcpClient> accepted, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)

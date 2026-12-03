@@ -157,9 +157,6 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
     }
 
     /// <inheritdoc />
-    /// <remarks>
-    /// 用单条原子自增更新失败次数。
-    /// </remarks>
     /// <exception cref="ArgumentNullException">用户为空时抛出</exception>
     public async Task<int> IncrementAccessFailedCountAsync(FurionIdentityUser user, CancellationToken cancellationToken)
     {

@@ -496,10 +496,10 @@ public sealed class FurionPagesPluginTests
     }
 
     /// <summary>
-    /// 验证页面级空 [Authorize] 未登录返回 401
+    /// 验证页面级空 <c>[Authorize]</c> 未登录返回 401
     /// </summary>
     /// <remarks>
-    /// 页面类型上只写空 [Authorize] 时按 FurionBearer 方案质询。
+    /// 页面类型上只写空 <c>[Authorize]</c> 时按 <c>FurionBearer</c> 方案质询。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

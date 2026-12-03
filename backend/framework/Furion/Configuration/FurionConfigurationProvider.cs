@@ -587,7 +587,7 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     }
 
     /// <summary>
-    /// 子键排序，纯数字子键按数值比较
+    /// 配置子键排序规则
     /// </summary>
     /// <remarks>
     /// 纯数字子键按数值比较，其余按不区分大小写的序数比较。

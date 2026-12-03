@@ -176,7 +176,7 @@ public sealed class FurionIdentityManagementTests
     /// 可赋值的请求上下文访问器
     /// </summary>
     /// <remarks>
-    /// 测试按需给 HttpContext 赋值。
+    /// 测试按需给 <see cref="HttpContext" /> 赋值。
     /// </remarks>
     private sealed class MutableHttpContextAccessor : IHttpContextAccessor
     {

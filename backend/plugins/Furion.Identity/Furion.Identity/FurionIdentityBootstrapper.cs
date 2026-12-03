@@ -18,7 +18,7 @@ namespace Furion.Identity;
 /// 身份域启动准备与初始管理员创建
 /// </summary>
 /// <remarks>
-/// 开启自动迁移时限时 30 秒，失败使插件进入 Failed 状态。
+/// 开启自动迁移时限时 30 秒，失败使插件进入 <see cref="Furion.Plugins.Registry.FurionPluginState.Failed" /> 状态。
 /// 库内没有用户时，开发环境默认创建初始管理员，非开发环境默认跳过。
 /// 初始口令写入插件数据目录的凭据文件，日志只打印用户名与文件路径。
 /// </remarks>
@@ -644,6 +644,6 @@ internal sealed class FurionIdentityBootstrapper(
     /// </summary>
     /// <param name="Username">用户名</param>
     /// <param name="Password">口令</param>
-    /// <param name="CreatedAtUtc">生成时间，默认空值，为空时按文件最后写入时间判定</param>
+    /// <param name="CreatedAtUtc">生成时间，默认空，为空时按文件最后写入时间判定</param>
     private sealed record InitialAdminCredentials(string Username, string Password, DateTimeOffset CreatedAtUtc = default);
 }

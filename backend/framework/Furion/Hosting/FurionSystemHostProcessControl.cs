@@ -157,10 +157,10 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
     }
 
     /// <summary>
-    /// 把超时转为毫秒并夹取到有效范围
+    /// 把等待超时钳制为毫秒数
     /// </summary>
-    /// <param name="timeout">超时</param>
-    /// <returns>不小于 1 的毫秒数</returns>
+    /// <param name="timeout">等待超时</param>
+    /// <returns>毫秒数，最小 1</returns>
     private static int ToMilliseconds(TimeSpan timeout) =>
         (int)Math.Clamp(Math.Ceiling(timeout.TotalMilliseconds), 1, int.MaxValue);
 

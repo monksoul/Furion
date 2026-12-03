@@ -18,7 +18,7 @@ public static class Program
     /// 命令入口
     /// </summary>
     /// <remarks>
-    /// 未预料到的异常也转成退出码和错误信息，--json 时按 JSON 输出。
+    /// 未预料到的异常也转成退出码和错误信息，<c>--json</c> 时按 JSON 输出。
     /// </remarks>
     /// <param name="args">命令行参数</param>
     /// <returns>进程退出码，取值见顶层用法里的退出码表</returns>

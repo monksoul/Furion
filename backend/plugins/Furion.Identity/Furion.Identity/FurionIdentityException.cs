@@ -151,7 +151,7 @@ internal sealed class FurionIdentityException : FurionException
     /// 角色、权限或声明总量超过单枚令牌上限
     /// </summary>
     /// <param name="claimName">超限的声明类别</param>
-    /// <param name="limit">该类别的上限</param>
+    /// <param name="limit">声明类别的上限</param>
     /// <returns>身份域业务异常</returns>
     public static FurionIdentityException ClaimsExceeded(string claimName, int limit) =>
         new("user.claims_exceeded", $"The account carries more than {limit} {claimName} claims, which a single token cannot hold; remove some assignments before signing in again.");

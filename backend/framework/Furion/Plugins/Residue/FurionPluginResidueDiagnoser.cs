@@ -342,9 +342,6 @@ internal sealed class FurionPluginResidueDiagnoser
     /// <summary>
     /// 限时并发枚举全部探针并收集残留
     /// </summary>
-    /// <remarks>
-    /// 全部探针并发执行，总耗时由最慢的探针决定。
-    /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <param name="unloadedContext">已卸载装载上下文弱引用，探针按这个引用过滤新旧副本</param>
     /// <param name="cancellationToken">取消令牌</param>

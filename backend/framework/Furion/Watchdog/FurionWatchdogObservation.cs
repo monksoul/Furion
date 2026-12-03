@@ -228,7 +228,6 @@ internal static class FurionWatchdogObservation
     /// <summary>
     /// 观测未装配时的已完成空结果
     /// </summary>
-    /// <returns>守卫令牌，未装配时为空</returns>
     private static readonly Task<string?> s_noGuardTask = Task.FromResult<string?>(null);
 
     /// <summary>

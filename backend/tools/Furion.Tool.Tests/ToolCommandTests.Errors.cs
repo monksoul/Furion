@@ -331,7 +331,6 @@ public sealed partial class ToolCommandTests
     /// <param name="output">合并的标准输出与标准错误</param>
     /// <param name="expectedCode">期望的错误码</param>
     /// <param name="expectedExitCode">期望的退出码</param>
-    /// <returns>断言任务</returns>
     private static async Task AssertPackFailureAsync(int exitCode, string output, string expectedCode, int expectedExitCode)
     {
         await Assert.That(exitCode).IsEqualTo(expectedExitCode)
@@ -473,7 +472,6 @@ public sealed partial class ToolCommandTests
         /// </summary>
         /// <param name="statusCode">响应状态码</param>
         /// <param name="body">响应正文</param>
-        /// <returns>处理任务</returns>
         private async Task ServeAsync(int statusCode, string body)
         {
             while (!_cts.IsCancellationRequested)

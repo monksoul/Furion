@@ -44,9 +44,9 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
     /// 受管重启宿主
     /// </summary>
     /// <remarks>
-    /// 后台启动重启，最多等 500 毫秒观察是否立即完成。
-    /// 立即完成时按结果返回 202 或 503，未完成时先回 202。
-    /// 202 之后的失败只写管理审计和日志，由客户端轮询 <c>/health</c>。
+    /// 重启在后台执行，最多 500 毫秒内按结果返回 202 或 503。
+    /// 未在 500 毫秒内完成时也先回 202。
+    /// 202 之后的失败只写管理审计，由客户端轮询 <c>/health</c> 确认。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>重启结果</returns>

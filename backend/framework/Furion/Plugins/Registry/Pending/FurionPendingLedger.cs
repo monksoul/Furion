@@ -80,7 +80,7 @@ internal sealed class FurionPendingLedger
     /// 数据目录锁等待上限，250 毫秒
     /// </summary>
     /// <remarks>
-    /// 超时未拿到锁时不再阻塞调用方，写入由原子写入器按同样的有界等待重试一次。
+    /// 超时未拿到锁时不长时间阻塞调用方，写入按有界等待重试一次。
     /// </remarks>
     private static readonly TimeSpan s_dataLockWaitLimit = TimeSpan.FromMilliseconds(250);
 

@@ -164,8 +164,11 @@ internal static class RestartCommand
     private sealed class RestartSettings
     {
         /// <summary>
-        /// 管理面连接选项，令牌默认取 <c>FURION_TOKEN</c>
+        /// 管理面连接选项
         /// </summary>
+        /// <remarks>
+        /// 令牌默认取 <c>FURION_TOKEN</c>。
+        /// </remarks>
         public CliConnectionOptions Connection { get; } = CliConnectionOptions.Create();
 
         /// <summary>

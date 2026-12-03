@@ -14,7 +14,7 @@ namespace Furion.Web.Endpoints;
 /// </summary>
 /// <remarks>
 /// 无授权标注不加授权要求，是否匿名由宿主后备策略决定。
-/// 只标裸授权特性时补 FurionBearer 认证方案并归一为 Furion 策略。
+/// 只标裸授权特性时补 <c>FurionBearer</c> 认证方案并归一为 <c>Furion</c> 策略。
 /// 策略内的守门与租户一致性校验随之生效。
 /// </remarks>
 internal static class FurionPluginEndpointAuthorization

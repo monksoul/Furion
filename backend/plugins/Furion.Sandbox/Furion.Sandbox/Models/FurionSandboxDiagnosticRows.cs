@@ -12,7 +12,7 @@ namespace Furion.Sandbox.Models;
 /// 每个插件只保留最近一份报告，宿主重启后清空。
 /// </remarks>
 /// <param name="PluginId">插件标识</param>
-/// <param name="Status">残留状态标识，clean 为已回收，no-load-context 为无进程内装载上下文，restart-pending 为待重启收尾，leak-suspected 为疑似泄漏</param>
+/// <param name="Status">残留状态标识，<c>clean</c> 为已回收，<c>no-load-context</c> 为无进程内装载上下文，<c>restart-pending</c> 为待重启收尾，<c>leak-suspected</c> 为疑似泄漏</param>
 /// <param name="StaleBackup">是否留有升级备份目录，为真表示旧版本副本仍在磁盘上，由启动清扫或周期清扫删除</param>
 /// <param name="Leaks">已定位的残留持有源</param>
 /// <param name="Probes">各探针的检查结果，区分没查和查了干净</param>
@@ -30,7 +30,7 @@ public sealed record FurionSandboxResidueRow(
 /// <summary>
 /// 残留持有源行
 /// </summary>
-/// <param name="Source">持有源标识，如 event-subscriptions、static-caches</param>
+/// <param name="Source">持有源标识，如 <c>event-subscriptions</c>、<c>static-caches</c></param>
 /// <param name="RetainedCount">仍持有的条目数量，数不清时为空</param>
 /// <param name="Recommendation">释放残留的建议</param>
 /// <param name="Detail">可读细节，比如具体静态字典字段与命中数量</param>
@@ -40,7 +40,7 @@ public sealed record FurionSandboxResidueLeakRow(string Source, int? RetainedCou
 /// 残留探针结果行
 /// </summary>
 /// <param name="Source">持有源标识</param>
-/// <param name="Status">探针结果标识，clean、leak、failed 或 unknown</param>
+/// <param name="Status">探针结果标识，<c>clean</c>、<c>leak</c>、<c>failed</c> 或 <c>unknown</c></param>
 public sealed record FurionSandboxResidueProbeRow(string Source, string Status);
 
 /// <summary>

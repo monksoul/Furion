@@ -18,7 +18,7 @@ internal static class FurionSandboxPermissions
     /// 管理插件的总权限
     /// </summary>
     /// <remarks>
-    /// 本类其余以 <c>plugins</c> 开头的权限码都是它的下级。
+    /// 本类其余以 <c>plugins</c> 开头的权限码都是下级权限。
     /// </remarks>
     public const string ManagePlugins = "plugins.manage";
 

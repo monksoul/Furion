@@ -14,14 +14,14 @@ namespace Furion.Sandbox.Models;
 /// 卸载与禁用时依赖它的插件在前。
 /// </remarks>
 /// <param name="Plugins">本次操作链的插件标识</param>
-/// <param name="State">操作状态，默认 completed，卸载时为 uninstalling</param>
+/// <param name="State">操作状态，默认 <c>completed</c>，卸载时为 <c>uninstalling</c></param>
 public sealed record FurionSandboxOperationResult(IReadOnlyList<string> Plugins, string State = "completed")
 {
     /// <summary>
     /// 由插件记录链构造操作结果
     /// </summary>
     /// <param name="chain">本次操作链的插件记录，按操作顺序排列</param>
-    /// <param name="state">操作状态，默认 completed</param>
+    /// <param name="state">操作状态，默认 <c>completed</c></param>
     /// <returns>操作结果</returns>
     public static FurionSandboxOperationResult From(IReadOnlyList<FurionPluginRecord> chain, string state = "completed") => new(chain.Select(static record => record.PluginId).ToArray(), state);
 }

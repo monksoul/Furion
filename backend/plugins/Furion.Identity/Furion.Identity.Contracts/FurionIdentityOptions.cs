@@ -10,7 +10,7 @@ namespace Furion.Identity;
 /// 身份认证插件选项
 /// </summary>
 /// <remarks>
-/// 绑定配置节 Furion:Plugins:{插件标识}。
+/// 绑定配置节 <c>Furion:Plugins:{插件标识}</c>。
 /// </remarks>
 public sealed class FurionIdentityOptions : IValidatableObject
 {
@@ -64,7 +64,7 @@ public sealed class FurionIdentityOptions : IValidatableObject
     /// 启动时是否自动迁移数据库
     /// </summary>
     /// <remarks>
-    /// 默认真，失败记错误日志并使插件进入 Failed 状态。
+    /// 默认真，失败记错误日志并使插件进入 <see cref="Furion.Plugins.Registry.FurionPluginState.Failed" /> 状态。
     /// </remarks>
     public bool AutoMigrate { get; set; } = true;
 

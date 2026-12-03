@@ -379,7 +379,8 @@ public sealed partial class ToolCommandTests
         /// 启动真实样例宿主
         /// </summary>
         /// <remarks>
-        /// 没有内置插件包且未配置开发来源时，回退到仓库内身份与沙箱插件的构建输出。
+        /// 没有内置插件包且未配置 <see cref="FurionDefaults.DeveloperPathsVariable" /> 时，
+        /// 从仓库内身份与沙箱插件的构建输出装载。
         /// </remarks>
         /// <param name="cancellationToken">取消令牌</param>
         /// <returns>已就绪的宿主</returns>
@@ -564,10 +565,10 @@ public sealed partial class ToolCommandTests
         }
 
         /// <summary>
-        /// 等待宿主开始应答
+        /// 等待宿主开始响应
         /// </summary>
         /// <remarks>
-        /// 非 5xx 响应视为已应答，含未挂管理控制台时的 404。
+        /// 收到非 5xx 响应即视为就绪，未挂管理控制台时的 404 也算就绪。
         /// 5xx 视为未就绪并抛错。
         /// </remarks>
         /// <param name="client">HTTP 客户端</param>

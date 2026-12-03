@@ -110,7 +110,7 @@ public sealed class UsersController(
     /// 更新用户
     /// </summary>
     /// <remarks>
-    /// 停用后吊销该用户全部令牌。
+    /// 停用后吊销目标用户全部令牌。
     /// </remarks>
     /// <param name="id">用户标识</param>
     /// <param name="request">更新请求</param>
@@ -186,7 +186,7 @@ public sealed class UsersController(
     /// </summary>
     /// <remarks>
     /// 租户内不允许分配内置管理员角色。
-    /// 分配成功后该用户全部令牌立即失效。
+    /// 分配成功后目标用户全部令牌立即失效。
     /// </remarks>
     /// <param name="id">用户标识</param>
     /// <param name="roleIds">角色标识数组</param>
@@ -214,7 +214,7 @@ public sealed class UsersController(
     /// 管理员重置用户口令
     /// </summary>
     /// <remarks>
-    /// 重置成功后吊销该用户全部令牌。
+    /// 重置成功后吊销目标用户全部令牌。
     /// </remarks>
     /// <param name="id">用户标识</param>
     /// <param name="request">重置口令请求</param>

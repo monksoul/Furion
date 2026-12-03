@@ -13,7 +13,7 @@ namespace Furion.Tool;
 internal static class CliArguments
 {
     /// <summary>
-    /// 把 <c>--name=value</c> 展开为 <c>--name</c> 与 <c>value</c>
+    /// 展开 <c>--name=value</c> 形式的参数
     /// </summary>
     /// <remarks>
     /// 只处理以双横线开头且等号前有名称的参数。

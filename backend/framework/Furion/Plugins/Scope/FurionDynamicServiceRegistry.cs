@@ -173,10 +173,6 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     /// <summary>
     /// 已通过限时激活的服务类型到桥接容器的映射
     /// </summary>
-    /// <remarks>
-    /// 命中同一容器时跳过限时保护。
-    /// 容器重建后引用不同，回到限时保护。
-    /// </remarks>
     private readonly ConcurrentDictionary<Type, FurionDynamicBridge> _activationChecked = new();
 
     /// <summary>

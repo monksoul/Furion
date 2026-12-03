@@ -35,7 +35,7 @@ public sealed class FurionHostAuthenticationSovereigntyTests
     }
 
     /// <summary>
-    /// 验证授权策略绑定 FurionBearer 方案
+    /// 验证授权策略绑定 <c>FurionBearer</c> 方案
     /// </summary>
     [Test]
     public async Task FurionPolicy_ExplicitlyBindsFurionBearerScheme()

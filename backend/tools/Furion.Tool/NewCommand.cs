@@ -443,8 +443,11 @@ internal static class NewCommand
     };
 
     /// <summary>
-    /// 校验项目名符合命名空间字符规则并避开 C# 关键字
+    /// 校验项目名是否合法
     /// </summary>
+    /// <remarks>
+    /// 按命名空间字符规则校验，并避开 C# 关键字。
+    /// </remarks>
     /// <param name="name">项目名</param>
     /// <returns>合法返回真</returns>
     private static bool IsValidProjectName(string name)
@@ -710,12 +713,12 @@ internal static class NewCommand
         public bool Razor { get; set; }
 
         /// <summary>
-        /// 模板视图形态，默认 None
+        /// 模板视图形态，默认 <c>None</c>
         /// </summary>
         public string Views { get; set; } = "None";
 
         /// <summary>
-        /// 插件形态，默认 in-process
+        /// 插件形态，默认 <c>in-process</c>
         /// </summary>
         public string Shape { get; set; } = "in-process";
 

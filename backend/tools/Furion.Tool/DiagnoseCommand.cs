@@ -767,8 +767,11 @@ internal static class DiagnoseCommand
         public string? PluginId { get; set; }
 
         /// <summary>
-        /// 管理面连接选项，令牌默认取 <c>FURION_TOKEN</c>
+        /// 管理面连接选项
         /// </summary>
+        /// <remarks>
+        /// 令牌默认取 <c>FURION_TOKEN</c>。
+        /// </remarks>
         public CliConnectionOptions Connection { get; } = CliConnectionOptions.Create();
 
         /// <summary>
