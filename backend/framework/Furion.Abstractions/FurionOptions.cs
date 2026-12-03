@@ -212,7 +212,7 @@ public sealed class FurionOptions
     /// 宿主生命周期选项
     /// </summary>
     /// <remarks>
-    /// 受管重启的启动/准备/就绪/旧实例退出等待预算。
+    /// 受管重启的启动、准备、就绪与旧实例退出等待预算。
     /// 配置节 <c>Furion:HostLifecycle</c>。
     /// </remarks>
     /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>

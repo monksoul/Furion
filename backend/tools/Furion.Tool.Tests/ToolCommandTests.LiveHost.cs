@@ -567,7 +567,7 @@ public sealed partial class ToolCommandTests
         /// 等待宿主开始应答
         /// </summary>
         /// <remarks>
-        /// 4xx 响应含未挂管理控制台时的 404，视为已应答。
+        /// 非 5xx 响应视为已应答，含未挂管理控制台时的 404。
         /// 5xx 视为未就绪并抛错。
         /// </remarks>
         /// <param name="client">HTTP 客户端</param>

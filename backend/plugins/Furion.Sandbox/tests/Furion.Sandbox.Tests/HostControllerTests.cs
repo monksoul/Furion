@@ -231,12 +231,15 @@ internal sealed class StubHostLifecycle : IFurionHostLifecycle
     public FurionRestartResult Result { get; set; } = new(false, null);
 
     /// <summary>
-    /// 未完成的重启任务，非空时优先于 <see cref="Result" />
+    /// 未完成的重启任务，默认空
     /// </summary>
+    /// <remarks>
+    /// 非空时优先于 <see cref="Result" />。
+    /// </remarks>
     public TaskCompletionSource<FurionRestartResult>? Pending { get; set; }
 
     /// <summary>
-    /// 重启时抛出的异常
+    /// 重启时抛出的异常，默认空
     /// </summary>
     public Exception? Throw { get; set; }
 

@@ -112,7 +112,6 @@ public sealed class FurionHostLifecycleTests
         await Assert.That(captured.FileName).IsEqualTo(@"C:\app\host.exe");
         await Assert.That([.. captured.ArgumentList]).IsEquivalentTo(["--urls", "http://127.0.0.1:0"], CollectionOrdering.Matching);
         await Assert.That(captured.UseShellExecute).IsFalse();
-        await Assert.That(captured.StartDetached).IsEqualTo(!OperatingSystem.IsWindows()).Because("Windows keeps the replacement attached to the console so the window survives; Unix detaches from the terminal.");
         await Assert.That(captured.Environment[FurionHostLifecycle.RestartParentProcessIdEnvironmentVariable]).IsEqualTo(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
         await Assert.That(captured.Environment[FurionDefaults.RestartWaitVariable]).IsEqualTo(((int)new FurionHostLifecycleOptions().ShutdownWaitTimeout.TotalMilliseconds).ToString(CultureInfo.InvariantCulture));
     }
@@ -756,7 +755,7 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 验证就绪超时后保留仍可能启动的新进程，不再把它杀掉
+    /// 验证就绪超时后保留仍可能启动的新进程，不终止它
     /// </summary>
     [Test]
     public async Task TryStartAsync_ReadinessTimeout_LeavesChildRunning()
@@ -786,10 +785,10 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 验证 Windows 同附控制台、Unix 分离会话
+    /// 验证新实例继承控制台且不重定向输出
     /// </summary>
     [Test]
-    public async Task TryStartSelfCore_UsesPlatformConsoleAttachment()
+    public async Task TryStartSelfCore_InheritsConsoleOutput()
     {
         ProcessStartInfo? captured = null;
         var control = new FakeProcessControl
@@ -806,11 +805,16 @@ public sealed class FurionHostLifecycleTests
         await Assert.That(result.Success).IsTrue();
         await Assert.That(captured).IsNotNull();
         await Assert.That(captured!.CreateNoWindow).IsFalse().Because("the replacement must keep a visible console when the host owns one.");
-        await Assert.That(captured.StartDetached).IsEqualTo(!OperatingSystem.IsWindows()).Because("Windows keeps the console attached so the window survives; Unix detaches from the terminal.");
+        await Assert.That(captured.StartDetached).IsFalse().Because("the replacement must stay attached so the console survives and logs remain visible.");
+        await Assert.That(captured.RedirectStandardOutput).IsFalse().Because("redirecting stdout hides native host and plugin logs.");
+        await Assert.That(captured.RedirectStandardError).IsFalse().Because("redirecting stderr hides native host and plugin errors.");
+        await Assert.That(captured.StandardOutputHandle).IsNull().Because("inheriting stdout keeps native host and plugin logs on the console.");
+        await Assert.That(captured.StandardErrorHandle).IsNull().Because("inheriting stderr keeps native host and plugin errors on the console.");
+        await Assert.That(captured.Environment.ContainsKey("FURION_RESTART_LOG_FILE")).IsFalse().Because("no restart log file may replace the inherited console.");
     }
 
     /// <summary>
-    /// 验证自定义生命周期预算写入子进程等待变量
+    /// 验证自定义生命周期预算写入子进程等待环境变量
     /// </summary>
     [Test]
     public async Task TryStartSelfCore_CustomOptions_WritesShutdownWaitToChild()

@@ -16,6 +16,7 @@ import { AccountPasswordSection } from '@/components/account/AccountPasswordSect
 import { assignLocation } from '@/components/account/navigation';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
+import { useWideDesktop } from '@/lib/media';
 import { signOut } from '@/lib/auth/sign-out';
 import { useSession } from '@/stores/session';
 
@@ -30,6 +31,7 @@ export function AccountView({ locale }: AccountViewProps) {
   const t = useTranslations('account');
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
+  const wide = useWideDesktop();
   // 退出登录请求进行中：按钮显示加载态，同时挡住重复点击
   const [signingOut, setSigningOut] = useState(false);
 
@@ -75,11 +77,21 @@ export function AccountView({ locale }: AccountViewProps) {
           isSigningOut={signingOut}
           onSignOut={() => void signOutNow()}
         />
-        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0} align="start">
-          <AccountPreferencesSection locale={locale} />
-          <AccountPasswordSection locale={locale} base={base} />
-        </Grid>
-        <AccountPermissionsSection account={account} />
+        {wide ? (
+          <Grid columns={2} gap={0} align="start">
+            <VStack gap={0}>
+              <AccountPreferencesSection locale={locale} />
+              <AccountPermissionsSection account={account} />
+            </VStack>
+            <AccountPasswordSection locale={locale} base={base} />
+          </Grid>
+        ) : (
+          <VStack gap={0}>
+            <AccountPreferencesSection locale={locale} />
+            <AccountPasswordSection locale={locale} base={base} />
+            <AccountPermissionsSection account={account} />
+          </VStack>
+        )}
       </VStack>
     </PageLayout>
   );

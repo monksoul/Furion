@@ -71,7 +71,7 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
     /// <remarks>
     /// 启动回调在新实例写出准备信号后调用。
     /// 准备信号前失败不停旧实例，准备后失败不可回滚。
-    /// 就绪超时保留新进程与日志，使其可在旧实例释放端口后继续启动。
+    /// 就绪超时保留新进程，使其可在旧实例释放端口后继续启动。
     /// </remarks>
     /// <exception cref="ArgumentNullException">启动信息为空时抛出</exception>
     /// <exception cref="OperationCanceledException">取消时抛出，已启动的新进程先终止</exception>
@@ -124,11 +124,9 @@ internal sealed class FurionSystemHostProcessControl : IFurionHostProcessControl
             var ready = await WaitForSignalAsync(process, readinessFile, readyTimeoutMilliseconds, "readiness", CancellationToken.None).ConfigureAwait(false);
             if (!ready.Success)
             {
-                _ = startInfo.Environment.TryGetValue(FurionHostLifecycle.RestartLogFileEnvironmentVariable, out var restartLogFile);
                 _logger?.LogWarning(
-                    "The new host process reported preparedness but not readiness within {Timeout} ms; the current instance is already scheduled to stop. The new process is left running at {LogFile} so it can finish binding after the old instance releases the port.",
-                    readyTimeoutMilliseconds,
-                    restartLogFile);
+                    "The new host process reported preparedness but not readiness within {Timeout} ms; the current instance is already scheduled to stop. The new process is left running so it can finish binding after the old instance releases the port.",
+                    readyTimeoutMilliseconds);
                 return (false, ready.FailureReason);
             }
 

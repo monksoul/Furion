@@ -37,7 +37,7 @@ export function AccountPreferencesSection({ locale }: AccountPreferencesSectionP
   return (
     <PageSection title={t('preferences')} description={t('preferencesDescription')}>
       <VStack gap={4}>
-        <Grid columns={{ minWidth: 200, max: 3, repeat: 'fit' }} gap={4}>
+        <Grid columns={{ minWidth: 180, max: 3, repeat: 'fit' }} gap={4}>
           <Selector
             label={commandBarT('theme')}
             presentation="adaptive"

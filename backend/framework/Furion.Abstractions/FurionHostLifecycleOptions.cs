@@ -8,9 +8,8 @@ namespace Furion;
 /// 宿主生命周期选项
 /// </summary>
 /// <remarks>
-/// 配置节 <c>Furion:HostLifecycle</c>，管理受管重启的信号等待与旧实例退出预算。
-/// 各预算须大于 0 且不超过 10 分钟。
-/// 这些预算独立于插件启动/停机选项，但应按插件规模配置，宿主不会修改用户给出的值。
+/// 含启动、准备、就绪与旧实例退出等待预算。
+/// 配置节 <c>Furion:HostLifecycle</c>。
 /// </remarks>
 public sealed class FurionHostLifecycleOptions
 {
@@ -20,8 +19,12 @@ public sealed class FurionHostLifecycleOptions
     private static readonly TimeSpan s_maxTimeout = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// 新实例启动信号等待上限，默认 30 秒
+    /// 新实例启动信号等待上限
     /// </summary>
+    /// <remarks>
+    /// 默认 30 秒，取值须大于 0 且不超过 10 分钟。
+    /// 配置键 <c>Furion:HostLifecycle:LaunchTimeout</c>。
+    /// </remarks>
     public TimeSpan LaunchTimeout
     {
         get => _launchTimeout;
@@ -37,8 +40,12 @@ public sealed class FurionHostLifecycleOptions
     private TimeSpan _launchTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// 新实例准备信号等待上限，默认 120 秒
+    /// 新实例准备信号等待上限
     /// </summary>
+    /// <remarks>
+    /// 默认 120 秒，取值须大于 0 且不超过 10 分钟。
+    /// 配置键 <c>Furion:HostLifecycle:PreparedTimeout</c>。
+    /// </remarks>
     public TimeSpan PreparedTimeout
     {
         get => _preparedTimeout;
@@ -54,8 +61,12 @@ public sealed class FurionHostLifecycleOptions
     private TimeSpan _preparedTimeout = TimeSpan.FromSeconds(120);
 
     /// <summary>
-    /// 新实例就绪信号等待上限，默认 180 秒
+    /// 新实例就绪信号等待上限
     /// </summary>
+    /// <remarks>
+    /// 默认 180 秒，取值须大于 0 且不超过 10 分钟。
+    /// 配置键 <c>Furion:HostLifecycle:ReadinessTimeout</c>。
+    /// </remarks>
     public TimeSpan ReadinessTimeout
     {
         get => _readinessTimeout;
@@ -71,8 +82,12 @@ public sealed class FurionHostLifecycleOptions
     private TimeSpan _readinessTimeout = TimeSpan.FromSeconds(180);
 
     /// <summary>
-    /// 新实例等待旧实例退出的上限，默认 120 秒
+    /// 新实例等待旧实例退出的上限
     /// </summary>
+    /// <remarks>
+    /// 默认 120 秒，取值须大于 0 且不超过 10 分钟。
+    /// 配置键 <c>Furion:HostLifecycle:ShutdownWaitTimeout</c>。
+    /// </remarks>
     public TimeSpan ShutdownWaitTimeout
     {
         get => _shutdownWaitTimeout;
@@ -90,7 +105,7 @@ public sealed class FurionHostLifecycleOptions
     /// <summary>
     /// 创建独立快照
     /// </summary>
-    /// <returns>各超时值已复制的快照</returns>
+    /// <returns>分组配置的副本</returns>
     internal FurionHostLifecycleOptions Snapshot() => new()
     {
         _launchTimeout = _launchTimeout,
@@ -100,7 +115,7 @@ public sealed class FurionHostLifecycleOptions
     };
 
     /// <summary>
-    /// 校验配置
+    /// 校验分组配置
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">任一超时不为正数或超过 10 分钟时抛出</exception>
     internal void Validate()

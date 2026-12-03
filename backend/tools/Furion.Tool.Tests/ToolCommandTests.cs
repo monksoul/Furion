@@ -17,10 +17,8 @@ namespace Furion.Tool.Tests;
 /// furion 命令行子命令测试
 /// </summary>
 /// <remarks>
-/// restart 覆盖 202/401/503 三条响应路径。
-/// new 覆盖真实模板生成。
-/// diagnose 覆盖管理面净报告。
-/// 稳定错误码与上传路径的用例与本地管理面替身见 ToolCommandTests.Errors.cs。
+/// restart 覆盖 202/401/503，new 与 diagnose 覆盖真实模板和管理面净报告。
+/// 错误码、上传路径与本地管理面替身见 <c>ToolCommandTests.Errors.cs</c>。
 /// </remarks>
 [NotInParallel]
 public sealed partial class ToolCommandTests

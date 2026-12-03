@@ -71,11 +71,6 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     internal const string RestartParentProcessIdEnvironmentVariable = "FURION_RESTART_PARENT_PID";
 
     /// <summary>
-    /// 新实例重启日志文件环境变量名
-    /// </summary>
-    internal const string RestartLogFileEnvironmentVariable = "FURION_RESTART_LOG_FILE";
-
-    /// <summary>
     /// 旧实例退出探测间隔，50 毫秒
     /// </summary>
     internal const int RestartParentExitPollMilliseconds = 50;
@@ -273,7 +268,7 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     /// 拉起新实例
     /// </summary>
     /// <remarks>
-    /// Windows 与当前控制台同附，Unix 使用分离会话。
+    /// 新实例继承当前控制台，不重定向标准输出与标准错误。
     /// </remarks>
     /// <param name="processPath">当前进程可执行文件路径</param>
     /// <param name="arguments">完整启动参数</param>
@@ -298,8 +293,7 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
             FileName = processPath,
             WorkingDirectory = Environment.CurrentDirectory,
             UseShellExecute = false,
-            CreateNoWindow = false,
-            StartDetached = !OperatingSystem.IsWindows()
+            CreateNoWindow = false
         };
         foreach (var argument in arguments)
         {
@@ -312,44 +306,13 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
             MaxWaitMilliseconds);
         startInfo.Environment[FurionDefaults.RestartWaitVariable] = shutdownWaitMilliseconds.ToString(CultureInfo.InvariantCulture);
         startInfo.Environment[RestartParentProcessIdEnvironmentVariable] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
-
-        var restartLog = Path.Combine(Path.GetTempPath(), "furion-restart-" + Guid.NewGuid().ToString("N") + ".log");
-        startInfo.Environment[RestartLogFileEnvironmentVariable] = restartLog;
-        TryPruneRestartLogs();
         try
         {
-            using var logHandle = File.OpenHandle(restartLog, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
-            startInfo.StandardOutputHandle = logHandle;
-            startInfo.StandardErrorHandle = logHandle;
             return await processControl.TryStartAsync(startInfo, onLaunched, options, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return (false, $"The restart log file '{restartLog}' could not be opened: {ex.Message}");
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
         {
             return (false, ex.Message);
-        }
-    }
-
-    /// <summary>
-    /// 清理一天前的重启日志，失败时忽略
-    /// </summary>
-    private static void TryPruneRestartLogs()
-    {
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(Path.GetTempPath(), "furion-restart-*.log"))
-            {
-                if (File.GetLastWriteTimeUtc(file) < DateTime.UtcNow.AddDays(-1))
-                {
-                    File.Delete(file);
-                }
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
         }
     }
 
