@@ -57,13 +57,13 @@ export function LoginView({ locale }: LoginViewProps) {
     return (
       <AppShell variant="surface">
         <Center axis="both" minHeight="100dvh" padding={5} width="100%" xstyle={loginStyles.blueprint}>
-          <VStack gap={4} width="100%" maxWidth={960} hAlign="center">
+          <VStack gap={4} width="100%" maxWidth={900} hAlign="center">
             <Card padding={0} width="100%" elevation="med">
               <HStack gap={0} vAlign="stretch">
-                <Section variant="muted" padding={6} width="50%" dividers={['end']}>
+                <Section variant="muted" padding={6} paddingBlock={8} width="50%" dividers={['end']}>
                   <LoginBrandPanel />
                 </Section>
-                <Section padding={6} width="50%">
+                <Section padding={6} paddingBlock={8} width="50%">
                   <VStack height="100%" justify="center">{form}</VStack>
                 </Section>
               </HStack>

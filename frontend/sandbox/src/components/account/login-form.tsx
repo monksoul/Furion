@@ -8,7 +8,9 @@ import { LogIn } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -137,6 +139,12 @@ export function LoginForm({ returnTo }: LoginFormProps) {
         isDisabled={activeProvider === null || submitting}
         width="100%"
       />
+      <HStack gap={1} vAlign="center" justify="center" width="100%">
+        <Text type="supporting" color="secondary">Powered by</Text>
+        <Link href="https://baiqian.com" target="_blank" rel="noopener noreferrer" label="baiqian" isStandalone>
+          <img src="../../baiqian.svg" alt="" width={51} height={16} draggable={false} decoding="async" />
+        </Link>
+      </HStack>
     </VStack>
   );
 }
