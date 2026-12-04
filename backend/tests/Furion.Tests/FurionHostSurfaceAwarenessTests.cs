@@ -60,7 +60,7 @@ public sealed class FurionHostSurfaceAwarenessTests
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "host-surface-warning", ["snippets/**"]);
 
-            using var graph = await HostGraph.Build(configure: services => services.AddLogging(builder => builder.AddProvider(new CapturingLoggerProvider(logs))));
+            using var graph = await TestHost.Build(configure: services => services.AddLogging(builder => builder.AddProvider(new CapturingLoggerProvider(logs))));
             FurionPluginHostSurfaceIgnoredEvent? observed = null;
             using var subscription = graph.Bus.Subscribe<FurionPluginHostSurfaceIgnoredEvent>((payload, _) =>
             {
@@ -141,7 +141,7 @@ public sealed class FurionHostSurfaceAwarenessTests
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "host-surface-plural", ["snippets/**"]);
 
-            using var graph = await HostGraph.Build(configure: services => services.AddLogging(builder => builder.AddProvider(new CapturingLoggerProvider(logs))));
+            using var graph = await TestHost.Build(configure: services => services.AddLogging(builder => builder.AddProvider(new CapturingLoggerProvider(logs))));
             FurionPluginHostSurfaceIgnoredEvent? observed = null;
             using var subscription = graph.Bus.Subscribe<FurionPluginHostSurfaceIgnoredEvent>((payload, _) =>
             {

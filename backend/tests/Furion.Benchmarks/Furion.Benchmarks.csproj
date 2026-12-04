@@ -6,9 +6,6 @@
     <RootNamespace>Furion.Benchmarks</RootNamespace>
     <AssemblyName>Furion.Benchmarks</AssemblyName>
     <IsPackable>false</IsPackable>
-    <!-- 基准是开发与验证工具，不发布、不进常规测试门禁；基准方法不适用生产代码质量分析器 -->
-    <!-- 基准工程不随包发布、不进发版产物：关闭 .NET 分析器并停用 XML 文档与代码风格分析，
-         使基准桩保持简洁；大脑与契约工程的零警告门禁不受影响 -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
@@ -18,24 +15,20 @@
     <PackageReference Include="BenchmarkDotNet" />
   </ItemGroup>
 
-  <!-- 健康检查基准需要 ASP.NET Core 健康检查契约，随框架引用传入 -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 大脑热路径（事件总线、请求登记处） -->
     <ProjectReference Include="..\..\framework\Furion\Furion.csproj" />
   </ItemGroup>
 
-  <!-- 夹具插件只复制产物供独立可回收装载上下文从文件装载，不在默认上下文引用 -->
   <ItemGroup>
     <ProjectReference Include="..\Furion.Tests.TestPlugin\Furion.TestPlugin.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.TestPlugin.Dependency\Furion.TestPlugin.Dependency.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.FaultInjection.ExceptionStorm\Furion.Tests.FaultInjection.ExceptionStorm.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- 复制夹具构建产物到基准输出，供可回收装载上下文按文件装载 -->
   <Target Name="CopyFixtureOutput" AfterTargets="Build">
     <ItemGroup>
       <_TestPluginFiles Include="$(MSBuildProjectDirectory)\..\Furion.Tests.TestPlugin\bin\$(Configuration)\$(TargetFramework)\Furion.TestPlugin.*" />

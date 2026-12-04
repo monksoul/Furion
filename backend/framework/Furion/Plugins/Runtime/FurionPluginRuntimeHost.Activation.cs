@@ -71,8 +71,7 @@ internal sealed partial class FurionPluginRuntimeHost
             buffer.AddSingleton<IFurionPluginEnvironment>(environment);
             FurionHubAuthorizationSetup.Register(buffer, pluginId, _services);
 
-            buffer.TryAdd(ServiceDescriptor.Singleton(typeof(ILoggerFactory), new FurionPluginLoggerFactory(pluginId, _loggerFactory)));
-            buffer.TryAdd(ServiceDescriptor.Singleton(typeof(ILogger<>), typeof(Logger<>)));
+            buffer.AddLogging(logging => logging.AddProvider(new FurionPluginHostLoggerProvider(pluginId, _loggerFactory)));
             if (_services.GetService<IApiDescriptionGroupCollectionProvider>() is { } applicationApiSurface)
             {
                 var prefixBody = mount.GetPrefixBody(pluginId, _options.RoutePrefix);
@@ -146,6 +145,15 @@ internal sealed partial class FurionPluginRuntimeHost
             dynamicServices.Seal(pluginId);
 
             var ownContainer = dynamicServices.GetPluginProvider(pluginId);
+            foreach (var loggerProvider in ownContainer.GetServices<ILoggerProvider>())
+            {
+                if (loggerProvider is IDisposable
+                    && AssemblyLoadContext.GetLoadContext(loggerProvider.GetType().Assembly) == loadContext)
+                {
+                    runtime.Resources.Register(loggerProvider);
+                }
+            }
+
             if (_services.GetService<FurionProviderLoginRegistry>() is { } providerLogins)
             {
                 FurionAuthenticationEntry.RegisterProviderLogin(providerLogins, pluginId, record.Manifest.Name, ownContainer, runtimeLogger);

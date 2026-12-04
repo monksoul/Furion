@@ -13,7 +13,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
-  <!-- 验收载体只依赖契约包与第三方文档库，不引用大脑实现 -->
   <ItemGroup>
     <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
     <PackageReference Include="Swashbuckle.AspNetCore" />

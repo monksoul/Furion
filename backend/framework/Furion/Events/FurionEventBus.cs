@@ -365,6 +365,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
             }
 
             Volatile.Write(ref _snapshotDirty, 1);
+            EnsureSnapshots();
         }
 
         if (cancellation is not null)
@@ -987,6 +988,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
             }
 
             Volatile.Write(ref _snapshotDirty, 1);
+            EnsureSnapshots();
         }
     }
 }

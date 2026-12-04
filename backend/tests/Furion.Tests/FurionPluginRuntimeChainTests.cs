@@ -73,7 +73,7 @@ public sealed class FurionPluginRuntimeChainTests
             }
         };
         ReportMemory("baseline-process");
-        using var graph = await HostGraph.Build(options);
+        using var graph = await TestHost.Build(options);
         var registry = graph.Registry;
         var host = graph.Host;
         var endpoints = graph.EndpointSource;
@@ -188,7 +188,7 @@ public sealed class FurionPluginRuntimeChainTests
         };
 
         ReportMemory("baseline-process");
-        using var graph = await HostGraph.Build(options);
+        using var graph = await TestHost.Build(options);
         var registry = graph.Registry;
         var host = graph.Host;
         ReportMemory("baseline-host");
@@ -275,7 +275,7 @@ public sealed class FurionPluginRuntimeChainTests
         };
 
         ReportMemory("loop-baseline-process");
-        using var graph = await HostGraph.Build(options);
+        using var graph = await TestHost.Build(options);
         var registry = graph.Registry;
         var host = graph.Host;
         ReportMemory("loop-baseline-host");

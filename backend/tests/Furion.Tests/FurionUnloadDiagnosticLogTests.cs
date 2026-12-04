@@ -23,7 +23,7 @@ public sealed class FurionUnloadDiagnosticLogTests
     [Test]
     public async Task UnloadRequest_Log_DoesNotClaimReclaimed(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         var directory = CreatePluginDirectory();
         try
         {

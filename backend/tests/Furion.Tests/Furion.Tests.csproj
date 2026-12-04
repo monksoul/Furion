@@ -4,7 +4,6 @@
     <TargetFramework>net11.0</TargetFramework>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
-    <!-- 测试工程不随包发布，公开测试类型不写 XML 文档，仅豁免 CS1591；其余警告与分析器仍按错误处理 -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
@@ -12,8 +11,6 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack" />
-    <!-- 测试用 Roslyn 需能解析 C# 15 语法；EF Core Design 11 仍锁 Workspaces 5.9.0，
-         故仅测试工程对本包做版本覆盖，产品与契约工程仍走中央版本管理 -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.12.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
@@ -23,71 +20,45 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\framework\Furion\Furion.csproj" />
-    <!-- 模块类型必须住在独立程序集，避免入口程序集扫描把夹具发现进每个真实宿主 -->
     <ProjectReference Include="ModuleFixtures\Furion.Tests.ModuleFixtures.csproj" />
-    <!-- 万级后台任务夹具：模块注册一万个后台服务，只供规模测试按程序集发现 -->
     <ProjectReference Include="BackgroundFixtures\Furion.Tests.BackgroundFixtures.csproj" />
     <ProjectReference Include="ModuleFixtures.Broken\Furion.Tests.ModuleFixtures.Broken.csproj" />
-    <!-- 故障注入插件只复制产物，测试经独立上下文装载，不在默认上下文引用。每个故障插件独立打包，逐个验证隔离与零残留 -->
     <ProjectReference Include="..\Furion.Tests.FaultInjection.ExceptionStorm\Furion.Tests.FaultInjection.ExceptionStorm.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.FaultInjection.InfiniteLoop\Furion.Tests.FaultInjection.InfiniteLoop.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.FaultInjection.UninstallException\Furion.Tests.FaultInjection.UninstallException.csproj" ReferenceOutputAssembly="false" />
-    <!-- 运行时验收载体：真实插件程序集与本地依赖，只复制产物供文件装载/打包测试 -->
     <ProjectReference Include="..\Furion.Tests.TestPlugin\Furion.TestPlugin.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.TestPlugin.Dependency\Furion.TestPlugin.Dependency.csproj" ReferenceOutputAssembly="false" />
-    <!-- 进程型插件验收载体：可独立 dotnet 运行的子进程演示，复制到 external-demo 子目录 -->
     <ProjectReference Include="..\Furion.Tests.ExternalProcessDemo\Furion.Tests.ExternalProcessDemo.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.StartupFixtures\Furion.Tests.StartupFixtures.csproj" />
     <ProjectReference Include="..\Furion.TestSupport\Furion.TestSupport.csproj" />
-    <!-- 打包引擎写侧：端到端验证 furion-pack 产物能被大脑读侧消费。
-         Furion.Pack 编译了与 Furion 主程序集同名的共享源码 internal 类型，两库同时可见会让测试里的
-         共享类型产生二义性，因此用别名引用：测试仍可经 InternalsVisibleTo 访问打包器内部类型。 -->
     <ProjectReference Include="..\..\tools\Furion.Pack\Furion.Pack.csproj" Aliases="FurionPack" />
-    <!-- 诊断工具写侧：验证非转储文件不会被当成零残留 -->
     <ProjectReference Include="..\..\tools\Furion.Diagnose\Furion.Diagnose.csproj" />
-    <!-- 命令行工具：只保证构建顺序，测试用子进程跑它的输出，不引用其类型 -->
     <ProjectReference Include="..\..\tools\Furion.Tool\Furion.Tool.csproj" ReferenceOutputAssembly="false" />
-    <!-- MVC 视图插件验收载体：只复制产物供真实打包与独立上下文装载，验证预编译视图渲染与卸载零残留 -->
     <ProjectReference Include="..\Furion.Tests.ViewsPlugin\Furion.Tests.ViewsPlugin.csproj" ReferenceOutputAssembly="false" />
-    <!-- MVC 视图隔离对抗插件：与 ViewsPlugin 同构，验证跨插件视图/布局/静态资产不串扰 -->
     <ProjectReference Include="..\Furion.Tests.ViewsPlugin2\Furion.Tests.ViewsPlugin2.csproj" ReferenceOutputAssembly="false" />
-    <!-- Razor Pages 验收载体：只复制产物供真实打包与独立上下文装载，验证页面路由、插件槽隔离与卸载零残留 -->
     <ProjectReference Include="..\Furion.Tests.PagesPlugin\Furion.Tests.PagesPlugin.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.PagesPlugin2\Furion.Tests.PagesPlugin2.csproj" ReferenceOutputAssembly="false" />
-    <!-- Blazor WASM 真实样例：只复制插件产物与发布后的 wwwroot，供真实打包与独立上下文装载 -->
     <ProjectReference Include="..\..\samples\Furion.Samples.BlazorPlugin\Furion.Samples.BlazorPlugin.csproj" ReferenceOutputAssembly="false" />
-    <!-- SignalR 探针插件：只复制产物供真实打包与独立上下文装载，验证 hub 端点前缀、实例解析与卸载装载上下文回收 -->
     <ProjectReference Include="..\Furion.Tests.SignalRPlugin\Furion.Tests.SignalRPlugin.csproj" ReferenceOutputAssembly="false" />
-    <!-- SignalR 同名 hub 对抗插件：与 SignalRPlugin 同名 hub 与同名路由，验证跨插件不撞名、推送不串台 -->
     <ProjectReference Include="..\Furion.Tests.SignalRPlugin2\Furion.Tests.SignalRPlugin2.csproj" ReferenceOutputAssembly="false" />
-    <!-- 运行期热安装验收载体：完整插件目录暂存后真实打包，在运行中的宿主上不重启安装 -->
     <ProjectReference Include="..\Furion.Tests.HotInstallPlugin\Furion.Tests.HotInstallPlugin.csproj" ReferenceOutputAssembly="false" />
-  <!-- ALC 钉住源验收载体：插件内自带静态回调、序列化 DTO 与委托类型，只复制产物供真实打包与独立上下文装载 -->
-  <ProjectReference Include="..\Furion.Tests.PinnedPlugin\Furion.Tests.PinnedPlugin.csproj" ReferenceOutputAssembly="false" />
-  <ProjectReference Include="..\..\plugins\Furion.Sandbox\Furion.Sandbox\Furion.Sandbox.csproj" />
-  <ProjectReference Include="..\Furion.Tests.ProviderContract\Furion.Tests.ProviderContract.csproj" />
-  <ProjectReference Include="..\Furion.Tests.ProviderPlugin\Furion.Tests.ProviderPlugin.csproj" ReferenceOutputAssembly="false" />
-  <ProjectReference Include="..\Furion.Tests.ConsumerPlugin\Furion.Tests.ConsumerPlugin.csproj" ReferenceOutputAssembly="false" />
-    <!-- 身份插件验收载体：契约正常引用供消费方编译，实现只复制产物供真实打包与独立上下文装载 -->
+    <ProjectReference Include="..\Furion.Tests.PinnedPlugin\Furion.Tests.PinnedPlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\plugins\Furion.Sandbox\Furion.Sandbox\Furion.Sandbox.csproj" />
+    <ProjectReference Include="..\Furion.Tests.ProviderContract\Furion.Tests.ProviderContract.csproj" />
+    <ProjectReference Include="..\Furion.Tests.ProviderPlugin\Furion.Tests.ProviderPlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Furion.Tests.ConsumerPlugin\Furion.Tests.ConsumerPlugin.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\plugins\Furion.Identity\Furion.Identity.Contracts\Furion.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\plugins\Furion.Identity\Furion.Identity\Furion.Identity.csproj" ReferenceOutputAssembly="false" />
-    <!-- 平替验收载体：仅实现身份契约的最小插件，只复制产物供真实打包与独立上下文装载 -->
     <ProjectReference Include="..\Furion.Tests.MinimalIdentityPlugin\Furion.Tests.MinimalIdentityPlugin.csproj" ReferenceOutputAssembly="false" />
-    <!-- 文档插件验收载体：插件内挂 Swashbuckle，验证第三方端点库能在插件里自定位 -->
     <ProjectReference Include="..\Furion.Tests.OpenApiPlugin\Furion.Tests.OpenApiPlugin.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
-  <!-- 夹具程序集独立编译，其源码绝不被测试工程二次编译 -->
   <ItemGroup>
     <Compile Remove="BackgroundFixtures\**" />
     <Compile Remove="ModuleFixtures\**" />
     <Compile Remove="ModuleFixtures.Broken\**" />
   </ItemGroup>
-  <!-- 插件与夹具构建产物统一复制到测试输出：每个来源声明源通配与目标子目录，按目录元数据批量复制。
-       根级夹具、external-demo 子目录、wwwroot 与 runtimes 递归子目录分别由独立模板处理；pinned 先清目录再复制。 -->
 
-
-  <!-- 夹具与插件产物复制到测试输出；pinned 目录先清空，external-demo 复制后补可执行位 -->
   <Target Name="CopyPluginStaging" AfterTargets="Build">
     <ItemGroup>
       <_PluginStagingPinned Include="$(OutputPath)_plugin-staging\pinned-plugin" />
@@ -176,7 +147,7 @@
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
-  <!-- ALC 钉住源验收插件的完整暂存目录，供真实打包器打成 .fpkg 后走独立上下文装载 -->
+
   <Target Name="CopyPinnedPluginStaging" AfterTargets="Build">
     <ItemGroup>
       <_PinnedStagingFiles Include="$(MSBuildProjectDirectory)\..\Furion.Tests.PinnedPlugin\bin\$(Configuration)\$(TargetFramework)\*.dll" />

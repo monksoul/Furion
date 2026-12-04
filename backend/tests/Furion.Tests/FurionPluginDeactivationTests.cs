@@ -30,7 +30,7 @@ public sealed class FurionPluginDeactivationTests
     [Test]
     public async Task Deactivate_IncompleteCacheEviction_KeepsLoadContextAndRegistersRestart(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build(configure: static services =>
+        using var graph = await TestHost.Build(configure: static services =>
         {
             services.AddSingleton<IFurionCacheAnchor>(new SlowCacheAnchor());
             for (var index = 0; index < 119; index++)
@@ -62,7 +62,7 @@ public sealed class FurionPluginDeactivationTests
     [Test]
     public async Task Deactivate_LifecycleGateWaitTimesOut_ThrowsWatchdogTimeout(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var directory = PreparePluginDirectory();
         var record = CreateRecord(directory.Path);
         await graph.Host.ActivateAsync(record, cancellationToken);
@@ -102,7 +102,7 @@ public sealed class FurionPluginDeactivationTests
     [Test]
     public async Task Deactivate_RemovesIdleLifecycleGateAndRecreatesOnNextActivation(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var directory = PreparePluginDirectory();
         var record = CreateRecord(directory.Path);
 

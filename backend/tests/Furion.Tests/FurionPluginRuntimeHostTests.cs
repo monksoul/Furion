@@ -30,7 +30,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_InFlightDrain_PausesChangeGate(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var record = CreateRecord(dir.Path);
         await graph.Host.ActivateAsync(record, cancellationToken);
@@ -62,7 +62,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_CanceledWhileAwaitingDrain_KeepsContextAndRegistersPending(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var record = CreateRecord(dir.Path);
         await graph.Host.ActivateAsync(record, cancellationToken);
@@ -129,7 +129,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_ClearsKeyedInvocationState(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var record = CreateRecord(dir.Path);
         await graph.Host.ActivateAsync(record, cancellationToken);
@@ -157,7 +157,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Constructor_NullArgs_Throw()
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         var root = graph.Root;
         var cross = graph.Cross;
         var bus = graph.Bus;
@@ -189,7 +189,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_PluginPInvoke_ProbesUnmanagedLibraries(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var record = CreateRecord(dir.Path);
         await graph.Host.ActivateAsync(record, cancellationToken);
@@ -212,7 +212,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_LoadsAndStarts_Isolated(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
 
@@ -232,7 +232,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_SecondTime_IsNoop(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -251,7 +251,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task GetPlugin_ReturnsInstanceAndNullForUnknown(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
 
@@ -291,7 +291,7 @@ public sealed class FurionPluginRuntimeHostTests
                 """);
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "service-probe", ["snippets/**"]);
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
             var record = CreateRecord(directory, entry);
 
             await graph.Host.ActivateAsync(record, cancellationToken);
@@ -363,7 +363,7 @@ public sealed class FurionPluginRuntimeHostTests
                 """);
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "options-hang", ["snippets/**"]);
-            using var graph = await HostGraph.Build(new FurionOptions
+            using var graph = await TestHost.Build(new FurionOptions
             {
                 PluginHost = new FurionPluginHostOptions { StartupTimeout = TimeSpan.FromSeconds(1) }
             });
@@ -421,7 +421,7 @@ public sealed class FurionPluginRuntimeHostTests
                 """);
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "module-throws", ["snippets/**"]);
-            using var graph = await HostGraph.Build(new FurionOptions());
+            using var graph = await TestHost.Build(new FurionOptions());
             var record = CreateRecord(directory, entry);
 
             var exception = (await Assert.That(() => graph.Host.ActivateAsync(record, cancellationToken))
@@ -482,7 +482,7 @@ public sealed class FurionPluginRuntimeHostTests
                 """);
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "hosted-failure", ["snippets/**"]);
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
 
             var exception = (await Assert.That(() => graph.Host.ActivateAsync(CreateRecord(directory, entry), cancellationToken)).ThrowsExactly<InvalidOperationException>())!;
 
@@ -508,7 +508,7 @@ public sealed class FurionPluginRuntimeHostTests
             var output = AppContext.BaseDirectory;
             File.Copy(Path.Combine(output, "Furion.TestPlugin.dll"), Path.Combine(directory, "Furion.TestPlugin.dll"));
             File.Copy(Path.Combine(output, "Furion.TestPlugin.deps.json"), Path.Combine(directory, "Furion.TestPlugin.deps.json"));
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
 
             var failure = (await Assert.That(() => graph.Host.ActivateAsync(CreateRecord(directory), cancellationToken)).ThrowsExactly<FileLoadException>())!;
             var pluginFailure = (await Assert.That(failure.InnerException).IsTypeOf<FurionPluginOperationException>())!;
@@ -535,7 +535,7 @@ public sealed class FurionPluginRuntimeHostTests
             var output = AppContext.BaseDirectory;
             File.Copy(Path.Combine(output, "Furion.TestPlugin.dll"), Path.Combine(directory, "Furion.TestPlugin.dll"));
             File.Copy(Path.Combine(output, "Furion.TestPlugin.Dependency.dll"), Path.Combine(directory, "Furion.TestPlugin.Dependency.dll"));
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
             var record = CreateRecord(directory);
 
             await graph.Host.ActivateAsync(record, cancellationToken);
@@ -563,7 +563,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_MissingEntryAndMissingType_Throw(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         var host = graph.Host;
 
         await Assert.That(() => host.ActivateAsync(CreateRecord(Path.GetTempPath()), cancellationToken)).ThrowsExactly<FileNotFoundException>();
@@ -580,7 +580,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_StartFailure_PropagatesAndUntracks(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory(failMarker: true);
 
         await Assert.That(() => graph.Host.ActivateAsync(CreateRecord(dir.Path), cancellationToken)).ThrowsExactly<InvalidOperationException>();
@@ -595,7 +595,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_StartFailure_CanReactivateCleanly(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory(failMarker: true);
         var host = graph.Host;
         var dynamicServices = graph.Dynamic;
@@ -631,7 +631,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_StartFailure_ReleasesAdministrationContractOwnership(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build(configure: static services => services.AddSingleton<FurionPluginAdministrationBoundary>());
+        using var graph = await TestHost.Build(configure: static services => services.AddSingleton<FurionPluginAdministrationBoundary>());
         using var dir = PreparePluginDirectory(failMarker: true);
         var boundary = graph.Root.GetRequiredService<FurionPluginAdministrationBoundary>();
         var contractType = typeof(IFurionPluginAdministration);
@@ -667,7 +667,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_StartFailure_RemovesDiscoveryRecords(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build(withDiscoveryStore: true);
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory(failMarker: true);
         var store = (FurionDiscoveryStore)graph.Root.GetRequiredService<IFurionDiscoveryStore>();
         await store.WriteAsync(new FurionDiscoveryRecord("test-plugin", FurionDiscoveryFamilyNames.Source, null, "Furion.TestPlugin", "Furion.TestPlugin", FurionDiscoveryDeclarationKind.Native, FurionDiscoveryStatus.Failed, FurionDefaults.DiscoveryDeclarationFailedCode, DateTimeOffset.UtcNow), cancellationToken);
@@ -685,7 +685,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_EntryNull_FailsWithActivationError(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path, entry: null);
@@ -704,7 +704,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_DisposeFailure_StillUnloads(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory(disposeFailMarker: true);
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -722,7 +722,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_StopsDisposesAndUnloads(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -743,7 +743,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_CancelsInFlightRequests(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var tracker = graph.Tracker;
@@ -766,7 +766,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_ReleasesContextForCollection(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -788,7 +788,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_NotLoaded_IsNoop(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
 
         await graph.Host.DeactivateAsync(CreateRecord(dir.Path), cancellationToken: cancellationToken);
@@ -803,7 +803,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_StopFailure_StillDisposesAndUnloads(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory(stopFailMarker: true);
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -823,7 +823,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_StopAndDisposeBothFail_StillUnloadsAndCollects(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory(stopFailMarker: true, disposeFailMarker: true);
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -845,7 +845,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task ActivateAndDeactivate_ManageMinimalApiEndpoints(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var source = graph.EndpointSource;
@@ -881,7 +881,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task ActivateAndDeactivate_ManageApplicationParts(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var manager = graph.PartManager;
@@ -901,7 +901,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_RegistersSelfIdentityProvider(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var dynamicServices = graph.Dynamic;
@@ -931,7 +931,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_CustomIdentityProvider_FallsBackToDirectIdentity(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build(configure: static services => services.AddSingleton<IFurionPluginIdentityProvider>(new ForeignIdentityProvider()));
+        using var graph = await TestHost.Build(configure: static services => services.AddSingleton<IFurionPluginIdentityProvider>(new ForeignIdentityProvider()));
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -948,7 +948,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_DisposesResourcesModulesAndEntryInOrder(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -969,7 +969,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_StartupFailure_DisposesResourcesAndRethrows(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         File.WriteAllText(Path.Combine(dir.Path, "fail-marker"), "x");
         File.WriteAllText(Path.Combine(dir.Path, "resource-cancel-marker"), "x");
@@ -986,7 +986,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task ActivateDeveloper_LoadsDirectlyFromOutputDirectory(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -1011,7 +1011,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Activate_LoadsFromInstallDirectory(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -1039,7 +1039,7 @@ public sealed class FurionPluginRuntimeHostTests
     [Test]
     public async Task Deactivate_AfterContextCollected_InstallDirectoryDeletes(CancellationToken cancellationToken)
     {
-        using var graph = await HostGraph.Build();
+        using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
         var host = graph.Host;
         var record = CreateRecord(dir.Path);
@@ -1090,7 +1090,7 @@ public sealed class StartupHangPlugin : IFurionPlugin
                     StartupTimeout = TimeSpan.FromSeconds(1)
                 }
             };
-            using var graph = await HostGraph.Build(options);
+            using var graph = await TestHost.Build(options);
             var record = CreateRecord(directory, entry);
             var stopwatch = Stopwatch.StartNew();
 
@@ -1109,7 +1109,7 @@ public sealed class StartupHangPlugin : IFurionPlugin
             await Assert.That(graph.Host.GetAssembly("test-plugin")).IsNull();
 
             using var healthy = PreparePluginDirectory();
-            var survivorGraph = await HostGraph.Build();
+            var survivorGraph = await TestHost.Build();
             await survivorGraph.Host.ActivateAsync(CreateRecord(healthy.Path), cancellationToken);
             await Assert.That(survivorGraph.Host.GetAssembly("test-plugin")).IsNotNull();
             await survivorGraph.Host.DeactivateAsync(CreateRecord(healthy.Path), cancellationToken: cancellationToken);
@@ -1158,7 +1158,7 @@ public sealed class ConstructorHangPlugin : IFurionPlugin
                     StartupTimeout = TimeSpan.FromSeconds(1)
                 }
             };
-            using var graph = await HostGraph.Build(options);
+            using var graph = await TestHost.Build(options);
             var record = CreateRecord(directory, entry);
             var stopwatch = Stopwatch.StartNew();
 
@@ -1220,7 +1220,7 @@ public sealed class QuarantinedHangPlugin : IFurionPlugin
                     StartupTimeout = TimeSpan.FromSeconds(1)
                 }
             };
-            using var graph = await HostGraph.Build(options);
+            using var graph = await TestHost.Build(options);
             var record = CreateRecord(directory, entry);
 
             await Assert.That(() => graph.Host.ActivateAsync(record, cancellationToken)).ThrowsExactly<FurionPluginOperationException>();
@@ -1293,7 +1293,7 @@ public sealed class HangingStartupNoticeProvider : IFurionStartupNoticeProvider
                     StartupTimeout = TimeSpan.FromSeconds(1)
                 }
             };
-            using var graph = await HostGraph.Build(options, configure: static services => services.AddSingleton<FurionStartupNoticeCollector>());
+            using var graph = await TestHost.Build(options, configure: static services => services.AddSingleton<FurionStartupNoticeCollector>());
             var record = CreateRecord(directory, entry);
             var stopwatch = Stopwatch.StartNew();
 
@@ -1350,7 +1350,7 @@ public sealed class SyncDisposablePlugin : IFurionPlugin, IDisposable
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "sync-disposable", ["snippets/**"]);
 
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
             var record = CreateRecord(directory, entry);
             await graph.Host.ActivateAsync(record, cancellationToken);
 
@@ -1428,7 +1428,7 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "background-storm", ["snippets/**"]);
 
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
             var host = graph.Host;
             var record = CreateRecord(directory, entry);
             await host.ActivateAsync(record, cancellationToken);
@@ -1556,7 +1556,7 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
                 """);
             File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
             var entry = FurionTestPluginCompiler.Compile(directory, "cancel-test", ["snippets/**"]);
-            using var graph = await HostGraph.Build();
+            using var graph = await TestHost.Build();
             var record = CreateRecord(directory, entry);
             using var activationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             activationCancellation.CancelAfter(TimeSpan.FromMilliseconds(200));

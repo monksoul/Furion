@@ -18,7 +18,7 @@ public sealed class FurionHostValidationTests
     /// 验证构建校验与作用域校验后核心服务可解析
     /// </summary>
     [Test]
-    public async Task HostGraph_PassesBuildAndScopeValidation()
+    public async Task TestHost_PassesBuildAndScopeValidation()
     {
         var contentRoot = TestHelpers.CreateTempDirectory();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions

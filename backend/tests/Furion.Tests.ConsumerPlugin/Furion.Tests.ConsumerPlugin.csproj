@@ -9,7 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 契约由提供方包携带，消费方只编译引用，不复制到输出 -->
     <ProjectReference Include="..\Furion.Tests.ProviderContract\Furion.Tests.ProviderContract.csproj" Private="false" />
   </ItemGroup>
 

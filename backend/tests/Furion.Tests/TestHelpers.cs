@@ -526,8 +526,8 @@ internal static class TestHelpers
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
             configure?.Invoke(options);
         });
-        configureServices?.Invoke(builder.Services);
         builder.Logging.ClearProviders();
+        configureServices?.Invoke(builder.Services);
         var app = builder.Build();
         app.UseFurion();
         var instance = new FurionTestApp(app, root, ownsRoot);

@@ -8,7 +8,6 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
 
-  <!-- 验收载体只依赖契约包，不引用大脑实现 -->
   <ItemGroup>
     <ProjectReference Include="..\..\framework\Furion.Abstractions\Furion.Abstractions.csproj" />
   </ItemGroup>

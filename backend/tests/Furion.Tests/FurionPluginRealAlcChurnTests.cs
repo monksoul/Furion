@@ -94,7 +94,7 @@ public sealed class FurionPluginRealAlcChurnTests
             }
         };
 
-        using var graph = await HostGraph.Build(options);
+        using var graph = await TestHost.Build(options);
         var registry = graph.Registry;
         var host = graph.Host;
         var endpoints = graph.EndpointSource;
@@ -147,13 +147,13 @@ public sealed class FurionPluginRealAlcChurnTests
     /// <summary>
     /// 装一批真实插件，整批卸载后取弱引用
     /// </summary>
-    /// <param name="graph">宿主测试图</param>
+    /// <param name="graph">宿主测试环境</param>
     /// <param name="window">本批插件数</param>
     /// <param name="offset">已处理次数，区分批次标识</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>本批装载上下文的弱引用清单</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<List<WeakReference>> RunOneWindowAsync(HostGraph graph, int window, int offset, CancellationToken cancellationToken)
+    private static async Task<List<WeakReference>> RunOneWindowAsync(TestHost graph, int window, int offset, CancellationToken cancellationToken)
     {
         var registry = graph.Registry;
         var host = graph.Host;

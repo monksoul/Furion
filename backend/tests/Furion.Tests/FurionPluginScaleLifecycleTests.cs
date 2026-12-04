@@ -839,7 +839,7 @@ public sealed class FurionPluginScaleLifecycleTests
                 PackageTrustPolicy = FurionPackageTrustPolicy.Warn
             }
         };
-        using var graph = await HostGraph.Build(options);
+        using var graph = await TestHost.Build(options);
         var registry = graph.Registry;
         var host = graph.Host;
         var requests = graph.Tracker;

@@ -13,6 +13,7 @@ using Furion.Watchdog;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
 
 namespace Furion.Sandbox.Controllers;
 
@@ -163,7 +164,7 @@ public sealed class ObservabilityController(
     /// </remarks>
     /// <param name="exception">异常文本，无异常时为空</param>
     /// <returns>脱敏后的完整异常文本，无异常时为空</returns>
-    /// <exception cref="System.Text.RegularExpressions.RegexMatchTimeoutException">脱敏正则超时时抛出</exception>
+    /// <exception cref="RegexMatchTimeoutException">脱敏正则超时时抛出</exception>
     internal static string? RedactException(string? exception)
     {
         if (string.IsNullOrWhiteSpace(exception))
