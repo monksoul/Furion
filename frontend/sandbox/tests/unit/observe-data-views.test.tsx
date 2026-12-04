@@ -32,7 +32,7 @@ const NOW_UTC = '2026-01-02T03:04:05Z';
 
 function logPage(overrides: Partial<Record<string, unknown>> = {}) {
   return {
-    items: [{ timestampUtc: NOW_UTC, level: 'warning', category: 'Demo.Category', message: '示例日志', exception: '首行摘要' }],
+    items: [{ timestampUtc: NOW_UTC, level: 'warning', category: 'Demo.Category', message: '示例日志', exception: '完整异常文本' }],
     total: 1,
     page: 1,
     pageSize: 20,
@@ -91,7 +91,7 @@ describe('日志视图', () => {
     expect(screen.getByText(zhCN.observe.noLogsDescription)).toBeInTheDocument();
   });
 
-  it('级别筛选显示 trace，表格显示异常首行摘要与脱敏边界提示', async () => {
+  it('级别筛选显示 trace，表格显示异常完整文本与脱敏边界提示', async () => {
     stubApi([{ path: '/observability/logs', body: logPage() }]);
     renderObserve(<LogsView locale="zh-CN" />);
 
@@ -99,17 +99,17 @@ describe('日志视图', () => {
     expect(levelSelect.textContent).toContain(zhCN.observe.levelTrace);
     expect(await screen.findByText('示例日志')).toBeInTheDocument();
     expect(screen.getByText('Demo.Category')).toBeInTheDocument();
-    expect(screen.getByText('首行摘要')).toBeInTheDocument();
+    expect(screen.getByText('完整异常文本')).toBeInTheDocument();
     expect(screen.getByText(zhCN.observe.logExceptionHint)).toBeInTheDocument();
   });
 
-  it('详情对话框显示异常摘要并重复脱敏边界提示', async () => {
+  it('详情对话框显示完整异常并重复脱敏边界提示', async () => {
     stubApi([{ path: '/observability/logs', body: logPage() }]);
     renderObserve(<LogsView locale="zh-CN" />);
 
     await userEvent.click(await screen.findByRole('button', { name: zhCN.common.details }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('首行摘要')).toBeInTheDocument();
+    expect(within(dialog).getByText('完整异常文本')).toBeInTheDocument();
     expect(within(dialog).getByText(zhCN.observe.logExceptionHint)).toBeInTheDocument();
     expect(screen.getAllByText(zhCN.observe.logExceptionHint).length).toBeGreaterThanOrEqual(2);
   });

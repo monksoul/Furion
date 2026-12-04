@@ -15,7 +15,7 @@ namespace Furion.Sandbox.Tests;
 /// 管理控制台观测数据脱敏测试
 /// </summary>
 /// <remarks>
-/// 浏览器只拿到异常首行摘要，堆栈不外露。
+/// 浏览器可读取完整异常文本，长度受缓冲上限约束。
 /// 日志消息与事件负载里的令牌、口令等敏感键必须在回显前脱敏。
 /// </remarks>
 public sealed class ObservabilityRedactionTests
@@ -78,33 +78,31 @@ public sealed class ObservabilityRedactionTests
     }
 
     /// <summary>
-    /// 验证异常摘要截断后总长不超过 512 字符
+    /// 验证异常在宿主缓冲内保留完整文本
     /// </summary>
-    /// <remarks>
-    /// 省略号也计入 512 字符上限。
-    /// </remarks>
     [Test]
-    public async Task RedactException_TruncatesTo512IncludingEllipsis()
+    public async Task RedactException_PreservesFullText()
     {
         var redacted = ObservabilityController.RedactException(new string('a', 600));
 
         await Assert.That(redacted).IsNotNull();
-        await Assert.That(redacted!.Length).IsLessThanOrEqualTo(512);
-        await Assert.That(redacted.EndsWith('…')).IsTrue();
+        await Assert.That(redacted!.Length).IsEqualTo(600);
+        await Assert.That(redacted.EndsWith('a')).IsTrue();
     }
 
     /// <summary>
-    /// 验证异常只保留首行摘要并去掉堆栈
+    /// 验证异常保留堆栈并脱敏敏感值
     /// </summary>
     [Test]
-    public async Task RedactException_KeepsFirstLine_AndDropsStack()
+    public async Task RedactException_PreservesStack_AndRedactsSensitiveValue()
     {
-        const string exception = "System.InvalidOperationException: boom\n   at Demo.Run() in C:\\secret\\Demo.cs:line 42";
+        const string exception = "System.InvalidOperationException: boom token=secret-value\n   at Demo.Run() in C:\\secret\\Demo.cs:line 42";
 
         var redacted = ObservabilityController.RedactException(exception);
 
-        await Assert.That(redacted).IsEqualTo("boom");
-        await Assert.That(redacted).DoesNotContain("Demo.Run");
+        await Assert.That(redacted).Contains("at Demo.Run()");
+        await Assert.That(redacted).Contains("[redacted]");
+        await Assert.That(redacted).DoesNotContain("secret-value");
     }
 
     /// <summary>
@@ -118,16 +116,33 @@ public sealed class ObservabilityRedactionTests
     }
 
     /// <summary>
+    /// 验证日志列表返回完整异常并脱敏
+    /// </summary>
+    [Test]
+    public async Task Logs_PreservesFullException_AndRedactsSensitiveValue()
+    {
+        var buffer = new FixedLogBuffer("request failed", "System.InvalidOperationException: boom token=secret-value\n   at Demo.Run()");
+        var controller = new ObservabilityController(null!, buffer, null!, null!, null!, null!);
+
+        var result = await ReadLogsAsync(controller);
+
+        await Assert.That(result.Exception).Contains("at Demo.Run()");
+        await Assert.That(result.Exception).Contains("[redacted]");
+        await Assert.That(result.Exception).DoesNotContain("secret-value");
+    }
+
+    /// <summary>
     /// 固定返回一条日志的缓冲
     /// </summary>
     /// <param name="message">固定返回的日志消息</param>
-    private sealed class FixedLogBuffer(string message) : IFurionLogBuffer
+    /// <param name="exception">固定返回的异常文本，默认空</param>
+    private sealed class FixedLogBuffer(string message, string? exception = null) : IFurionLogBuffer
     {
         /// <inheritdoc />
         public int Count => 1;
 
         /// <inheritdoc />
         public (IReadOnlyList<FurionLogRecord> Items, int Total) Query(LogLevel? level, string? category, string? search, int page, int pageSize)
-            => ([new FurionLogRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, LogLevel.Error, message, "Furion.Sandbox.Tests", null)], 1);
+            => ([new FurionLogRecord(Guid.NewGuid(), DateTimeOffset.UnixEpoch, LogLevel.Error, message, "Furion.Sandbox.Tests", exception)], 1);
     }
 }

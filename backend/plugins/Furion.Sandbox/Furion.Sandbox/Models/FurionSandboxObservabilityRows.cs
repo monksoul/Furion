@@ -38,7 +38,7 @@ public sealed record FurionSandboxEventListRow(IReadOnlyList<FurionSandboxEventR
 /// <param name="Level">日志级别小写标识</param>
 /// <param name="Category">来源分类</param>
 /// <param name="Message">日志消息</param>
-/// <param name="Exception">异常首行摘要，不含堆栈与内部类型名，无异常时为空</param>
+/// <param name="Exception">完整异常文本，已脱敏且受缓冲上限约束，无异常时为空</param>
 public sealed record FurionSandboxLogRow(DateTimeOffset TimestampUtc, string Level, string Category, string Message, string? Exception);
 
 /// <summary>

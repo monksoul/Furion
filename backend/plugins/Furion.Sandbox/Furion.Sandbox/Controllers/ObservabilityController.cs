@@ -156,14 +156,14 @@ public sealed class ObservabilityController(
     }
 
     /// <summary>
-    /// 把异常文本截成首行摘要
+    /// 从缓冲异常文本中脱敏敏感键值
     /// </summary>
     /// <remarks>
-    /// 只返回首行并截断到 512 字符。
-    /// 完整异常由宿主日志保存。
+    /// 返回完整异常文本，长度受宿主缓冲上限约束。
     /// </remarks>
     /// <param name="exception">异常文本，无异常时为空</param>
-    /// <returns>首行摘要，无异常时为空</returns>
+    /// <returns>脱敏后的完整异常文本，无异常时为空</returns>
+    /// <exception cref="System.Text.RegularExpressions.RegexMatchTimeoutException">脱敏正则超时时抛出</exception>
     internal static string? RedactException(string? exception)
     {
         if (string.IsNullOrWhiteSpace(exception))
@@ -171,16 +171,7 @@ public sealed class ObservabilityController(
             return null;
         }
 
-        var line = exception.Split('\n', 2)[0].Trim();
-        var separator = line.IndexOf(": ", StringComparison.Ordinal);
-        if (separator > 0
-            && line[..separator].EndsWith("Exception", StringComparison.Ordinal)
-            && !line[..separator].Contains(' '))
-        {
-            line = line[(separator + 2)..];
-        }
-
-        return line.Length <= 512 ? line : line[..511] + "…";
+        return FurionSandboxRedaction.Redact(exception);
     }
 
     /// <summary>

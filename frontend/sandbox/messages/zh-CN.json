@@ -1010,7 +1010,7 @@
     "chartSamplingHint": "柱状图中的超时记录是保留的采样计数，不是历史累计。",
     "metricsDescription": "事件投递、缓冲区与看门狗的当前快照。",
     "logDetailTitle": "日志详情",
-    "logExceptionHint": "异常摘要由宿主截断为首行（最多 512 字符），可能包含敏感键值；后端只截断，不做键值脱敏。"
+    "logExceptionHint": "异常显示宿主日志缓冲内保留的完整文本（敏感键值已脱敏）；缓冲会截断超过 2 KB 的消息和超过 4 KB 的异常，并淘汰最旧条目。"
   },
   "account": {
     "title": "账户",

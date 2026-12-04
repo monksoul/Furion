@@ -1010,7 +1010,7 @@
     "chartSamplingHint": "Timeout records in the chart are retained samples, not a historical total.",
     "metricsDescription": "Current snapshot of event delivery, buffers and the watchdog.",
     "logDetailTitle": "Log detail",
-    "logExceptionHint": "The exception summary is the host-truncated first line (up to 512 characters) and may contain sensitive key/value data; the host truncates it without redacting values."
+    "logExceptionHint": "The exception shows the full text retained by the host log buffer (redacted for sensitive values). The buffer truncates messages over 2 KB and exceptions over 4 KB and evicts the oldest entries."
   },
   "account": {
     "title": "Account",
