@@ -72,7 +72,7 @@ export function AccountView({ locale }: AccountViewProps) {
           onSignOut={() => void signOutNow()}
         />
         {wide ? (
-          <Grid columns={2} gap={0} align="start">
+          <Grid columns={{ minWidth: 320, max: 2, repeat: 'fit' }} gap={0} align="start">
             <VStack gap={0}>
               <AccountPreferencesSection locale={locale} />
               <AccountPermissionsSection account={account} />

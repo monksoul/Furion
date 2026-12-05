@@ -298,6 +298,22 @@
     "processFailed": {
       "message": "进程型插件未能启动或健康检查失败。",
       "next": "查看插件事件和宿主日志，检查端口、环境变量和进程配置。"
+    },
+    "setupCompleted": {
+      "message": "身份库已有管理员，不能再次初始化。",
+      "next": "使用已有管理员账号登录。"
+    },
+    "setupTokenInvalid": {
+      "message": "初始化令牌无效或已过期。",
+      "next": "在宿主数据目录重新读取 setup-token.json 后重试。"
+    },
+    "setupConcurrent": {
+      "message": "另一个初始化操作正在进行。",
+      "next": "等待当前操作结束后重试。"
+    },
+    "usernameConflict": {
+      "message": "该用户名已被占用。",
+      "next": "更换用户名后重试。"
     }
   },
   "auth": {
@@ -338,7 +354,9 @@
     "manageBlockedTitle": "管理功能暂不可用",
     "manageBlockedDescription": "登录成功，但宿主拒绝了管理请求。初始管理员需先修改口令。若已修改，请退出后重新登录。",
     "poweredBy": "技术支持",
-    "panelSummary": "从安装到回收，插件生命周期全程可控。"
+    "panelSummary": "从安装到回收，插件生命周期全程可控。",
+    "setupComplete": "管理员已创建，请用新账号登录。",
+    "setupCompleteDescription": "使用新账号登录控制台。"
   },
   "rail": {
     "navigation": "主导航",
@@ -364,7 +382,7 @@
     "theme": "主题",
     "themeLight": "浅色",
     "themeDark": "深色",
-    "themeSystem": "跟随系统",
+    "themeSystem": "系统",
     "languageZh": "简体中文",
     "languageEn": "English"
   },
@@ -1272,12 +1290,47 @@
     "newPasswordRequired": "请输入新口令。",
     "confirmPasswordRequired": "请再次输入新口令。",
     "newPasswordUnchanged": "新口令不得与当前口令相同。",
-    "confirmPasswordMismatch": "两次输入的新口令不一致。"
+    "confirmPasswordMismatch": "两次输入的新口令不一致。",
+    "setupTokenRequired": "请输入初始化令牌。",
+    "setupPasswordTooShort": "口令至少 8 个字符。",
+    "setupConfirmPasswordRequired": "请再次输入口令。",
+    "setupPasswordMismatch": "两次输入的口令不一致。"
   },
   "status": {
     "healthy": "健康",
     "degraded": "降级",
     "unhealthy": "异常",
     "unknown": "未知"
+  },
+  "setup": {
+    "title": "初始化管理员",
+    "subtitle": "身份库尚无管理员账号。",
+    "intro": "读取初始化令牌，创建第一个管理员。",
+    "tokenLabel": "初始化令牌",
+    "tokenPlaceholder": "输入初始化令牌",
+    "tokenHint": "令牌只存在于宿主数据目录的 setup-token.json，不会写入浏览器。",
+    "usernameLabel": "管理员用户名",
+    "usernamePlaceholder": "输入管理员用户名",
+    "displayNameLabel": "显示名",
+    "displayNamePlaceholder": "输入显示名，可留空",
+    "passwordLabel": "口令",
+    "passwordPlaceholder": "输入口令",
+    "passwordHint": "至少 8 个字符；完整规则由宿主校验。",
+    "confirmPasswordLabel": "确认口令",
+    "confirmPasswordPlaceholder": "再次输入口令",
+    "submit": "创建管理员",
+    "submitting": "正在初始化",
+    "completedTitle": "已完成初始化",
+    "completedDescription": "身份库已有管理员，初始化入口已关闭。",
+    "tokenUnavailableTitle": "初始化令牌不可用",
+    "tokenUnavailableDescription": "宿主数据目录没有可读的 setup-token.json。请在服务器上打开该文件读取令牌。",
+    "retryStatus": "重新读取状态",
+    "statusErrorTitle": "无法读取初始化状态",
+    "statusErrorDescription": "请确认宿主支持首次初始化后重试。",
+    "goLogin": "去登录",
+    "goOverview": "返回总览",
+    "signInNote": "创建后请使用新账号登录。",
+    "noProvidersTitle": "没有可用的身份插件",
+    "noProvidersDescription": "宿主没有启用的身份插件，无法完成初始化。"
   }
 }

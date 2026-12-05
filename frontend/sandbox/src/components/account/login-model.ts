@@ -19,6 +19,7 @@ export const FLASH_DESCRIPTION_KEYS: Record<FlashMessage, string> = {
   'auth.revokeFailed': 'auth.revokeFailedDescription',
   'auth.passwordChanged': 'auth.passwordChangedDescription',
   'auth.sessionExpired': 'auth.sessionExpiredDescription',
+  'auth.setupComplete': 'auth.setupCompleteDescription',
 };
 
 /** 把回跳路径的语言段换成当前语言 */
@@ -31,13 +32,14 @@ function alignReturnLocale(pathname: string, base: string, locale: string): stri
   return prefix + swapLocalePath(rest, head, locale);
 }
 
-/** 判断回跳路径是否指向登录页 */
-function isLoginPath(pathname: string, base: string): boolean {
+/** 判断回跳路径是否指向认证入口 */
+function isAuthEntryPath(pathname: string, base: string): boolean {
   const prefix = base.endsWith('/') ? base : base + '/';
   const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
   const segments = rest.split('/').filter((segment) => segment.length > 0);
   const last = segments.length - 1;
-  return segments.length >= 2 && isAppLocale(segments[last - 1]) && segments[last] === 'login';
+  if (segments.length < 2 || !isAppLocale(segments[last - 1])) return false;
+  return segments[last] === 'login' || segments[last] === 'setup';
 }
 
 /** 校验登录回跳地址 */
@@ -48,7 +50,7 @@ export function safeReturnTo(raw: string | null, base: string, locale: string): 
     const url = new URL(raw, window.location.origin);
     if (url.origin !== window.location.origin || !url.pathname.startsWith(base)) return fallback;
     const pathname = alignReturnLocale(url.pathname, base, locale);
-    if (isLoginPath(pathname, base)) return fallback;
+    if (isAuthEntryPath(pathname, base)) return fallback;
     return pathname + url.search;
   } catch {
     return fallback;

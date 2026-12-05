@@ -8,6 +8,7 @@ import { FLASH_DESCRIPTION_KEYS } from '@/components/account/login-model';
 /** 一次性提示的语气与读屏角色 */
 const FLASH_PRESENTATION: Record<FlashMessage, { status: 'success' | 'warning'; role: 'status' | 'alert' }> = {
   'auth.passwordChanged': { status: 'success', role: 'status' },
+  'auth.setupComplete': { status: 'success', role: 'status' },
   'auth.revokeFailed': { status: 'warning', role: 'alert' },
   'auth.sessionExpired': { status: 'warning', role: 'alert' },
 };
@@ -15,6 +16,7 @@ const FLASH_PRESENTATION: Record<FlashMessage, { status: 'success' | 'warning'; 
 /** 一次性提示的标题文案键 */
 const FLASH_TITLE_KEYS: Record<FlashMessage, string> = {
   'auth.passwordChanged': 'auth.passwordChanged',
+  'auth.setupComplete': 'auth.setupComplete',
   'auth.revokeFailed': 'auth.revokeFailed',
   'auth.sessionExpired': 'auth.sessionExpiredTitle',
 };

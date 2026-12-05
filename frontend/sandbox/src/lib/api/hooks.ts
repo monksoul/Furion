@@ -16,6 +16,7 @@ export {
   useSettingsMutation,
 } from '@/lib/api/mutations';
 export { useAuthProviders, useBootstrap } from './queries/bootstrap';
+export { initializeSetup, useFirstSetupStatus, useSetupStatus } from './queries/setup';
 export { useHostHealth, usePluginHealth, usePluginHealthList } from './queries/health';
 export { useDiscovery, useEvents, useLogs, useMetrics } from './queries/observability';
 export {

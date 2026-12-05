@@ -39,4 +39,9 @@ describe('登录回跳地址校验', () => {
     expect(safeReturnTo('/furion/zh-CN/login/?returnTo=/furion/zh-CN/account/', BASE, 'zh-CN')).toBe(OVERVIEW);
     expect(safeReturnTo('/furion/en/login/', BASE, 'zh-CN')).toBe(OVERVIEW);
   });
+
+  it('指向初始化页的回跳回退到总览页，避免初始化分流自循环', () => {
+    expect(safeReturnTo('/furion/zh-CN/setup/', BASE, 'zh-CN')).toBe(OVERVIEW);
+    expect(safeReturnTo('/furion/en/setup/?returnTo=/furion/en/account/', BASE, 'zh-CN')).toBe(OVERVIEW);
+  });
 });

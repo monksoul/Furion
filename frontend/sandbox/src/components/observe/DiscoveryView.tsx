@@ -79,6 +79,7 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
           filters={
             <HStack gap={2} vAlign="center" wrap="wrap">
               <Selector
+                presentation="adaptive"
                 label={t('filterPlugin')}
                 isLabelHidden
                 options={pluginOptions}

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertDialog } from '@astryxdesign/core/AlertDialog';
 import { Banner } from '@astryxdesign/core/Banner';
+import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -145,6 +146,8 @@ function SystemConfirmDialog({
   const t = useTranslations('common');
   const [value, setValue] = useState('');
   const matches = value === requireMatch;
+  const descriptionText = t('systemConfirmDescription', { pluginId: requireMatch });
+  const pluginIndex = descriptionText.indexOf(requireMatch);
 
   useEffect(() => {
     if (!isOpen) setValue('');
@@ -176,7 +179,17 @@ function SystemConfirmDialog({
         <Banner
           status="warning"
           title={t('systemConfirmTitle')}
-          description={t('systemConfirmDescription', { pluginId: requireMatch })}
+          description={
+            pluginIndex < 0 ? (
+              descriptionText
+            ) : (
+              <Text type="inherit">
+                {descriptionText.slice(0, pluginIndex)}
+                <u>{requireMatch}</u>
+                {descriptionText.slice(pluginIndex + requireMatch.length)}
+              </Text>
+            )
+          }
         />
         {extraContent}
         <TextInput

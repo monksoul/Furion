@@ -58,7 +58,13 @@ const PLUGIN_ACTIONS = ['Enable', 'Disable', 'Reload', 'Uninstall'] as const;
 
 const SHORTCUT_KEYS = ['palette', 'search', 'help', 'close', 'overview', 'plugins', 'runtime', 'observe'] as const;
 
-const FLASH_KEYS = ['auth.revokeFailed', 'auth.passwordChanged', 'auth.passwordChangedDescription'] as const;
+const FLASH_KEYS = [
+  'auth.revokeFailed',
+  'auth.passwordChanged',
+  'auth.passwordChangedDescription',
+  'auth.setupComplete',
+  'auth.setupCompleteDescription',
+] as const;
 
 const DYNAMIC_KEYS = [
   ...TASK_KINDS.map((kind) => 'task.kind' + kind.charAt(0).toUpperCase() + kind.slice(1)),

@@ -36,10 +36,10 @@ export function MustChangePasswordGate({ locale }: MustChangePasswordGateProps) 
   };
 
   return (
-    <AppShell variant="surface">
+    <AppShell variant="wash">
       <Center axis="both" minHeight="100dvh" padding={5} width="100%">
         <VStack gap={4} width="100%" maxWidth={520}>
-          <Card padding={5} elevation="med">
+          <Card>
             <VStack gap={4}>
               <VStack gap={1}>
                 <Heading level={1}>{t(titleKey)}</Heading>

@@ -95,6 +95,7 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
 
   const selectorControls = selectors.map((selector) => (
     <Selector
+      presentation="adaptive"
       key={selector.key}
       label={selector.label}
       isLabelHidden
@@ -149,7 +150,7 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
         ) : (
           <VStack gap={2} width="100%">
             {searchField}
-            <Grid columns={2} gap={2} width="100%">
+            <Grid columns={{ minWidth: 150, max: 2, repeat: 'fit' }} gap={2} width="100%">
               {selectorControls}
             </Grid>
             <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">

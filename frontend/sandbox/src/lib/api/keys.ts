@@ -4,6 +4,10 @@ import { withQuery } from '@/lib/query';
 export const apiKeys = {
   bootstrap: '/frontend',
   providers: '/auth/providers',
+  /** 首次初始化状态 */
+  setupStatus: (providerId: string) => encodeURIComponent(providerId) + '/setup/status',
+  /** 首次初始化提交 */
+  setupInitialize: (providerId: string) => encodeURIComponent(providerId) + '/setup/initialize',
   plugins: '/plugins',
   /** 带界面语言的插件列表 */
   pluginsFor: (culture: string | null) => withQuery('/plugins', { culture }),

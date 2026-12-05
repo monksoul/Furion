@@ -18,9 +18,7 @@ namespace Furion.Identity;
 /// 身份域启动准备与初始管理员创建
 /// </summary>
 /// <remarks>
-/// 开启自动迁移时限时 30 秒，失败使插件进入 <see cref="Furion.Plugins.Registry.FurionPluginState.Failed" /> 状态。
-/// 库内没有用户时，开发环境默认创建初始管理员，非开发环境默认跳过。
-/// 初始口令写入插件数据目录的凭据文件，日志只打印用户名与文件路径。
+/// 启动时准备数据库并确保初始管理员存在。
 /// </remarks>
 /// <param name="db">身份域数据库上下文</param>
 /// <param name="settings">身份插件内部选项持有者</param>
@@ -65,13 +63,12 @@ internal sealed class FurionIdentityBootstrapper(
     private const int GeneratedPasswordLength = 24;
 
     /// <summary>
-    /// 引导期数据目录互斥锁文件名
+    /// 首次引导与初始化共用的锁文件名
     /// </summary>
     /// <remarks>
-    /// 多进程同时启动时串行进入引导。
-    /// 锁文件位于数据目录，零字节，释放时删除。
+    /// 多进程同时启动时通过数据目录的零字节锁文件串行。
     /// </remarks>
-    private const string BootstrapLockFileName = "identity-bootstrap.lock";
+    internal const string BootstrapLockFileName = "identity-bootstrap.lock";
 
     /// <summary>
     /// 等待引导锁的最长时长，60 秒
@@ -558,7 +555,7 @@ internal sealed class FurionIdentityBootstrapper(
     /// <param name="db">数据库上下文</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>管理员角色实体</returns>
-    private static async Task<FurionIdentityRole> EnsureAdminRoleAsync(FurionIdentityDbContext db, CancellationToken cancellationToken)
+    internal static async Task<FurionIdentityRole> EnsureAdminRoleAsync(FurionIdentityDbContext db, CancellationToken cancellationToken)
     {
         var adminRole = await db.Roles.AsNoTracking().FirstOrDefaultAsync(role => role.Name == BuiltInAdminRoleName, cancellationToken).ConfigureAwait(false);
         if (adminRole is null)

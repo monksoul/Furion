@@ -91,6 +91,7 @@ export function LogsView({ locale }: LogsViewProps) {
                 size="sm"
               />
               <Selector
+                presentation="adaptive"
                 label={t('filterLevel')}
                 isLabelHidden
                 options={levelOptions}

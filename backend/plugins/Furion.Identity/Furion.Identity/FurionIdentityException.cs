@@ -1,4 +1,4 @@
-// 版权归百小僧及百签科技（广东）有限公司所有。
+﻿// 版权归百小僧及百签科技（广东）有限公司所有。
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
@@ -176,4 +176,25 @@ internal sealed class FurionIdentityException : FurionException
     /// <returns>身份域业务异常</returns>
     public static FurionIdentityException RoleAssignmentEscalation() =>
         new("role.assignment_escalation", "The assigned role grants permissions the caller does not hold.", FurionResourceDenial.Forbidden("roleIds"));
+
+    /// <summary>
+    /// 首次初始化已完成
+    /// </summary>
+    /// <returns>身份域业务异常</returns>
+    public static FurionIdentityException SetupCompleted() =>
+        new("setup.completed", "The identity database already has a user; the first administrator cannot be initialized again.", FurionResourceDenial.Conflict("setup"));
+
+    /// <summary>
+    /// 初始化令牌无效或已过期
+    /// </summary>
+    /// <returns>身份域业务异常</returns>
+    public static FurionIdentityException SetupTokenInvalid() =>
+        new("setup.token_invalid", "The setup token is invalid or expired.", FurionResourceDenial.Forbidden("token"));
+
+    /// <summary>
+    /// 首次初始化被并发操作占用
+    /// </summary>
+    /// <returns>身份域业务异常</returns>
+    public static FurionIdentityException SetupConcurrent() =>
+        new("setup.concurrent", "Another setup operation is already running.", FurionResourceDenial.Conflict("setup"));
 }

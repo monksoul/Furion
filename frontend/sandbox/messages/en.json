@@ -298,6 +298,22 @@
     "processFailed": {
       "message": "The process plugin failed to start or failed its health check.",
       "next": "Check plugin events and host logs for the port, environment variables, and process configuration."
+    },
+    "setupCompleted": {
+      "message": "Setup is already complete, so setup was refused.",
+      "next": "Sign in with the existing administrator account."
+    },
+    "setupTokenInvalid": {
+      "message": "The setup token is invalid or expired.",
+      "next": "Read setup-token.json again in the host data directory, then retry."
+    },
+    "setupConcurrent": {
+      "message": "Another setup operation is already running.",
+      "next": "Wait for the current operation to finish, then retry."
+    },
+    "usernameConflict": {
+      "message": "The username is already taken.",
+      "next": "Choose another username and then retry."
     }
   },
   "auth": {
@@ -338,7 +354,9 @@
     "manageBlockedTitle": "Management features are unavailable",
     "manageBlockedDescription": "Signed in, but the host rejected management requests. A seeded administrator must change its password first. If already changed, sign out and sign in again.",
     "poweredBy": "Powered by",
-    "panelSummary": "Full plugin lifecycle control, from install to cleanup."
+    "panelSummary": "Full plugin lifecycle control, from install to cleanup.",
+    "setupComplete": "Administrator created. Sign in with the new account.",
+    "setupCompleteDescription": "Use the new account to sign in."
   },
   "rail": {
     "navigation": "Primary navigation",
@@ -1272,12 +1290,47 @@
     "newPasswordRequired": "Enter a new password.",
     "confirmPasswordRequired": "Enter the new password again.",
     "newPasswordUnchanged": "The new password must differ from the current one.",
-    "confirmPasswordMismatch": "The two new passwords do not match."
+    "confirmPasswordMismatch": "The two new passwords do not match.",
+    "setupTokenRequired": "Enter the setup token.",
+    "setupPasswordTooShort": "Use at least 8 characters.",
+    "setupConfirmPasswordRequired": "Enter the password again.",
+    "setupPasswordMismatch": "The passwords do not match."
   },
   "status": {
     "healthy": "Healthy",
     "degraded": "Degraded",
     "unhealthy": "Unhealthy",
     "unknown": "Unknown"
+  },
+  "setup": {
+    "title": "Set up administrator",
+    "subtitle": "The identity store has no administrator yet.",
+    "intro": "Read the setup token to create the first administrator.",
+    "tokenLabel": "Setup token",
+    "tokenPlaceholder": "Enter the setup token",
+    "tokenHint": "The token stays in setup-token.json in the host data directory and is never stored in the browser.",
+    "usernameLabel": "Administrator username",
+    "usernamePlaceholder": "Enter the administrator username",
+    "displayNameLabel": "Display name",
+    "displayNamePlaceholder": "Enter a display name or leave it empty",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter a password",
+    "passwordHint": "At least 8 characters. The host enforces the full policy.",
+    "confirmPasswordLabel": "Confirm password",
+    "confirmPasswordPlaceholder": "Enter the password again",
+    "submit": "Create administrator",
+    "submitting": "Initializing",
+    "completedTitle": "Setup already completed",
+    "completedDescription": "The identity store already has an administrator. Setup is closed.",
+    "tokenUnavailableTitle": "Setup token unavailable",
+    "tokenUnavailableDescription": "No readable setup-token.json exists in the host data directory. Open that file on the server to read the token.",
+    "retryStatus": "Reload status",
+    "statusErrorTitle": "Setup status unavailable",
+    "statusErrorDescription": "Confirm the host supports first-time setup, then retry.",
+    "goLogin": "Go to sign in",
+    "goOverview": "Back to overview",
+    "signInNote": "Sign in with the new account after setup.",
+    "noProvidersTitle": "No identity plugin available",
+    "noProvidersDescription": "The host has no enabled identity plugin, so setup cannot run."
   }
 }

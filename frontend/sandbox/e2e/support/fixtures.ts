@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+﻿import type { Page } from '@playwright/test';
 
 export const currentUserFixture = {
   id: '1',
@@ -32,6 +32,7 @@ const now = '2026-01-02T03:04:05Z';
 
 const api: Array<[string, unknown]> = [
   ['/auth/providers', [{ pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]],
+  ['/furion-identity/setup/status', { initialized: true, setupRequired: false, setupAvailable: false }],
   [
     '/auth/furion-identity/refresh',
     { accessToken: mockAccessToken(), refreshToken: 'mock-refresh', accessTokenExpiresAtUtc: '2026-12-31T00:00:00Z' },
@@ -368,5 +369,52 @@ export async function mockConsole(page: Page, options: MockConsoleOptions = {}):
       return;
     }
     await route.continue();
+  });
+}
+
+export type SetupInitializeScenario = 'ok' | 'token-invalid';
+
+export interface MockSetupOptions {
+  setupRequired?: boolean;
+  setupAvailable?: boolean;
+  initialize?: SetupInitializeScenario;
+}
+
+export async function mockSetup(page: Page, options: MockSetupOptions = {}): Promise<void> {
+  let initialized = options.setupRequired !== true;
+  let setupRequired = options.setupRequired === true;
+  let setupAvailable = options.setupAvailable === true;
+  const initialize = options.initialize ?? 'ok';
+  await page.route('**/furion/*/setup/status', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ initialized, setupRequired, setupAvailable }),
+    });
+  });
+  await page.route('**/furion/*/setup/initialize', async (route) => {
+    if (initialize === 'token-invalid') {
+      await route.fulfill({
+        status: 403,
+        contentType: 'application/problem+json',
+        body: JSON.stringify({
+          type: 'https://httpstatuses.io/403',
+          title: 'Forbidden',
+          status: 403,
+          code: 'furion-identity.setup.token_invalid',
+          detail: 'The setup token is invalid or expired.',
+          details: { field: 'token' },
+        }),
+      });
+      return;
+    }
+    initialized = true;
+    setupRequired = false;
+    setupAvailable = false;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ userId: 1, username: 'furion' }),
+    });
   });
 }

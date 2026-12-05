@@ -13,10 +13,13 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
 import { useAdminBase } from '@/lib/location';
 import { useQueryParams } from '@/lib/query';
+import { useAuthProviders, useFirstSetupStatus } from '@/lib/api/hooks';
 import { SANDBOX_VERSION } from '@/lib/version';
 import { useSession } from '@/stores/session';
 import { BrandMark } from '@/components/common/BrandMark';
+import { BootSurface } from '@/components/common/BootSurface';
 import { safeReturnTo } from '@/components/account/login-model';
+import { setupEntryHref } from '@/components/account/setup-model';
 import { useLoginFlash } from '@/components/account/use-login-flash';
 import { LoginBrandPanel } from '@/components/account/LoginBrandPanel';
 import { LoginPanel } from '@/components/account/LoginPanel';
@@ -39,10 +42,29 @@ export function LoginView({ locale }: LoginViewProps) {
   const accountStatus = useSession((state) => state.status);
   const flash = useLoginFlash();
   const returnTo = useMemo(() => safeReturnTo(params.get('returnTo'), base, locale), [base, locale, params]);
+  const providers = useAuthProviders();
+  const setupStatus = useFirstSetupStatus(providers.data?.map((provider) => provider.pluginId) ?? null, {
+    enabled: accountStatus !== 'authenticated',
+  });
 
   useEffect(() => {
-    if (accountStatus === 'authenticated') replaceLocation(returnTo);
-  }, [accountStatus, returnTo]);
+    if (accountStatus === 'authenticated') {
+      replaceLocation(returnTo);
+      return;
+    }
+    if (accountStatus === 'anonymous' && setupStatus.data?.status.setupRequired === true) {
+      replaceLocation(setupEntryHref(base, locale, returnTo));
+    }
+  }, [accountStatus, base, locale, returnTo, setupStatus.data]);
+
+  const setupPending =
+    setupStatus.data?.status.setupRequired === true ||
+    (accountStatus !== 'authenticated' &&
+      (providers.isLoading || (providers.data !== undefined && providers.data.length > 0 && setupStatus.isLoading)));
+
+  if (setupPending) {
+    return <BootSurface />;
+  }
 
   const form = <LoginPanel locale={locale} returnTo={returnTo} flash={flash} />;
   const footer = (
@@ -59,7 +81,7 @@ export function LoginView({ locale }: LoginViewProps) {
       <AppShell variant="surface">
         <Center axis="both" minHeight="100dvh" padding={5} width="100%">
           <VStack gap={4} width="100%" maxWidth={900} hAlign="center">
-            <Card padding={0} width="100%" elevation="med">
+            <Card padding={0} width="100%">
               <HStack gap={0} vAlign="stretch">
                 <Section variant="muted" padding={6} paddingBlock={8} width="50%" dividers={['end']}>
                   <LoginBrandPanel />
@@ -91,9 +113,7 @@ export function LoginView({ locale }: LoginViewProps) {
               <Text type="supporting">{t('app.tagline')}</Text>
             </VStack>
           </VStack>
-          <Card width="100%" padding={5} elevation="med">
-            {form}
-          </Card>
+          <Card width="100%">{form}</Card>
           {footer}
         </VStack>
       </Center>

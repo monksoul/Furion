@@ -93,29 +93,34 @@ describe('登录页认证方式', () => {
     stubApi([{ path: '/auth/providers', body: [PROVIDER] }]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
-    expect(screen.getByText(zhCN.app.tagline)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.app.tagline)).toBeInTheDocument();
     expect(screen.queryByText('auth.brandSubtitle')).toBeNull();
   });
 
-  it('认证方式加载中显示占位并保留登录标题', async () => {
+  it('认证方式加载中显示加载状态，加载完成后显示登录标题', async () => {
     let resolveProviders: ((response: Response) => void) | null = null;
+    let firstRequest = true;
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        () =>
-          new Promise<Response>((resolve) => {
+      vi.fn(() => {
+        if (firstRequest) {
+          firstRequest = false;
+          return new Promise<Response>((resolve) => {
             resolveProviders = resolve;
-          }),
-      ),
+          });
+        }
+        return Promise.resolve(jsonResponse({ code: 'test.setup_unsupported' }, 404));
+      }),
     );
     renderWithIntl(<LoginView locale="zh-CN" />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(zhCN.auth.title);
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
 
     await act(async () => {
       resolveProviders?.(jsonResponse([PROVIDER]));
     });
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(zhCN.auth.title);
     expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
   });
 

@@ -15,6 +15,7 @@ const required = [
   'messages/en.json',
   'src/app/[locale]/layout.tsx',
   'src/app/[locale]/(auth)/login/page.tsx',
+  'src/app/[locale]/(auth)/setup/page.tsx',
   'src/app/[locale]/(console)/overview/page.tsx',
   'src/app/[locale]/(console)/plugins/page.tsx',
   'src/app/[locale]/(console)/runtime/page.tsx',

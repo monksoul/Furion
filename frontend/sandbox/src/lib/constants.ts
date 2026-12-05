@@ -31,11 +31,16 @@ export const SESSION_KEYS = {
 } as const;
 
 /** 一次性提示的取值 */
-export type FlashMessage = 'auth.revokeFailed' | 'auth.passwordChanged' | 'auth.sessionExpired';
+export type FlashMessage = 'auth.revokeFailed' | 'auth.passwordChanged' | 'auth.sessionExpired' | 'auth.setupComplete';
 
 /** 判断会话存储里的一次性提示是否为已知取值 */
 export function isFlashMessage(value: string | null | undefined): value is FlashMessage {
-  return value === 'auth.revokeFailed' || value === 'auth.passwordChanged' || value === 'auth.sessionExpired';
+  return (
+    value === 'auth.revokeFailed' ||
+    value === 'auth.passwordChanged' ||
+    value === 'auth.sessionExpired' ||
+    value === 'auth.setupComplete'
+  );
 }
 
 /** 观测事件采集开关的配置键 */

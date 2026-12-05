@@ -108,6 +108,15 @@ internal sealed class FurionIdentityModule : IFurionModule
         services.AddHostedService<FurionIdentityRetentionService>();
         services.TryAddScoped<IFurionAuthAuditStore, EntityFrameworkAuthAuditStore>();
         AddStores(services);
+        services.TryAddScoped(sp => new FurionIdentitySetupService(
+            sp.GetRequiredService<FurionIdentityDbContext>(),
+            sp.GetRequiredService<FurionIdentityAccountService>(),
+            sp.GetRequiredService<IFurionRoleStore>(),
+            dataPath,
+            sp.GetRequiredService<ILogger<FurionIdentitySetupService>>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<IFurionAuthAuditStore>(),
+            sp.GetService<IHttpContextAccessor>()));
         services.TryAddScoped<IFurionTokenIssuer>(static sp => new FurionIdentityTokenIssuer(
             sp.GetRequiredService<FurionIdentityDbContext>(),
             sp.GetRequiredService<FurionIdentityTokenService>(),

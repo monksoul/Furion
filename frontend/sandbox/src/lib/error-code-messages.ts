@@ -1,4 +1,4 @@
-/** 稳定错误码到文案键的映射 */
+﻿/** 稳定错误码到文案键的映射 */
 
 /** 平台错误码的首段 */
 const PLATFORM_CODE_DOMAINS: readonly string[] = [
@@ -127,8 +127,12 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   'configuration.unavailable': { message: 'errors.configUnavailable.message', next: 'errors.configUnavailable.next' },
   'user.claims_exceeded': { message: 'errors.invalidRequest.message', next: 'errors.invalidRequest.next' },
   'user.validation_failed': { message: 'errors.invalidRequest.message', next: 'errors.invalidRequest.next' },
+  'user.username_conflict': { message: 'errors.usernameConflict.message', next: 'errors.usernameConflict.next' },
   'user.current_password_incorrect': { message: 'errors.currentPassword.message', next: 'errors.currentPassword.next' },
   'user.password_policy': { message: 'errors.passwordPolicy.message', next: 'errors.passwordPolicy.next' },
+  'setup.completed': { message: 'errors.setupCompleted.message', next: 'errors.setupCompleted.next' },
+  'setup.token_invalid': { message: 'errors.setupTokenInvalid.message', next: 'errors.setupTokenInvalid.next' },
+  'setup.concurrent': { message: 'errors.setupConcurrent.message', next: 'errors.setupConcurrent.next' },
 };
 
 /** 返回错误码的查表候选 */

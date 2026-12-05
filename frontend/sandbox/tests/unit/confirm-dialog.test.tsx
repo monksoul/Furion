@@ -30,6 +30,7 @@ describe('系统插件确认框', () => {
 
     const action = screen.getByRole('button', { name: '禁用插件' });
     expect(action).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('furion-identity').tagName).toBe('U');
 
     const input = screen.getByLabelText('输入插件标识');
     await userEvent.type(input, 'furion');

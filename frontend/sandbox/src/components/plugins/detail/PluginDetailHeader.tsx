@@ -134,7 +134,7 @@ export function PluginDetailHeader({
                   {canReEnable ? (
                     <Button
                       label={t('failureReEnable')}
-                      variant="primary"
+                      variant="secondary"
                       size="sm"
                       icon={<Icon icon={Play} size="sm" />}
                       onClick={onReEnable}

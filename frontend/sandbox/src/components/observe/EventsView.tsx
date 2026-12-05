@@ -141,6 +141,7 @@ export function EventsView({ locale }: EventsViewProps) {
                 size="sm"
               />
               <Selector
+                presentation="adaptive"
                 label={t('filterPlugin')}
                 isLabelHidden
                 options={pluginOptions}
@@ -150,6 +151,7 @@ export function EventsView({ locale }: EventsViewProps) {
                 size="sm"
               />
               <Selector
+                presentation="adaptive"
                 label={t('filterLevel')}
                 isLabelHidden
                 options={levelOptions}

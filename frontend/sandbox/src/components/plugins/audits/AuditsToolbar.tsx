@@ -44,6 +44,7 @@ export function AuditsToolbar({ limit, onLimitChange, isRefreshing, onRefresh }:
         onClick={onRefresh}
       />
       <Selector
+        presentation="adaptive"
         label={t('limitLabel')}
         isLabelHidden
         options={AUDIT_LIMITS.map((value) => ({ value: String(value), label: t('limitOption', { count: value }) }))}

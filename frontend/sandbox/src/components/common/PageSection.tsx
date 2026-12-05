@@ -33,7 +33,7 @@ export function PageSection({ title, description, count, action, isMuted = false
           <VStack gap={1}>
             <HStack gap={2} vAlign="center" wrap="wrap">
               <Heading level={2}>{title}</Heading>
-              {count !== undefined ? <Badge variant={count > 0 ? 'warning' : 'success'} label={String(count)} /> : null}
+              {count !== undefined ? <Badge variant="neutral" label={String(count)} /> : null}
             </HStack>
             {description !== undefined ? (
               <Text type="supporting" color="secondary">

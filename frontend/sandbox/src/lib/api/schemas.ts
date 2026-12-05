@@ -6,5 +6,6 @@ export * from './schemas/ledgers';
 export * from './schemas/observability';
 export * from './schemas/settings';
 export * from './schemas/auth';
+export * from './schemas/setup';
 export * from './schemas/system';
 export * from './schemas/audits';

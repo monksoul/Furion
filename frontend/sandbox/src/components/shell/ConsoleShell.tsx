@@ -7,11 +7,10 @@ import { AppShell } from '@astryxdesign/core/AppShell';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Center } from '@astryxdesign/core/Center';
-import { Spinner } from '@astryxdesign/core/Spinner';
-import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Banner } from '@astryxdesign/core/Banner';
 import { consoleHref } from '@/lib/api/base';
+import { useAuthProviders, useFirstSetupStatus } from '@/lib/api/hooks';
 import type { AppLocale } from '@/lib/constants';
 import { useLocation } from '@/lib/location';
 import { useAdminBase } from '@/lib/location';
@@ -20,6 +19,8 @@ import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { GlobalRail } from '@/components/shell/GlobalRail';
 import { CommandBar } from '@/components/shell/CommandBar';
+import { BootSurface } from '@/components/common/BootSurface';
+import { setupEntryHref } from '@/components/account/setup-model';
 import { MustChangePasswordGate } from '@/components/account/MustChangePasswordGate';
 import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
@@ -45,22 +46,6 @@ interface ConsoleShellProps {
   children: React.ReactNode;
 }
 
-/** 会话恢复期间的加载界面 */
-function BootSurface() {
-  const t = useTranslations('common');
-  const app = useTranslations('app');
-  return (
-    <Center width="100%" height="100dvh">
-      <VStack gap={3} hAlign="center" align="center">
-        <Spinner size="lg" label={t('loading')} />
-        <Text type="supporting" color="secondary">
-          {app('name')}
-        </Text>
-      </VStack>
-    </Center>
-  );
-}
-
 /** 控制台外壳 */
 export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const t = useTranslations('auth');
@@ -71,6 +56,10 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const base = useAdminBase(locale);
   const location = useLocation();
   const loginUrl = consoleHref(base, locale, 'login');
+  const providers = useAuthProviders();
+  const setupStatus = useFirstSetupStatus(providers.data?.map((provider) => provider.pluginId) ?? null, {
+    enabled: status === 'anonymous',
+  });
   const paletteOpen = useUi((state) => state.paletteOpen);
   const taskTrayOpen = useUi((state) => state.taskTrayOpen);
   const attentionOpen = useUi((state) => state.attentionOpen);
@@ -97,9 +86,27 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
 
   useEffect(() => {
     if (status !== 'anonymous') return;
+    if (providers.isLoading) return;
+    if (providers.data === undefined && (providers.error === undefined || providers.error === null)) return;
+    if (providers.data !== undefined && providers.data.length > 0 && setupStatus.isLoading) return;
     const returnTo = location.length > 0 ? location : window.location.pathname + window.location.search;
+    if (setupStatus.data?.status.setupRequired === true) {
+      window.location.replace(setupEntryHref(base, locale, returnTo));
+      return;
+    }
     window.location.replace(loginUrl + '?returnTo=' + encodeURIComponent(returnTo));
-  }, [loginUrl, location, status]);
+  }, [
+    base,
+    locale,
+    loginUrl,
+    location,
+    providers.data,
+    providers.error,
+    providers.isLoading,
+    setupStatus.data,
+    setupStatus.isLoading,
+    status,
+  ]);
 
   if (status === 'booting' || status === 'anonymous') {
     return <BootSurface />;

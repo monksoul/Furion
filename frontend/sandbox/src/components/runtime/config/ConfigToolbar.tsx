@@ -46,6 +46,7 @@ export function ConfigToolbar({ sections, storageLabel, desktop, onRefresh, isRe
   );
   const sectionField = (
     <Selector
+      presentation="adaptive"
       label={t('section')}
       isLabelHidden
       options={sections.sectionOptions}

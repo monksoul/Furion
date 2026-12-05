@@ -103,6 +103,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
       ) : null}
       {options.length > 1 ? (
         <Selector
+          presentation="adaptive"
           label={t('auth.providerLabel')}
           options={options}
           value={activeProvider ?? ''}
