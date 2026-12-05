@@ -20,7 +20,6 @@ import { safeReturnTo } from '@/components/account/login-model';
 import { useLoginFlash } from '@/components/account/use-login-flash';
 import { LoginBrandPanel } from '@/components/account/LoginBrandPanel';
 import { LoginPanel } from '@/components/account/LoginPanel';
-import { loginStyles } from '@/components/account/login.stylex';
 import { replaceLocation } from '@/components/account/navigation';
 
 export { safeReturnTo } from '@/components/account/login-model';
@@ -49,14 +48,16 @@ export function LoginView({ locale }: LoginViewProps) {
   const footer = (
     <VStack gap={1} hAlign="center">
       <Text type="supporting">{t('auth.securityNote')}</Text>
-      <Text type="supporting">{t('app.name')} {SANDBOX_VERSION}</Text>
+      <Text type="supporting">
+        {t('app.name')} {SANDBOX_VERSION}
+      </Text>
     </VStack>
   );
 
   if (isSplit) {
     return (
       <AppShell variant="surface">
-        <Center axis="both" minHeight="100dvh" padding={5} width="100%" xstyle={loginStyles.blueprint}>
+        <Center axis="both" minHeight="100dvh" padding={5} width="100%">
           <VStack gap={4} width="100%" maxWidth={900} hAlign="center">
             <Card padding={0} width="100%" elevation="med">
               <HStack gap={0} vAlign="stretch">
@@ -64,7 +65,9 @@ export function LoginView({ locale }: LoginViewProps) {
                   <LoginBrandPanel />
                 </Section>
                 <Section padding={6} paddingBlock={8} width="50%">
-                  <VStack height="100%" justify="center">{form}</VStack>
+                  <VStack height="100%" justify="center">
+                    {form}
+                  </VStack>
                 </Section>
               </HStack>
             </Card>
@@ -77,16 +80,20 @@ export function LoginView({ locale }: LoginViewProps) {
 
   return (
     <AppShell variant="surface">
-      <Center axis="both" minHeight="100dvh" padding={5} width="100%" xstyle={loginStyles.blueprint}>
+      <Center axis="both" minHeight="100dvh" padding={5} width="100%">
         <VStack gap={6} width="100%" maxWidth={400} hAlign="center">
           <VStack gap={2} hAlign="center">
             <BrandMark size={40} />
             <VStack gap={0.5} hAlign="center">
-              <Text type="large" weight="bold">{t('app.name')}</Text>
+              <Text type="large" weight="bold">
+                {t('app.name')}
+              </Text>
               <Text type="supporting">{t('auth.brandSubtitle')}</Text>
             </VStack>
           </VStack>
-          <Card width="100%" padding={5} elevation="med">{form}</Card>
+          <Card width="100%" padding={5} elevation="med">
+            {form}
+          </Card>
           {footer}
         </VStack>
       </Center>

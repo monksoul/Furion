@@ -8,7 +8,7 @@ import {
   getTrustedAuthorFingerprints,
   openConsole,
   test,
-  testPluginId
+  testPluginId,
 } from './fixtures';
 
 function resolveTrustFpkg(): string | null {
@@ -22,7 +22,10 @@ const trustPolicy = process.env.FURION_TRUST_POLICY ?? null;
 
 const SKIP_REASON =
   '安装期信任确认需要显式准备的环境：FURION_TRUST_POLICY=Strict + FURION_TRUST_FPKG 指向未受信作者签名包；' +
-  '当前 trustPolicy=' + String(trustPolicy) + '，trustFpkg=' + String(trustFpkg) +
+  '当前 trustPolicy=' +
+  String(trustPolicy) +
+  '，trustFpkg=' +
+  String(trustFpkg) +
   '。准备步骤见 e2e/real-host/trust.spec.ts 顶部注释或 .frontend-refactor/research/real-host-e2e.md';
 
 test.describe('安装期信任确认（Strict）', () => {
@@ -51,19 +54,19 @@ test.describe('安装期信任确认（Strict）', () => {
       await approveButton.click();
 
       await expect
-        .poll(
-          async () => (await getPlugins(request, session)).some((plugin) => plugin.pluginId === testPluginId),
-          { timeout: 90_000, message: '批准并重试后插件未安装成功' }
-        )
+        .poll(async () => (await getPlugins(request, session)).some((plugin) => plugin.pluginId === testPluginId), {
+          timeout: 90_000,
+          message: '批准并重试后插件未安装成功',
+        })
         .toBe(true);
       await expect
         .poll(async () => (await getPluginDetail(request, session, testPluginId))?.identity?.state ?? null, {
-          timeout: 60_000
+          timeout: 60_000,
         })
         .toBe('enabled');
 
       const approved = (await getTrustedAuthorFingerprints(request, session)).filter(
-        (fingerprint) => !baselineAuthors.has(fingerprint)
+        (fingerprint) => !baselineAuthors.has(fingerprint),
       );
       expect(approved.length, '批准后宿主受信作者清单应新增本次作者指纹').toBeGreaterThan(0);
     } finally {
@@ -71,12 +74,13 @@ test.describe('安装期信任确认（Strict）', () => {
       const after = await getTrustedAuthorFingerprints(request, session);
       for (const fingerprint of after) {
         if (baselineAuthors.has(fingerprint)) continue;
-        const response = await request.delete(
-          apiBase + '/plugins/trusted-authors/' + encodeURIComponent(fingerprint),
-          { headers: authHeaders(session) }
-        );
+        const response = await request.delete(apiBase + '/plugins/trusted-authors/' + encodeURIComponent(fingerprint), {
+          headers: authHeaders(session),
+        });
         if (!response.ok() && response.status() !== 404) {
-          throw new Error('撤销测试受信作者失败：HTTP ' + response.status() + ' ' + (await response.text()).slice(0, 200));
+          throw new Error(
+            '撤销测试受信作者失败：HTTP ' + response.status() + ' ' + (await response.text()).slice(0, 200),
+          );
         }
       }
     }

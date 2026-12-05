@@ -10,7 +10,9 @@ import { stubApi } from '../support/api';
 
 vi.mock('@/components/plugins/plugin-icon.stylex', () => ({ pluginIconTile: {} }));
 
-function pluginDetail(options: { source?: 'installed' | 'developer'; system?: boolean; state?: string; failure?: string | null } = {}) {
+function pluginDetail(
+  options: { source?: 'installed' | 'developer'; system?: boolean; state?: string; failure?: string | null } = {},
+) {
   return {
     identity: {
       pluginId: 'demo',
@@ -18,7 +20,7 @@ function pluginDetail(options: { source?: 'installed' | 'developer'; system?: bo
       version: '1.0.0',
       state: options.state ?? 'enabled',
       source: options.source ?? 'installed',
-      failure: options.failure ?? null
+      failure: options.failure ?? null,
     },
     about: {
       description: '示例插件',
@@ -30,7 +32,7 @@ function pluginDetail(options: { source?: 'installed' | 'developer'; system?: bo
       repository: null,
       targetFurionVersion: '6.0',
       iconUrl: null,
-      homepage: null
+      homepage: null,
     },
     deployment: {
       shape: 'inProcess',
@@ -40,14 +42,14 @@ function pluginDetail(options: { source?: 'installed' | 'developer'; system?: bo
       hasFrontend: false,
       hasProcess: false,
       targetFrameworks: ['net11.0'],
-      sharedContracts: []
+      sharedContracts: [],
     },
     dependencies: [],
     nugetPackages: {},
     endpoints: [{ method: 'GET', path: '/hello', permission: null, anonymous: false }],
     signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
     licensing: { required: true },
-    documents: null
+    documents: null,
   };
 }
 
@@ -55,14 +57,14 @@ const HEALTH = {
   pluginId: 'demo',
   status: 'healthy',
   checkedAtUtc: NOW_UTC,
-  checks: [{ name: 'database', status: 'healthy', description: 'ok', durationMs: 1, kernel: false }]
+  checks: [{ name: 'database', status: 'healthy', description: 'ok', durationMs: 1, kernel: false }],
 };
 
 const EMPTY_LEDGERS: ApiRoute[] = [
   { path: '/plugins/pending-restarts', body: [] },
   { path: '/plugins/pending-cleanup', body: [] },
   { path: '/plugins/cleanup-dead-letters', body: [] },
-  { path: '/plugins/residue', body: [] }
+  { path: '/plugins/residue', body: [] },
 ];
 
 function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMPTY_LEDGERS) {
@@ -73,19 +75,21 @@ function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMP
     {
       path: '/plugins',
       body: {
-        items: [{
-          pluginId: 'demo',
-          name: 'Demo',
-          version: '1.0.0',
-          state: body.identity.state,
-          source: body.identity.source,
-          slot: 'plugin',
-          system: body.deployment.system,
-          iconUrl: null,
-          publicPath: '/furion/demo'
-        }]
-      }
-    }
+        items: [
+          {
+            pluginId: 'demo',
+            name: 'Demo',
+            version: '1.0.0',
+            state: body.identity.state,
+            source: body.identity.source,
+            slot: 'plugin',
+            system: body.deployment.system,
+            iconUrl: null,
+            publicPath: '/furion/demo',
+          },
+        ],
+      },
+    },
   ];
 }
 
@@ -98,7 +102,7 @@ function renderDetail(options: { action?: string; onActionHandled?: () => void }
       action={options.action ?? null}
       onActionHandled={onActionHandled}
       onBack={vi.fn()}
-    />
+    />,
   );
   return { onActionHandled };
 }
@@ -173,9 +177,18 @@ describe('插件详情动作显隐', () => {
     expect(screen.queryByRole('button', { name: zhCN.plugins.actions.disable })).not.toBeInTheDocument();
 
     const menu = await openMoreMenu();
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.upgrade) })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.upgrade) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonSystemTrust).length).toBeGreaterThan(0);
   });
 
@@ -209,7 +222,9 @@ describe('插件详情动作显隐', () => {
     const menu = await openMoreMenu();
     expect(within(menu).queryByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toBeNull();
     expect(within(menu).queryByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toBeNull();
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.upgrade) })).toBeInTheDocument();
+    expect(
+      within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.upgrade) }),
+    ).toBeInTheDocument();
   });
 
   it('失败态显示后端原文并提供查看事件与重新启用入口', async () => {
@@ -239,15 +254,17 @@ describe('插件详情运行状态条', () => {
   });
 
   it('待重启、待清理与残留报告合成为一条运行状态，并逐项给出下一步', async () => {
-    stubApi(routes(pluginDetail(), [
-      { path: '/plugins/pending-restarts', body: [{ pluginId: 'demo', version: '1.1.0', reason: 'upgrade' }] },
-      { path: '/plugins/pending-cleanup', body: [{ pluginId: 'demo' }] },
-      { path: '/plugins/cleanup-dead-letters', body: [] },
-      {
-        path: '/plugins/residue',
-        body: [{ pluginId: 'demo', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }]
-      }
-    ]));
+    stubApi(
+      routes(pluginDetail(), [
+        { path: '/plugins/pending-restarts', body: [{ pluginId: 'demo', version: '1.1.0', reason: 'upgrade' }] },
+        { path: '/plugins/pending-cleanup', body: [{ pluginId: 'demo' }] },
+        { path: '/plugins/cleanup-dead-letters', body: [] },
+        {
+          path: '/plugins/residue',
+          body: [{ pluginId: 'demo', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }],
+        },
+      ]),
+    );
     renderDetail();
 
     expect(await screen.findByRole('heading', { name: zhCN.plugins.runtimeTitle })).toBeInTheDocument();
@@ -263,6 +280,8 @@ describe('插件详情运行状态条', () => {
     renderDetail();
 
     await screen.findByRole('heading', { name: 'Demo' });
-    await waitFor(() => expect(screen.queryByRole('heading', { name: zhCN.plugins.runtimeTitle })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: zhCN.plugins.runtimeTitle })).not.toBeInTheDocument(),
+    );
   });
 });

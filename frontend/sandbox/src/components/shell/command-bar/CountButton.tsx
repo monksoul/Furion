@@ -29,7 +29,11 @@ export function CountButton({ label, icon, count, onClick }: CountButtonProps) {
       icon={
         <HStack gap={1} vAlign="center">
           <Icon icon={icon} size="sm" />
-          {count > 0 ? <Text type="label" weight="semibold" hasTabularNumbers>{count > 9 ? '9+' : String(count)}</Text> : null}
+          {count > 0 ? (
+            <Text type="label" weight="semibold" hasTabularNumbers>
+              {count > 9 ? '9+' : String(count)}
+            </Text>
+          ) : null}
         </HStack>
       }
       onClick={onClick}

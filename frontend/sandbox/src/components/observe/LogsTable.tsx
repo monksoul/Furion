@@ -9,7 +9,6 @@ import { formatDateTime } from '@/lib/format';
 import { useLogLevelLabel } from '@/hooks/use-log-level-label';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { LogLevelBadge } from '@/components/common/LogLevelBadge';
-import { TableFrame } from '@/components/common/TableFrame';
 import type { BufferPaging } from '@/components/common/buffer/use-buffer-paging';
 import type { LogRow } from '@/lib/api/schemas';
 
@@ -33,8 +32,7 @@ export function LogsTable({ items, paging, locale, onSelect }: LogsTableProps) {
   const density = useTableDensity();
   const rows = items.map((item, index) => ({ ...item, __rowId: index }));
   return (
-    <TableFrame>
-      <Table
+    <Table
       plugins={paging.showPagination ? { pagination: paging.pagination } : undefined}
       data={rows}
       density={density}
@@ -44,29 +42,64 @@ export function LogsTable({ items, paging, locale, onSelect }: LogsTableProps) {
       rowIndexStart={(paging.currentPage - 1) * paging.pageSize + 1}
       rowCount={paging.total}
       columns={[
-        { key: 'timestampUtc', header: t('logTime'), width: pixel(180), renderCell: (row) => <Text type="body" hasTabularNumbers>{formatDateTime(String(row.timestampUtc ?? ''), locale)}</Text> },
-        { key: 'level', header: t('logLevel'), width: pixel(110), renderCell: (row) => <LogLevelBadge level={String(row.level ?? '')} label={levelLabel(String(row.level ?? ''))} /> },
-        { key: 'category', header: t('logCategory'), width: pixel(200), renderCell: (row) => <Text type="body" maxLines={1}>{String(row.category ?? '')}</Text> },
+        {
+          key: 'timestampUtc',
+          header: t('logTime'),
+          width: pixel(180),
+          renderCell: (row) => (
+            <Text type="body" hasTabularNumbers>
+              {formatDateTime(String(row.timestampUtc ?? ''), locale)}
+            </Text>
+          ),
+        },
+        {
+          key: 'level',
+          header: t('logLevel'),
+          width: pixel(110),
+          renderCell: (row) => (
+            <LogLevelBadge level={String(row.level ?? '')} label={levelLabel(String(row.level ?? ''))} />
+          ),
+        },
+        {
+          key: 'category',
+          header: t('logCategory'),
+          width: pixel(200),
+          renderCell: (row) => (
+            <Text type="body" maxLines={1}>
+              {String(row.category ?? '')}
+            </Text>
+          ),
+        },
         {
           key: 'message',
           header: t('logMessage'),
           renderCell: (row) => (
             <VStack gap={0.5}>
-              <Text type="body" maxLines={1}>{String(row.message ?? '')}</Text>
-              {row.exception === null || row.exception === undefined ? null : <Text type="supporting" color="secondary" maxLines={1}>{String(row.exception)}</Text>}
+              <Text type="body" maxLines={1}>
+                {String(row.message ?? '')}
+              </Text>
+              {row.exception === null || row.exception === undefined ? null : (
+                <Text type="supporting" color="secondary" maxLines={1}>
+                  {String(row.exception)}
+                </Text>
+              )}
             </VStack>
-          )
+          ),
         },
         {
           key: 'exception',
           header: common('actions'),
           width: pixel(110),
           renderCell: (row) => (
-            <Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(items[Number(row.__rowId)] ?? null)} />
-          )
-        }
+            <Button
+              label={common('details')}
+              variant="ghost"
+              size="sm"
+              onClick={() => onSelect(items[Number(row.__rowId)] ?? null)}
+            />
+          ),
+        },
       ]}
-      />
-    </TableFrame>
+    />
   );
 }

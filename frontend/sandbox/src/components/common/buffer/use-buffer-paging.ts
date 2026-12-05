@@ -33,7 +33,7 @@ export interface BufferPaging {
 export function useBufferPaging(
   payload: BufferPagePayload | undefined,
   requestedPage: number,
-  label: string
+  label: string,
 ): BufferPaging {
   const currentPage = payload?.page ?? requestedPage;
   const pageSize = payload?.pageSize ?? 20;
@@ -45,7 +45,7 @@ export function useBufferPaging(
     totalItems: total,
     pageSize,
     align: 'end',
-    label
+    label,
   });
   return { currentPage, pageSize, total, showPagination: total > pageSize, pagination, goToPage };
 }

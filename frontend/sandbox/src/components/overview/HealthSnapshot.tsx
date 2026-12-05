@@ -39,13 +39,17 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
 
   return (
     <PageSection title={t('healthTitle')} description={t('healthDescription')}>
-      <Text type="supporting" color="secondary">{t('healthRealtimeNote')}</Text>
+      <Text type="supporting" color="secondary">
+        {t('healthRealtimeNote')}
+      </Text>
       <HealthChecks
         variant="list"
         status={health.data?.status}
         checks={health.data?.checks ?? []}
         locale={locale}
-        empty={<EmptyState title={t('noChecks')} icon={<Icon icon={ShieldCheck} size="lg" color="secondary" />} isCompact />}
+        empty={
+          <EmptyState title={t('noChecks')} icon={<Icon icon={ShieldCheck} size="lg" color="secondary" />} isCompact />
+        }
         error={health.error}
         isLoading={health.isLoading}
         isValidating={health.isValidating}
@@ -56,15 +60,23 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
       <VStack gap={2}>
         <VStack gap={1}>
           <Heading level={3}>{t('unhealthyPlugins')}</Heading>
-          <Text type="supporting" color="secondary">{t('unhealthyPluginsDescription')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('unhealthyPluginsDescription')}
+          </Text>
         </VStack>
-        {pluginHealth.error !== undefined ? <ErrorState error={pluginHealth.error} onRetry={() => void pluginHealth.mutate()} compact /> : null}
+        {pluginHealth.error !== undefined ? (
+          <ErrorState error={pluginHealth.error} onRetry={() => void pluginHealth.mutate()} compact />
+        ) : null}
         {pluginHealth.isLoading ? <LoadingSection rows={2} compact /> : null}
         {!pluginHealth.isLoading && pluginHealth.error === undefined && failing.length === 0 ? (
           <HStack gap={2} vAlign="center" wrap="wrap">
             <Icon icon={ShieldCheck} size="sm" color="success" />
-            <Text type="body" weight="semibold">{t('noFailingPlugins')}</Text>
-            <Text type="supporting" color="secondary">{t('noFailingPluginsDescription')}</Text>
+            <Text type="body" weight="semibold">
+              {t('noFailingPlugins')}
+            </Text>
+            <Text type="supporting" color="secondary">
+              {t('noFailingPluginsDescription')}
+            </Text>
           </HStack>
         ) : null}
         {failing.length > 0 ? (
@@ -72,7 +84,11 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
             {failing.map((item) => (
               <ListItem
                 key={item.pluginId}
-                label={<Text type="code" maxLines={1}>{item.pluginId}</Text>}
+                label={
+                  <Text type="code" maxLines={1}>
+                    {item.pluginId}
+                  </Text>
+                }
                 description={<StatusLabel label={healthLabel(item.status)} tone={healthDotTone(item.status)} />}
                 endContent={
                   <Button
@@ -80,14 +96,22 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
                     variant="ghost"
                     size="sm"
                     endContent={<Icon icon={ShieldCheck} size="sm" />}
-                    onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(item.pluginId)))}
+                    onClick={() =>
+                      goToQueryUrl(
+                        consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(item.pluginId)),
+                      )
+                    }
                   />
                 }
               />
             ))}
           </List>
         ) : null}
-        {failing.length > 0 ? <Text type="supporting" color="secondary">{t('unhealthyPluginsScope')}</Text> : null}
+        {failing.length > 0 ? (
+          <Text type="supporting" color="secondary">
+            {t('unhealthyPluginsScope')}
+          </Text>
+        ) : null}
       </VStack>
     </PageSection>
   );

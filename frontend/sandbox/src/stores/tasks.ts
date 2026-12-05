@@ -82,18 +82,26 @@ const MAX_TASKS = 30;
 
 /** 任务是否已到终态 */
 function isTerminal(status: TaskStatus): boolean {
-  return status === 'success'
-    || status === 'pending'
-    || status === 'blocked'
-    || status === 'accepted'
-    || status === 'error'
-    || status === 'canceled'
-    || status === 'interrupted';
+  return (
+    status === 'success' ||
+    status === 'pending' ||
+    status === 'blocked' ||
+    status === 'accepted' ||
+    status === 'error' ||
+    status === 'canceled' ||
+    status === 'interrupted'
+  );
 }
 
 /** 任务是否仍在等待结果 */
 export function isActiveStatus(status: TaskStatus): boolean {
-  return status === 'queued' || status === 'running' || status === 'waiting' || status === 'needs-trust' || status === 'needs-identity';
+  return (
+    status === 'queued' ||
+    status === 'running' ||
+    status === 'waiting' ||
+    status === 'needs-trust' ||
+    status === 'needs-identity'
+  );
 }
 
 /** 任务是否需要继续关注 */
@@ -113,17 +121,18 @@ export const useTasks = create<TaskState>()(
             if (task.id !== id) return task;
             const next = { ...task, ...patch };
             return patch.status !== undefined && isTerminal(patch.status) ? { ...next, file: null } : next;
-          })
+          }),
         })),
       remove: (id) => set((state) => ({ tasks: state.tasks.filter((task) => task.id !== id) })),
       clearFinished: () =>
         set((state) => ({
-          tasks: state.tasks.filter((task) => isOpenStatus(task.status))
+          tasks: state.tasks.filter((task) => isOpenStatus(task.status)),
         })),
       markInterrupted: () =>
         set((state) => ({
           tasks: state.tasks.map((task) =>
-            task.status === 'running' || task.status === 'queued' || task.status === 'waiting'              ? {
+            task.status === 'running' || task.status === 'queued' || task.status === 'waiting'
+              ? {
                   ...task,
                   status: 'interrupted',
                   stage: 'stage.interrupted',
@@ -134,12 +143,12 @@ export const useTasks = create<TaskState>()(
                     code: 'console.task_interrupted',
                     traceId: null,
                     message: 'The page was reloaded before the task reported a result.',
-                    messageKey: 'task.interrupted'
-                  }
+                    messageKey: 'task.interrupted',
+                  },
                 }
-              : task
-          )
-        }))
+              : task,
+          ),
+        })),
     }),
     {
       name: 'furion.sandbox.tasks',
@@ -147,10 +156,10 @@ export const useTasks = create<TaskState>()(
       storage: createJSONStorage(() => window.sessionStorage),
       skipHydration: true,
       partialize: (state) => ({
-        tasks: state.tasks.map((task) => ({ ...task, file: null }))
-      })
-    }
-  )
+        tasks: state.tasks.map((task) => ({ ...task, file: null })),
+      }),
+    },
+  ),
 );
 
 /** 仍需关注的任务数 */

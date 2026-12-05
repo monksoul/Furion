@@ -20,14 +20,14 @@ export async function waitForConsoleShell(page: Page, options: ConsoleReadyOptio
 export async function waitForConsoleReady(page: Page, options: ConsoleReadyOptions = {}): Promise<void> {
   await waitForConsoleShell(page, options);
   await expect(page.locator('h1').first(), '工作区页头 h1 未渲染').toBeVisible({
-    timeout: options.timeout ?? READY_TIMEOUT
+    timeout: options.timeout ?? READY_TIMEOUT,
   });
 }
 
 export async function openConsole(
   page: Page,
   path: string,
-  options: ConsoleReadyOptions & { shellOnly?: boolean } = {}
+  options: ConsoleReadyOptions & { shellOnly?: boolean } = {},
 ): Promise<Response | null> {
   const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
   if (options.shellOnly === true) {
@@ -41,7 +41,7 @@ export async function openConsole(
 export function waitForApi(
   page: Page,
   match: (url: URL) => boolean,
-  timeout: number = READY_TIMEOUT
+  timeout: number = READY_TIMEOUT,
 ): Promise<Response> {
   return page.waitForResponse((response) => match(new URL(response.url())), { timeout });
 }
@@ -52,14 +52,22 @@ export async function waitForContent(markers: Locator[], timeout: number = READY
   }
 }
 
-export async function waitForTheme(page: Page, theme: 'light' | 'dark', timeout: number = READY_TIMEOUT): Promise<void> {
-  await expect(page.locator('html'), '根属性 data-theme 未变成 ' + theme).toHaveAttribute('data-theme', theme, { timeout });
+export async function waitForTheme(
+  page: Page,
+  theme: 'light' | 'dark',
+  timeout: number = READY_TIMEOUT,
+): Promise<void> {
+  await expect(page.locator('html'), '根属性 data-theme 未变成 ' + theme).toHaveAttribute('data-theme', theme, {
+    timeout,
+  });
 }
 
 export async function expectNoHorizontalOverflow(page: Page, label: string): Promise<void> {
   const dimensions = await page.evaluate(() => ({
     width: window.innerWidth,
-    scrollWidth: document.documentElement.scrollWidth
+    scrollWidth: document.documentElement.scrollWidth,
   }));
-  expect(dimensions.scrollWidth, label + ' 出现页面级横向溢出：' + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.width);
+  expect(dimensions.scrollWidth, label + ' 出现页面级横向溢出：' + JSON.stringify(dimensions)).toBeLessThanOrEqual(
+    dimensions.width,
+  );
 }

@@ -9,7 +9,7 @@ import {
   errorNextStepKey,
   MAX_RETRIES,
   parseRetryAfter,
-  retryDelayFor
+  retryDelayFor,
 } from '@/lib/errors';
 
 describe('错误归一化', () => {
@@ -30,7 +30,13 @@ describe('错误归一化', () => {
 
   it('保留错误码与追踪标识', () => {
     const error = new ApiError({ status: 500, code: 'plugin.failed', traceId: 'trace-1', message: 'Boom' });
-    expect(describeError(error)).toEqual({ status: 500, code: 'plugin.failed', traceId: 'trace-1', message: 'Boom', kind: 'unknown' });
+    expect(describeError(error)).toEqual({
+      status: 500,
+      code: 'plugin.failed',
+      traceId: 'trace-1',
+      message: 'Boom',
+      kind: 'unknown',
+    });
     expect(errorMessageKey(error)).toBe('errors.server.message');
   });
 
@@ -53,9 +59,15 @@ describe('生命周期错误码映射', () => {
   });
 
   it('安装态、降级与系统插件错误映射到专用文案', () => {
-    expect(errorMessageKey(new ApiError({ status: 409, code: 'plugin.already_installed', message: 'x' }))).toBe('errors.alreadyInstalled.message');
-    expect(errorMessageKey(new ApiError({ status: 400, code: 'plugin.downgrade_denied', message: 'x' }))).toBe('errors.downgradeDenied.message');
-    expect(errorMessageKey(new ApiError({ status: 403, code: 'plugin.system_protected', message: 'x' }))).toBe('errors.systemProtected.message');
+    expect(errorMessageKey(new ApiError({ status: 409, code: 'plugin.already_installed', message: 'x' }))).toBe(
+      'errors.alreadyInstalled.message',
+    );
+    expect(errorMessageKey(new ApiError({ status: 400, code: 'plugin.downgrade_denied', message: 'x' }))).toBe(
+      'errors.downgradeDenied.message',
+    );
+    expect(errorMessageKey(new ApiError({ status: 403, code: 'plugin.system_protected', message: 'x' }))).toBe(
+      'errors.systemProtected.message',
+    );
   });
 });
 describe('新增协作契约错误码', () => {
@@ -72,10 +84,14 @@ describe('新增协作契约错误码', () => {
   });
 
   it('授权策略缺失与跨插件歧义都有专用文案', () => {
-    expect(errorMessageKey(new ApiError({ status: 400, code: 'plugin.controller.authorization_policy_missing', message: 'x' })))
-      .toBe('errors.authorizationPolicyMissing.message');
-    expect(errorNextStepKey(new ApiError({ status: 400, code: 'plugin.cross_plugin_ambiguous', message: 'x' })))
-      .toBe('errors.crossPluginAmbiguous.next');
+    expect(
+      errorMessageKey(
+        new ApiError({ status: 400, code: 'plugin.controller.authorization_policy_missing', message: 'x' }),
+      ),
+    ).toBe('errors.authorizationPolicyMissing.message');
+    expect(errorNextStepKey(new ApiError({ status: 400, code: 'plugin.cross_plugin_ambiguous', message: 'x' }))).toBe(
+      'errors.crossPluginAmbiguous.next',
+    );
   });
 
   it('配置写入的两个新码映射为专用文案', () => {
@@ -99,7 +115,11 @@ describe('新增协作契约错误码', () => {
     const unsigned = new ApiError({ status: 409, code: 'plugin.trust_unsigned', message: 'unsigned' });
     expect(errorMessageKey(unsigned)).toBe('errors.unsignedPackage.message');
 
-    const environment = new ApiError({ status: 400, code: 'plugin.process_environment_forbidden', message: 'LD_PRELOAD' });
+    const environment = new ApiError({
+      status: 400,
+      code: 'plugin.process_environment_forbidden',
+      message: 'LD_PRELOAD',
+    });
     expect(errorMessageKey(environment)).toBe('errors.forbiddenEnvironment.message');
     expect(errorNextStepKey(environment)).toBe('errors.forbiddenEnvironment.next');
   });
@@ -112,7 +132,9 @@ describe('新增协作契约错误码', () => {
 describe('错误码前缀归一化', () => {
   it('平台码按原样查表，不剥离任何前缀', () => {
     expect(errorCodeMessageKey('plugin.activation_quarantined')).toBe('errors.activationQuarantined.message');
-    expect(errorCodeMessageKey('plugin.controller.authorization_policy_missing')).toBe('errors.authorizationPolicyMissing.message');
+    expect(errorCodeMessageKey('plugin.controller.authorization_policy_missing')).toBe(
+      'errors.authorizationPolicyMissing.message',
+    );
     expect(errorCodeMessageKey('plugin.dependency.blocked_by')).toBe('errors.dependencyBlocked.message');
     expect(errorCodeMessageKey('configuration.protected_key')).toBe('errors.configProtectedKey.message');
     expect(errorCodeNextStepKey('configuration.unavailable')).toBe('errors.configUnavailable.next');

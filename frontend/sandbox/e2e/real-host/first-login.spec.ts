@@ -17,7 +17,7 @@ test.describe('种子管理员首次登录强制改密', () => {
     await page.getByRole('button', { name: '登录' }).click();
 
     await expect(page.getByRole('heading', { name: '当前会话无法使用管理功能' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('当前账号没有执行这次操作所需的权限。')).toHaveCount(0);
+    await expect(page.getByText('缺少执行此操作的权限。')).toHaveCount(0);
 
     await page.getByLabel(/^当前口令/).fill(credentials.password);
     await page.getByLabel(/^新口令/).fill(NEW_PASSWORD);
@@ -32,6 +32,6 @@ test.describe('种子管理员首次登录强制改密', () => {
     await expect(page).toHaveURL(/\/overview\//, { timeout: 30_000 });
     await waitForConsoleReady(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('总览');
-    await expect(page.getByText('当前账号没有执行这次操作所需的权限。')).toHaveCount(0);
+    await expect(page.getByText('缺少执行此操作的权限。')).toHaveCount(0);
   });
 });

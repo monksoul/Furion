@@ -28,26 +28,32 @@ export function AuditsMobileList({ entries, locale }: AuditsMobileListProps) {
       {entries.map((entry, index) => (
         <ListItem
           key={entry.timestampUtc + ':' + index}
-          label={(
+          label={
             <HStack as="span" gap={2} vAlign="center" wrap="wrap">
-              <Text type="body" hasTabularNumbers>{formatDateTime(entry.timestampUtc, locale)}</Text>
+              <Text type="body" hasTabularNumbers>
+                {formatDateTime(entry.timestampUtc, locale)}
+              </Text>
               <AuditOutcomeBadge outcome={entry.outcome} statusCode={entry.statusCode} />
             </HStack>
-          )}
-          description={(
+          }
+          description={
             <VStack gap={1}>
-              <Text type="body" maxLines={1}>{entry.operator} · {entry.action}</Text>
+              <Text type="body" maxLines={1}>
+                {entry.operator} · {entry.action}
+              </Text>
               <Text type="supporting" color="secondary" maxLines={1}>
                 {entry.target ?? '—'} · {t('columnStatusCode')}: {entry.statusCode}
               </Text>
               {entry.requestId === null ? null : (
                 <HStack gap={1} vAlign="center">
-                  <Text type="code" maxLines={1}>{entry.requestId}</Text>
+                  <Text type="code" maxLines={1}>
+                    {entry.requestId}
+                  </Text>
                   <CopyButton text={entry.requestId} label={t('copyRequestId')} />
                 </HStack>
               )}
             </VStack>
-          )}
+          }
         />
       ))}
     </List>

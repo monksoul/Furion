@@ -30,8 +30,12 @@ function isAbortError(error: unknown): boolean {
 /** 判断是否为请求超时 */
 function isTimeoutError(error: unknown): boolean {
   if (!(error instanceof DOMException)) return false;
-  return error.name === 'TimeoutError'
-    || (error.name === 'AbortError' && typeof error.message === 'string' && error.message.toLowerCase().includes('timeout'));
+  return (
+    error.name === 'TimeoutError' ||
+    (error.name === 'AbortError' &&
+      typeof error.message === 'string' &&
+      error.message.toLowerCase().includes('timeout'))
+  );
 }
 
 /** 发送一次 HTTP 请求 */
@@ -44,9 +48,10 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   }
 
   const timeout = options.timeoutMs ?? 30_000;
-  const signal = options.signal !== undefined && typeof AbortSignal.any === 'function'
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(timeout)])
-    : options.signal ?? AbortSignal.timeout(timeout);
+  const signal =
+    options.signal !== undefined && typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(timeout)])
+      : (options.signal ?? AbortSignal.timeout(timeout));
 
   return fetch(apiUrl(path, getApiBase()), {
     method: options.method ?? 'GET',
@@ -54,12 +59,17 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
     body: options.body ?? null,
     signal,
     credentials: 'same-origin',
-    cache: 'no-store'
+    cache: 'no-store',
   });
 }
 
 function sessionExpiredError(): ApiError {
-  return new ApiError({ status: 401, code: 'console.session_expired', message: 'The session expired.', kind: 'problem' });
+  return new ApiError({
+    status: 401,
+    code: 'console.session_expired',
+    message: 'The session expired.',
+    kind: 'problem',
+  });
 }
 
 function sessionRenewalError(): ApiError {
@@ -67,7 +77,7 @@ function sessionRenewalError(): ApiError {
     status: 0,
     code: 'console.network',
     message: 'The session could not be renewed.',
-    kind: 'network'
+    kind: 'network',
   });
 }
 
@@ -126,7 +136,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       status: 0,
       code: 'console.network',
       message: error instanceof Error ? error.message : 'Network request failed',
-      kind: 'network'
+      kind: 'network',
     });
   }
 }

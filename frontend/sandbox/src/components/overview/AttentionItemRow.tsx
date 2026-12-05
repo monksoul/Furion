@@ -89,14 +89,20 @@ export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowPro
       startContent={<Icon icon={presentation.icon} size="sm" color={attentionIconTone(presentation.tone)} />}
       label={
         <HStack gap={2} vAlign="center" wrap="wrap">
-          <Text type="code" maxLines={1}>{item.pluginId}</Text>
-          <Text type="supporting" color="secondary">{labels.kindLabel(item.kind)}</Text>
+          <Text type="code" maxLines={1}>
+            {item.pluginId}
+          </Text>
+          <Text type="supporting" color="secondary">
+            {labels.kindLabel(item.kind)}
+          </Text>
         </HStack>
       }
       description={
         <VStack as="span" gap={1}>
           {statusLabel.length > 0 ? <Text type="supporting">{statusLabel}</Text> : null}
-          <Text type="supporting" color="secondary">{attentionT(presentation.nextStepKey)}</Text>
+          <Text type="supporting" color="secondary">
+            {attentionT(presentation.nextStepKey)}
+          </Text>
           {desktop ? null : <HStack>{rowAction()}</HStack>}
         </VStack>
       }

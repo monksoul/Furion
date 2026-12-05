@@ -17,7 +17,11 @@ interface RouterLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 
 /** 用 Next.js Link 渲染链接 */
 function RouterLink({ href, to, children, ...rest }: RouterLinkProps) {
   void to;
-  return <NextLink href={href} prefetch={false} {...rest}>{children}</NextLink>;
+  return (
+    <NextLink href={href} prefetch={false} {...rest}>
+      {children}
+    </NextLink>
+  );
 }
 
 /** 应用级链接提供者 */

@@ -13,9 +13,9 @@ const bootstrap = {
       name: 'Furion Sandbox',
       description: null,
       assetsBase: '/furion/furion-sandbox/',
-      frontend: { path: '', entry: 'index.html', icon: null, basePath: null, cachePolicy: null }
-    }
-  ]
+      frontend: { path: '', entry: 'index.html', icon: null, basePath: null, cachePolicy: null },
+    },
+  ],
 };
 
 const providers = [{ pluginId: 'furion-identity', displayName: 'Identity', supportsChallenge: false }];
@@ -23,7 +23,7 @@ const providers = [{ pluginId: 'furion-identity', displayName: 'Identity', suppo
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: { 'content-type': 'application/json' }
+    headers: { 'content-type': 'application/json' },
   });
 }
 
@@ -38,12 +38,15 @@ describe('控制台请求的认证头', () => {
 
   beforeEach(() => {
     authorization = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = requestUrl(input);
-      const header = new Headers(init?.headers).get('authorization');
-      authorization.push(`${url}|${header ?? ''}`);
-      return jsonResponse(url.includes('/frontend') ? bootstrap : providers);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = requestUrl(input);
+        const header = new Headers(init?.headers).get('authorization');
+        authorization.push(`${url}|${header ?? ''}`);
+        return jsonResponse(url.includes('/frontend') ? bootstrap : providers);
+      }),
+    );
   });
 
   afterEach(() => {
@@ -56,15 +59,17 @@ describe('控制台请求的认证头', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
 
     const { result } = renderHook(() => useBootstrap());
 
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(authorization.some((entry) => entry.includes('/frontend') && entry.endsWith('|Bearer access-token'))).toBe(true);
+    expect(authorization.some((entry) => entry.includes('/frontend') && entry.endsWith('|Bearer access-token'))).toBe(
+      true,
+    );
   });
 
   it('匿名端点不带令牌', async () => {
@@ -72,9 +77,9 @@ describe('控制台请求的认证头', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
 
     const { result } = renderHook(() => useAuthProviders());

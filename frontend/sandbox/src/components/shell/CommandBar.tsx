@@ -49,7 +49,7 @@ export function CommandBar({ locale }: CommandBarProps) {
   const { isRefreshing, refreshAll } = useFullRefresh();
   const attention = useAttention({
     plugins: account?.capabilities.pluginsView === true,
-    health: account?.capabilities.healthView === true
+    health: account?.capabilities.healthView === true,
   });
 
   const taskCount = activeTaskCount(tasks);
@@ -90,9 +90,19 @@ export function CommandBar({ locale }: CommandBarProps) {
           ) : null}
           {wide ? <ThemeMenu /> : null}
           {wide ? <LanguageMenu locale={locale} /> : null}
-          <CountButton label={attentionT('title')} icon={Bell} count={attention.count} onClick={() => setAttentionOpen(true)} />
+          <CountButton
+            label={attentionT('title')}
+            icon={Bell}
+            count={attention.count}
+            onClick={() => setAttentionOpen(true)}
+          />
           {desktop || taskCount > 0 ? (
-            <CountButton label={taskT('title')} icon={ListTodo} count={taskCount} onClick={() => setTaskTrayOpen(true)} />
+            <CountButton
+              label={taskT('title')}
+              icon={ListTodo}
+              count={taskCount}
+              onClick={() => setTaskTrayOpen(true)}
+            />
           ) : null}
           <UserMenu
             locale={locale}

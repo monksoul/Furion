@@ -52,8 +52,8 @@ function normalizePrefix(value: string): string {
 function statePath(): string {
   const explicit = process.env.FURION_REAL_HOST_STATE;
   if (explicit !== undefined && explicit.length > 0) return explicit;
-  const dataDir = process.env.FURION_REAL_HOST_DATA_DIR
-    ?? path.join(os.tmpdir(), 'furion-real-host', `data-${hostPort}`);
+  const dataDir =
+    process.env.FURION_REAL_HOST_DATA_DIR ?? path.join(os.tmpdir(), 'furion-real-host', `data-${hostPort}`);
   return path.join(dataDir, 'real-host-state.json');
 }
 
@@ -125,8 +125,20 @@ export function resolveCredentials(): { username: string; password: string } {
     candidates.push(path.join(state.dataDir, 'furion-identity', 'initial-admin.json'));
   }
   candidates.push(path.join(os.tmpdir(), 'furion-real-host', `data-${hostPort}`, 'real-host-admin.json'));
-  candidates.push(path.join(os.tmpdir(), 'furion-real-host', `data-${hostPort}`, 'furion-identity', 'initial-admin.json'));
-  candidates.push(path.join(repoRoot, 'backend', 'samples', 'Furion.Samples.Host', 'furion-data', 'furion-identity', 'initial-admin.json'));
+  candidates.push(
+    path.join(os.tmpdir(), 'furion-real-host', `data-${hostPort}`, 'furion-identity', 'initial-admin.json'),
+  );
+  candidates.push(
+    path.join(
+      repoRoot,
+      'backend',
+      'samples',
+      'Furion.Samples.Host',
+      'furion-data',
+      'furion-identity',
+      'initial-admin.json',
+    ),
+  );
 
   for (const file of candidates) {
     const found = readCredentialFile(file);
@@ -137,11 +149,12 @@ export function resolveCredentials(): { username: string; password: string } {
   }
 
   throw new Error(
-    '无法获取真实宿主管理员口令。已尝试：' + candidates.join(', ') +
-    '\n修复方式（任选其一）：' +
-    '\n  1) 让 Playwright 自动启动隔离宿主：unset FURION_ADMIN_PASSWORD 后直接跑 pnpm exec playwright test -c playwright.real-host.config.ts；' +
-    '\n  2) 手工启动宿主并设置 FURION_ADMIN_PASSWORD；' +
-    '\n  3) 设置 FURION_ADMIN_PASSWORD_FILE 指向含 username/password 的 JSON。'
+    '无法获取真实宿主管理员口令。已尝试：' +
+      candidates.join(', ') +
+      '\n修复方式（任选其一）：' +
+      '\n  1) 让 Playwright 自动启动隔离宿主：unset FURION_ADMIN_PASSWORD 后直接跑 pnpm exec playwright test -c playwright.real-host.config.ts；' +
+      '\n  2) 手工启动宿主并设置 FURION_ADMIN_PASSWORD；' +
+      '\n  3) 设置 FURION_ADMIN_PASSWORD_FILE 指向含 username/password 的 JSON。',
   );
 }
 
@@ -160,7 +173,7 @@ export async function apiLogin(request: APIRequestContext): Promise<ConsoleSessi
   if (!providersResponse.ok()) {
     throw new Error(
       `真实宿主管理面不可达：GET ${apiBase}/auth/providers 返回 HTTP ${providersResponse.status()}。` +
-      '请确认宿主已启动（dotnet run --project backend/samples/Furion.Samples.Host）、端口与前缀正确。'
+        '请确认宿主已启动（dotnet run --project backend/samples/Furion.Samples.Host）、端口与前缀正确。',
     );
   }
 
@@ -168,7 +181,7 @@ export async function apiLogin(request: APIRequestContext): Promise<ConsoleSessi
   if (!Array.isArray(providers) || !providers.some((provider) => provider.pluginId === authProvider)) {
     throw new Error(
       `宿主没有可用的认证插件 ${authProvider}；实际返回 ${JSON.stringify(providers)}。` +
-      '请确认 furion-identity 已激活（Development 环境）。'
+        '请确认 furion-identity 已激活（Development 环境）。',
     );
   }
 
@@ -178,14 +191,14 @@ export async function apiLogin(request: APIRequestContext): Promise<ConsoleSessi
 
 async function loginWith(request: APIRequestContext, username: string, password: string): Promise<ConsoleSession> {
   const loginResponse = await request.post(apiBase + '/auth/' + encodeURIComponent(authProvider) + '/login', {
-    data: { username, password }
+    data: { username, password },
   });
   if (!loginResponse.ok()) {
     const body = await loginResponse.text();
     throw new Error(
       `真实登录失败：HTTP ${loginResponse.status()}，${body.slice(0, 400)}。` +
-      `\n用户名 ${username}；口令来自环境变量或初始管理员凭据文件。` +
-      '\n若凭据文件已被宿主清理，请重启隔离宿主或设置 FURION_ADMIN_PASSWORD。'
+        `\n用户名 ${username}；口令来自环境变量或初始管理员凭据文件。` +
+        '\n若凭据文件已被宿主清理，请重启隔离宿主或设置 FURION_ADMIN_PASSWORD。',
     );
   }
 
@@ -195,14 +208,21 @@ async function loginWith(request: APIRequestContext, username: string, password:
   };
   const accessToken = payload.tokens?.accessToken;
   const refreshToken = payload.tokens?.refreshToken;
-  if (typeof accessToken !== 'string' || typeof refreshToken !== 'string' || accessToken.length === 0 || refreshToken.length === 0) {
-    throw new Error('真实登录响应缺少 tokens.accessToken / tokens.refreshToken：' + JSON.stringify(payload).slice(0, 400));
+  if (
+    typeof accessToken !== 'string' ||
+    typeof refreshToken !== 'string' ||
+    accessToken.length === 0 ||
+    refreshToken.length === 0
+  ) {
+    throw new Error(
+      '真实登录响应缺少 tokens.accessToken / tokens.refreshToken：' + JSON.stringify(payload).slice(0, 400),
+    );
   }
 
   return {
     accessToken,
     refreshToken,
-    username: typeof payload.username === 'string' ? payload.username : username
+    username: typeof payload.username === 'string' ? payload.username : username,
   };
 }
 
@@ -230,7 +250,7 @@ export async function prepareAdminSession(request: APIRequestContext): Promise<C
 
   const changed = await request.post(apiBase + '/furion-identity/profile/password', {
     headers: authHeaders(session),
-    data: { currentPassword: credentials.password, newPassword: E2E_ADMIN_PASSWORD }
+    data: { currentPassword: credentials.password, newPassword: E2E_ADMIN_PASSWORD },
   });
   if (changed.status() === 204) {
     cachedCredentials = { username: credentials.username, password: E2E_ADMIN_PASSWORD };
@@ -254,12 +274,13 @@ export async function prepareAdminSession(request: APIRequestContext): Promise<C
   const body = await changed.text();
   throw new Error(
     `初始化管理员改密失败：POST profile/password 返回 HTTP ${changed.status()}，${body.slice(0, 400)}。` +
-    '请确认种子管理员仍处于“首次登录需改密”状态且新口令满足宿主口令策略。'
+      '请确认种子管理员仍处于“首次登录需改密”状态且新口令满足宿主口令策略。',
   );
 }
 
 function persistAdminPassword(username: string, password: string): void {
-  const file = state?.initialAdminPath ?? (state?.dataDir === undefined ? null : path.join(state.dataDir, 'real-host-admin.json'));
+  const file =
+    state?.initialAdminPath ?? (state?.dataDir === undefined ? null : path.join(state.dataDir, 'real-host-admin.json'));
   if (file === null) return;
   try {
     fs.writeFileSync(file, JSON.stringify({ username, password }), 'utf8');
@@ -277,7 +298,7 @@ export async function signInPage(page: Page, session: ConsoleSession): Promise<v
         window.localStorage.setItem('furion.sandbox.provider', provider);
       }
     },
-    [refreshToken, authProvider] as [string, string]
+    [refreshToken, authProvider] as [string, string],
   );
 }
 
@@ -285,9 +306,7 @@ export async function waitForConsoleReady(page: Page): Promise<void> {
   await expect(page.getByRole('link', { name: '插件', exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('h1').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: '欢迎回来' })).toHaveCount(0);
-  const rotated = await page
-    .evaluate(() => window.localStorage.getItem('furion.sandbox.refresh'))
-    .catch(() => null);
+  const rotated = await page.evaluate(() => window.localStorage.getItem('furion.sandbox.refresh')).catch(() => null);
   if (rotated !== null && rotated.length > 0) currentRefreshToken = rotated;
 }
 
@@ -315,10 +334,10 @@ export async function getPlugins(request: APIRequestContext, session: ConsoleSes
 export async function getPluginDetail(
   request: APIRequestContext,
   session: ConsoleSession,
-  pluginId: string
+  pluginId: string,
 ): Promise<{ identity?: { state?: string }; deployment?: { source?: string } } | null> {
   const response = await request.get(apiBase + '/plugins/' + encodeURIComponent(pluginId), {
-    headers: authHeaders(session)
+    headers: authHeaders(session),
   });
   if (response.status() === 404) return null;
   if (!response.ok()) throw new Error('GET /plugins/' + pluginId + ' 失败：HTTP ' + response.status());
@@ -331,16 +350,20 @@ export function openedDialog(page: Page) {
 
 export async function dismissOverlays(page: Page): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (await page.locator('dialog[open]').count() === 0) return;
+    if ((await page.locator('dialog[open]').count()) === 0) return;
     await page.keyboard.press('Escape');
     await page.waitForTimeout(120);
   }
 }
 
-export async function deletePlugin(request: APIRequestContext, session: ConsoleSession, pluginId: string): Promise<void> {
+export async function deletePlugin(
+  request: APIRequestContext,
+  session: ConsoleSession,
+  pluginId: string,
+): Promise<void> {
   const response = await request.delete(
     apiBase + '/plugins/' + encodeURIComponent(pluginId) + '?confirmSystem=false&removeData=false',
-    { headers: authHeaders(session) }
+    { headers: authHeaders(session) },
   );
   if (response.ok() || response.status() === 404) return;
   const body = await response.text();
@@ -351,7 +374,7 @@ export async function deletePlugin(request: APIRequestContext, session: ConsoleS
 export async function getSettingsValue(
   request: APIRequestContext,
   session: ConsoleSession,
-  key: string
+  key: string,
 ): Promise<string | null> {
   const response = await request.get(apiBase + '/settings', { headers: authHeaders(session) });
   if (!response.ok()) throw new Error('GET /settings 失败：HTTP ' + response.status());
@@ -367,7 +390,7 @@ export async function getSettingsValue(
 
 export async function getTrustedAuthorFingerprints(
   request: APIRequestContext,
-  session: ConsoleSession
+  session: ConsoleSession,
 ): Promise<string[]> {
   const response = await request.get(apiBase + '/plugins/trusted-authors', { headers: authHeaders(session) });
   if (!response.ok()) throw new Error('GET /plugins/trusted-authors 失败：HTTP ' + response.status());
@@ -405,7 +428,7 @@ export const test = base.extend<
         await api.dispose();
       }
     },
-    { scope: 'worker' }
+    { scope: 'worker' },
   ],
   session: async ({ workerSession }, use) => {
     await use(workerSession);
@@ -432,24 +455,24 @@ export const test = base.extend<
         messages,
         allowResourceFailure: (urlPattern: RegExp) => {
           allowedResourceFailures.push(urlPattern);
-        }
+        },
       };
       await use(diagnostics);
 
       if (process.env.FURION_EXPECT_CONSOLE_CLEAN === '0') return;
       const unexpected = messages.filter((message) => {
         if (!message.startsWith('error: Failed to load resource')) return true;
-        return !resourceFailures.some(
-          (failure) => allowedResourceFailures.some((pattern) => pattern.test(failure.url))
+        return !resourceFailures.some((failure) =>
+          allowedResourceFailures.some((pattern) => pattern.test(failure.url)),
         );
       });
       expect(
         unexpected,
-        '真实宿主用例出现浏览器诊断：\n' + unexpected.join('\n') + '\n失败响应：' + JSON.stringify(resourceFailures)
+        '真实宿主用例出现浏览器诊断：\n' + unexpected.join('\n') + '\n失败响应：' + JSON.stringify(resourceFailures),
       ).toEqual([]);
     },
-    { auto: true }
-  ]
+    { auto: true },
+  ],
 });
 
 export { expect };

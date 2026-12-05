@@ -9,11 +9,7 @@ let accessTokenExpiresAt = 0;
 let refreshPromise: Promise<RenewalOutcome> | null = null;
 let sessionArea: 'local' | 'session' = 'local';
 
-const SESSION_FIELDS = [
-  SESSION_KEYS.refreshToken,
-  SESSION_KEYS.refreshTokenExpiresAt,
-  SESSION_KEYS.provider
-] as const;
+const SESSION_FIELDS = [SESSION_KEYS.refreshToken, SESSION_KEYS.refreshTokenExpiresAt, SESSION_KEYS.provider] as const;
 
 /** 读取本地或会话存储中的字段 */
 function readSessionField(key: string): string | null {
@@ -126,7 +122,7 @@ async function requestRefresh(): Promise<RenewalOutcome> {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ refreshToken }),
         credentials: 'same-origin',
-        cache: 'no-store'
+        cache: 'no-store',
       });
       if (response.ok) {
         const parsed = TokenPairSchema.safeParse(await response.json());
@@ -169,4 +165,3 @@ export function renewAccessToken(force = false): Promise<RenewalOutcome> {
   });
   return refreshPromise;
 }
-

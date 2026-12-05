@@ -6,7 +6,14 @@ import { Card } from '@astryxdesign/core/Card';
 import { Link } from '@astryxdesign/core/Link';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Table, pixel, proportional, useTableRowsVirtualization, type TableColumn, type TableDensity } from '@astryxdesign/core/Table';
+import {
+  Table,
+  pixel,
+  proportional,
+  useTableRowsVirtualization,
+  type TableColumn,
+  type TableDensity,
+} from '@astryxdesign/core/Table';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { usePluginSlotLabel, usePluginStateLabel } from '@/hooks/use-enum-label';
 import { pluginStateDotTone } from '@/lib/status-tone';
@@ -25,7 +32,7 @@ const VIRTUALIZE_FROM = 50;
 const ROW_HEIGHTS: Record<TableDensity, number> = {
   compact: 48,
   balanced: 56,
-  spacious: 64
+  spacious: 64,
 };
 
 /** 插件桌面表格属性 */
@@ -54,15 +61,13 @@ export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
       key: 'name',
       header: t('table.plugin'),
       width: proportional(2),
-      renderCell: (row) => <PluginIdentityCell plugin={row} />
+      renderCell: (row) => <PluginIdentityCell plugin={row} />,
     },
     {
       key: 'state',
       header: t('table.state'),
       width: pixel(132),
-      renderCell: (row) => (
-        <StatusLabel label={stateLabel(row.state)} tone={pluginStateDotTone(row.state)} />
-      )
+      renderCell: (row) => <StatusLabel label={stateLabel(row.state)} tone={pluginStateDotTone(row.state)} />,
     },
     {
       key: 'source',
@@ -72,30 +77,39 @@ export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
         <Text type="supporting" maxLines={1}>
           {row.source === 'developer' ? t('sourceDeveloper') : t('sourceInstalled')}
         </Text>
-      )
+      ),
     },
     {
       key: 'slot',
       header: t('table.slot'),
       width: pixel(120),
-      renderCell: (row) => <Text type="supporting" maxLines={1}>{slotLabel(row.slot)}</Text>
+      renderCell: (row) => (
+        <Text type="supporting" maxLines={1}>
+          {slotLabel(row.slot)}
+        </Text>
+      ),
     },
     {
       key: 'publicPath',
       header: t('publicPath'),
       width: pixel(190),
-      renderCell: (row) => row.publicPath == null || row.publicPath.length === 0
-        ? <Text type="supporting" color="secondary">—</Text>
-        : <Link href={row.publicPath} isExternalLink maxLines={1} newTabLabel={common('openInNewTab')}>{row.publicPath}</Link>
+      renderCell: (row) =>
+        row.publicPath == null || row.publicPath.length === 0 ? (
+          <Text type="supporting" color="secondary">
+            —
+          </Text>
+        ) : (
+          <Link href={row.publicPath} isExternalLink maxLines={1} newTabLabel={common('openInNewTab')}>
+            {row.publicPath}
+          </Link>
+        ),
     },
     {
       key: 'actions',
       header: t('table.actions'),
       width: pixel(64),
-      renderCell: (row) => (
-        <PluginRowActionMenu plugin={row} onAction={(action) => onRowAction(row, action)} />
-      )
-    }
+      renderCell: (row) => <PluginRowActionMenu plugin={row} onAction={(action) => onRowAction(row, action)} />,
+    },
   ];
 
   const table = (
@@ -115,7 +129,9 @@ export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
   return (
     <Card padding={5}>
       {isLong ? (
-        <VStack height="max(360px, calc(100vh - 320px))" width="100%">{table}</VStack>
+        <VStack height="max(360px, calc(100vh - 320px))" width="100%">
+          {table}
+        </VStack>
       ) : (
         <VStack width="100%">{table}</VStack>
       )}

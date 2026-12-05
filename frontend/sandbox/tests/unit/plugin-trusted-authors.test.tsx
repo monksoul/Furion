@@ -11,23 +11,26 @@ const CONFIG_FINGERPRINT = 'B'.repeat(64);
 
 const AUTHORS = [
   { fingerprint: ADMIN_FINGERPRINT, label: '内部构建', source: 'admin', approvedBy: 'furion' },
-  { fingerprint: CONFIG_FINGERPRINT, label: null, source: 'config', approvedBy: null }
+  { fingerprint: CONFIG_FINGERPRINT, label: null, source: 'config', approvedBy: null },
 ];
 
 let requests: { url: string; method: string }[] = [];
 
 function stubAuthorsApi(): void {
   requests = [];
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-    const method = init?.method ?? 'GET';
-    requests.push({ url, method });
-    if (method === 'DELETE') return new Response(null, { status: 204 });
-    if (method === 'POST') {
-      return jsonResponse({ fingerprint: 'C'.repeat(64), label: null, source: 'admin', approvedBy: 'furion' });
-    }
-    return jsonResponse(AUTHORS);
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = init?.method ?? 'GET';
+      requests.push({ url, method });
+      if (method === 'DELETE') return new Response(null, { status: 204 });
+      if (method === 'POST') {
+        return jsonResponse({ fingerprint: 'C'.repeat(64), label: null, source: 'admin', approvedBy: 'furion' });
+      }
+      return jsonResponse(AUTHORS);
+    }),
+  );
 }
 
 function renderView(): void {
@@ -109,13 +112,16 @@ describe('受信作者视图', () => {
 
   it('新增时宿主 404 原样映射为未返回该指纹', async () => {
     requests = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      const method = init?.method ?? 'GET';
-      requests.push({ url, method });
-      if (method === 'POST') return new Response(null, { status: 404 });
-      return jsonResponse(AUTHORS);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        const method = init?.method ?? 'GET';
+        requests.push({ url, method });
+        if (method === 'POST') return new Response(null, { status: 404 });
+        return jsonResponse(AUTHORS);
+      }),
+    );
     renderView();
 
     await screen.findByText(ADMIN_FINGERPRINT);

@@ -28,9 +28,11 @@ function addContentSecurityPolicy(fullPath, html) {
   if (hashes.size === 0) return html;
   if (/<meta[^>]+http-equiv=["']Content-Security-Policy["']/i.test(html)) return html;
 
-  const policy = "default-src 'self'; script-src 'self' " + [...hashes].join(' ')
-    + "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;"
-    + " font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'";
+  const policy =
+    "default-src 'self'; script-src 'self' " +
+    [...hashes].join(' ') +
+    "; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;" +
+    " font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'";
   const meta = '<meta http-equiv="Content-Security-Policy" content="' + policy.replaceAll('"', '&quot;') + '">';
   if (!/<head[^>]*>/i.test(html)) {
     violations.push('HTML page has inline scripts but no head: ' + path.relative(out, fullPath));

@@ -31,9 +31,13 @@ export function PluginHealthPanel({ pluginId, locale, isRunning }: PluginHealthP
     <Section variant="transparent" padding={4}>
       <VStack gap={3}>
         <VStack gap={1}>
-          <Heading level={3} accessibilityLevel={2}>{t('health')}</Heading>
+          <Heading level={3} accessibilityLevel={2}>
+            {t('health')}
+          </Heading>
           {health.data !== undefined ? (
-            <Text type="supporting" color="secondary">{t('healthCheckedAt') + ': ' + formatDateTime(health.data.checkedAtUtc, locale)}</Text>
+            <Text type="supporting" color="secondary">
+              {t('healthCheckedAt') + ': ' + formatDateTime(health.data.checkedAtUtc, locale)}
+            </Text>
           ) : null}
         </VStack>
         {isRunning ? (
@@ -42,7 +46,14 @@ export function PluginHealthPanel({ pluginId, locale, isRunning }: PluginHealthP
             status={health.data?.status}
             checks={health.data?.checks ?? []}
             locale={locale}
-            empty={<EmptyState title={t('healthEmptyTitle')} description={t('healthEmptyDescription')} icon={<Icon icon={HeartPulse} size="lg" color="secondary" />} isCompact />}
+            empty={
+              <EmptyState
+                title={t('healthEmptyTitle')}
+                description={t('healthEmptyDescription')}
+                icon={<Icon icon={HeartPulse} size="lg" color="secondary" />}
+                isCompact
+              />
+            }
             error={health.error}
             isLoading={health.isLoading}
             isValidating={health.isValidating}
@@ -53,7 +64,12 @@ export function PluginHealthPanel({ pluginId, locale, isRunning }: PluginHealthP
             sourceLabels={{ kernel: t('kernelCheck'), plugin: t('pluginCheck') }}
           />
         ) : (
-          <EmptyState title={t('healthNotRunning')} description={t('healthNotRunningDescription')} icon={<Icon icon={HeartPulse} size="lg" color="secondary" />} isCompact />
+          <EmptyState
+            title={t('healthNotRunning')}
+            description={t('healthNotRunningDescription')}
+            icon={<Icon icon={HeartPulse} size="lg" color="secondary" />}
+            isCompact
+          />
         )}
       </VStack>
     </Section>

@@ -94,12 +94,14 @@ export function ConfigToolbar({ sections, storageLabel, desktop, onRefresh, isRe
           </VStack>
         )
       }
-      endContent={desktop ? (
-        <HStack gap={2} vAlign="center">
-          {storageState}
-          {refreshButton}
-        </HStack>
-      ) : undefined}
+      endContent={
+        desktop ? (
+          <HStack gap={2} vAlign="center">
+            {storageState}
+            {refreshButton}
+          </HStack>
+        ) : undefined
+      }
     />
   );
 }

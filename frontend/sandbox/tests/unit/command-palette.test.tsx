@@ -22,7 +22,17 @@ vi.mock('@/lib/query', async (importOriginal) => {
 });
 
 const PLUGIN_ROWS: PluginRow[] = [
-  { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: null }
+  {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.0.0',
+    state: 'enabled',
+    source: 'installed',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: null,
+  },
 ];
 const PLUGIN_LIST = { items: PLUGIN_ROWS };
 
@@ -32,7 +42,7 @@ function renderPalette(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 

@@ -5,7 +5,7 @@ import { useTasks } from '@/stores/tasks';
 
 const readEvidenceMock = vi.hoisted(() => vi.fn());
 vi.mock('@/features/tasks/receipt-runner', () => ({
-  readEvidence: readEvidenceMock
+  readEvidence: readEvidenceMock,
 }));
 
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
@@ -26,9 +26,9 @@ function evidence(overrides: Partial<OperationEvidence> = {}): OperationEvidence
       pendingRestarts: true,
       pendingCleanup: true,
       deadLetters: true,
-      residue: true
+      residue: true,
     },
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -41,7 +41,7 @@ const enabledRow = {
   slot: 'plugin' as const,
   system: false,
   iconUrl: null,
-  publicPath: null
+  publicPath: null,
 };
 
 function pendingReloadTask() {
@@ -51,7 +51,7 @@ function pendingReloadTask() {
       targetId: 'demo',
       targetLabel: 'Demo',
       status: 'pending',
-      stage: 'stage.pendingRestart'
+      stage: 'stage.pendingRestart',
     }),
     receipt: {
       outcome: 'pending-restart' as const,
@@ -60,8 +60,8 @@ function pendingReloadTask() {
       nextStepKey: 'task.receipt.restartHost',
       reason: 'unload',
       targetVersion: null,
-      detail: null
-    }
+      detail: null,
+    },
   };
 }
 
@@ -87,15 +87,17 @@ describe('任务收尾复核', () => {
 
   it('台账仍有待清理项时保持待处理并更新原因', async () => {
     useTasks.setState({
-      tasks: [{
-        ...buildTaskRecord({
-          kind: 'uninstall',
-          targetId: 'demo',
-          targetLabel: 'Demo',
-          status: 'accepted',
-          stage: 'stage.accepted'
-        })
-      }]
+      tasks: [
+        {
+          ...buildTaskRecord({
+            kind: 'uninstall',
+            targetId: 'demo',
+            targetLabel: 'Demo',
+            status: 'accepted',
+            stage: 'stage.accepted',
+          }),
+        },
+      ],
     });
     readEvidenceMock.mockResolvedValue(evidence({ pendingCleanup: ['demo'] }));
 
@@ -110,15 +112,17 @@ describe('任务收尾复核', () => {
 
   it('卸载任务在插件消失且台账为空时转为完成，并保留报告缺失说明', async () => {
     useTasks.setState({
-      tasks: [{
-        ...buildTaskRecord({
-          kind: 'uninstall',
-          targetId: 'demo',
-          targetLabel: 'Demo',
-          status: 'accepted',
-          stage: 'stage.accepted'
-        })
-      }]
+      tasks: [
+        {
+          ...buildTaskRecord({
+            kind: 'uninstall',
+            targetId: 'demo',
+            targetLabel: 'Demo',
+            status: 'accepted',
+            stage: 'stage.accepted',
+          }),
+        },
+      ],
     });
     readEvidenceMock.mockResolvedValue(evidence());
 
@@ -133,9 +137,21 @@ describe('任务收尾复核', () => {
   it('进行中的任务与重启任务不参与回读', async () => {
     useTasks.setState({
       tasks: [
-        buildTaskRecord({ kind: 'reload', targetId: 'demo', targetLabel: 'Demo', status: 'running', stage: 'stage.reloading' }),
-        buildTaskRecord({ kind: 'restart', targetId: null, targetLabel: 'host', status: 'success', stage: 'stage.restarted' })
-      ]
+        buildTaskRecord({
+          kind: 'reload',
+          targetId: 'demo',
+          targetLabel: 'Demo',
+          status: 'running',
+          stage: 'stage.reloading',
+        }),
+        buildTaskRecord({
+          kind: 'restart',
+          targetId: null,
+          targetLabel: 'host',
+          status: 'success',
+          stage: 'stage.restarted',
+        }),
+      ],
     });
 
     const result = await reconcileOpenTasks();

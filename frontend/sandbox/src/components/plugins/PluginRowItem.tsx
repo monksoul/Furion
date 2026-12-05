@@ -12,7 +12,6 @@ import { Token } from '@astryxdesign/core/Token';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { usePluginStateLabel } from '@/hooks/use-enum-label';
 import { pluginStateDotTone } from '@/lib/status-tone';
-import { pluginIconTile } from '@/components/plugins/plugin-icon.stylex';
 import type { PluginRow } from '@/lib/api/schemas';
 
 /** 插件图标属性 */
@@ -28,7 +27,7 @@ export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
   const [failed, setFailed] = useState(false);
   const showImage = iconUrl !== null && !failed;
   return (
-    <HStack width={size} height={size} vAlign="center" justify="center" xstyle={pluginIconTile}>
+    <HStack width={size} height={size} vAlign="center" justify="center">
       {showImage ? (
         <img
           src={iconUrl}
@@ -61,7 +60,9 @@ export function PluginIdentityCell({ plugin }: PluginIdentityCellProps) {
       <PluginIcon iconUrl={plugin.iconUrl} />
       <VStack gap={0.5}>
         <HStack gap={1.5} vAlign="center" wrap="wrap">
-          <Text type="body" weight="medium" maxLines={1}>{plugin.name}</Text>
+          <Text type="body" weight="medium" maxLines={1}>
+            {plugin.name}
+          </Text>
           {plugin.system ? <Token size="sm" label={t('systemBadge')} /> : null}
           {plugin.source === 'developer' ? <Token size="sm" label={t('developerBadge')} /> : null}
         </HStack>
@@ -96,7 +97,9 @@ export function PluginRowItem({ plugin, onSelect, rowActions, isSelected = false
       startContent={<PluginIcon iconUrl={plugin.iconUrl} />}
       label={
         <HStack as="span" gap={1.5} vAlign="center" wrap="wrap">
-          <Text type="body" weight="medium" maxLines={1}>{plugin.name}</Text>
+          <Text type="body" weight="medium" maxLines={1}>
+            {plugin.name}
+          </Text>
           {plugin.system ? <Token size="sm" label={t('systemBadge')} /> : null}
         </HStack>
       }

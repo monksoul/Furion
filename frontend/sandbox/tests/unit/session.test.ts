@@ -7,7 +7,7 @@ import {
   getAccessToken,
   getRefreshTokenExpiresAt,
   hasRefreshToken,
-  renewAccessToken
+  renewAccessToken,
 } from '@/lib/auth/session';
 import { SESSION_KEYS } from '@/lib/constants';
 
@@ -19,9 +19,9 @@ function tokenResponse(): Response {
       accessToken: 'new-access',
       refreshToken: 'new-refresh',
       accessTokenExpiresAtUtc: future,
-      refreshTokenExpiresAtUtc: null
+      refreshTokenExpiresAtUtc: null,
     }),
-    { status: 200, headers: { 'content-type': 'application/json' } }
+    { status: 200, headers: { 'content-type': 'application/json' } },
   );
 }
 
@@ -34,12 +34,16 @@ describe('会话令牌', () => {
   });
 
   it('保留刷新令牌到期时间并在本地存储中持久化', () => {
-    applyTokens({
-      accessToken: 'access',
-      refreshToken: 'refresh',
-      accessTokenExpiresAtUtc: future,
-      refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z'
-    }, 'furion-identity', true);
+    applyTokens(
+      {
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        accessTokenExpiresAtUtc: future,
+        refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z',
+      },
+      'furion-identity',
+      true,
+    );
 
     expect(getAccessToken()).toBe('access');
     expect(hasRefreshToken()).toBe(true);
@@ -49,12 +53,16 @@ describe('会话令牌', () => {
   });
 
   it('不记住登录时只写入会话存储', () => {
-    applyTokens({
-      accessToken: 'access',
-      refreshToken: 'refresh',
-      accessTokenExpiresAtUtc: future,
-      refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z'
-    }, 'furion-identity', false);
+    applyTokens(
+      {
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        accessTokenExpiresAtUtc: future,
+        refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z',
+      },
+      'furion-identity',
+      false,
+    );
 
     expect(hasRefreshToken()).toBe(true);
     expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
@@ -64,13 +72,20 @@ describe('会话令牌', () => {
   });
 
   it('不记住登录时刷新令牌仍写回会话存储', async () => {
-    applyTokens({
-      accessToken: 'access',
-      refreshToken: 'refresh',
-      accessTokenExpiresAtUtc: future,
-      refreshTokenExpiresAtUtc: null
-    }, 'furion-identity', false);
-    vi.stubGlobal('fetch', vi.fn(async () => tokenResponse()));
+    applyTokens(
+      {
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        accessTokenExpiresAtUtc: future,
+        refreshTokenExpiresAtUtc: null,
+      },
+      'furion-identity',
+      false,
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => tokenResponse()),
+    );
 
     await expect(renewAccessToken(true)).resolves.toBe('renewed');
 
@@ -92,7 +107,7 @@ describe('会话令牌', () => {
       accessToken: 'access',
       refreshToken: 'refresh',
       accessTokenExpiresAtUtc: future,
-      refreshTokenExpiresAtUtc: null
+      refreshTokenExpiresAtUtc: null,
     });
 
     expect(getRefreshTokenExpiresAt()).toBeNull();
@@ -107,12 +122,15 @@ describe('会话令牌', () => {
   });
 
   it('清除会话时一并清掉刷新到期时间', () => {
-    applyTokens({
-      accessToken: 'access',
-      refreshToken: 'refresh',
-      accessTokenExpiresAtUtc: future,
-      refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z'
-    }, 'provider');
+    applyTokens(
+      {
+        accessToken: 'access',
+        refreshToken: 'refresh',
+        accessTokenExpiresAtUtc: future,
+        refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z',
+      },
+      'provider',
+    );
 
     clearSession();
 
@@ -124,9 +142,12 @@ describe('会话令牌', () => {
 
   it('刷新网络失败时保留会话并返回 transient', async () => {
     applyTokens({ accessToken: 'access', refreshToken: 'refresh', accessTokenExpiresAtUtc: future }, 'furion-identity');
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      throw new TypeError('network down');
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('network down');
+      }),
+    );
 
     await expect(renewAccessToken(true)).resolves.toBe('transient');
 
@@ -136,10 +157,16 @@ describe('会话令牌', () => {
 
   it('刷新令牌被拒时清除会话并返回 rejected', async () => {
     applyTokens({ accessToken: 'access', refreshToken: 'refresh', accessTokenExpiresAtUtc: future }, 'furion-identity');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', {
-      status: 401,
-      headers: { 'content-type': 'application/json' }
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('{}', {
+            status: 401,
+            headers: { 'content-type': 'application/json' },
+          }),
+      ),
+    );
 
     await expect(renewAccessToken(true)).resolves.toBe('rejected');
 
@@ -148,7 +175,10 @@ describe('会话令牌', () => {
   });
 
   it('刷新令牌已被其他标签页轮换时用新令牌重试而不是清会话', async () => {
-    applyTokens({ accessToken: 'access', refreshToken: 'stale-refresh', accessTokenExpiresAtUtc: future }, 'furion-identity');
+    applyTokens(
+      { accessToken: 'access', refreshToken: 'stale-refresh', accessTokenExpiresAtUtc: future },
+      'furion-identity',
+    );
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body ?? '{}')) as { refreshToken?: string };
       if (body.refreshToken === 'stale-refresh') {

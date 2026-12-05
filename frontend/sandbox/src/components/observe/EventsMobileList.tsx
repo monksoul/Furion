@@ -43,7 +43,9 @@ export function EventsMobileList({ items, paging, locale, onSelect }: EventsMobi
             label={
               <HStack as="span" gap={2} vAlign="center" wrap="wrap">
                 <LogLevelBadge level={item.level} label={levelLabel(item.level)} />
-                <Text type="body" hasTabularNumbers>{formatDateTime(item.timestampUtc, locale)}</Text>
+                <Text type="body" hasTabularNumbers>
+                  {formatDateTime(item.timestampUtc, locale)}
+                </Text>
               </HStack>
             }
             description={
@@ -54,13 +56,19 @@ export function EventsMobileList({ items, paging, locale, onSelect }: EventsMobi
                   hostLabel={common('hostScope')}
                   publisherLabel={t('eventPublisher')}
                 />
-                <Text type="code" maxLines={1}>{item.eventType}</Text>
-                <Text type="body" maxLines={3}>{item.message}</Text>
+                <Text type="code" maxLines={1}>
+                  {item.eventType}
+                </Text>
+                <Text type="body" maxLines={3}>
+                  {item.message}
+                </Text>
               </VStack>
             }
-            endContent={item.data === null ? null : (
-              <Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(item)} />
-            )}
+            endContent={
+              item.data === null ? null : (
+                <Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(item)} />
+              )
+            }
           />
         ))}
       </List>

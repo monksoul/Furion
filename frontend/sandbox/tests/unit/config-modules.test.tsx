@@ -11,7 +11,7 @@ import {
   filterBySection,
   groupBySection,
   isInSection,
-  sectionOf
+  sectionOf,
 } from '@/components/runtime/config/config-model';
 import { useConfigSections } from '@/components/runtime/config/use-config-sections';
 
@@ -22,13 +22,22 @@ vi.mock('@/lib/query', async (importOriginal) => {
 });
 
 const ENTRIES: SettingsEntry[] = [
-  { key: 'Furion:PluginHost:InstallDirectory', value: 'furion-plugins', provider: 'JsonConfigurationProvider', isSecret: false },
+  {
+    key: 'Furion:PluginHost:InstallDirectory',
+    value: 'furion-plugins',
+    provider: 'JsonConfigurationProvider',
+    isSecret: false,
+  },
   { key: 'Furion:Identity:SigningKey', value: null, provider: 'JsonConfigurationProvider', isSecret: true },
-  { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false }
+  { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false },
 ];
 
 function wrapper({ children }: { children: ReactNode }) {
-  return <NextIntlClientProvider locale="zh-CN" messages={zhCN}>{children}</NextIntlClientProvider>;
+  return (
+    <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
+      {children}
+    </NextIntlClientProvider>
+  );
 }
 
 describe('配置节与搜索模型', () => {
@@ -47,7 +56,10 @@ describe('配置节与搜索模型', () => {
 
   it('按节筛选保持原始顺序，不修改入参', () => {
     const filtered = filterBySection(ENTRIES, 'Furion');
-    expect(filtered.map((entry) => entry.key)).toEqual(['Furion:PluginHost:InstallDirectory', 'Furion:Identity:SigningKey']);
+    expect(filtered.map((entry) => entry.key)).toEqual([
+      'Furion:PluginHost:InstallDirectory',
+      'Furion:Identity:SigningKey',
+    ]);
     expect(ENTRIES).toHaveLength(3);
     expect(filterBySection(ENTRIES, null)).toHaveLength(3);
   });
@@ -65,7 +77,7 @@ describe('配置节与搜索模型', () => {
   it('表格行标识带上提供程序、键与序号，重复键也能区分', () => {
     const duplicated: SettingsEntry[] = [
       { key: 'Furion:Host:Name', value: 'runtime', provider: 'JsonConfigurationProvider', isSecret: false },
-      { key: 'Furion:Host:Name', value: 'env', provider: 'EnvironmentVariables', isSecret: false }
+      { key: 'Furion:Host:Name', value: 'env', provider: 'EnvironmentVariables', isSecret: false },
     ];
     const rows = buildRows(duplicated);
     expect(rows).toHaveLength(2);
@@ -79,7 +91,7 @@ describe('配置节与搜索模型', () => {
       { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false },
       { key: 'Furion:B', value: '2', provider: 'JsonConfigurationProvider', isSecret: false },
       { key: 'Furion:A', value: '1', provider: 'JsonConfigurationProvider', isSecret: false },
-      { key: 'Logging', value: null, provider: 'Memory', isSecret: false }
+      { key: 'Logging', value: null, provider: 'Memory', isSecret: false },
     ]);
     expect(groups.map((group) => group.section)).toEqual(['Furion', 'Logging']);
     expect(groups[0]?.rows.map((row) => row.key)).toEqual(['Furion:B', 'Furion:A']);
@@ -114,7 +126,7 @@ describe('配置节筛选 hook', () => {
     const { result } = renderHook(() => useConfigSections(ENTRIES, 'Furion'), { wrapper });
     expect(result.current.filteredEntries.map((entry) => entry.key)).toEqual([
       'Furion:PluginHost:InstallDirectory',
-      'Furion:Identity:SigningKey'
+      'Furion:Identity:SigningKey',
     ]);
     expect(result.current.groups).toHaveLength(1);
     expect(result.current.groups[0]?.section).toBe('Furion');

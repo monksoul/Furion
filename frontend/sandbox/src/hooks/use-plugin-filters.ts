@@ -40,7 +40,7 @@ export function usePluginFilters() {
     state: readEnum(params, 'state', STATES),
     source: readEnum(params, 'source', SOURCES),
     slot: readEnum(params, 'slot', SLOTS),
-    system: params.get('system') === 'true' ? true : params.get('system') === 'false' ? false : null
+    system: params.get('system') === 'true' ? true : params.get('system') === 'false' ? false : null,
   };
 
   return {
@@ -61,15 +61,22 @@ export function usePluginFilters() {
       setQueryValue('source', null, 'replace');
       setQueryValue('slot', null, 'replace');
       setQueryValue('system', null, 'replace');
-    }
+    },
   };
 }
 
 /** 把当前筛选应用到完整插件列表 */
-export function filterPlugins<T extends { pluginId: string; name: string; state: string; source: string; slot: string; system: boolean; version: string }>(
-  items: T[],
-  filters: PluginFilterState
-): T[] {
+export function filterPlugins<
+  T extends {
+    pluginId: string;
+    name: string;
+    state: string;
+    source: string;
+    slot: string;
+    system: boolean;
+    version: string;
+  },
+>(items: T[], filters: PluginFilterState): T[] {
   const needle = filters.q.trim().toLowerCase();
   return items.filter((plugin) => {
     if (filters.state !== null && plugin.state !== filters.state) return false;
@@ -77,8 +84,10 @@ export function filterPlugins<T extends { pluginId: string; name: string; state:
     if (filters.slot !== null && plugin.slot !== filters.slot) return false;
     if (filters.system !== null && plugin.system !== filters.system) return false;
     if (needle.length === 0) return true;
-    return plugin.name.toLowerCase().includes(needle)
-      || plugin.pluginId.toLowerCase().includes(needle)
-      || plugin.version.toLowerCase().includes(needle);
+    return (
+      plugin.name.toLowerCase().includes(needle) ||
+      plugin.pluginId.toLowerCase().includes(needle) ||
+      plugin.version.toLowerCase().includes(needle)
+    );
   });
 }

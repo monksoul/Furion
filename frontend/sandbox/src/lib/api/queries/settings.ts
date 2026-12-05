@@ -21,12 +21,15 @@ export function useSettings(options: SettingsReadOptions = {}): SWRResponse<Sett
   const section = options.section ?? null;
   const key = enabled ? (section === null ? apiKeys.settings : apiKeys.settingsFor(section)) : null;
   return useSWR(key, (path: string) => read(SettingsSchema, path), {
-    keepPreviousData: true
+    keepPreviousData: true,
   });
 }
 
 /** 事件采集是否开启 */
-export function useEventCaptureEnabled(payload: boolean | null | undefined, canInspectSettings: boolean): boolean | null {
+export function useEventCaptureEnabled(
+  payload: boolean | null | undefined,
+  canInspectSettings: boolean,
+): boolean | null {
   const settings = useSettings({ enabled: canInspectSettings && payload === undefined });
   if (payload !== undefined && payload !== null) return payload;
   const entry = settings.data?.entries.find((candidate) => candidate.key === EVENT_CAPTURE_KEY);

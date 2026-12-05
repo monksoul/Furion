@@ -34,7 +34,7 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(ChangePasswordSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-    mode: 'onSubmit'
+    mode: 'onSubmit',
   });
 
   const onSubmit = form.handleSubmit(
@@ -58,11 +58,18 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
     (invalid) => {
       const first = Object.keys(invalid)[0];
       if (first !== undefined) form.setFocus(first as keyof ChangePasswordValues);
-    }
+    },
   );
 
   return (
-    <VStack gap={4} as="form" onSubmit={(event) => { event.preventDefault(); void onSubmit(event); }}>
+    <VStack
+      gap={4}
+      as="form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit(event);
+      }}
+    >
       <Controller
         control={form.control}
         name="currentPassword"
@@ -76,7 +83,11 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
             isDisabled={mutation.isMutating}
             autoComplete="current-password"
             width="100%"
-            status={fieldState.error ? { type: 'error', message: errors(fieldState.error.message ?? 'validation.currentPasswordRequired') } : undefined}
+            status={
+              fieldState.error
+                ? { type: 'error', message: errors(fieldState.error.message ?? 'validation.currentPasswordRequired') }
+                : undefined
+            }
           />
         )}
       />
@@ -94,7 +105,11 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
             autoComplete="new-password"
             width="100%"
             description={t('passwordHint')}
-            status={fieldState.error ? { type: 'error', message: errors(fieldState.error.message ?? 'validation.newPasswordRequired') } : undefined}
+            status={
+              fieldState.error
+                ? { type: 'error', message: errors(fieldState.error.message ?? 'validation.newPasswordRequired') }
+                : undefined
+            }
           />
         )}
       />
@@ -111,7 +126,11 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
             isDisabled={mutation.isMutating}
             autoComplete="new-password"
             width="100%"
-            status={fieldState.error ? { type: 'error', message: errors(fieldState.error.message ?? 'validation.confirmPasswordRequired') } : undefined}
+            status={
+              fieldState.error
+                ? { type: 'error', message: errors(fieldState.error.message ?? 'validation.confirmPasswordRequired') }
+                : undefined
+            }
           />
         )}
       />

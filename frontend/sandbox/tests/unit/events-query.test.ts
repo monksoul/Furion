@@ -4,7 +4,7 @@ import { apiKeys } from '@/lib/api/hooks';
 describe('事件查询参数', () => {
   it('eventType 进入查询串并按全名编码', () => {
     expect(apiKeys.events('demo', 'warning', 'Furion.Sandbox.Plugin Loaded', 2)).toBe(
-      '/observability/events?pluginId=demo&level=warning&eventType=Furion.Sandbox.Plugin+Loaded&page=2'
+      '/observability/events?pluginId=demo&level=warning&eventType=Furion.Sandbox.Plugin+Loaded&page=2',
     );
   });
 

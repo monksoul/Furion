@@ -10,11 +10,11 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 
 const PluginHealthDialog = dynamic(
   () => import('@/components/plugins/PluginHealthDialog').then((module) => module.PluginHealthDialog),
-  { ssr: false }
+  { ssr: false },
 );
 const ResidueDiagnosticsDialog = dynamic(
   () => import('@/components/plugins/ResidueDiagnosticsDialog').then((module) => module.ResidueDiagnosticsDialog),
-  { ssr: false }
+  { ssr: false },
 );
 
 /** 待处理表面共享的动作与弹层 */
@@ -55,14 +55,18 @@ export function useAttentionOverlays(locale: string): AttentionOverlays {
         <PluginHealthDialog
           pluginId={healthId}
           locale={locale}
-          onOpenChange={(open) => { if (!open) setHealthId(null); }}
+          onOpenChange={(open) => {
+            if (!open) setHealthId(null);
+          }}
         />
       ) : null}
       {residueId !== null ? (
         <ResidueDiagnosticsDialog
           pluginId={residueId}
           canRestart={canRestart}
-          onOpenChange={(open) => { if (!open) setResidueId(null); }}
+          onOpenChange={(open) => {
+            if (!open) setResidueId(null);
+          }}
           onRequestRestart={() => {
             setResidueId(null);
             setRestartOpen(true);
@@ -88,6 +92,6 @@ export function useAttentionOverlays(locale: string): AttentionOverlays {
     openHealth: (pluginId: string) => setHealthId(pluginId),
     openResidue: (pluginId: string) => setResidueId(pluginId),
     requestRestart: () => setRestartOpen(true),
-    overlays
+    overlays,
   };
 }

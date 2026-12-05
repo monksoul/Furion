@@ -55,9 +55,12 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
     {
       key: 'state',
       label: t('filterState'),
-      options: [{ value: '', label: t('allStates') }, ...STATES.map((state) => ({ value: state, label: stateLabel(state) }))],
+      options: [
+        { value: '', label: t('allStates') },
+        ...STATES.map((state) => ({ value: state, label: stateLabel(state) })),
+      ],
       value: filters.filters.state ?? '',
-      onChange: (value) => filters.setFilter('state', value)
+      onChange: (value) => filters.setFilter('state', value),
     },
     {
       key: 'source',
@@ -65,17 +68,17 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
       options: [
         { value: '', label: t('allSources') },
         { value: 'installed', label: t('sourceInstalled') },
-        { value: 'developer', label: t('sourceDeveloper') }
+        { value: 'developer', label: t('sourceDeveloper') },
       ],
       value: filters.filters.source ?? '',
-      onChange: (value) => filters.setFilter('source', value)
+      onChange: (value) => filters.setFilter('source', value),
     },
     {
       key: 'slot',
       label: t('filterSlot'),
       options: [{ value: '', label: t('allSlots') }, ...SLOTS.map((slot) => ({ value: slot, label: slotLabel(slot) }))],
       value: filters.filters.slot ?? '',
-      onChange: (value) => filters.setFilter('slot', value)
+      onChange: (value) => filters.setFilter('slot', value),
     },
     {
       key: 'system',
@@ -83,11 +86,11 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
       options: [
         { value: '', label: common('all') },
         { value: 'true', label: t('systemOnly') },
-        { value: 'false', label: t('nonSystem') }
+        { value: 'false', label: t('nonSystem') },
       ],
       value: filters.filters.system === null ? '' : String(filters.filters.system),
-      onChange: (value) => filters.setFilter('system', value)
-    }
+      onChange: (value) => filters.setFilter('system', value),
+    },
   ];
 
   const selectorControls = selectors.map((selector) => (
@@ -117,11 +120,20 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
       size="sm"
     />
   );
-  const countLabel = count !== null ? (
-    <Text type="supporting" color="secondary">{t('resultCount', { count })}</Text>
-  ) : null;
+  const countLabel =
+    count !== null ? (
+      <Text type="supporting" color="secondary">
+        {t('resultCount', { count })}
+      </Text>
+    ) : null;
   const resetButton = (
-    <Button label={t('resetFilters')} variant="ghost" size="sm" icon={<Icon icon={FilterX} size="sm" />} onClick={filters.reset} />
+    <Button
+      label={t('resetFilters')}
+      variant="ghost"
+      size="sm"
+      icon={<Icon icon={FilterX} size="sm" />}
+      onClick={filters.reset}
+    />
   );
 
   return (
@@ -150,13 +162,15 @@ export function PluginsToolbar({ filters, count, showTable, action }: PluginsToo
           </VStack>
         )
       }
-      endContent={showTable ? (
-        <HStack gap={2} vAlign="center">
-          {countLabel}
-          {resetButton}
-          {action}
-        </HStack>
-      ) : undefined}
+      endContent={
+        showTable ? (
+          <HStack gap={2} vAlign="center">
+            {countLabel}
+            {resetButton}
+            {action}
+          </HStack>
+        ) : undefined
+      }
     />
   );
 }

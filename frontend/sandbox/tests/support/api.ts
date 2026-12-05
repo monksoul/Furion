@@ -9,7 +9,7 @@ export interface ApiRoute {
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' }
+    headers: { 'content-type': 'application/json' },
   });
 }
 
@@ -31,7 +31,7 @@ export function stubApi(routes: ApiRoute[]): string[] {
         return jsonResponse({ code: 'test.not_found', detail: 'No mock route for ' + url }, 404);
       }
       return jsonResponse(route.body, route.status ?? 200);
-    })
+    }),
   );
   return requested;
 }

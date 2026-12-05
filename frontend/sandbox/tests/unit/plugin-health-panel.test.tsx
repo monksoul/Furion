@@ -11,7 +11,7 @@ const HEALTH = {
   pluginId: PLUGIN_ID,
   status: 'healthy',
   checkedAtUtc: NOW_UTC,
-  checks: [{ name: 'database', status: 'healthy', description: 'ok', durationMs: 1, kernel: false }]
+  checks: [{ name: 'database', status: 'healthy', description: 'ok', durationMs: 1, kernel: false }],
 };
 
 describe('插件详情健康分区', () => {
@@ -42,7 +42,9 @@ describe('插件详情健康分区', () => {
   });
 
   it('运行中插件健康接口 404 时显示可重试错误', async () => {
-    stubApi([{ path: `/plugins/${PLUGIN_ID}/health`, body: { code: 'test.not_found', detail: 'target removed' }, status: 404 }]);
+    stubApi([
+      { path: `/plugins/${PLUGIN_ID}/health`, body: { code: 'test.not_found', detail: 'target removed' }, status: 404 },
+    ]);
     renderWithIntl(<PluginHealthPanel pluginId={PLUGIN_ID} locale="zh-CN" isRunning />);
 
     expect(await screen.findByText(zhCN.errors.notFound.message)).toBeInTheDocument();

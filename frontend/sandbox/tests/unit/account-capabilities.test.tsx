@@ -17,7 +17,7 @@ const EXTRA_ACCOUNT = {
   groupObservability: '观测',
   groupSettings: '配置',
   groupHost: '宿主',
-  permissionSource: '权限码来自访问令牌的 furion:permission 声明；以下能力由权限码派生，最终由服务端裁决。'
+  permissionSource: '权限码来自访问令牌的 furion:permission 声明；以下能力由权限码派生，最终由服务端裁决。',
 } as const;
 
 const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }> = [
@@ -32,13 +32,13 @@ const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }
       zhCN.account.cap_pluginsReload,
       zhCN.account.cap_pluginsUninstall,
       zhCN.account.cap_pluginsTrust,
-      zhCN.account.cap_pluginsManage
-    ]
+      zhCN.account.cap_pluginsManage,
+    ],
   },
   { name: EXTRA_ACCOUNT.groupHealth, labels: [zhCN.account.cap_healthView] },
   { name: EXTRA_ACCOUNT.groupObservability, labels: [zhCN.account.cap_observabilityView] },
   { name: EXTRA_ACCOUNT.groupSettings, labels: [zhCN.account.cap_settingsView, zhCN.account.cap_settingsManage] },
-  { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostRestart] }
+  { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostRestart] },
 ];
 
 function renderAccount(ui: ReactNode) {
@@ -47,7 +47,7 @@ function renderAccount(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -64,9 +64,7 @@ describe('账户能力清单', () => {
     renderAccount(<AccountView locale="zh-CN" />);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
 
-    const groupHeadings = screen
-      .getAllByRole('heading', { level: 4 })
-      .map((heading) => heading.textContent);
+    const groupHeadings = screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent);
     expect(groupHeadings).toEqual(EXPECTED_GROUPS.map((group) => group.name));
 
     for (const group of EXPECTED_GROUPS) {
@@ -105,7 +103,7 @@ describe('账户能力清单', () => {
     const account = signIn();
     useSession.getState().setAuthenticated({
       ...account,
-      permissions: [SANDBOX_PERMISSIONS.pluginsInstall, SANDBOX_PERMISSIONS.hostRestart, '*']
+      permissions: [SANDBOX_PERMISSIONS.pluginsInstall, SANDBOX_PERMISSIONS.hostRestart, '*'],
     });
     renderAccount(<AccountView locale="zh-CN" />);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));

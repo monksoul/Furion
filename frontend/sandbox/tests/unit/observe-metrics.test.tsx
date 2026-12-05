@@ -25,20 +25,20 @@ function renderObserve(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
 const METRICS = {
   eventDelivery: { published: 3, delivered: 3, failed: 0, canceled: 0, handlers: 1, partitions: 1 },
   buffers: { events: 2, logs: 4 },
-  watchdog: { timeouts: 5, activeGuards: 1 }
+  watchdog: { timeouts: 5, activeGuards: 1 },
 };
 
 const ZERO_METRICS = {
   eventDelivery: { published: 0, delivered: 0, failed: 0, canceled: 0, handlers: 0, partitions: 0 },
   buffers: { events: 0, logs: 0 },
-  watchdog: { timeouts: 0, activeGuards: 0 }
+  watchdog: { timeouts: 0, activeGuards: 0 },
 };
 
 describe('指标视图', () => {
@@ -68,7 +68,10 @@ describe('指标视图', () => {
   });
 
   it('首屏加载显示骨架', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     renderObserve(<MetricsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.common.loading)).toBeInTheDocument();
@@ -76,13 +79,17 @@ describe('指标视图', () => {
   });
 
   it('请求失败显示可重试错误并在重试时重发请求', async () => {
-    const requested = stubApi([{ path: '/observability/metrics', body: { code: 'test.failure', detail: 'metrics unavailable' }, status: 500 }]);
+    const requested = stubApi([
+      { path: '/observability/metrics', body: { code: 'test.failure', detail: 'metrics unavailable' }, status: 500 },
+    ]);
     renderObserve(<MetricsView locale="zh-CN" />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     const before = requested.filter((url) => url.includes('/observability/metrics')).length;
     await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
-    await waitFor(() => expect(requested.filter((url) => url.includes('/observability/metrics')).length).toBeGreaterThan(before));
+    await waitFor(() =>
+      expect(requested.filter((url) => url.includes('/observability/metrics')).length).toBeGreaterThan(before),
+    );
   });
 
   it('没有投递与缓冲记录时图表显示空态', async () => {

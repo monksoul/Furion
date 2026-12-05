@@ -26,7 +26,7 @@ describe('受管重启任务', () => {
   it('没有 202 且健康检查未中断时结论为已受理待确认', async () => {
     stubFetchRoutes([
       { method: 'POST', path: 'host/restart', body: { restarted: false, failureReason: null } },
-      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } }
+      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } },
     ]);
     const { result } = renderTaskActions();
 
@@ -46,7 +46,7 @@ describe('受管重启任务', () => {
   it('收到 202 但健康未中断时结论为已受理待确认', async () => {
     stubFetchRoutes([
       { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
-      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } }
+      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } },
     ]);
     const { result } = renderTaskActions();
 
@@ -66,7 +66,7 @@ describe('受管重启任务', () => {
     stubFetchRoutes([
       { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
       { path: 'health', status: 503, body: { code: 'test.unavailable' }, once: true },
-      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } }
+      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } },
     ]);
     const { result } = renderTaskActions();
 
@@ -84,7 +84,7 @@ describe('受管重启任务', () => {
   it('缺少 health.view 时跳过健康轮询并按已受理未核对呈现', async () => {
     signIn({ healthView: false });
     const requested = stubFetchRoutes([
-      { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } }
+      { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
     ]);
     const { result } = renderTaskActions();
 
@@ -101,7 +101,12 @@ describe('受管重启任务', () => {
 
   it('宿主返回 503 时任务失败并保留宿主给出的原因', async () => {
     stubFetchRoutes([
-      { method: 'POST', path: 'host/restart', status: 503, body: { code: 'host.restart_failed', failureReason: 'address in use' } }
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 503,
+        body: { code: 'host.restart_failed', failureReason: 'address in use' },
+      },
     ]);
     const { result } = renderTaskActions();
 

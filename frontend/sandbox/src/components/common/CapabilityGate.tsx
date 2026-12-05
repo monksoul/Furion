@@ -49,7 +49,9 @@ export function CapabilityGate({ capability, locale, children }: CapabilityGateP
       }
     >
       <HStack gap={2} vAlign="center" wrap="wrap">
-        <Text type="supporting" color="secondary">{t('requiredPermission')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('requiredPermission')}
+        </Text>
         <Code>{SANDBOX_PERMISSIONS[capability]}</Code>
       </HStack>
     </Banner>

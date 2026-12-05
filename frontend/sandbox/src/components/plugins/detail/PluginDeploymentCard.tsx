@@ -21,22 +21,35 @@ export function PluginDeploymentCard({ deployment }: PluginDeploymentCardProps) 
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const slotLabel = usePluginSlotLabel();
-  const shapeText = deployment.shape === 'process'
-    ? t('shapeProcess')
-    : deployment.shape === 'frontend'
-      ? t('shapeFrontend')
-      : t('shapeInProcess');
+  const shapeText =
+    deployment.shape === 'process'
+      ? t('shapeProcess')
+      : deployment.shape === 'frontend'
+        ? t('shapeFrontend')
+        : t('shapeInProcess');
 
   return (
     <PluginDetailCard title={t('deployment')} description={t('deploymentDescription')}>
       <MetadataList columns={1} label={{ position: 'start' }}>
         <MetadataListItem label={t('shape')}>{shapeText}</MetadataListItem>
         <MetadataListItem label={t('slot')}>{slotLabel(deployment.slot)}</MetadataListItem>
-        <MetadataListItem label={t('entry')}><Text type="body" maxLines={1}>{deployment.entry === null || deployment.entry.length === 0 ? EMPTY_TEXT : deployment.entry}</Text></MetadataListItem>
-        <MetadataListItem label={t('targetFrameworks')}>{deployment.targetFrameworks.length > 0 ? deployment.targetFrameworks.join(', ') : EMPTY_TEXT}</MetadataListItem>
-        <MetadataListItem label={t('sharedContracts')}>{deployment.sharedContracts.length > 0 ? deployment.sharedContracts.join(', ') : EMPTY_TEXT}</MetadataListItem>
-        <MetadataListItem label={t('hasFrontend')}>{deployment.hasFrontend ? common('yes') : common('no')}</MetadataListItem>
-        <MetadataListItem label={t('hasProcess')}>{deployment.hasProcess ? common('yes') : common('no')}</MetadataListItem>
+        <MetadataListItem label={t('entry')}>
+          <Text type="body" maxLines={1}>
+            {deployment.entry === null || deployment.entry.length === 0 ? EMPTY_TEXT : deployment.entry}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('targetFrameworks')}>
+          {deployment.targetFrameworks.length > 0 ? deployment.targetFrameworks.join(', ') : EMPTY_TEXT}
+        </MetadataListItem>
+        <MetadataListItem label={t('sharedContracts')}>
+          {deployment.sharedContracts.length > 0 ? deployment.sharedContracts.join(', ') : EMPTY_TEXT}
+        </MetadataListItem>
+        <MetadataListItem label={t('hasFrontend')}>
+          {deployment.hasFrontend ? common('yes') : common('no')}
+        </MetadataListItem>
+        <MetadataListItem label={t('hasProcess')}>
+          {deployment.hasProcess ? common('yes') : common('no')}
+        </MetadataListItem>
         <MetadataListItem label={t('system')}>{deployment.system ? common('yes') : common('no')}</MetadataListItem>
       </MetadataList>
     </PluginDetailCard>

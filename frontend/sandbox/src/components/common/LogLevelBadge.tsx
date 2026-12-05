@@ -17,16 +17,10 @@ const TONE_TOKEN_COLOR: Record<BadgeTone, 'red' | 'orange' | 'green' | 'blue' | 
   warning: 'orange',
   success: 'green',
   info: 'blue',
-  neutral: 'gray'
+  neutral: 'gray',
 };
 
 /** 日志级别徽标 */
 export function LogLevelBadge({ level, label }: LogLevelBadgeProps) {
-  return (
-    <Token
-      size="sm"
-      color={TONE_TOKEN_COLOR[logLevelBadgeTone(level)]}
-      label={label ?? level}
-    />
-  );
+  return <Token size="sm" color={TONE_TOKEN_COLOR[logLevelBadgeTone(level)]} label={label ?? level} />;
 }

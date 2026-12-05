@@ -53,7 +53,7 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
   const task = useTasks((state) => state.tasks.find((candidate) => candidate.id === taskId) ?? null);
   const target = useMemo(
     () => plugins.data?.items.find((plugin) => plugin.pluginId === targetId) ?? null,
-    [plugins.data?.items, targetId]
+    [plugins.data?.items, targetId],
   );
   const upgrading = kind === 'upgrade';
   const busy = task?.status === 'queued' || task?.status === 'running';
@@ -67,7 +67,7 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
   const form = useForm<PackageUploadValues>({
     resolver: zodResolver(PackageUploadSchema),
     defaultValues: { file: undefined, allowUnsigned: false, confirmSystem: false, allowDowngrade: false },
-    mode: 'onSubmit'
+    mode: 'onSubmit',
   });
 
   useEffect(() => {
@@ -93,7 +93,13 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
       <EmptyState
         title={t('selectPlugin')}
         description={t('selectPluginDescription')}
-        actions={<Button label={t('backToList')} variant="secondary" onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=list'))} />}
+        actions={
+          <Button
+            label={t('backToList')}
+            variant="secondary"
+            onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=list'))}
+          />
+        }
         icon={<Icon icon={MousePointerClick} size="lg" color="secondary" />}
       />
     );
@@ -101,11 +107,16 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
 
   const onSubmit = form.handleSubmit((values) => {
     const options = upgrading
-      ? { allowUnsigned: values.allowUnsigned, confirmSystem: values.confirmSystem, allowDowngrade: values.allowDowngrade }
+      ? {
+          allowUnsigned: values.allowUnsigned,
+          confirmSystem: values.confirmSystem,
+          allowDowngrade: values.allowDowngrade,
+        }
       : { allowUnsigned: values.allowUnsigned, confirmSystem: values.confirmSystem };
-    const id = upgrading && target !== null
-      ? actions.startPackage('upgrade', values.file, options, target.name, target.pluginId, target.version)
-      : actions.startPackage('install', values.file, options, values.file.name, null);
+    const id =
+      upgrading && target !== null
+        ? actions.startPackage('upgrade', values.file, options, target.name, target.pluginId, target.version)
+        : actions.startPackage('install', values.file, options, values.file.name, null);
     setTaskId(id);
   });
 
@@ -118,8 +129,12 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
         <VStack gap={3}>
           {upgrading && target !== null ? (
             <VStack gap={1}>
-              <Text type="body" maxLines={1}>{target.name} · {t('upgradeForm.currentVersion')}: {target.version}</Text>
-              <Text type="supporting" color="secondary">{t('upgradeForm.targetHint')}</Text>
+              <Text type="body" maxLines={1}>
+                {target.name} · {t('upgradeForm.currentVersion')}: {target.version}
+              </Text>
+              <Text type="supporting" color="secondary">
+                {t('upgradeForm.targetHint')}
+              </Text>
             </VStack>
           ) : null}
           {!upgrading && plugins.error !== undefined ? (
@@ -132,7 +147,14 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
               description={t('systemTrustRequiredDescription')}
             />
           ) : null}
-          <VStack gap={3} as="form" onSubmit={(event) => { event.preventDefault(); void onSubmit(event); }}>
+          <VStack
+            gap={3}
+            as="form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSubmit(event);
+            }}
+          >
             <PackageUploadFields form={form} upgrading={upgrading} canTrust={canTrust} />
             <HStack gap={2}>
               <Button
@@ -146,23 +168,41 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
               <Button
                 label={common('cancel')}
                 variant="secondary"
-                onClick={() => goToQueryUrl(consoleHref(base, locale, upgrading && target !== null ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId) : 'plugins?view=list'))}
+                onClick={() =>
+                  goToQueryUrl(
+                    consoleHref(
+                      base,
+                      locale,
+                      upgrading && target !== null
+                        ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId)
+                        : 'plugins?view=list',
+                    ),
+                  )
+                }
               />
             </HStack>
-            {busy ? <Text type="supporting" color="secondary">{t('upload.cancelHint')}</Text> : null}
+            {busy ? (
+              <Text type="supporting" color="secondary">
+                {t('upload.cancelHint')}
+              </Text>
+            ) : null}
           </VStack>
           {tooLarge ? (
             <Banner
               role="alert"
               status="error"
               title={t('upload.tooLargeTitle')}
-              description={(
+              description={
                 <VStack gap={1}>
-                  <Text type="supporting" color="secondary">{trustT('hostMessage')}</Text>
+                  <Text type="supporting" color="secondary">
+                    {trustT('hostMessage')}
+                  </Text>
                   <Text type="code">{task?.error?.message ?? ''}</Text>
-                  <Text type="supporting" color="secondary">{t('upload.tooLargeHint')}</Text>
+                  <Text type="supporting" color="secondary">
+                    {t('upload.tooLargeHint')}
+                  </Text>
                 </VStack>
-              )}
+              }
               collapsible={false}
             />
           ) : null}
@@ -191,7 +231,9 @@ function InstallGuideSection() {
           <Text type="body">{t('installGuideStep2')}</Text>
           <Text type="body">{t('installGuideStep3')}</Text>
         </VStack>
-        <Text type="supporting" color="secondary">{t('installGuideNote')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('installGuideNote')}
+        </Text>
       </VStack>
     </PageSection>
   );

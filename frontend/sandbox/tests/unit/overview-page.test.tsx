@@ -8,47 +8,96 @@ import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn }
 import { stubApi } from '../support/api';
 
 function pluginRow(pluginId: string, state: string) {
-  return { pluginId, name: pluginId, version: '1.0.0', state, source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: null };
+  return {
+    pluginId,
+    name: pluginId,
+    version: '1.0.0',
+    state,
+    source: 'installed',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: null,
+  };
 }
 
 const BOOTSTRAP = { apiPrefix: '/furion', brainVersion: '6.1.0+abc123', plugins: [] };
-const PLUGIN_ROWS = { items: [pluginRow('p-enabled', 'enabled'), pluginRow('p-disabled', 'disabled'), pluginRow('p-failed', 'failed')] };
+const PLUGIN_ROWS = {
+  items: [pluginRow('p-enabled', 'enabled'), pluginRow('p-disabled', 'disabled'), pluginRow('p-failed', 'failed')],
+};
 const HOST_HEALTH = {
   status: 'healthy',
   totalDurationMs: 12,
-  checks: [{ name: 'database', status: 'healthy', durationMs: 3, description: 'database probe' }]
+  checks: [{ name: 'database', status: 'healthy', durationMs: 3, description: 'database probe' }],
 };
 const PLUGIN_HEALTH = {
-  items: [{ pluginId: 'p-failed', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [{ name: 'probe', status: 'unhealthy', description: 'probe failed', durationMs: 3, kernel: false }] }]
+  items: [
+    {
+      pluginId: 'p-failed',
+      status: 'unhealthy',
+      checkedAtUtc: NOW_UTC,
+      checks: [{ name: 'probe', status: 'unhealthy', description: 'probe failed', durationMs: 3, kernel: false }],
+    },
+  ],
 };
 const EVENTS = {
-  items: [{ timestampUtc: NOW_UTC, pluginId: 'furion', targetPluginId: 'p-enabled', eventType: 'plugin.enabled', level: 'information', message: 'demo plugin enabled', data: null }],
+  items: [
+    {
+      timestampUtc: NOW_UTC,
+      pluginId: 'furion',
+      targetPluginId: 'p-enabled',
+      eventType: 'plugin.enabled',
+      level: 'information',
+      message: 'demo plugin enabled',
+      data: null,
+    },
+  ],
   total: 1,
   page: 1,
   pageSize: 20,
   plugins: ['furion'],
-  captureEnabled: true
+  captureEnabled: true,
 };
 
 const LEDGERS = {
   restarts: [{ pluginId: 'restart-a', version: '2.0.0', reason: 'upgrade' }],
   cleanup: [{ pluginId: 'cleanup-a' }, { pluginId: 'cleanup-b' }],
-  deadLetters: [{ pluginId: 'dead-a', attempts: 3 }, { pluginId: 'dead-b', attempts: 1 }, { pluginId: 'dead-c', attempts: 5 }],
+  deadLetters: [
+    { pluginId: 'dead-a', attempts: 3 },
+    { pluginId: 'dead-b', attempts: 1 },
+    { pluginId: 'dead-c', attempts: 5 },
+  ],
   residue: [
     { pluginId: 'res-clean', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
-    { pluginId: 'res-noload', status: 'no-load-context', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
-    { pluginId: 'res-restart', status: 'restart-pending', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
+    {
+      pluginId: 'res-noload',
+      status: 'no-load-context',
+      staleBackup: false,
+      leaks: [],
+      probes: [],
+      suspectedCauses: [],
+    },
+    {
+      pluginId: 'res-restart',
+      status: 'restart-pending',
+      staleBackup: false,
+      leaks: [],
+      probes: [],
+      suspectedCauses: [],
+    },
     { pluginId: 'res-leak', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
-    { pluginId: 'res-stale', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] }
-  ]
+    { pluginId: 'res-stale', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] },
+  ],
 };
 
-const LEDGER_TOTAL = summarizeAttention(buildAttentionItems({
-  restarts: LEDGERS.restarts,
-  cleanup: LEDGERS.cleanup,
-  deadLetters: LEDGERS.deadLetters,
-  residue: LEDGERS.residue
-})).total;
+const LEDGER_TOTAL = summarizeAttention(
+  buildAttentionItems({
+    restarts: LEDGERS.restarts,
+    cleanup: LEDGERS.cleanup,
+    deadLetters: LEDGERS.deadLetters,
+    residue: LEDGERS.residue,
+  }),
+).total;
 
 function routes(overrides: { path: string; body: unknown; status?: number }[] = []) {
   return [
@@ -61,7 +110,7 @@ function routes(overrides: { path: string; body: unknown; status?: number }[] = 
     { path: '/health', body: HOST_HEALTH },
     { path: '/frontend', body: BOOTSTRAP },
     { path: '/observability/events', body: EVENTS },
-    { path: '/plugins', body: PLUGIN_ROWS }
+    { path: '/plugins', body: PLUGIN_ROWS },
   ];
 }
 
@@ -73,8 +122,11 @@ const EMPTY_ROUTES = [
   { path: '/health/plugins', body: { items: [] } },
   { path: '/health', body: { status: 'healthy', totalDurationMs: 2, checks: [] } },
   { path: '/frontend', body: BOOTSTRAP },
-  { path: '/observability/events', body: { items: [], total: 0, page: 1, pageSize: 20, plugins: [], captureEnabled: true } },
-  { path: '/plugins', body: { items: [] } }
+  {
+    path: '/observability/events',
+    body: { items: [], total: 0, page: 1, pageSize: 20, plugins: [], captureEnabled: true },
+  },
+  { path: '/plugins', body: { items: [] } },
 ];
 
 describe('总览页', () => {
@@ -91,7 +143,10 @@ describe('总览页', () => {
   });
 
   it('加载中按区块显示骨架，标题与信息顺序保持稳定', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
     renderWithIntl(<OverviewView locale="zh-CN" />);
 
     expect(screen.getByRole('heading', { name: zhCN.overview.title })).toBeInTheDocument();
@@ -150,7 +205,10 @@ describe('总览页', () => {
     expect(await screen.findByText(/待重启 1 · 待清理 2 · 清理已放弃 3 · 残留 3/)).toBeInTheDocument();
     expect(screen.queryByText(/健康失败/)).not.toBeInTheDocument();
 
-    const rows = screen.getAllByRole('listitem').slice(0, 6).map((row) => row.textContent ?? '');
+    const rows = screen
+      .getAllByRole('listitem')
+      .slice(0, 6)
+      .map((row) => row.textContent ?? '');
     ['dead-a', 'dead-b', 'dead-c', 'res-leak', 'restart-a', 'cleanup-a'].forEach((pluginId, index) => {
       expect(rows[index]).toContain(pluginId);
     });
@@ -167,24 +225,31 @@ describe('总览页', () => {
   });
 
   it('五类事项同时存在时健康失败排在最后', async () => {
-    stubApi(routes([
-      { path: '/plugins/pending-restarts', body: [{ pluginId: 'r', version: '1.0.0', reason: 'unload' }] },
-      { path: '/plugins/pending-cleanup', body: [{ pluginId: 'c' }] },
-      { path: '/plugins/cleanup-dead-letters', body: [{ pluginId: 'd', attempts: 2 }] },
-      {
-        path: '/plugins/residue',
-        body: [{ pluginId: 'l', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }]
-      },
-      {
-        path: '/health/plugins',
-        body: { items: [{ pluginId: 'h', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] }
-      }
-    ]));
+    stubApi(
+      routes([
+        { path: '/plugins/pending-restarts', body: [{ pluginId: 'r', version: '1.0.0', reason: 'unload' }] },
+        { path: '/plugins/pending-cleanup', body: [{ pluginId: 'c' }] },
+        { path: '/plugins/cleanup-dead-letters', body: [{ pluginId: 'd', attempts: 2 }] },
+        {
+          path: '/plugins/residue',
+          body: [
+            { pluginId: 'l', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
+          ],
+        },
+        {
+          path: '/health/plugins',
+          body: { items: [{ pluginId: 'h', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] },
+        },
+      ]),
+    );
     renderWithIntl(<OverviewView locale="zh-CN" />);
 
     expect(await screen.findByTitle('5')).toBeInTheDocument();
     expect(screen.getByText(/健康失败 1/)).toBeInTheDocument();
-    const rows = screen.getAllByRole('listitem').slice(0, 5).map((row) => row.textContent ?? '');
+    const rows = screen
+      .getAllByRole('listitem')
+      .slice(0, 5)
+      .map((row) => row.textContent ?? '');
     ['d', 'l', 'r', 'c', 'h'].forEach((pluginId, index) => {
       expect(rows[index]).toContain(pluginId);
     });

@@ -26,16 +26,18 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
         key === apiKeys.pluginHealthList ||
         key.startsWith('/observability')),
     undefined,
-    { revalidate: true }
+    { revalidate: true },
   );
 }
 
 /** 受管重启后重新验证健康面 */
 export function refreshHealthSurfaces(): void {
   void mutate(
-    (key: unknown) => typeof key === 'string' && (key === apiKeys.hostHealth || key === apiKeys.pluginHealthList || key.startsWith('/plugins/')),
+    (key: unknown) =>
+      typeof key === 'string' &&
+      (key === apiKeys.hostHealth || key === apiKeys.pluginHealthList || key.startsWith('/plugins/')),
     undefined,
-    { revalidate: true }
+    { revalidate: true },
   );
 }
 

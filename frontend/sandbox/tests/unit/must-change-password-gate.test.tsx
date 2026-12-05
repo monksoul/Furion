@@ -6,7 +6,7 @@ import { renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  usePathname: () => '/zh-CN/overview/'
+  usePathname: () => '/zh-CN/overview/',
 }));
 
 describe('强制改密门', () => {
@@ -19,7 +19,7 @@ describe('强制改密门', () => {
     renderWithIntl(
       <ConsoleShell locale="zh-CN">
         <div>工作区内容</div>
-      </ConsoleShell>
+      </ConsoleShell>,
     );
 
     expect(await screen.findByRole('heading', { name: zhCN.auth.mustChangePasswordTitle })).toBeInTheDocument();
@@ -34,7 +34,7 @@ describe('强制改密门', () => {
     renderWithIntl(
       <ConsoleShell locale="zh-CN">
         <div>工作区内容</div>
-      </ConsoleShell>
+      </ConsoleShell>,
     );
 
     expect(await screen.findByRole('heading', { name: zhCN.auth.manageBlockedTitle })).toBeInTheDocument();

@@ -30,21 +30,27 @@ import { AsyncSection } from '@/components/common/AsyncSection';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { CopyButton } from '@/components/common/CopyButton';
 import { ErrorState } from '@/components/common/ErrorState';
-import { TableFrame } from '@/components/common/TableFrame';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { TrustedAuthorsMobileList } from '@/components/plugins/TrustedAuthorsMobileList';
 import type { TrustedAuthor } from '@/lib/api/schemas';
 
 /** 受信作者输入校验 */
 const AuthorSchema = z.object({
-  fingerprint: z.string().trim().regex(/^[0-9A-Fa-f]{64}$/, 'validation.fingerprintFormat'),
-  label: z.string().trim().max(64, 'validation.labelMax')
+  fingerprint: z
+    .string()
+    .trim()
+    .regex(/^[0-9A-Fa-f]{64}$/, 'validation.fingerprintFormat'),
+  label: z.string().trim().max(64, 'validation.labelMax'),
 });
 
 type AuthorValues = z.infer<typeof AuthorSchema>;
 
 /** 受信作者表格 */
-function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
+function TrustedAuthorsTable({
+  authors,
+  canTrust,
+  onRevoke,
+}: {
   authors: TrustedAuthor[];
   canTrust: boolean;
   onRevoke: (author: TrustedAuthor) => void;
@@ -54,21 +60,81 @@ function TrustedAuthorsTable({ authors, canTrust, onRevoke }: {
   const pluginsT = useTranslations('plugins');
   const density = useTableDensity();
   return (
-    <TableFrame>
-      <Table
-        data={authors}
-        density={density}
-        hasHover
-        textOverflow="truncate"
-        columns={[
-        { key: 'fingerprint', header: pluginsT('fingerprint'), width: pixel(340), renderCell: (row) => (<HStack gap={1} vAlign="center"><Text type="code" maxLines={1}>{String(row.fingerprint ?? '')}</Text><CopyButton text={String(row.fingerprint ?? '')} label={t('copyFingerprint')} /></HStack>) },
-        { key: 'label', header: t('label'), renderCell: (row) => row.label === null ? <Text type="supporting" color="secondary">—</Text> : <Text type="body" maxLines={1}>{String(row.label)}</Text> },
-        { key: 'source', header: t('source'), width: pixel(110), renderCell: (row) => <Token size="sm" label={row.source === 'config' ? t('sourceConfig') : t('sourceAdmin')} /> },
-        { key: 'approvedBy', header: t('approvedBy'), renderCell: (row) => row.approvedBy === null ? <Text type="supporting" color="secondary">—</Text> : <Text type="body" maxLines={1}>{String(row.approvedBy)}</Text> },
-        { key: 'actions', header: common('actions'), width: pixel(90), renderCell: (row) => (<Button label={t('revoke')} variant="ghost" size="sm" isDisabled={!canTrust || row.source !== 'admin'} tooltip={row.source === 'config' ? t('configSourceNote') : undefined} onClick={() => { const author = authors.find((entry) => entry.fingerprint === row.fingerprint); if (author !== undefined) onRevoke(author); }} />) }
+    <Table
+      data={authors}
+      density={density}
+      hasHover
+      textOverflow="truncate"
+      columns={[
+        {
+          key: 'fingerprint',
+          header: pluginsT('fingerprint'),
+          width: pixel(340),
+          renderCell: (row) => (
+            <HStack gap={1} vAlign="center">
+              <Text type="code" maxLines={1}>
+                {String(row.fingerprint ?? '')}
+              </Text>
+              <CopyButton text={String(row.fingerprint ?? '')} label={t('copyFingerprint')} />
+            </HStack>
+          ),
+        },
+        {
+          key: 'label',
+          header: t('label'),
+          renderCell: (row) =>
+            row.label === null ? (
+              <Text type="supporting" color="secondary">
+                —
+              </Text>
+            ) : (
+              <Text type="body" maxLines={1}>
+                {String(row.label)}
+              </Text>
+            ),
+        },
+        {
+          key: 'source',
+          header: t('source'),
+          width: pixel(110),
+          renderCell: (row) => (
+            <Token size="sm" label={row.source === 'config' ? t('sourceConfig') : t('sourceAdmin')} />
+          ),
+        },
+        {
+          key: 'approvedBy',
+          header: t('approvedBy'),
+          renderCell: (row) =>
+            row.approvedBy === null ? (
+              <Text type="supporting" color="secondary">
+                —
+              </Text>
+            ) : (
+              <Text type="body" maxLines={1}>
+                {String(row.approvedBy)}
+              </Text>
+            ),
+        },
+        {
+          key: 'actions',
+          header: common('actions'),
+          width: pixel(90),
+          renderCell: (row) => (
+            <Button
+              label={t('revoke')}
+              variant="ghost"
+              size="sm"
+              isDisabled={!canTrust || row.source !== 'admin'}
+              tooltip={row.source === 'config' ? t('configSourceNote') : undefined}
+              onClick={() => {
+                const author = authors.find((entry) => entry.fingerprint === row.fingerprint);
+                if (author !== undefined) onRevoke(author);
+              }}
+            />
+          ),
+        },
       ]}
-      />
-    </TableFrame>
+    />
   );
 }
 
@@ -82,13 +148,19 @@ function AddAuthorError({ error }: { error: unknown }) {
   const base = apiError.status === 403 ? 'errorForbidden' : apiError.status === 404 ? 'errorNotFound' : 'errorInvalid';
   return (
     <Banner status="error" title={t(base + 'Title')} description={t(base)} collapsible={false}>
-      <Text type="supporting" color="secondary">{t('hostMessage')}: {apiError.message}</Text>
+      <Text type="supporting" color="secondary">
+        {t('hostMessage')}: {apiError.message}
+      </Text>
     </Banner>
   );
 }
 
 /** 添加受信作者对话框 */
-function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
+function AddAuthorDialog({
+  isOpen,
+  onOpenChange,
+  onAdded,
+}: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onAdded: () => Promise<void>;
@@ -98,7 +170,11 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
   const rootT = useTranslations();
   const approve = useApproveAuthorMutation();
   const [error, setError] = useState<unknown>(null);
-  const form = useForm<AuthorValues>({ resolver: zodResolver(AuthorSchema), defaultValues: { fingerprint: '', label: '' }, mode: 'onSubmit' });
+  const form = useForm<AuthorValues>({
+    resolver: zodResolver(AuthorSchema),
+    defaultValues: { fingerprint: '', label: '' },
+    mode: 'onSubmit',
+  });
 
   useEffect(() => {
     if (isOpen) setError(null);
@@ -107,7 +183,10 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
   const submit = form.handleSubmit(async (values) => {
     setError(null);
     try {
-      await approve.trigger({ fingerprint: values.fingerprint.toUpperCase(), label: values.label.length > 0 ? values.label : null });
+      await approve.trigger({
+        fingerprint: values.fingerprint.toUpperCase(),
+        label: values.label.length > 0 ? values.label : null,
+      });
       form.reset({ fingerprint: '', label: '' });
       onOpenChange(false);
       await onAdded();
@@ -118,17 +197,61 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
 
   return (
     <AppDialog isOpen={isOpen} onOpenChange={onOpenChange} title={t('addTitle')} size="form">
-      <VStack gap={3} as="form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-        <Controller control={form.control} name="fingerprint" render={({ field, fieldState }) => (
-          <TextInput label={t('fingerprintLabel')} description={t('fingerprintHint')} value={field.value} onChange={field.onChange} isRequired width="100%" status={fieldState.error ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.fingerprintFormat') } : undefined} />
-        )} />
-        <Controller control={form.control} name="label" render={({ field, fieldState }) => (
-          <TextInput label={t('labelLabel')} placeholder={t('labelPlaceholder')} value={field.value} onChange={field.onChange} width="100%" status={fieldState.error ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.labelMax') } : undefined} />
-        )} />
+      <VStack
+        gap={3}
+        as="form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <Controller
+          control={form.control}
+          name="fingerprint"
+          render={({ field, fieldState }) => (
+            <TextInput
+              label={t('fingerprintLabel')}
+              description={t('fingerprintHint')}
+              value={field.value}
+              onChange={field.onChange}
+              isRequired
+              width="100%"
+              status={
+                fieldState.error
+                  ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.fingerprintFormat') }
+                  : undefined
+              }
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="label"
+          render={({ field, fieldState }) => (
+            <TextInput
+              label={t('labelLabel')}
+              placeholder={t('labelPlaceholder')}
+              value={field.value}
+              onChange={field.onChange}
+              width="100%"
+              status={
+                fieldState.error
+                  ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.labelMax') }
+                  : undefined
+              }
+            />
+          )}
+        />
         {error !== null ? <AddAuthorError error={error} /> : null}
         <HStack gap={2} justify="end">
           <Button label={common('cancel')} variant="secondary" onClick={() => onOpenChange(false)} />
-          <Button type="submit" label={t('add')} variant="primary" isLoading={approve.isMutating} isDisabled={approve.isMutating} />
+          <Button
+            type="submit"
+            label={t('add')}
+            variant="primary"
+            isLoading={approve.isMutating}
+            isDisabled={approve.isMutating}
+          />
         </HStack>
       </VStack>
     </AppDialog>
@@ -136,7 +259,12 @@ function AddAuthorDialog({ isOpen, onOpenChange, onAdded }: {
 }
 
 /** 撤销受信作者确认框 */
-function RevokeAuthorConfirm({ target, isPending, onConfirm, onOpenChange }: {
+function RevokeAuthorConfirm({
+  target,
+  isPending,
+  onConfirm,
+  onOpenChange,
+}: {
   target: TrustedAuthor | null;
   isPending: boolean;
   onConfirm: () => void;
@@ -144,7 +272,16 @@ function RevokeAuthorConfirm({ target, isPending, onConfirm, onOpenChange }: {
 }) {
   const t = useTranslations('plugins.trust');
   return (
-    <ConfirmDialog isOpen={target !== null} onOpenChange={onOpenChange} title={t('revokeTitle')} description={t('revokeDescription')} actionLabel={t('revoke')} onAction={onConfirm} isActionLoading={isPending} tone="danger" />
+    <ConfirmDialog
+      isOpen={target !== null}
+      onOpenChange={onOpenChange}
+      title={t('revokeTitle')}
+      description={t('revokeDescription')}
+      actionLabel={t('revoke')}
+      onAction={onConfirm}
+      isActionLoading={isPending}
+      tone="danger"
+    />
   );
 }
 
@@ -188,12 +325,26 @@ export function TrustedAuthorsView() {
         <VStack gap={3}>
           <HStack gap={3} justify="between" vAlign="center" wrap="wrap" width="100%">
             <HStack gap={2} vAlign="center" wrap="wrap">
-              <Text type="supporting" color="secondary">{t('description')}</Text>
-              {authors.data !== undefined ? <Badge variant="neutral" label={t('count', { count: rows.length })} /> : null}
+              <Text type="supporting" color="secondary">
+                {t('description')}
+              </Text>
+              {authors.data !== undefined ? (
+                <Badge variant="neutral" label={t('count', { count: rows.length })} />
+              ) : null}
             </HStack>
             <HStack gap={2} vAlign="center">
-              <IconButton label={commonT('refresh')} tooltip={commonT('refresh')} variant="ghost" size="sm" isLoading={authors.isValidating} icon={<Icon icon={RefreshCw} size="sm" />} onClick={() => void authors.mutate()} />
-              {canTrust ? <Button label={t('add')} icon={<Icon icon={Plus} size="sm" />} onClick={() => setAddOpen(true)} /> : null}
+              <IconButton
+                label={commonT('refresh')}
+                tooltip={commonT('refresh')}
+                variant="ghost"
+                size="sm"
+                isLoading={authors.isValidating}
+                icon={<Icon icon={RefreshCw} size="sm" />}
+                onClick={() => void authors.mutate()}
+              />
+              {canTrust ? (
+                <Button label={t('add')} icon={<Icon icon={Plus} size="sm" />} onClick={() => setAddOpen(true)} />
+              ) : null}
             </HStack>
           </HStack>
           {revokeError !== null ? <ErrorState error={revokeError} compact /> : null}
@@ -205,18 +356,46 @@ export function TrustedAuthorsView() {
             isEmpty={rows.length === 0}
             onRetry={() => void authors.mutate()}
             skeleton={<LoadingSection rows={4} compact />}
-            empty={<EmptyState title={t('empty')} description={t('emptyDescription')} isCompact icon={<Icon icon={ShieldCheck} size="lg" />} />}
+            empty={
+              <EmptyState
+                title={t('empty')}
+                description={t('emptyDescription')}
+                isCompact
+                icon={<Icon icon={ShieldCheck} size="lg" />}
+              />
+            }
           >
             {desktop ? (
-              <TrustedAuthorsTable authors={rows} canTrust={canTrust} onRevoke={(author) => { setRevokeError(null); setRevokeTarget(author); }} />
+              <TrustedAuthorsTable
+                authors={rows}
+                canTrust={canTrust}
+                onRevoke={(author) => {
+                  setRevokeError(null);
+                  setRevokeTarget(author);
+                }}
+              />
             ) : (
-              <TrustedAuthorsMobileList authors={rows} canTrust={canTrust} onRevoke={(author) => { setRevokeError(null); setRevokeTarget(author); }} />
+              <TrustedAuthorsMobileList
+                authors={rows}
+                canTrust={canTrust}
+                onRevoke={(author) => {
+                  setRevokeError(null);
+                  setRevokeTarget(author);
+                }}
+              />
             )}
           </AsyncSection>
         </VStack>
       </Section>
       <AddAuthorDialog isOpen={addOpen} onOpenChange={setAddOpen} onAdded={handleAdded} />
-      <RevokeAuthorConfirm target={revokeTarget} isPending={revoke.isMutating} onOpenChange={(open) => { if (!open) setRevokeTarget(null); }} onConfirm={() => void doRevoke()} />
+      <RevokeAuthorConfirm
+        target={revokeTarget}
+        isPending={revoke.isMutating}
+        onOpenChange={(open) => {
+          if (!open) setRevokeTarget(null);
+        }}
+        onConfirm={() => void doRevoke()}
+      />
     </VStack>
   );
 }

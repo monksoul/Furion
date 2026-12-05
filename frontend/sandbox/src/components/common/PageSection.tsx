@@ -35,7 +35,11 @@ export function PageSection({ title, description, count, action, isMuted = false
               <Heading level={2}>{title}</Heading>
               {count !== undefined ? <Badge variant={count > 0 ? 'warning' : 'success'} label={String(count)} /> : null}
             </HStack>
-            {description !== undefined ? <Text type="supporting" color="secondary">{description}</Text> : null}
+            {description !== undefined ? (
+              <Text type="supporting" color="secondary">
+                {description}
+              </Text>
+            ) : null}
           </VStack>
           {action}
         </HStack>

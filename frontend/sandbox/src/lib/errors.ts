@@ -4,15 +4,7 @@ export { bareErrorCode, errorCodeMessageKey, errorCodeNextStepKey };
 
 /** 错误分类 */
 export type ApiErrorKind =
-  | 'problem'
-  | 'trust'
-  | 'identity'
-  | 'too-large'
-  | 'network'
-  | 'timeout'
-  | 'schema'
-  | 'aborted'
-  | 'unknown';
+  'problem' | 'trust' | 'identity' | 'too-large' | 'network' | 'timeout' | 'schema' | 'aborted' | 'unknown';
 
 /** 409 的信任拒绝响应体 */
 export interface TrustDenial {
@@ -104,7 +96,7 @@ export function describeError(error: unknown): {
       code: error.code,
       traceId: error.traceId,
       message: error.message,
-      kind: error.kind
+      kind: error.kind,
     };
   }
   if (error instanceof Error) {
@@ -141,14 +133,22 @@ export function errorMessageKey(error: unknown): string {
   if (error.kind === 'schema') return 'errors.schema.message';
   if (error.kind === 'aborted') return 'errors.aborted.message';
   switch (error.status) {
-    case 400: return 'errors.invalidRequest.message';
-    case 401: return 'errors.unauthorized.message';
-    case 403: return 'errors.forbidden.message';
-    case 404: return 'errors.notFound.message';
-    case 409: return error.kind === 'trust' ? 'errors.trust.message' : 'errors.conflict.message';
-    case 413: return 'errors.tooLarge.message';
-    case 429: return 'errors.rateLimited.message';
-    case 503: return 'errors.unavailable.message';
+    case 400:
+      return 'errors.invalidRequest.message';
+    case 401:
+      return 'errors.unauthorized.message';
+    case 403:
+      return 'errors.forbidden.message';
+    case 404:
+      return 'errors.notFound.message';
+    case 409:
+      return error.kind === 'trust' ? 'errors.trust.message' : 'errors.conflict.message';
+    case 413:
+      return 'errors.tooLarge.message';
+    case 429:
+      return 'errors.rateLimited.message';
+    case 503:
+      return 'errors.unavailable.message';
     default:
       return error.status >= 500 ? 'errors.server.message' : 'errors.unknown.message';
   }
@@ -164,14 +164,22 @@ export function errorNextStepKey(error: unknown): string {
   if (error.kind === 'schema') return 'errors.schema.next';
   if (error.kind === 'aborted') return 'errors.aborted.next';
   switch (error.status) {
-    case 400: return 'errors.invalidRequest.next';
-    case 403: return 'errors.forbidden.next';
-    case 404: return 'errors.notFound.next';
-    case 409: return error.kind === 'trust' ? 'errors.trust.next' : 'errors.conflict.next';
-    case 413: return 'errors.tooLarge.next';
-    case 429: return 'errors.rateLimited.next';
-    case 503: return 'errors.unavailable.next';
-    default: return error.status >= 500 ? 'errors.server.next' : 'errors.unknown.next';
+    case 400:
+      return 'errors.invalidRequest.next';
+    case 403:
+      return 'errors.forbidden.next';
+    case 404:
+      return 'errors.notFound.next';
+    case 409:
+      return error.kind === 'trust' ? 'errors.trust.next' : 'errors.conflict.next';
+    case 413:
+      return 'errors.tooLarge.next';
+    case 429:
+      return 'errors.rateLimited.next';
+    case 503:
+      return 'errors.unavailable.next';
+    default:
+      return error.status >= 500 ? 'errors.server.next' : 'errors.unknown.next';
   }
 }
 

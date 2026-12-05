@@ -34,7 +34,9 @@ export function EventPayloadDialog({ event, locale, onClose }: EventPayloadDialo
   return (
     <AppDialog
       isOpen={event !== null}
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title={t('eventData')}
       subtitle={event?.eventType}
       size="detail"
@@ -49,14 +51,27 @@ export function EventPayloadDialog({ event, locale, onClose }: EventPayloadDialo
           <HStack gap={1} vAlign="center" wrap="wrap">
             <Token size="sm" label={identity.primary ?? common('hostScope')} />
             {identity.publisher !== null ? (
-              <Text type="supporting" color="secondary">{t('eventPublisher')}: {identity.publisher}</Text>
+              <Text type="supporting" color="secondary">
+                {t('eventPublisher')}: {identity.publisher}
+              </Text>
             ) : null}
             <LogLevelBadge level={event.level} label={levelLabel(event.level)} />
-            <Text type="supporting" color="secondary">{formatDateTime(event.timestampUtc, locale)}</Text>
+            <Text type="supporting" color="secondary">
+              {formatDateTime(event.timestampUtc, locale)}
+            </Text>
           </HStack>
-          <CodeBlock code={payload.text ?? '—'} language={payload.isJson ? 'json' : 'plaintext'} container="card" hasLanguageLabel={false} isWrapped width="100%" />
+          <CodeBlock
+            code={payload.text ?? '—'}
+            language={payload.isJson ? 'json' : 'plaintext'}
+            container="card"
+            hasLanguageLabel={false}
+            isWrapped
+            width="100%"
+          />
           {payload.text !== null && !payload.isJson ? (
-            <Text type="supporting" color="secondary">{t('eventDataPlainText')}</Text>
+            <Text type="supporting" color="secondary">
+              {t('eventDataPlainText')}
+            </Text>
           ) : null}
         </VStack>
       ) : null}

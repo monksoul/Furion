@@ -102,7 +102,7 @@ export function HealthChecks({
   isEmpty,
   loadingRows = 3,
   columnLabels,
-  sourceLabels
+  sourceLabels,
 }: HealthChecksProps) {
   const common = useTranslations('common');
   const healthLabel = useHealthLabel();
@@ -143,7 +143,9 @@ export function HealthChecks({
                     {sourceLabels !== undefined && check.kernel !== undefined ? (
                       <Token size="sm" label={check.kernel ? sourceLabels.kernel : sourceLabels.plugin} />
                     ) : null}
-                    <Text type="supporting" color="secondary" hasTabularNumbers>{formatDuration(check.durationMs, locale)}</Text>
+                    <Text type="supporting" color="secondary" hasTabularNumbers>
+                      {formatDuration(check.durationMs, locale)}
+                    </Text>
                   </HStack>
                 }
               />
@@ -157,7 +159,11 @@ export function HealthChecks({
               {
                 key: 'name',
                 header: columnLabels?.name ?? '',
-                renderCell: (row) => <Text type="body" weight="semibold" maxLines={1}>{String(row.name ?? '')}</Text>
+                renderCell: (row) => (
+                  <Text type="body" weight="semibold" maxLines={1}>
+                    {String(row.name ?? '')}
+                  </Text>
+                ),
               },
               {
                 key: 'status',
@@ -166,17 +172,23 @@ export function HealthChecks({
                 renderCell: (row) => {
                   const checkStatus = String(row.status ?? '');
                   return <StatusLabel label={healthLabel(checkStatus)} tone={healthDotTone(checkStatus)} />;
-                }
+                },
               },
               {
                 key: 'description',
                 header: columnLabels?.description ?? '',
                 renderCell: (row) => {
                   const description = row.description;
-                  return description === null || description === undefined
-                    ? <Text type="supporting" color="secondary">{common('none')}</Text>
-                    : <Text type="supporting" color="secondary" maxLines={1}>{String(description)}</Text>;
-                }
+                  return description === null || description === undefined ? (
+                    <Text type="supporting" color="secondary">
+                      {common('none')}
+                    </Text>
+                  ) : (
+                    <Text type="supporting" color="secondary" maxLines={1}>
+                      {String(description)}
+                    </Text>
+                  );
+                },
               },
               {
                 key: 'durationMs',
@@ -186,8 +198,8 @@ export function HealthChecks({
                   <Text type="supporting" color="secondary" hasTabularNumbers>
                     {formatDuration(Number(row.durationMs ?? 0), locale)}
                   </Text>
-                )
-              }
+                ),
+              },
             ]}
           />
         )}

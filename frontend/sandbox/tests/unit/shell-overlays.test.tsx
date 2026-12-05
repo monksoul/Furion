@@ -20,7 +20,7 @@ import { stubApi } from '../support/api';
 const routerPush = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPush }),
-  usePathname: () => '/zh-CN/plugins/'
+  usePathname: () => '/zh-CN/plugins/',
 }));
 
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -35,11 +35,20 @@ const ATTENTION_ROUTES = [
   { path: '/plugins/pending-cleanup', body: [] },
   { path: '/plugins/cleanup-dead-letters', body: [] },
   { path: '/plugins/residue', body: [{ pluginId: 'residue-demo', status: 'restart-pending', staleBackup: false }] },
-  { path: '/health/plugins', body: { items: [{ pluginId: 'health-demo', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] } }
+  {
+    path: '/health/plugins',
+    body: { items: [{ pluginId: 'health-demo', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] },
+  },
 ];
 
 function resetShell(): void {
-  useUi.setState({ paletteOpen: false, shortcutsOpen: false, attentionOpen: false, taskTrayOpen: false, isRefreshingAll: false });
+  useUi.setState({
+    paletteOpen: false,
+    shortcutsOpen: false,
+    attentionOpen: false,
+    taskTrayOpen: false,
+    isRefreshingAll: false,
+  });
   useTasks.setState({ tasks: [] });
 }
 
@@ -63,7 +72,7 @@ function task(overrides: Partial<TaskRecord>): TaskRecord {
     options: {},
     file: null,
     canCancel: false,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -84,12 +93,21 @@ describe('覆盖层层级', () => {
 
   it('打开一个覆盖层会关闭其它覆盖层，同时只打开一个模态', async () => {
     stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
-    renderWithIntl(<><CommandPaletteHost locale="zh-CN" /><ShortcutsDialog /></>);
+    renderWithIntl(
+      <>
+        <CommandPaletteHost locale="zh-CN" />
+        <ShortcutsDialog />
+      </>,
+    );
 
-    act(() => { useUi.getState().setPaletteOpen(true); });
+    act(() => {
+      useUi.getState().setPaletteOpen(true);
+    });
     await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(1));
 
-    act(() => { useUi.getState().setShortcutsOpen(true); });
+    act(() => {
+      useUi.getState().setShortcutsOpen(true);
+    });
     expect(useUi.getState().paletteOpen).toBe(false);
     expect(useUi.getState().shortcutsOpen).toBe(true);
     await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(1));
@@ -98,11 +116,20 @@ describe('覆盖层层级', () => {
 
   it('命令面板打开时快捷键帮助不会同时成为模态', async () => {
     stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
-    renderWithIntl(<><CommandPaletteHost locale="zh-CN" /><ShortcutsDialog /></>);
-    act(() => { useUi.getState().setPaletteOpen(true); });
+    renderWithIntl(
+      <>
+        <CommandPaletteHost locale="zh-CN" />
+        <ShortcutsDialog />
+      </>,
+    );
+    act(() => {
+      useUi.getState().setPaletteOpen(true);
+    });
     await screen.findByRole('combobox');
 
-    act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true })); });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
+    });
 
     expect(useUi.getState().shortcutsOpen).toBe(false);
     expect(useUi.getState().paletteOpen).toBe(true);
@@ -111,12 +138,21 @@ describe('覆盖层层级', () => {
 
   it('任务托盘与命令面板不同时成为模态', async () => {
     stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
-    renderWithIntl(<><CommandPaletteHost locale="zh-CN" /><TaskTray locale="zh-CN" /></>);
+    renderWithIntl(
+      <>
+        <CommandPaletteHost locale="zh-CN" />
+        <TaskTray locale="zh-CN" />
+      </>,
+    );
 
-    act(() => { useUi.getState().setTaskTrayOpen(true); });
+    act(() => {
+      useUi.getState().setTaskTrayOpen(true);
+    });
     await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(1));
 
-    act(() => { useUi.getState().setPaletteOpen(true); });
+    act(() => {
+      useUi.getState().setPaletteOpen(true);
+    });
     expect(useUi.getState().taskTrayOpen).toBe(false);
     expect(useUi.getState().paletteOpen).toBe(true);
     await waitFor(() => expect(document.querySelectorAll('dialog[open]')).toHaveLength(1), { timeout: 3000 });
@@ -125,7 +161,9 @@ describe('覆盖层层级', () => {
   it('命令面板键盘路径：输入、上下键、Enter 执行并关闭', async () => {
     stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
     renderWithIntl(<CommandPaletteHost locale="zh-CN" />);
-    act(() => { useUi.getState().setPaletteOpen(true); });
+    act(() => {
+      useUi.getState().setPaletteOpen(true);
+    });
 
     const input = await screen.findByRole('combobox');
     await userEvent.type(input, '前往总览');
@@ -171,7 +209,9 @@ describe('快捷键与焦点归还', () => {
     await userEvent.keyboard('?');
     expect(useUi.getState().shortcutsOpen).toBe(true);
 
-    act(() => { useUi.getState().setShortcutsOpen(false); });
+    act(() => {
+      useUi.getState().setShortcutsOpen(false);
+    });
     await userEvent.keyboard('/');
     expect(useUi.getState().paletteOpen).toBe(true);
   });
@@ -181,7 +221,9 @@ describe('快捷键与焦点归还', () => {
     function Trigger() {
       return (
         <>
-          <button type="button" onClick={() => useUi.getState().setPaletteOpen(true)}>open-palette</button>
+          <button type="button" onClick={() => useUi.getState().setPaletteOpen(true)}>
+            open-palette
+          </button>
           <CommandPaletteHost locale="zh-CN" />
         </>
       );
@@ -216,21 +258,21 @@ describe('任务托盘', () => {
         task({ id: 'upload', kind: 'install', status: 'running', canCancel: true, file: new File(['x'], 'demo.fpkg') }),
         task({ id: 'lifecycle', kind: 'disable', status: 'running', canCancel: false }),
         task({ id: 'restart', kind: 'restart', targetId: null, targetLabel: 'host', status: 'waiting' }),
-        task({ id: 'done', kind: 'enable', status: 'success', canCancel: false })
-      ]
+        task({ id: 'done', kind: 'enable', status: 'success', canCancel: false }),
+      ],
     });
     useUi.setState({ taskTrayOpen: true });
     renderWithIntl(<TaskTray locale="zh-CN" />);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/共 4 个任务/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/4 个任务/)).toBeInTheDocument();
     expect(within(dialog).getByText(zhCN.task.cancelHint)).toBeInTheDocument();
     expect(within(dialog).getAllByRole('button', { name: zhCN.task.cancel })).toHaveLength(2);
   });
 
   it('清除已完成只保留仍需关注的任务，空态显示说明', async () => {
     useTasks.setState({
-      tasks: [task({ id: 'done', status: 'success' }), task({ id: 'active', status: 'waiting' })]
+      tasks: [task({ id: 'done', status: 'success' }), task({ id: 'active', status: 'waiting' })],
     });
     useUi.setState({ taskTrayOpen: true });
     const view = renderWithIntl(<TaskTray locale="zh-CN" />);
@@ -308,7 +350,9 @@ describe('待处理抽屉动作分发', () => {
     function Trigger() {
       return (
         <>
-          <button type="button" onClick={() => useUi.getState().setAttentionOpen(true)}>open-pending</button>
+          <button type="button" onClick={() => useUi.getState().setAttentionOpen(true)}>
+            open-pending
+          </button>
           <AttentionDrawer locale="zh-CN" />
         </>
       );
@@ -331,9 +375,26 @@ describe('外壳顶栏与一级导航', () => {
     { path: '/plugins/pending-cleanup', body: [] },
     { path: '/plugins/cleanup-dead-letters', body: [] },
     { path: '/plugins/residue', body: [] },
-    { path: '/plugins', body: { items: [{ pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: null }] } },
+    {
+      path: '/plugins',
+      body: {
+        items: [
+          {
+            pluginId: 'demo',
+            name: 'Demo',
+            version: '1.0.0',
+            state: 'enabled',
+            source: 'installed',
+            slot: 'plugin',
+            system: false,
+            iconUrl: null,
+            publicPath: null,
+          },
+        ],
+      },
+    },
     { path: '/health/plugins', body: { items: [] } },
-    { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } }
+    { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } },
   ];
 
   beforeEach(() => {
@@ -353,7 +414,11 @@ describe('外壳顶栏与一级导航', () => {
   });
 
   it('顶栏显示产品名与免费标签，并提供命令、刷新、主题、语言与账户控制', async () => {
-    renderWithIntl(<LocationProvider><CommandBar locale="zh-CN" /></LocationProvider>);
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
 
     expect(await screen.findByText(zhCN.app.name)).toBeInTheDocument();
     expect(screen.getByText(zhCN.app.free)).toBeInTheDocument();
@@ -375,9 +440,13 @@ describe('外壳顶栏与一级导航', () => {
       removeEventListener: () => {},
       addListener: () => {},
       removeListener: () => {},
-      dispatchEvent: () => false
+      dispatchEvent: () => false,
     }));
-    renderWithIntl(<LocationProvider><CommandBar locale="zh-CN" /></LocationProvider>);
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
 
     expect(await screen.findByText(zhCN.app.brandShort)).toBeInTheDocument();
     expect(screen.getByText(zhCN.app.free)).toBeInTheDocument();
@@ -394,7 +463,14 @@ describe('外壳顶栏与一级导航', () => {
   it('一级导航只列六个工作域，不含帮助与待处理入口', async () => {
     renderWithIntl(<GlobalRail locale="zh-CN" />);
 
-    for (const label of [zhCN.rail.overview, zhCN.rail.plugins, zhCN.rail.runtime, zhCN.rail.observe, zhCN.rail.account, zhCN.rail.about]) {
+    for (const label of [
+      zhCN.rail.overview,
+      zhCN.rail.plugins,
+      zhCN.rail.runtime,
+      zhCN.rail.observe,
+      zhCN.rail.account,
+      zhCN.rail.about,
+    ]) {
       expect(await screen.findByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: new RegExp(zhCN.plugins.attention.title) })).toBeNull();
@@ -433,7 +509,7 @@ describe('快捷键帮助', () => {
       zhCN.shortcuts.overview,
       zhCN.shortcuts.plugins,
       zhCN.shortcuts.runtime,
-      zhCN.shortcuts.observe
+      zhCN.shortcuts.observe,
     ];
     for (const label of labels) {
       expect(within(dialog).getByText(label)).toBeInTheDocument();

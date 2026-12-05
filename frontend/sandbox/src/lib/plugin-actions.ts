@@ -55,14 +55,14 @@ const CAPABILITY_OF: Record<PluginActionKind, keyof PluginActionCapabilities> = 
   disable: 'pluginsDisable',
   reload: 'pluginsReload',
   upgrade: 'pluginsUpgrade',
-  uninstall: 'pluginsUninstall'
+  uninstall: 'pluginsUninstall',
 };
 
 /** 各动作允许的插件状态 */
 const ALLOWED_STATES: Partial<Record<PluginActionKind, readonly string[]>> = {
   enable: ['installed', 'disabled', 'failed'],
   disable: ['enabled'],
-  reload: ['enabled']
+  reload: ['enabled'],
 };
 
 /** 系统插件需要信任权限的动作 */
@@ -74,7 +74,7 @@ const REASON_KEYS: Record<PluginActionReason, string> = {
   developer: 'pluginActionReasonDeveloper',
   'system-trust': 'pluginActionReasonSystemTrust',
   busy: 'pluginActionReasonBusy',
-  state: 'pluginActionReasonState'
+  state: 'pluginActionReasonState',
 };
 
 /** 插件是否处于已安装状态 */
@@ -87,7 +87,7 @@ function resolveOne(
   action: PluginActionKind,
   context: PluginActionContext,
   developer: boolean,
-  canTrustSystem: boolean
+  canTrustSystem: boolean,
 ): PluginActionState {
   if (context.capabilities?.[CAPABILITY_OF[action]] !== true) {
     return { status: 'hidden', reason: 'permission' };
@@ -129,11 +129,16 @@ export function isDestructiveAction(action: PluginActionKind): action is 'disabl
 /** 动作名称的文案键（`plugins` 命名空间） */
 export function pluginActionLabelKey(action: PluginActionKind): string {
   switch (action) {
-    case 'enable': return 'actions.enable';
-    case 'disable': return 'actions.disable';
-    case 'reload': return 'actions.reload';
-    case 'upgrade': return 'actions.upgrade';
-    default: return 'actions.uninstall';
+    case 'enable':
+      return 'actions.enable';
+    case 'disable':
+      return 'actions.disable';
+    case 'reload':
+      return 'actions.reload';
+    case 'upgrade':
+      return 'actions.upgrade';
+    default:
+      return 'actions.uninstall';
   }
 }
 

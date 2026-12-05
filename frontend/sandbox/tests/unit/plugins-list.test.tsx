@@ -18,13 +18,43 @@ vi.mock('@/lib/query', async (importOriginal) => {
 });
 
 const ITEMS: PluginRow[] = [
-  { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: '/furion/demo' },
-  { pluginId: 'devkit', name: 'DevKit', version: '1.1.0', state: 'failed', source: 'developer', slot: 'admin', system: false, iconUrl: null, publicPath: null }
+  {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.0.0',
+    state: 'enabled',
+    source: 'installed',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: '/furion/demo',
+  },
+  {
+    pluginId: 'devkit',
+    name: 'DevKit',
+    version: '1.1.0',
+    state: 'failed',
+    source: 'developer',
+    slot: 'admin',
+    system: false,
+    iconUrl: null,
+    publicPath: null,
+  },
 ];
 const PLUGIN_LIST = { items: ITEMS };
 
 const SYSTEM_ITEMS: PluginRow[] = [
-  { pluginId: 'sys', name: 'Sys', version: '2.0.0', state: 'enabled', source: 'installed', slot: 'admin', system: true, iconUrl: null, publicPath: null }
+  {
+    pluginId: 'sys',
+    name: 'Sys',
+    version: '2.0.0',
+    state: 'enabled',
+    source: 'installed',
+    slot: 'admin',
+    system: true,
+    iconUrl: null,
+    publicPath: null,
+  },
 ];
 
 const originalMatchMedia = window.matchMedia;
@@ -38,7 +68,7 @@ function stubDesktop(): void {
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
-    dispatchEvent: () => false
+    dispatchEvent: () => false,
   })) as typeof window.matchMedia;
 }
 
@@ -51,7 +81,7 @@ function stubNarrow(): void {
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
-    dispatchEvent: () => false
+    dispatchEvent: () => false,
   })) as typeof window.matchMedia;
 }
 
@@ -199,17 +229,27 @@ describe('插件列表行内动作', () => {
 
     const menu = await openRowMenu('Demo');
     expect(onSelect).not.toHaveBeenCalled();
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) })).not.toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.enable) })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).not.toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(
+      within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) }),
+    ).not.toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.enable) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(
+      within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) }),
+    ).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('禁用、重载、卸载先弹确认框，确认后复用生命周期任务提交', async () => {
     stubNarrow();
     const requested = stubApi([
       { path: '/plugins/demo/disable', body: { plugins: ['demo'], state: 'completed' } },
-      { path: '/plugins', body: PLUGIN_LIST }
+      { path: '/plugins', body: PLUGIN_LIST },
     ]);
     const onSelect = vi.fn();
     renderWithIntl(<PluginsListPanel onSelect={onSelect} />);
@@ -249,8 +289,14 @@ describe('插件列表行内动作', () => {
     renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
 
     const menu = await openRowMenu('Sys');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) })).toHaveAttribute('aria-disabled', 'true');
-    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.uninstall) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonSystemTrust).length).toBeGreaterThan(0);
   });
 
@@ -265,9 +311,12 @@ describe('插件列表行内动作', () => {
       zhCN.plugins.actions.disable,
       zhCN.plugins.actions.reload,
       zhCN.plugins.actions.upgrade,
-      zhCN.plugins.actions.uninstall
+      zhCN.plugins.actions.uninstall,
     ]) {
-      expect(within(menu).getByRole('menuitem', { name: menuItemName(label) })).toHaveAttribute('aria-disabled', 'true');
+      expect(within(menu).getByRole('menuitem', { name: menuItemName(label) })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
     }
     expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonDeveloper).length).toBeGreaterThan(0);
   });

@@ -41,7 +41,7 @@ const webServer = managed
       reuseExistingServer: true,
       timeout: 150_000,
       stdout: 'pipe' as const,
-      stderr: 'pipe' as const
+      stderr: 'pipe' as const,
     }
   : undefined;
 
@@ -63,13 +63,13 @@ export default defineConfig({
     actionTimeout: 20_000,
     navigationTimeout: 45_000,
     locale: 'zh-CN',
-    viewport: { width: 1440, height: 900 }
+    viewport: { width: 1440, height: 900 },
   },
   webServer,
   projects: [
     {
       name: 'real-host-chromium',
-      use: { ...devices['Desktop Chrome'] }
-    }
-  ]
+      use: { ...devices['Desktop Chrome'] },
+    },
+  ],
 });

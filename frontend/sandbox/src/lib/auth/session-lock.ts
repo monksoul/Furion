@@ -65,9 +65,14 @@ async function withFallbackLock<T>(task: () => Promise<T>): Promise<T> {
 
 /** 串行化刷新令牌轮换 */
 export function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
-  const locks = typeof navigator === 'undefined'
-    ? undefined
-    : (navigator as Navigator & { locks?: { request<TLock>(name: string, callback: () => Promise<TLock>): Promise<TLock> } }).locks;
+  const locks =
+    typeof navigator === 'undefined'
+      ? undefined
+      : (
+          navigator as Navigator & {
+            locks?: { request<TLock>(name: string, callback: () => Promise<TLock>): Promise<TLock> };
+          }
+        ).locks;
   if (locks !== undefined) return locks.request(REFRESH_LOCK_NAME, task);
   return withFallbackLock(task);
 }

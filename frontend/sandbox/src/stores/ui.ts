@@ -10,7 +10,7 @@ const CLOSED = {
   paletteOpen: false,
   shortcutsOpen: false,
   attentionOpen: false,
-  taskTrayOpen: false
+  taskTrayOpen: false,
 } as const;
 
 /** 只打开指定覆盖层、其余关闭的补丁 */
@@ -41,7 +41,7 @@ export const useUi = create<UiState>()((set) => ({
   setShortcutsOpen: (open) => set(open ? openedOnly('shortcutsOpen') : { shortcutsOpen: false }),
   setAttentionOpen: (open) => set(open ? openedOnly('attentionOpen') : { attentionOpen: false }),
   setTaskTrayOpen: (open) => set(open ? openedOnly('taskTrayOpen') : { taskTrayOpen: false }),
-  setRefreshingAll: (isRefreshingAll) => set({ isRefreshingAll })
+  setRefreshingAll: (isRefreshingAll) => set({ isRefreshingAll }),
 }));
 
 /** 打开任务托盘 */

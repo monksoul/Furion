@@ -7,7 +7,11 @@ export interface QueryViewResult<T extends string> {
 }
 
 /** 从查询串读取工作区视图 */
-export function readQueryView<T extends string>(raw: string | null, views: readonly T[], fallback: T): QueryViewResult<T> {
+export function readQueryView<T extends string>(
+  raw: string | null,
+  views: readonly T[],
+  fallback: T,
+): QueryViewResult<T> {
   if (raw === null || raw.length === 0) return { view: fallback, unknown: false };
   return (views as readonly string[]).includes(raw)
     ? { view: raw as T, unknown: false }

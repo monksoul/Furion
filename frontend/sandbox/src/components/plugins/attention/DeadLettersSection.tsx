@@ -36,17 +36,32 @@ export function DeadLettersSection({ state, count, locale }: DeadLettersSectionP
       hint={t('deadLettersDescription')}
       count={count}
       state={state}
-      empty={<EmptyState title={t('noDeadLetters')} description={t('noDeadLettersDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />}
+      empty={
+        <EmptyState
+          title={t('noDeadLetters')}
+          description={t('noDeadLettersDescription')}
+          icon={<Icon icon={CheckCircle2} size="lg" color="success" />}
+          isCompact
+        />
+      }
     >
       <List hasDividers density="compact">
         {entries.map((entry) => (
           <ListItem
             key={entry.pluginId}
-            label={<Text type="code" maxLines={1}>{entry.pluginId}</Text>}
+            label={
+              <Text type="code" maxLines={1}>
+                {entry.pluginId}
+              </Text>
+            }
             description={
               <VStack as="span" gap={1}>
-                <Text type="supporting" hasTabularNumbers>{t('deadLetterAttemptsValue', { count: entry.attempts })}</Text>
-                <Text type="supporting" color="secondary">{t('cleanupBlockedHint')}</Text>
+                <Text type="supporting" hasTabularNumbers>
+                  {t('deadLetterAttemptsValue', { count: entry.attempts })}
+                </Text>
+                <Text type="supporting" color="secondary">
+                  {t('cleanupBlockedHint')}
+                </Text>
               </VStack>
             }
             endContent={
@@ -55,7 +70,11 @@ export function DeadLettersSection({ state, count, locale }: DeadLettersSectionP
                 variant="ghost"
                 size="sm"
                 endContent={<Icon icon={ArrowRight} size="sm" />}
-                onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(entry.pluginId)))}
+                onClick={() =>
+                  goToQueryUrl(
+                    consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(entry.pluginId)),
+                  )
+                }
               />
             }
           />

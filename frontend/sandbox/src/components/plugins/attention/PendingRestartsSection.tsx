@@ -36,7 +36,14 @@ export function PendingRestartsSection({ state, count, restartAction }: PendingR
       count={count}
       action={restartAction}
       state={state}
-      empty={<EmptyState title={t('noPendingRestarts')} description={t('noPendingRestartsDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />}
+      empty={
+        <EmptyState
+          title={t('noPendingRestarts')}
+          description={t('noPendingRestartsDescription')}
+          icon={<Icon icon={CheckCircle2} size="lg" color="success" />}
+          isCompact
+        />
+      }
     >
       <List hasDividers density="compact">
         {entries.map((entry) => {
@@ -44,11 +51,17 @@ export function PendingRestartsSection({ state, count, restartAction }: PendingR
           return (
             <ListItem
               key={entry.pluginId}
-              label={<Text type="code" maxLines={1}>{entry.pluginId}</Text>}
+              label={
+                <Text type="code" maxLines={1}>
+                  {entry.pluginId}
+                </Text>
+              }
               description={
                 <VStack as="span" gap={1}>
                   <Text type="supporting">{t(presentation.statusKey ?? 'reasonUnknown')}</Text>
-                  <Text type="supporting" color="secondary">{attentionT(presentation.nextStepKey)}</Text>
+                  <Text type="supporting" color="secondary">
+                    {attentionT(presentation.nextStepKey)}
+                  </Text>
                 </VStack>
               }
               endContent={<Token size="sm" label={entry.version} />}

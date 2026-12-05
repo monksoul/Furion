@@ -32,14 +32,29 @@ export function PendingCleanupSection({ state, count, restartAction }: PendingCl
       count={count}
       action={restartAction}
       state={state}
-      empty={<EmptyState title={t('noPendingCleanup')} description={t('noPendingCleanupDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />}
+      empty={
+        <EmptyState
+          title={t('noPendingCleanup')}
+          description={t('noPendingCleanupDescription')}
+          icon={<Icon icon={CheckCircle2} size="lg" color="success" />}
+          isCompact
+        />
+      }
     >
       <List hasDividers density="compact">
         {entries.map((entry) => (
           <ListItem
             key={entry.pluginId}
-            label={<Text type="code" maxLines={1}>{entry.pluginId}</Text>}
-            description={<Text type="supporting" color="secondary">{t('pendingCleanupItemHint')}</Text>}
+            label={
+              <Text type="code" maxLines={1}>
+                {entry.pluginId}
+              </Text>
+            }
+            description={
+              <Text type="supporting" color="secondary">
+                {t('pendingCleanupItemHint')}
+              </Text>
+            }
           />
         ))}
       </List>

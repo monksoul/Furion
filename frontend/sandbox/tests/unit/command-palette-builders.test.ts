@@ -5,24 +5,44 @@ import {
   paletteIcon,
   type CommandActions,
   type CommandPermissions,
-  type PaletteCommand
+  type PaletteCommand,
 } from '@/components/shell/command-palette/commands';
 import {
   createCommandSource,
   orderCommands,
   RECENT_ID_PREFIX,
-  searchCommands
+  searchCommands,
 } from '@/components/shell/command-palette/command-source';
 import {
   readRecentCommands,
   RECENT_COMMAND_LIMIT,
   rememberCommand,
-  writeRecentCommands
+  writeRecentCommands,
 } from '@/components/shell/command-palette/recent';
 
 const PLUGIN_ROWS: PluginRow[] = [
-  { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', slot: 'plugin', system: false, iconUrl: null, publicPath: null },
-  { pluginId: 'devkit', name: 'DevKit', version: '1.1.0', state: 'disabled', source: 'developer', slot: 'plugin', system: false, iconUrl: null, publicPath: null }
+  {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.0.0',
+    state: 'enabled',
+    source: 'installed',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: null,
+  },
+  {
+    pluginId: 'devkit',
+    name: 'DevKit',
+    version: '1.1.0',
+    state: 'disabled',
+    source: 'developer',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: null,
+  },
 ];
 
 const NO_PERMISSIONS: CommandPermissions = {
@@ -34,7 +54,7 @@ const NO_PERMISSIONS: CommandPermissions = {
   pluginsUninstall: false,
   settingsView: false,
   hostRestart: false,
-  observabilityView: false
+  observabilityView: false,
 };
 
 function commandActions(): CommandActions {
@@ -43,11 +63,15 @@ function commandActions(): CommandActions {
     toggleTheme: vi.fn(),
     switchLanguage: vi.fn(),
     refreshAll: vi.fn(),
-    openShortcuts: vi.fn()
+    openShortcuts: vi.fn(),
   };
 }
 
-function commands(permissions: Partial<CommandPermissions> = {}, selectedId: string | null = null, actions: CommandActions = commandActions()): PaletteCommand[] {
+function commands(
+  permissions: Partial<CommandPermissions> = {},
+  selectedId: string | null = null,
+  actions: CommandActions = commandActions(),
+): PaletteCommand[] {
   return buildCommands({
     t: (key) => key,
     nav: (key) => 'nav:' + key,
@@ -55,7 +79,7 @@ function commands(permissions: Partial<CommandPermissions> = {}, selectedId: str
     permissions: { ...NO_PERMISSIONS, ...permissions },
     plugins: PLUGIN_ROWS,
     selectedId,
-    actions
+    actions,
   });
 }
 
@@ -73,8 +97,16 @@ describe('命令构建', () => {
   });
 
   it('按权限出现运行、观测、安装与重启入口', () => {
-    const list = commands({ settingsView: true, observabilityView: true, pluginsInstall: true, hostRestart: true, pluginsView: true });
-    expect(ids(list)).toEqual(expect.arrayContaining(['go-runtime', 'go-observe', 'install-plugin', 'restart-host', 'go-plugins']));
+    const list = commands({
+      settingsView: true,
+      observabilityView: true,
+      pluginsInstall: true,
+      hostRestart: true,
+      pluginsView: true,
+    });
+    expect(ids(list)).toEqual(
+      expect.arrayContaining(['go-runtime', 'go-observe', 'install-plugin', 'restart-host', 'go-plugins']),
+    );
   });
 
   it('查看组列出插件，副标题带标识与版本', () => {
@@ -90,13 +122,19 @@ describe('命令构建', () => {
     expect(ids(developer).some((id) => id.startsWith('plugin-action:'))).toBe(false);
 
     const installed = commands({ pluginsView: true, pluginsEnable: true, pluginsUninstall: true }, 'demo');
-    expect(ids(installed)).toEqual(expect.arrayContaining(['plugin-action:enable:demo', 'plugin-action:uninstall:demo']));
+    expect(ids(installed)).toEqual(
+      expect.arrayContaining(['plugin-action:enable:demo', 'plugin-action:uninstall:demo']),
+    );
     expect(ids(installed)).not.toContain('plugin-action:reload:demo');
   });
 
   it('动作命令只打开确认或任务页面，不直接改状态', () => {
     const actions = commandActions();
-    const list = commands({ pluginsView: true, pluginsEnable: true, pluginsInstall: true, hostRestart: true }, 'demo', actions);
+    const list = commands(
+      { pluginsView: true, pluginsEnable: true, pluginsInstall: true, hostRestart: true },
+      'demo',
+      actions,
+    );
     list.find((command) => command.id === 'plugin-action:enable:demo')?.auxiliaryData?.run();
     expect(actions.go).toHaveBeenLastCalledWith('plugins?view=detail&id=demo&action=enable');
     list.find((command) => command.id === 'install-plugin')?.auxiliaryData?.run();
@@ -147,7 +185,12 @@ describe('命令排序与搜索源', () => {
     const list = commands({ settingsView: true });
     const ordered = orderCommands(list, ['shortcuts', 'go-runtime'], ['navigate', 'inspect', 'act', 'help']);
     const commandById = new Map(list.map((command) => [command.id, command]));
-    const source = createCommandSource({ ordered, commandById, recent: ['shortcuts', 'go-runtime'], recentGroup: 'recent' });
+    const source = createCommandSource({
+      ordered,
+      commandById,
+      recent: ['shortcuts', 'go-runtime'],
+      recentGroup: 'recent',
+    });
     const bootstrapped = source.bootstrap() as PaletteCommand[];
     expect(bootstrapped[0]?.id).toBe(RECENT_ID_PREFIX + 'shortcuts');
     expect(bootstrapped[0]?.auxiliaryData?.group).toBe('recent');

@@ -19,7 +19,7 @@ const HEALTH_DEMO = {
   pluginId: 'health-demo',
   status: 'unhealthy',
   checkedAtUtc: NOW_UTC,
-  checks: [{ name: 'probe', status: 'unhealthy', description: 'kernel probe failed', durationMs: 3, kernel: false }]
+  checks: [{ name: 'probe', status: 'unhealthy', description: 'kernel probe failed', durationMs: 3, kernel: false }],
 };
 
 const ATTENTION_ROUTES = [
@@ -28,7 +28,10 @@ const ATTENTION_ROUTES = [
   { path: '/plugins/cleanup-dead-letters', body: [] },
   { path: '/plugins/residue', body: [{ pluginId: 'residue-demo', status: 'restart-pending', staleBackup: false }] },
   { path: '/plugins/health-demo/health', body: HEALTH_DEMO },
-  { path: '/health/plugins', body: { items: [{ pluginId: 'health-demo', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] } }
+  {
+    path: '/health/plugins',
+    body: { items: [{ pluginId: 'health-demo', status: 'unhealthy', checkedAtUtc: NOW_UTC, checks: [] }] },
+  },
 ];
 
 function openDrawerAtStart(): void {
@@ -39,7 +42,7 @@ describe('待处理抽屉按条目类型给出不同动作', () => {
   beforeAll(async () => {
     await Promise.all([
       import('@/components/plugins/PluginHealthDialog'),
-      import('@/components/plugins/ResidueDiagnosticsDialog')
+      import('@/components/plugins/ResidueDiagnosticsDialog'),
     ]);
   });
 
@@ -103,7 +106,7 @@ describe('插件待处理页直接重启宿主', () => {
     { path: '/plugins/cleanup-dead-letters', body: [] },
     { path: '/plugins/residue', body: [] },
     { path: '/host/restart', body: { restarted: true, failureReason: null } },
-    { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } }
+    { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } },
   ];
 
   beforeEach(() => {
@@ -138,7 +141,7 @@ describe('插件待处理页直接重启宿主', () => {
 
     await waitFor(
       () => expect(useTasks.getState().tasks.find((entry) => entry.kind === 'restart')?.status).toBe('accepted'),
-      { timeout: 8000 }
+      { timeout: 8000 },
     );
     expect(vi.mocked(goToQueryUrl)).not.toHaveBeenCalled();
   });

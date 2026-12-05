@@ -11,12 +11,12 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4319/furion/',
     trace: 'off',
-    screenshot: 'off'
+    screenshot: 'off',
   },
   webServer: {
     command: 'node e2e/support/static-server.mjs out /furion 4319',
     url: 'http://127.0.0.1:4319/furion/zh-CN/login/',
     reuseExistingServer: true,
-    timeout: 30_000
-  }
+    timeout: 30_000,
+  },
 });

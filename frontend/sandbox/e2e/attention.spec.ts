@@ -116,7 +116,10 @@ test('待处理抽屉按条目类型给出不同动作，健康类打开健康�
   await mockConsole(page);
   await openConsole(page, 'zh-CN/overview/');
 
-  await page.getByRole('banner').getByRole('button', { name: /^待处理/ }).click();
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: /^待处理/ })
+    .click();
   const drawer = page.getByRole('dialog', { name: '待处理' });
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole('button', { name: '打开健康详情' }).first()).toBeVisible();

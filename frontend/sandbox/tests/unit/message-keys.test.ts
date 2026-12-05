@@ -7,7 +7,7 @@ import {
   PLUGIN_SLOT_KEYS,
   PLUGIN_STATE_KEYS,
   RESIDUE_STATUS_KEYS,
-  RESTART_REASON_KEYS
+  RESTART_REASON_KEYS,
 } from '@/lib/enums';
 import { CAPABILITY_KEYS } from '@/lib/constants';
 
@@ -21,12 +21,38 @@ function read(messages: unknown, path: string): unknown {
 const TASK_KINDS = ['install', 'upgrade', 'enable', 'disable', 'reload', 'uninstall', 'restart'] as const;
 
 const TASK_STAGES = [
-  'queued', 'uploading', 'completed', 'failed', 'canceled', 'canceling', 'interrupted',
-  'trustRequired', 'identityRequired', 'uninstalling', 'enable', 'disable', 'reload',
-  'restarting', 'restartFailed', 'waitingForHost', 'restarted', 'restartTimeout', 'uninstall'
+  'queued',
+  'uploading',
+  'completed',
+  'failed',
+  'canceled',
+  'canceling',
+  'interrupted',
+  'trustRequired',
+  'identityRequired',
+  'uninstalling',
+  'enable',
+  'disable',
+  'reload',
+  'restarting',
+  'restartFailed',
+  'waitingForHost',
+  'restarted',
+  'restartTimeout',
+  'uninstall',
 ] as const;
 
-const TASK_STATUS_KEYS = ['running', 'waiting', 'success', 'pending', 'blocked', 'error', 'canceled', 'interrupted', 'needsAction'] as const;
+const TASK_STATUS_KEYS = [
+  'running',
+  'waiting',
+  'success',
+  'pending',
+  'blocked',
+  'error',
+  'canceled',
+  'interrupted',
+  'needsAction',
+] as const;
 
 const PLUGIN_ACTIONS = ['Enable', 'Disable', 'Reload', 'Uninstall'] as const;
 
@@ -47,7 +73,7 @@ const DYNAMIC_KEYS = [
   ...Object.values(DISCOVERY_STATUS_KEYS).map((key) => 'observe.' + key),
   ...Object.values(DISCOVERY_DECLARATION_KEYS).map((key) => 'observe.' + key),
   ...Object.values(RESIDUE_STATUS_KEYS).map((key) => 'plugins.attention.' + key),
-  ...Object.values(RESTART_REASON_KEYS).map((key) => 'plugins.attention.' + key)
+  ...Object.values(RESTART_REASON_KEYS).map((key) => 'plugins.attention.' + key),
 ];
 
 describe('动态翻译键', () => {
@@ -63,8 +89,12 @@ describe('动态翻译键', () => {
     const empty = DYNAMIC_KEYS.filter((key) => {
       const zhValue = read(zhCN, key);
       const enValue = read(en, key);
-      return typeof zhValue !== 'string' || zhValue.trim().length === 0
-        || typeof enValue !== 'string' || enValue.trim().length === 0;
+      return (
+        typeof zhValue !== 'string' ||
+        zhValue.trim().length === 0 ||
+        typeof enValue !== 'string' ||
+        enValue.trim().length === 0
+      );
     });
     expect(empty).toEqual([]);
   });

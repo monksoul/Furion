@@ -5,18 +5,21 @@ import { openConsole } from './support/wait';
 test('插件列表请求失败时显示可重试错误，重试成功后恢复列表', async ({ page }) => {
   await mockConsole(page);
   let failing = true;
-  await page.route((url) => url.pathname === '/furion/plugins', async (route) => {
-    if (failing) {
-      await route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: JSON.stringify({ code: 'test.unavailable', message: 'temporary failure' })
-      });
-      return;
-    }
+  await page.route(
+    (url) => url.pathname === '/furion/plugins',
+    async (route) => {
+      if (failing) {
+        await route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ code: 'test.unavailable', message: 'temporary failure' }),
+        });
+        return;
+      }
 
-    await route.fallback();
-  });
+      await route.fallback();
+    },
+  );
 
   await openConsole(page, 'zh-CN/plugins/');
   const retry = page.getByRole('button', { name: '重试' }).first();

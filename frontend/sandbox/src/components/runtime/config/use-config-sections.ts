@@ -12,7 +12,7 @@ import {
   filterBySection,
   groupBySection,
   type ConfigRow,
-  type ConfigGroup
+  type ConfigGroup,
 } from '@/components/runtime/config/config-model';
 
 /** 配置页的节筛选与键搜索状态 */
@@ -53,10 +53,7 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   }, [entries]);
 
   const sectionOptions = useMemo(() => {
-    const options = [
-      { value: '', label: t('allSections') },
-      ...sections.map((value) => ({ value, label: value }))
-    ];
+    const options = [{ value: '', label: t('allSections') }, ...sections.map((value) => ({ value, label: value }))];
     if (section !== null && !sections.some((value) => value.toLowerCase() === section.toLowerCase())) {
       options.push({ value: section, label: section });
     }
@@ -67,10 +64,13 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
   const filteredEntries = useMemo(() => filterBySearch(sectionEntries, keySearch), [keySearch, sectionEntries]);
   const rows = useMemo(() => buildRows(filteredEntries), [filteredEntries]);
   const groups = useMemo<ConfigGroup[]>(
-    () => section === null
-      ? groupBySection(filteredEntries)
-      : filteredEntries.length === 0 ? [] : [{ section, rows: buildRows(filteredEntries) }],
-    [filteredEntries, section]
+    () =>
+      section === null
+        ? groupBySection(filteredEntries)
+        : filteredEntries.length === 0
+          ? []
+          : [{ section, rows: buildRows(filteredEntries) }],
+    [filteredEntries, section],
   );
   const hasSecrets = sectionEntries.some((entry) => entry.isSecret);
 
@@ -92,6 +92,6 @@ export function useConfigSections(entries: SettingsEntry[] | undefined, section:
     filteredEntries,
     rows,
     groups,
-    hasSecrets
+    hasSecrets,
   };
 }

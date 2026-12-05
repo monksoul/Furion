@@ -18,8 +18,8 @@ const PLUGIN_ROWS = [
     slot: 'plugin',
     system: false,
     iconUrl: null,
-    publicPath: null
-  }
+    publicPath: null,
+  },
 ];
 
 function pluginRoutes() {
@@ -70,7 +70,7 @@ describe('插件包上传视图', () => {
     expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.drop(input.parentElement as HTMLElement, {
-      dataTransfer: { files: [new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' })] }
+      dataTransfer: { files: [new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' })] },
     });
     expect(await screen.findByText('demo.fpkg')).toBeInTheDocument();
   });
@@ -92,7 +92,10 @@ describe('插件包上传视图', () => {
 
     expect(await screen.findByText(/Demo · 当前版本: 1\.2\.3/)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.systemTrustRequiredTitle)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: zhCN.plugins.upgradeForm.submit })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: zhCN.plugins.upgradeForm.submit })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('升级目标不在列表时显示选择插件空态', async () => {
@@ -108,7 +111,10 @@ describe('插件包上传视图', () => {
     stubApi(pluginRoutes());
     renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
 
-    expect(await screen.findByRole('button', { name: zhCN.plugins.installForm.submit })).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('button', { name: zhCN.plugins.installForm.submit })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('未选择文件时提交给出前端校验提示', async () => {
@@ -122,15 +128,18 @@ describe('插件包上传视图', () => {
   it('上传超限时展示宿主纯文本原文，失败后保留文件可再次提交', async () => {
     const hostText = 'The plugin package is too large (2048 bytes). The limit is 1024 bytes.';
     const requests: string[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      const method = init?.method ?? 'GET';
-      requests.push(method + ' ' + url);
-      if (method === 'POST') {
-        return new Response(hostText, { status: 413, headers: { 'content-type': 'text/plain' } });
-      }
-      return jsonResponse({ items: PLUGIN_ROWS });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        const method = init?.method ?? 'GET';
+        requests.push(method + ' ' + url);
+        if (method === 'POST') {
+          return new Response(hostText, { status: 413, headers: { 'content-type': 'text/plain' } });
+        }
+        return jsonResponse({ items: PLUGIN_ROWS });
+      }),
+    );
 
     renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
     expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
@@ -148,22 +157,25 @@ describe('插件包上传视图', () => {
 
   it('上传中在页内任务卡提供取消入口', async () => {
     let aborted = false;
-    vi.stubGlobal('fetch', vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-      if ((init?.method ?? 'GET') !== 'POST') {
-        return Promise.resolve(jsonResponse({ items: PLUGIN_ROWS }));
-      }
-      return new Promise<Response>((_resolve, reject) => {
-        const stop = (): void => {
-          aborted = true;
-          reject(new DOMException('Aborted', 'AbortError'));
-        };
-        if (init?.signal?.aborted === true) {
-          stop();
-          return;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        if ((init?.method ?? 'GET') !== 'POST') {
+          return Promise.resolve(jsonResponse({ items: PLUGIN_ROWS }));
         }
-        init?.signal?.addEventListener('abort', stop, { once: true });
-      });
-    }));
+        return new Promise<Response>((_resolve, reject) => {
+          const stop = (): void => {
+            aborted = true;
+            reject(new DOMException('Aborted', 'AbortError'));
+          };
+          if (init?.signal?.aborted === true) {
+            stop();
+            return;
+          }
+          init?.signal?.addEventListener('abort', stop, { once: true });
+        });
+      }),
+    );
 
     renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
     expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();

@@ -3,7 +3,10 @@ import { apiRequest } from '@/lib/api/client';
 import { ApiError } from '@/lib/errors';
 
 function stubResponse(response: Response): void {
-  vi.stubGlobal('fetch', vi.fn(async () => response));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => response),
+  );
 }
 
 async function failureOf(path: string): Promise<ApiError> {
@@ -22,17 +25,22 @@ afterEach(() => {
 
 describe('管理 API 失败形状', () => {
   it('problem+json 保留 code、traceId 与 details', async () => {
-    stubResponse(new Response(JSON.stringify({
-      type: 'https://httpstatuses.io/400',
-      title: 'Bad Request',
-      status: 400,
-      detail: 'The plugin was not found.',
-      instance: '/furion/plugins/missing',
-      code: 'plugin.not_found',
-      pluginId: 'furion-sandbox',
-      traceId: 'trace-1',
-      details: { field: 'id' }
-    }), { status: 400, headers: { 'content-type': 'application/problem+json; charset=utf-8' } }));
+    stubResponse(
+      new Response(
+        JSON.stringify({
+          type: 'https://httpstatuses.io/400',
+          title: 'Bad Request',
+          status: 400,
+          detail: 'The plugin was not found.',
+          instance: '/furion/plugins/missing',
+          code: 'plugin.not_found',
+          pluginId: 'furion-sandbox',
+          traceId: 'trace-1',
+          details: { field: 'id' },
+        }),
+        { status: 400, headers: { 'content-type': 'application/problem+json; charset=utf-8' } },
+      ),
+    );
 
     const error = await failureOf('plugins/missing');
     expect(error.kind).toBe('problem');
@@ -44,10 +52,12 @@ describe('管理 API 失败形状', () => {
   });
 
   it('content-type 不是 json 但 body 含 code 时仍按 problem 处理', async () => {
-    stubResponse(new Response(JSON.stringify({ code: 'plugin.reload_failed', detail: 'reload failed' }), {
-      status: 400,
-      headers: { 'content-type': 'text/plain' }
-    }));
+    stubResponse(
+      new Response(JSON.stringify({ code: 'plugin.reload_failed', detail: 'reload failed' }), {
+        status: 400,
+        headers: { 'content-type': 'text/plain' },
+      }),
+    );
 
     const error = await failureOf('plugins/demo/reload');
     expect(error.kind).toBe('problem');
@@ -81,14 +91,19 @@ describe('管理 API 失败形状', () => {
 
   it('原生 ValidationProblemDetails 没有 code 时按 problem 处理并保留 errors', async () => {
     const errors = {
-      Fingerprint: ['Fingerprint must contain exactly 64 hexadecimal characters.']
+      Fingerprint: ['Fingerprint must contain exactly 64 hexadecimal characters.'],
     };
-    stubResponse(new Response(JSON.stringify({
-      type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
-      title: 'One or more validation errors occurred.',
-      status: 400,
-      errors
-    }), { status: 400, headers: { 'content-type': 'application/problem+json' } }));
+    stubResponse(
+      new Response(
+        JSON.stringify({
+          type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+          title: 'One or more validation errors occurred.',
+          status: 400,
+          errors,
+        }),
+        { status: 400, headers: { 'content-type': 'application/problem+json' } },
+      ),
+    );
 
     const error = await failureOf('plugins/trusted-authors');
     expect(error.kind).toBe('problem');
@@ -99,13 +114,18 @@ describe('管理 API 失败形状', () => {
   });
 
   it('409 信任拒绝按 fingerprint 与 pluginId 识别', async () => {
-    stubResponse(new Response(JSON.stringify({
-      pluginId: 'demo',
-      fingerprint: 'A'.repeat(64),
-      signer: 'Furion',
-      code: 'plugin.trust_untrusted',
-      message: 'The package author is not trusted.'
-    }), { status: 409, headers: { 'content-type': 'application/json' } }));
+    stubResponse(
+      new Response(
+        JSON.stringify({
+          pluginId: 'demo',
+          fingerprint: 'A'.repeat(64),
+          signer: 'Furion',
+          code: 'plugin.trust_untrusted',
+          message: 'The package author is not trusted.',
+        }),
+        { status: 409, headers: { 'content-type': 'application/json' } },
+      ),
+    );
 
     const error = await failureOf('plugins');
     expect(error.kind).toBe('trust');
@@ -116,12 +136,17 @@ describe('管理 API 失败形状', () => {
   });
 
   it('409 保留身份拒绝按 reason 与 pluginId 识别', async () => {
-    stubResponse(new Response(JSON.stringify({
-      pluginId: 'furion-demo',
-      reason: 'reservedPrefix',
-      code: 'plugin.id_reserved',
-      message: 'The plugin identity is reserved.'
-    }), { status: 409, headers: { 'content-type': 'application/json' } }));
+    stubResponse(
+      new Response(
+        JSON.stringify({
+          pluginId: 'furion-demo',
+          reason: 'reservedPrefix',
+          code: 'plugin.id_reserved',
+          message: 'The plugin identity is reserved.',
+        }),
+        { status: 409, headers: { 'content-type': 'application/json' } },
+      ),
+    );
 
     const error = await failureOf('plugins');
     expect(error.kind).toBe('identity');
@@ -131,12 +156,17 @@ describe('管理 API 失败形状', () => {
   });
 
   it('非 409 的 JSON 即使带 pluginId 与 fingerprint 也不误判为 trust', async () => {
-    stubResponse(new Response(JSON.stringify({
-      pluginId: 'demo',
-      fingerprint: 'A'.repeat(64),
-      code: 'plugin.not_found',
-      detail: 'not installed'
-    }), { status: 400, headers: { 'content-type': 'application/problem+json' } }));
+    stubResponse(
+      new Response(
+        JSON.stringify({
+          pluginId: 'demo',
+          fingerprint: 'A'.repeat(64),
+          code: 'plugin.not_found',
+          detail: 'not installed',
+        }),
+        { status: 400, headers: { 'content-type': 'application/problem+json' } },
+      ),
+    );
 
     const error = await failureOf('plugins');
     expect(error.kind).toBe('problem');
@@ -145,10 +175,12 @@ describe('管理 API 失败形状', () => {
   });
 
   it('带 body 的重启失败 503 保留 failureReason', async () => {
-    stubResponse(new Response(JSON.stringify({ restarted: false, failureReason: 'The new host process did not start.' }), {
-      status: 503,
-      headers: { 'content-type': 'application/json' }
-    }));
+    stubResponse(
+      new Response(JSON.stringify({ restarted: false, failureReason: 'The new host process did not start.' }), {
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
 
     const error = await failureOf('host/restart');
     expect(error.kind).toBe('problem');
@@ -158,10 +190,12 @@ describe('管理 API 失败形状', () => {
 
   it('设置写入 503 保留后端 note 供界面展示未应用原因', async () => {
     const note = 'The runtime configuration writer is not available; the change was not applied.';
-    stubResponse(new Response(JSON.stringify({ key: 'Furion:RoutePrefix', changed: false, note }), {
-      status: 503,
-      headers: { 'content-type': 'application/json' }
-    }));
+    stubResponse(
+      new Response(JSON.stringify({ key: 'Furion:RoutePrefix', changed: false, note }), {
+        status: 503,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
 
     const error = await failureOf('settings/Furion%3ARoutePrefix');
     expect(error.kind).toBe('problem');

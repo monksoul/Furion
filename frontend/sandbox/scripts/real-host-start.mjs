@@ -15,7 +15,7 @@ const hostUrl = (process.env.FURION_HOST_URL ?? `http://127.0.0.1:${port}`).repl
 const configuration = process.env.FURION_HOST_CONFIGURATION ?? 'Debug';
 const tfm = process.env.FURION_HOST_TFM ?? 'net11.0';
 const dataDir = path.resolve(
-  process.env.FURION_REAL_HOST_DATA_DIR ?? path.join(os.tmpdir(), 'furion-real-host', `data-${port}`)
+  process.env.FURION_REAL_HOST_DATA_DIR ?? path.join(os.tmpdir(), 'furion-real-host', `data-${port}`),
 );
 const installDir = path.join(dataDir, 'plugins');
 const hostDll = path.join(hostProject, 'bin', configuration, tfm, 'Furion.Samples.Host.dll');
@@ -26,7 +26,9 @@ const adminCopyPath = path.join(dataDir, 'real-host-admin.json');
 const statePath = path.join(dataDir, 'real-host-state.json');
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log('node scripts/real-host-start.mjs  —  启动示例宿主并等待控制台就绪 (env: FURION_HOST_PORT/FURION_PREFIX/FURION_REAL_HOST_DATA_DIR)');
+  console.log(
+    'node scripts/real-host-start.mjs  —  启动示例宿主并等待控制台就绪 (env: FURION_HOST_PORT/FURION_PREFIX/FURION_REAL_HOST_DATA_DIR)',
+  );
   process.exit(0);
 }
 
@@ -39,8 +41,10 @@ function normalizePrefix(value) {
 
 if (!fs.existsSync(hostDll)) {
   console.error(
-    'REAL_HOST_BUILD_MISSING: ' + hostDll +
-    '\n先构建示例宿主：dotnet build backend/samples/Furion.Samples.Host -c ' + configuration
+    'REAL_HOST_BUILD_MISSING: ' +
+      hostDll +
+      '\n先构建示例宿主：dotnet build backend/samples/Furion.Samples.Host -c ' +
+      configuration,
   );
   process.exit(2);
 }
@@ -56,8 +60,11 @@ async function existingHostRunning() {
 
 if (await existingHostRunning()) {
   console.error(
-    'REAL_HOST_PORT_IN_USE: ' + hostUrl + prefix + ' 已有宿主响应；' +
-    '\nPlaywright 的 reuseExistingServer 会直接复用；手工运行前请先停掉旧宿主（或改用其他 FURION_HOST_PORT）。'
+    'REAL_HOST_PORT_IN_USE: ' +
+      hostUrl +
+      prefix +
+      ' 已有宿主响应；' +
+      '\nPlaywright 的 reuseExistingServer 会直接复用；手工运行前请先停掉旧宿主（或改用其他 FURION_HOST_PORT）。',
   );
   process.exit(2);
 }
@@ -73,7 +80,7 @@ const env = {
   ASPNETCORE_URLS: hostUrl,
   Furion__RoutePrefix: prefix,
   Furion__PluginHost__DataDirectory: dataDir,
-  Furion__PluginHost__InstallDirectory: installDir
+  Furion__PluginHost__InstallDirectory: installDir,
 };
 if (process.env.FURION_TRUST_POLICY) {
   env.Furion__PluginHost__PackageTrustPolicy = process.env.FURION_TRUST_POLICY;
@@ -84,7 +91,7 @@ console.log(`REAL_HOST_STARTING url=${hostUrl} prefix=${prefix} dataDir=${dataDi
 const child = spawn('dotnet', [hostDll], {
   cwd: hostProject,
   env,
-  stdio: ['ignore', 'pipe', 'pipe']
+  stdio: ['ignore', 'pipe', 'pipe'],
 });
 
 const tail = [];
@@ -168,14 +175,18 @@ try {
     identityDataDir,
     initialAdminPath: fs.existsSync(adminCopyPath)
       ? adminCopyPath
-      : (fs.existsSync(initialAdminPath) ? initialAdminPath : null),
+      : fs.existsSync(initialAdminPath)
+        ? initialAdminPath
+        : null,
     trustPolicy: process.env.FURION_TRUST_POLICY ?? null,
     environment: env.ASPNETCORE_ENVIRONMENT,
     pid: child.pid,
-    startedAt: new Date().toISOString()
+    startedAt: new Date().toISOString(),
   };
   fs.writeFileSync(statePath, JSON.stringify(state, null, 2), 'utf8');
-  console.log(`REAL_HOST_READY url=${hostUrl} prefix=${prefix} state=${statePath} initialAdmin=${state.initialAdminPath ?? '<none>'}`);
+  console.log(
+    `REAL_HOST_READY url=${hostUrl} prefix=${prefix} state=${statePath} initialAdmin=${state.initialAdminPath ?? '<none>'}`,
+  );
 } catch (error) {
   console.error('REAL_HOST_START_FAILED: ' + (error instanceof Error ? error.message : String(error)));
   console.error(tail.slice(-40).join('\n'));

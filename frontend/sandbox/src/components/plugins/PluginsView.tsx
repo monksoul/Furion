@@ -51,7 +51,11 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const isDetail = parsed.view === 'detail' && selectedId !== null;
   const isUpgrade = parsed.view === 'upgrade';
   const isTaskView = parsed.view === 'install' || isUpgrade;
-  const isTabView = parsed.view === 'list' || parsed.view === 'trusted-authors' || parsed.view === 'audits' || parsed.view === 'attention';
+  const isTabView =
+    parsed.view === 'list' ||
+    parsed.view === 'trusted-authors' ||
+    parsed.view === 'audits' ||
+    parsed.view === 'attention';
   const tabValue = isDetail ? 'list' : isTabView ? parsed.view : '';
 
   const select = (pluginId: string): void => {
@@ -75,7 +79,7 @@ export function PluginsView({ locale }: PluginsViewProps) {
     { value: 'list', label: t('views.list') },
     { value: 'trusted-authors', label: t('trustedAuthors') },
     ...(canView ? [{ value: 'audits', label: t('audits.title') }] : []),
-    { value: 'attention', label: attentionT('title') }
+    { value: 'attention', label: attentionT('title') },
   ];
 
   const detail = isDetail ? (
@@ -84,19 +88,22 @@ export function PluginsView({ locale }: PluginsViewProps) {
       pluginId={selectedId}
       locale={locale}
       action={action}
-      onActionHandled={() => { writeQuery((next) => next.delete('action'), 'replace'); }}
+      onActionHandled={() => {
+        writeQuery((next) => next.delete('action'), 'replace');
+      }}
       onBack={backToList}
     />
   ) : null;
 
-  const installButton = !isTaskView && canInstall ? (
-    <Button
-      label={t('install')}
-      variant="primary"
-      icon={<Icon icon={Plus} size="sm" />}
-      onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=install'))}
-    />
-  ) : undefined;
+  const installButton =
+    !isTaskView && canInstall ? (
+      <Button
+        label={t('install')}
+        variant="primary"
+        icon={<Icon icon={Plus} size="sm" />}
+        onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=install'))}
+      />
+    ) : undefined;
 
   const selectionHint = <PluginsWorkspaceOverview locale={locale} />;
 
@@ -136,27 +143,35 @@ export function PluginsView({ locale }: PluginsViewProps) {
         title={t('title')}
         description={t('subtitle')}
         actions={desktop && !isTaskView && canInstall ? installButton : undefined}
-        start={dualPane ? (
-          <PluginsListPanel variant="panel" selectedId={selectedId} onSelect={select} />
-        ) : undefined}
-        headerExtra={(
+        start={dualPane ? <PluginsListPanel variant="panel" selectedId={selectedId} onSelect={select} /> : undefined}
+        headerExtra={
           <VStack gap={2} width="100%">
             <HStack width="100%" justify="between" vAlign="center" wrap="wrap" gap={2}>
               <QueryTabs label={t('title')} value={tabValue} tabs={tabs} />
               {!desktop && !isTaskView ? installButton : null}
             </HStack>
             {parsed.unknown ? (
-              <QueryViewNotice titleKey="common.noticeUnknownView" descriptionKey="common.noticeUnknownViewDescription" />
+              <QueryViewNotice
+                titleKey="common.noticeUnknownView"
+                descriptionKey="common.noticeUnknownViewDescription"
+              />
             ) : null}
             {detailMissingId ? (
-              <QueryViewNotice titleKey="plugins.noticeDetailIdMissing" descriptionKey="plugins.noticeDetailIdMissingDescription" />
+              <QueryViewNotice
+                titleKey="plugins.noticeDetailIdMissing"
+                descriptionKey="plugins.noticeDetailIdMissingDescription"
+              />
             ) : null}
           </VStack>
-        )}
+        }
       >
         {!dualPane && parsed.view === 'list' ? (
-          <Section variant="transparent" padding={4}>{content}</Section>
-        ) : content}
+          <Section variant="transparent" padding={4}>
+            {content}
+          </Section>
+        ) : (
+          content
+        )}
       </PageLayout>
     </CapabilityGate>
   );

@@ -5,7 +5,7 @@ import zhCN from '../../messages/zh-CN.json';
 function flatten(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return [prefix];
   return Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
-    flatten(child, prefix.length > 0 ? prefix + '.' + key : key)
+    flatten(child, prefix.length > 0 ? prefix + '.' + key : key),
   );
 }
 
@@ -38,7 +38,7 @@ const NEW_KEYS = [
   'plugins.attention.healthCheckName',
   'plugins.attention.healthCheckStatus',
   'plugins.attention.healthCheckDescription',
-  'plugins.attention.healthCheckDuration'
+  'plugins.attention.healthCheckDuration',
 ];
 
 describe('i18n 文案完整性', () => {

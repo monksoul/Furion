@@ -7,7 +7,12 @@ import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
-const LEDGER_PATHS = ['/plugins/pending-restarts', '/plugins/pending-cleanup', '/plugins/cleanup-dead-letters', '/plugins/residue'];
+const LEDGER_PATHS = [
+  '/plugins/pending-restarts',
+  '/plugins/pending-cleanup',
+  '/plugins/cleanup-dead-letters',
+  '/plugins/residue',
+];
 
 const EMPTY_LEDGERS = LEDGER_PATHS.map((path) => ({ path, body: [] }));
 
@@ -17,30 +22,46 @@ const PAGE_FIXTURE = {
   deadLetters: [
     { pluginId: 'dead-a', attempts: 3 },
     { pluginId: 'dead-b', attempts: 1 },
-    { pluginId: 'dead-c', attempts: 5 }
+    { pluginId: 'dead-c', attempts: 5 },
   ],
   residue: [
     { pluginId: 'res-clean', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
-    { pluginId: 'res-noload', status: 'no-load-context', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
-    { pluginId: 'res-restart', status: 'restart-pending', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
+    {
+      pluginId: 'res-noload',
+      status: 'no-load-context',
+      staleBackup: false,
+      leaks: [],
+      probes: [],
+      suspectedCauses: [],
+    },
+    {
+      pluginId: 'res-restart',
+      status: 'restart-pending',
+      staleBackup: false,
+      leaks: [],
+      probes: [],
+      suspectedCauses: [],
+    },
     { pluginId: 'res-leak', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
-    { pluginId: 'res-stale', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] }
-  ]
+    { pluginId: 'res-stale', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] },
+  ],
 };
 
-const PAGE_TOTAL = summarizeAttention(buildAttentionItems({
-  restarts: PAGE_FIXTURE.restarts,
-  cleanup: PAGE_FIXTURE.cleanup,
-  deadLetters: PAGE_FIXTURE.deadLetters,
-  residue: PAGE_FIXTURE.residue
-})).total;
+const PAGE_TOTAL = summarizeAttention(
+  buildAttentionItems({
+    restarts: PAGE_FIXTURE.restarts,
+    cleanup: PAGE_FIXTURE.cleanup,
+    deadLetters: PAGE_FIXTURE.deadLetters,
+    residue: PAGE_FIXTURE.residue,
+  }),
+).total;
 
 function fixtureRoutes(): { path: string; body: unknown }[] {
   return [
     { path: '/plugins/pending-restarts', body: PAGE_FIXTURE.restarts },
     { path: '/plugins/pending-cleanup', body: PAGE_FIXTURE.cleanup },
     { path: '/plugins/cleanup-dead-letters', body: PAGE_FIXTURE.deadLetters },
-    { path: '/plugins/residue', body: PAGE_FIXTURE.residue }
+    { path: '/plugins/residue', body: PAGE_FIXTURE.residue },
   ];
 }
 
@@ -58,7 +79,10 @@ describe('插件待处理页', () => {
   });
 
   it('加载中显示骨架，四个区块标题始终可见', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
     expect(screen.getByRole('heading', { name: zhCN.plugins.attention.pendingRestarts })).toBeInTheDocument();
@@ -74,7 +98,7 @@ describe('插件待处理页', () => {
       { path: '/plugins/pending-restarts', body: { code: 'server_error' }, status: 500 },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
-      { path: '/plugins/residue', body: [] }
+      { path: '/plugins/residue', body: [] },
     ]);
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
@@ -121,7 +145,9 @@ describe('插件待处理页', () => {
 
     expect(screen.getByText('3 次失败')).toBeInTheDocument();
     expect(screen.getAllByText(zhCN.plugins.attention.cleanupBlockedHint).length).toBeGreaterThan(0);
-    expect((await screen.findAllByRole('button', { name: zhCN.plugins.attention.deadLetterDiagnostics })).length).toBe(3);
+    expect((await screen.findAllByRole('button', { name: zhCN.plugins.attention.deadLetterDiagnostics })).length).toBe(
+      3,
+    );
 
     expect(screen.getByText(zhCN.plugins.attention.statusClean)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.residueMeaningClean)).toBeInTheDocument();
@@ -133,7 +159,9 @@ describe('插件待处理页', () => {
     expect(screen.getByText(zhCN.plugins.attention.residueMeaningLeakSuspected)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.staleBackup)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.staleBackupHint)).toBeInTheDocument();
-    expect((await screen.findAllByRole('button', { name: zhCN.plugins.attention.viewResidueDiagnostics })).length).toBe(2);
+    expect((await screen.findAllByRole('button', { name: zhCN.plugins.attention.viewResidueDiagnostics })).length).toBe(
+      2,
+    );
   });
 
   it('没有 host.restart 权限时不渲染立即重启入口', async () => {

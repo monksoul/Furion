@@ -7,11 +7,13 @@ import {
   resolveCredentials,
   signInPage,
   test,
-  waitForConsoleReady
+  waitForConsoleReady,
 } from './fixtures';
 
 const SKIP_REASON =
-  '当前宿主前缀为 ' + prefix + '；非默认前缀专项需要以 FURION_PREFIX=/admin FURION_HOST_PORT=5121 启动宿主（node scripts/real-host-start.mjs 会用隔离临时数据目录），再用同一组环境变量运行 Playwright';
+  '当前宿主前缀为 ' +
+  prefix +
+  '；非默认前缀专项需要以 FURION_PREFIX=/admin FURION_HOST_PORT=5121 启动宿主（node scripts/real-host-start.mjs 会用隔离临时数据目录），再用同一组环境变量运行 Playwright';
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -72,7 +74,7 @@ test.describe('非默认 RoutePrefix 专项', () => {
     const movedPaths = [
       hostUrl + '/zh-CN/login/',
       hostUrl + '/',
-      hostUrl + (prefix === '/admin' ? '/furion' : '/admin') + '/zh-CN/login/'
+      hostUrl + (prefix === '/admin' ? '/furion' : '/admin') + '/zh-CN/login/',
     ];
     for (const path of movedPaths) {
       const response = await request.get(path);
@@ -90,10 +92,9 @@ test.describe('非默认 RoutePrefix 专项', () => {
   test('前缀下宿主根按语言重定向到控制台', async ({ page, session }) => {
     await signInPage(page, session);
     await page.goto(hostUrl + prefix + '/', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(
-      new RegExp(escapeRegExp(hostUrl + prefix) + '/(zh-CN|en)/overview/'),
-      { timeout: 30_000 }
-    );
+    await expect(page).toHaveURL(new RegExp(escapeRegExp(hostUrl + prefix) + '/(zh-CN|en)/overview/'), {
+      timeout: 30_000,
+    });
     await waitForConsoleReady(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('总览');
   });

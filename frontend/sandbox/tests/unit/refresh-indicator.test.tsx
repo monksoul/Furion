@@ -14,7 +14,7 @@ describe('刷新提示', () => {
         <AsyncSection isLoading={false} isValidating hasData error={null}>
           <div>健康检查</div>
         </AsyncSection>
-      </PageLayout>
+      </PageLayout>,
     );
 
     await waitFor(() => expect(screen.getAllByText('正在刷新')).toHaveLength(1));
@@ -24,7 +24,7 @@ describe('刷新提示', () => {
     renderWithIntl(
       <AsyncSection isLoading={false} isValidating hasData error={null}>
         <div>正文</div>
-      </AsyncSection>
+      </AsyncSection>,
     );
 
     await waitFor(() => expect(screen.getAllByText('正在刷新')).toHaveLength(1));

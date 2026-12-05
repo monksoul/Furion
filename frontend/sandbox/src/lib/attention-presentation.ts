@@ -50,7 +50,7 @@ function healthStatusKey(status: string): 'healthy' | 'degraded' | 'unhealthy' |
 export function attentionPresentation(
   kind: AttentionKind,
   status: string | null,
-  reason: string | null = null
+  reason: string | null = null,
 ): AttentionPresentation {
   switch (kind) {
     case 'health': {
@@ -64,7 +64,7 @@ export function attentionPresentation(
         tone: healthDotTone(value),
         icon: AlertTriangle,
         action: 'open-health',
-        restartable: false
+        restartable: false,
       };
     }
     case 'residue': {
@@ -78,7 +78,7 @@ export function attentionPresentation(
         tone: residue.tone,
         icon: PackageX,
         action: 'open-residue',
-        restartable: false
+        restartable: false,
       };
     }
     case 'pending-restart': {
@@ -92,7 +92,7 @@ export function attentionPresentation(
         tone: 'warning',
         icon: RotateCcw,
         action: 'view-pending',
-        restartable: true
+        restartable: true,
       };
     }
     case 'cleanup-blocked':
@@ -105,7 +105,7 @@ export function attentionPresentation(
         tone: 'error',
         icon: Trash2,
         action: 'view-pending',
-        restartable: false
+        restartable: false,
       };
     default:
       return {
@@ -117,7 +117,7 @@ export function attentionPresentation(
         tone: 'neutral',
         icon: Trash2,
         action: 'view-pending',
-        restartable: false
+        restartable: false,
       };
   }
 }

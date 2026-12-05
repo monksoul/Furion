@@ -6,14 +6,14 @@ export {
   clearPluginHealth,
   refreshAttentionSurfaces,
   refreshHealthSurfaces,
-  refreshPluginSurfaces
+  refreshPluginSurfaces,
 } from '@/lib/api/invalidation';
 export {
   useApproveAuthorMutation,
   useChangePassword,
   useLifecycleMutation,
   useRevokeAuthorMutation,
-  useSettingsMutation
+  useSettingsMutation,
 } from '@/lib/api/mutations';
 export { useAuthProviders, useBootstrap } from './queries/bootstrap';
 export { useHostHealth, usePluginHealth, usePluginHealthList } from './queries/health';
@@ -27,7 +27,7 @@ export {
   usePluginDetail,
   usePlugins,
   useResidue,
-  useTrustedAuthors
+  useTrustedAuthors,
 } from './queries/plugins';
 export { fetchSessionAccount } from './queries/session';
 export { useEventCaptureEnabled, useSettings, type SettingsReadOptions } from './queries/settings';

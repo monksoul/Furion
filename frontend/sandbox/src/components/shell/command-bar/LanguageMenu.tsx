@@ -17,10 +17,8 @@ export interface LanguageMenuProps {
 /** 语言菜单 */
 export function LanguageMenu({ locale }: LanguageMenuProps) {
   const t = useTranslations('commandBar');
-  const items = languageOptions(
-    { zh: t('languageZh'), en: t('languageEn') },
-    locale,
-    (target) => switchLocale(locale, target)
+  const items = languageOptions({ zh: t('languageZh'), en: t('languageEn') }, locale, (target) =>
+    switchLocale(locale, target),
   );
   return (
     <DropdownMenu
@@ -30,7 +28,7 @@ export function LanguageMenu({ locale }: LanguageMenuProps) {
         variant: 'ghost',
         size: 'sm',
         tooltip: t('language'),
-        icon: <Icon icon={Languages} size="sm" />
+        icon: <Icon icon={Languages} size="sm" />,
       }}
       items={items}
     />

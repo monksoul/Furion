@@ -7,8 +7,13 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
 
 async function expectNoBlockingViolations(page: Page, label: string): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(tags).analyze();
-  const blocking = result.violations.filter((violation) => violation.impact === 'critical' || violation.impact === 'serious');
-  expect(blocking, label + ' 可访问性违规：' + blocking.map((item) => item.id + ':' + item.nodes.length).join(',')).toEqual([]);
+  const blocking = result.violations.filter(
+    (violation) => violation.impact === 'critical' || violation.impact === 'serious',
+  );
+  expect(
+    blocking,
+    label + ' 可访问性违规：' + blocking.map((item) => item.id + ':' + item.nodes.length).join(','),
+  ).toEqual([]);
 }
 
 const consoleViews = [
@@ -26,7 +31,7 @@ const consoleViews = [
   'zh-CN/observe/?view=discovery',
   'zh-CN/observe/?view=metrics',
   'zh-CN/account/',
-  'zh-CN/about/'
+  'zh-CN/about/',
 ];
 
 test('登录页无 critical/serious 可访问性问题', async ({ page }) => {
@@ -58,12 +63,18 @@ test('覆盖层无 critical/serious 可访问性问题', async ({ page }) => {
   await expectNoBlockingViolations(page, 'command-palette');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /任务|Tasks/ }).first().click();
+  await page
+    .getByRole('button', { name: /任务|Tasks/ })
+    .first()
+    .click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectNoBlockingViolations(page, 'task-tray');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: /待处理|Attention/ }).first().click();
+  await page
+    .getByRole('button', { name: /待处理|Attention/ })
+    .first()
+    .click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectNoBlockingViolations(page, 'attention-drawer');
   await page.keyboard.press('Escape');
@@ -77,7 +88,7 @@ test('错误页无 critical/serious 可访问性问题', async ({ page }) => {
   await mockConsole(page, { permissions: [] });
   await page.goto('zh-CN/plugins/', { waitUntil: 'domcontentloaded' });
   await waitForConsoleShell(page);
-  await expect(page.getByText('无权访问')).toBeVisible();
+  await expect(page.getByText('无权访问', { exact: true })).toBeVisible();
   await expectNoBlockingViolations(page, 'forbidden-inline');
 
   const response = await page.goto('zh-CN/unknown-route/', { waitUntil: 'domcontentloaded' });
@@ -97,7 +108,7 @@ test('深色模式与移动端无 critical/serious 可访问性问题', async ({
     { path: 'zh-CN/plugins/?view=detail&id=demo', markers: (page) => [page.getByText('示例插件')] },
     { path: 'zh-CN/observe/?view=logs', markers: (page) => [page.getByText('示例日志')] },
     { path: 'zh-CN/runtime/?view=config', markers: (page) => [page.getByText('Furion:PluginHost:InstallDirectory')] },
-    { path: 'zh-CN/account/', markers: (page) => [page.getByRole('heading', { name: 'Furion Admin' })] }
+    { path: 'zh-CN/account/', markers: (page) => [page.getByRole('heading', { name: 'Furion Admin' })] },
   ];
   for (const view of views) {
     await openConsole(page, view.path, { theme: 'dark' });

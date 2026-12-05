@@ -15,7 +15,7 @@ import { DOCS_URL } from '@/lib/constants';
 const DOCS_LINK = {
   href: DOCS_URL,
   target: '_blank',
-  rel: 'noopener noreferrer'
+  rel: 'noopener noreferrer',
 } as const;
 
 /** 文档与资源区块 */
@@ -36,9 +36,13 @@ export function AboutResourcesSection() {
         <VStack gap={1}>
           <Heading level={3}>{t('license')}</Heading>
           <Text type="supporting">{t('licenseValue')}</Text>
-          <Text type="supporting" color="secondary">{t('licenseNote')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('licenseNote')}
+          </Text>
         </VStack>
-        <Text type="supporting" color="secondary">{t('openSource')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('openSource')}
+        </Text>
       </VStack>
     </PageSection>
   );

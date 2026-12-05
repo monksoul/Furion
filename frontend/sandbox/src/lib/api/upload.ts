@@ -24,7 +24,7 @@ export function uploadPackage(
   file: File,
   kind: 'install' | 'upgrade',
   options: PackageUploadOptions,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const path = kind === 'install' ? 'plugins' + packageQuery(options) : 'plugins/upgrade' + packageQuery(options);
   return apiRequest(path, {
@@ -32,6 +32,6 @@ export function uploadPackage(
     body: file,
     contentType: 'application/octet-stream',
     timeoutMs: 10 * 60_000,
-    signal
+    signal,
   });
 }

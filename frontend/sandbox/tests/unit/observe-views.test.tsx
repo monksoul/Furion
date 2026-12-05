@@ -22,7 +22,7 @@ function renderObserve(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -30,13 +30,23 @@ const NOW_UTC = '2026-01-02T03:04:05Z';
 
 function eventPage(overrides: Partial<Record<string, unknown>> = {}) {
   return {
-    items: [{ timestampUtc: NOW_UTC, pluginId: 'demo', targetPluginId: null, eventType: 'Demo.Event', level: 'information', message: '示例事件', data: null }],
+    items: [
+      {
+        timestampUtc: NOW_UTC,
+        pluginId: 'demo',
+        targetPluginId: null,
+        eventType: 'Demo.Event',
+        level: 'information',
+        message: '示例事件',
+        data: null,
+      },
+    ],
     total: 1,
     page: 1,
     pageSize: 20,
     plugins: ['demo', 'furion'],
     captureEnabled: true,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -54,7 +64,10 @@ describe('事件视图', () => {
   });
 
   it('首屏加载显示骨架', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     renderObserve(<EventsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.common.loading)).toBeInTheDocument();
@@ -63,13 +76,17 @@ describe('事件视图', () => {
   });
 
   it('请求失败显示可重试错误并在重试时重发请求', async () => {
-    const requested = stubApi([{ path: '/observability/events', body: { code: 'test.failure', detail: 'events unavailable' }, status: 500 }]);
+    const requested = stubApi([
+      { path: '/observability/events', body: { code: 'test.failure', detail: 'events unavailable' }, status: 500 },
+    ]);
     renderObserve(<EventsView locale="zh-CN" />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     const before = requested.filter((url) => url.includes('/observability/events')).length;
     await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
-    await waitFor(() => expect(requested.filter((url) => url.includes('/observability/events')).length).toBeGreaterThan(before));
+    await waitFor(() =>
+      expect(requested.filter((url) => url.includes('/observability/events')).length).toBeGreaterThan(before),
+    );
   });
 
   it('没有事件且采集开启时显示事件空态', async () => {
@@ -81,7 +98,9 @@ describe('事件视图', () => {
   });
 
   it('采集关闭时显示采集关闭空态与插件筛选说明', async () => {
-    stubApi([{ path: '/observability/events', body: eventPage({ items: [], total: 0, plugins: [], captureEnabled: false }) }]);
+    stubApi([
+      { path: '/observability/events', body: eventPage({ items: [], total: 0, plugins: [], captureEnabled: false }) },
+    ]);
     renderObserve(<EventsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.observe.noEventsCaptureDisabled)).toBeInTheDocument();
@@ -100,17 +119,35 @@ describe('事件视图', () => {
   });
 
   it('事件行以目标插件为主、发布者作次要说明', async () => {
-    stubApi([{
-      path: '/observability/events',
-      body: eventPage({
-        items: [
-          { timestampUtc: NOW_UTC, pluginId: 'furion', targetPluginId: 'demo', eventType: 'Demo.Plugin.Unloaded', level: 'information', message: '生命周期事件', data: null },
-          { timestampUtc: NOW_UTC, pluginId: 'solo', targetPluginId: null, eventType: 'Demo.Plugin.Observed', level: 'information', message: '普通事件', data: null }
-        ],
-        total: 2,
-        plugins: ['demo', 'furion', 'solo']
-      })
-    }]);
+    stubApi([
+      {
+        path: '/observability/events',
+        body: eventPage({
+          items: [
+            {
+              timestampUtc: NOW_UTC,
+              pluginId: 'furion',
+              targetPluginId: 'demo',
+              eventType: 'Demo.Plugin.Unloaded',
+              level: 'information',
+              message: '生命周期事件',
+              data: null,
+            },
+            {
+              timestampUtc: NOW_UTC,
+              pluginId: 'solo',
+              targetPluginId: null,
+              eventType: 'Demo.Plugin.Observed',
+              level: 'information',
+              message: '普通事件',
+              data: null,
+            },
+          ],
+          total: 2,
+          plugins: ['demo', 'furion', 'solo'],
+        }),
+      },
+    ]);
     renderObserve(<EventsView locale="zh-CN" />);
 
     expect(await screen.findByText('生命周期事件')).toBeInTheDocument();
@@ -152,10 +189,24 @@ describe('事件视图', () => {
   });
 
   it('负载不是合法 JSON 时降级为纯文本并给出说明', async () => {
-    stubApi([{
-      path: '/observability/events',
-      body: eventPage({ items: [{ timestampUtc: NOW_UTC, pluginId: 'demo', targetPluginId: null, eventType: 'Demo.Broken', level: 'information', message: '坏负载事件', data: '{"broken": ' }] })
-    }]);
+    stubApi([
+      {
+        path: '/observability/events',
+        body: eventPage({
+          items: [
+            {
+              timestampUtc: NOW_UTC,
+              pluginId: 'demo',
+              targetPluginId: null,
+              eventType: 'Demo.Broken',
+              level: 'information',
+              message: '坏负载事件',
+              data: '{"broken": ',
+            },
+          ],
+        }),
+      },
+    ]);
     renderObserve(<EventsView locale="zh-CN" />);
 
     await userEvent.click(await screen.findByRole('button', { name: zhCN.common.details }));
@@ -164,10 +215,24 @@ describe('事件视图', () => {
   });
 
   it('合法负载按 JSON 展示且不显示纯文本说明', async () => {
-    stubApi([{
-      path: '/observability/events',
-      body: eventPage({ items: [{ timestampUtc: NOW_UTC, pluginId: 'demo', targetPluginId: null, eventType: 'Demo.Ok', level: 'information', message: '正常负载事件', data: '{"ok":true}' }] })
-    }]);
+    stubApi([
+      {
+        path: '/observability/events',
+        body: eventPage({
+          items: [
+            {
+              timestampUtc: NOW_UTC,
+              pluginId: 'demo',
+              targetPluginId: null,
+              eventType: 'Demo.Ok',
+              level: 'information',
+              message: '正常负载事件',
+              data: '{"ok":true}',
+            },
+          ],
+        }),
+      },
+    ]);
     renderObserve(<EventsView locale="zh-CN" />);
 
     await userEvent.click(await screen.findByRole('button', { name: zhCN.common.details }));

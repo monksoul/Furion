@@ -14,17 +14,19 @@ export const PluginSlotSchema = z.enum(['unknown', 'plugin', 'admin', 'root', 'f
 export type PluginSlot = z.infer<typeof PluginSlotSchema>;
 
 /** 未筛选插件列表中的一行 */
-export const PluginRowSchema = z.object({
-  pluginId: z.string(),
-  name: z.string(),
-  version: z.string(),
-  state: PluginStateSchema,
-  source: PluginSourceSchema,
-  slot: PluginSlotSchema,
-  system: z.boolean(),
-  iconUrl: NullableText,
-  publicPath: NullableText
-}).loose();
+export const PluginRowSchema = z
+  .object({
+    pluginId: z.string(),
+    name: z.string(),
+    version: z.string(),
+    state: PluginStateSchema,
+    source: PluginSourceSchema,
+    slot: PluginSlotSchema,
+    system: z.boolean(),
+    iconUrl: NullableText,
+    publicPath: NullableText,
+  })
+  .loose();
 export type PluginRow = z.infer<typeof PluginRowSchema>;
 
 /** 插件列表响应 */
@@ -32,85 +34,101 @@ export const PluginListSchema = z.object({ items: z.array(PluginRowSchema) }).lo
 export type PluginList = z.infer<typeof PluginListSchema>;
 
 /** 详情响应中的插件身份块 */
-export const PluginIdentitySchema = z.object({
-  pluginId: z.string(),
-  name: z.string(),
-  version: z.string(),
-  state: PluginStateSchema,
-  source: PluginSourceSchema,
-  failure: NullableText
-}).loose();
+export const PluginIdentitySchema = z
+  .object({
+    pluginId: z.string(),
+    name: z.string(),
+    version: z.string(),
+    state: PluginStateSchema,
+    source: PluginSourceSchema,
+    failure: NullableText,
+  })
+  .loose();
 
 /** 详情响应中的插件简介块 */
-export const PluginAboutSchema = z.object({
-  description: NullableText,
-  author: NullableText,
-  company: NullableText,
-  contactEmail: NullableText,
-  contactUrl: NullableText,
-  license: NullableText,
-  repository: NullableText,
-  targetFurionVersion: NullableText,
-  iconUrl: NullableText,
-  homepage: NullableText
-}).loose();
+export const PluginAboutSchema = z
+  .object({
+    description: NullableText,
+    author: NullableText,
+    company: NullableText,
+    contactEmail: NullableText,
+    contactUrl: NullableText,
+    license: NullableText,
+    repository: NullableText,
+    targetFurionVersion: NullableText,
+    iconUrl: NullableText,
+    homepage: NullableText,
+  })
+  .loose();
 
 /** 详情响应中的插件部署块 */
-export const PluginDeploymentSchema = z.object({
-  shape: z.string(),
-  slot: PluginSlotSchema,
-  entry: NullableText,
-  system: z.boolean(),
-  hasFrontend: z.boolean(),
-  hasProcess: z.boolean(),
-  targetFrameworks: z.array(z.string()),
-  sharedContracts: z.array(z.string())
-}).loose();
+export const PluginDeploymentSchema = z
+  .object({
+    shape: z.string(),
+    slot: PluginSlotSchema,
+    entry: NullableText,
+    system: z.boolean(),
+    hasFrontend: z.boolean(),
+    hasProcess: z.boolean(),
+    targetFrameworks: z.array(z.string()),
+    sharedContracts: z.array(z.string()),
+  })
+  .loose();
 
 /** 插件依赖条目 */
-export const PluginDependencySchema = z.object({
-  id: z.string(),
-  constraint: z.string()
-}).loose();
+export const PluginDependencySchema = z
+  .object({
+    id: z.string(),
+    constraint: z.string(),
+  })
+  .loose();
 
 /** 插件端点条目 */
-export const PluginEndpointSchema = z.object({
-  method: z.string(),
-  path: z.string(),
-  permission: NullableText,
-  anonymous: z.boolean()
-}).loose();
+export const PluginEndpointSchema = z
+  .object({
+    method: z.string(),
+    path: z.string(),
+    permission: NullableText,
+    anonymous: z.boolean(),
+  })
+  .loose();
 
 /** 插件签名块 */
-export const PluginSignatureSchema = z.object({
-  signed: z.boolean(),
-  signer: NullableText,
-  fingerprint: NullableText,
-  signedAt: NullableText
-}).loose();
+export const PluginSignatureSchema = z
+  .object({
+    signed: z.boolean(),
+    signer: NullableText,
+    fingerprint: NullableText,
+    signedAt: NullableText,
+  })
+  .loose();
 
 /** 插件许可块 */
 export const PluginLicensingSchema = z.object({ required: z.boolean() }).loose();
 
 /** 插件根目录文档 */
-export const PluginDocumentsSchema = z.object({
-  readme: NullableText,
-  license: NullableText,
-  changelog: NullableText
-}).loose();
+export const PluginDocumentsSchema = z
+  .object({
+    readme: NullableText,
+    license: NullableText,
+    changelog: NullableText,
+  })
+  .loose();
 export type PluginDocuments = z.infer<typeof PluginDocumentsSchema>;
 
 /** 完整插件详情 */
-export const PluginDetailSchema = z.object({
-  identity: PluginIdentitySchema,
-  about: PluginAboutSchema,
-  deployment: PluginDeploymentSchema,
-  dependencies: z.array(PluginDependencySchema),
-  nugetPackages: z.record(z.string(), z.string()),
-  endpoints: z.array(PluginEndpointSchema),
-  signature: PluginSignatureSchema,
-  licensing: PluginLicensingSchema.nullable(),
-  /** 旧宿主可能缺省 */
-  documents: PluginDocumentsSchema.nullable().default(null)
-}).loose();
+export const PluginDetailSchema = z
+  .object({
+    identity: PluginIdentitySchema,
+    about: PluginAboutSchema,
+    deployment: PluginDeploymentSchema,
+    dependencies: z.array(PluginDependencySchema),
+    nugetPackages: z.record(z.string(), z.string()),
+    endpoints: z.array(PluginEndpointSchema),
+    signature: PluginSignatureSchema,
+    licensing: PluginLicensingSchema.nullable(),
+    /** 旧宿主可能缺省 */
+    documents: PluginDocumentsSchema.nullable().default(null),
+  })
+  .loose();
 export type PluginDetail = z.infer<typeof PluginDetailSchema>;

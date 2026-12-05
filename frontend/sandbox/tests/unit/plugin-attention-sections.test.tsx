@@ -10,7 +10,7 @@ const EMPTY_LEDGERS = [
   { path: '/plugins/pending-restarts', body: [] },
   { path: '/plugins/pending-cleanup', body: [] },
   { path: '/plugins/cleanup-dead-letters', body: [] },
-  { path: '/plugins/residue', body: [] }
+  { path: '/plugins/residue', body: [] },
 ];
 
 const CLEAN_RESIDUE = {
@@ -19,7 +19,7 @@ const CLEAN_RESIDUE = {
   staleBackup: false,
   leaks: [],
   probes: [],
-  suspectedCauses: []
+  suspectedCauses: [],
 };
 
 function renderView(): void {
@@ -46,8 +46,17 @@ describe('插件待处理页的四个区块', () => {
       { path: '/plugins/cleanup-dead-letters', body: [{ pluginId: 'dead-demo', attempts: 3 }] },
       {
         path: '/plugins/residue',
-        body: [{ pluginId: 'leak-demo', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }]
-      }
+        body: [
+          {
+            pluginId: 'leak-demo',
+            status: 'leak-suspected',
+            staleBackup: false,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+        ],
+      },
     ]);
     renderView();
 
@@ -64,12 +73,47 @@ describe('插件待处理页的四个区块', () => {
     expect(screen.getByText(zhCN.plugins.attention.residueMeaningLeakSuspected)).toBeInTheDocument();
   });
 
+  it('残留报告按风险排序，待重启优先于已回收', async () => {
+    stubApi([
+      { path: '/plugins/pending-restarts', body: [] },
+      { path: '/plugins/pending-cleanup', body: [] },
+      { path: '/plugins/cleanup-dead-letters', body: [] },
+      {
+        path: '/plugins/residue',
+        body: [
+          { pluginId: 'clean-demo', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
+          {
+            pluginId: 'restart-demo',
+            status: 'restart-pending',
+            staleBackup: false,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+          {
+            pluginId: 'leak-demo',
+            status: 'leak-suspected',
+            staleBackup: false,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+        ],
+      },
+    ]);
+    renderView();
+
+    await screen.findByText('clean-demo');
+    const ids = screen.getAllByText(/^(clean-demo|restart-demo|leak-demo)$/).map((element) => element.textContent);
+    expect(ids).toEqual(['leak-demo', 'restart-demo', 'clean-demo']);
+  });
+
   it('只有待重启项时 clean 残留不单独成块', async () => {
     stubApi([
       { path: '/plugins/pending-restarts', body: [{ pluginId: 'restart-demo', version: '2.0.0', reason: 'unload' }] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
-      { path: '/plugins/residue', body: [CLEAN_RESIDUE] }
+      { path: '/plugins/residue', body: [CLEAN_RESIDUE] },
     ]);
     renderView();
 
@@ -92,7 +136,7 @@ describe('插件待处理页的四个区块', () => {
       { path: '/plugins/pending-restarts', body: [] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
-      { path: '/plugins/residue', body: [CLEAN_RESIDUE] }
+      { path: '/plugins/residue', body: [CLEAN_RESIDUE] },
     ]);
     renderView();
 
@@ -106,8 +150,17 @@ describe('插件待处理页的四个区块', () => {
       { path: '/plugins/cleanup-dead-letters', body: [] },
       {
         path: '/plugins/residue',
-        body: [{ pluginId: 'restart-backup', status: 'restart-pending', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] }]
-      }
+        body: [
+          {
+            pluginId: 'restart-backup',
+            status: 'restart-pending',
+            staleBackup: true,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+        ],
+      },
     ]);
     renderView();
 
@@ -122,8 +175,10 @@ describe('插件待处理页的四个区块', () => {
       { path: '/plugins/cleanup-dead-letters', body: [] },
       {
         path: '/plugins/residue',
-        body: [{ pluginId: 'backup-demo', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] }]
-      }
+        body: [
+          { pluginId: 'backup-demo', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] },
+        ],
+      },
     ]);
     renderView();
 

@@ -8,7 +8,7 @@ import {
   OperationResultSchema,
   PluginListSchema,
   ResidueSchema,
-  type OperationResult
+  type OperationResult,
 } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
 import type { OperationEvidence, OperationReceipt } from '@/lib/tasks/receipt';
@@ -21,7 +21,7 @@ export function parseOperation(raw: unknown): OperationResult {
       status: 0,
       code: 'console.schema_mismatch',
       message: 'The operation response does not match the console contract.',
-      kind: 'schema'
+      kind: 'schema',
     });
   }
   return parsed.data;
@@ -36,7 +36,11 @@ interface OptionalRead<T> {
 }
 
 /** 读取一个可选接口 */
-async function readOptional<T>(schema: z.ZodType<T>, path: string, options: { allowNotFound?: boolean } = {}): Promise<OptionalRead<T>> {
+async function readOptional<T>(
+  schema: z.ZodType<T>,
+  path: string,
+  options: { allowNotFound?: boolean } = {},
+): Promise<OptionalRead<T>> {
   try {
     const parsed = schema.safeParse(await apiRequest<unknown>(path));
     return parsed.success ? { ok: true, value: parsed.data } : { ok: false, value: null };
@@ -49,16 +53,22 @@ async function readOptional<T>(schema: z.ZodType<T>, path: string, options: { al
 }
 
 /** 写操作后回读资源状态与待处理台账 */
-export async function readEvidence(pluginId: string | null, versionBefore: string | null, includeDetail = true): Promise<OperationEvidence | null> {
+export async function readEvidence(
+  pluginId: string | null,
+  versionBefore: string | null,
+  includeDetail = true,
+): Promise<OperationEvidence | null> {
   if (pluginId === null || pluginId.length === 0) return null;
   const encoded = encodeURIComponent(pluginId);
   const [list, detail, restarts, cleanup, deadLetters, residue] = await Promise.all([
     readOptional(PluginListSchema, '/plugins'),
-    includeDetail ? readOptional(PluginDetailSchema, '/plugins/' + encoded) : Promise.resolve<OptionalRead<never>>({ ok: false, value: null }),
+    includeDetail
+      ? readOptional(PluginDetailSchema, '/plugins/' + encoded)
+      : Promise.resolve<OptionalRead<never>>({ ok: false, value: null }),
     readOptional(z.array(PendingRestartSchema), '/plugins/pending-restarts'),
     readOptional(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'),
     readOptional(z.array(CleanupDeadLetterSchema), '/plugins/cleanup-dead-letters', { allowNotFound: true }),
-    readOptional(z.array(ResidueSchema), '/plugins/residue')
+    readOptional(z.array(ResidueSchema), '/plugins/residue'),
   ]);
   return {
     pluginId,
@@ -75,8 +85,8 @@ export async function readEvidence(pluginId: string | null, versionBefore: strin
       pendingRestarts: restarts.ok,
       pendingCleanup: cleanup.ok,
       deadLetters: deadLetters.ok,
-      residue: residue.ok
-    }
+      residue: residue.ok,
+    },
   };
 }
 
@@ -89,6 +99,6 @@ export function unconfirmedReceipt(): OperationReceipt {
     nextStepKey: 'task.receipt.refreshList',
     reason: null,
     targetVersion: null,
-    detail: null
+    detail: null,
   };
 }

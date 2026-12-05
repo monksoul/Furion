@@ -14,6 +14,6 @@ export default getRequestConfig(async () => {
   }
   return {
     locale: requested,
-    messages: requested === 'zh-CN' ? zhCN : en
+    messages: requested === 'zh-CN' ? zhCN : en,
   };
 });

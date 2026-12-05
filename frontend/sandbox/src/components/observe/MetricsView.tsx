@@ -18,7 +18,7 @@ import { ObserveToolbar } from '@/components/observe/ObserveToolbar';
 /** 图表只在客户端加载 */
 const MetricsCharts = dynamic(() => import('@/components/observe/MetricsCharts'), {
   ssr: false,
-  loading: () => <LoadingSection rows={4} compact />
+  loading: () => <LoadingSection rows={4} compact />,
 });
 
 /** 指标视图属性 */
@@ -31,7 +31,9 @@ export interface MetricsViewProps {
 function MetricRow({ label, value, locale }: { label: string; value: number; locale: string }) {
   return (
     <MetadataListItem label={label}>
-      <Text type="body" hasTabularNumbers>{formatNumber(value, locale)}</Text>
+      <Text type="body" hasTabularNumbers>
+        {formatNumber(value, locale)}
+      </Text>
     </MetadataListItem>
   );
 }
@@ -42,7 +44,9 @@ function MetricGroup({ title, description, children }: { title: string; descript
     <VStack gap={3}>
       <VStack gap={0.5}>
         <Heading level={3}>{title}</Heading>
-        <Text type="supporting" color="secondary">{description}</Text>
+        <Text type="supporting" color="secondary">
+          {description}
+        </Text>
       </VStack>
       {children}
     </VStack>
@@ -58,7 +62,9 @@ export function MetricsView({ locale }: MetricsViewProps) {
   return (
     <Section variant="transparent" padding={4}>
       <VStack gap={3} width="100%">
-        <Text type="supporting" color="secondary">{t('metricsSnapshotHint')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('metricsSnapshotHint')}
+        </Text>
         <ObserveToolbar
           label={t('metricsView')}
           refreshLabel={common('refresh')}
@@ -99,7 +105,9 @@ export function MetricsView({ locale }: MetricsViewProps) {
                   </MetadataList>
                 </MetricGroup>
                 <MetricGroup title={t('watchdog')} description={t('watchdogDescription')}>
-                  <Text type="supporting" color="secondary">{t('watchdogSamplingHint')}</Text>
+                  <Text type="supporting" color="secondary">
+                    {t('watchdogSamplingHint')}
+                  </Text>
                   <MetadataList>
                     <MetricRow label={t('timeouts')} value={data.watchdog.timeouts} locale={locale} />
                     <MetricRow label={t('activeGuards')} value={data.watchdog.activeGuards} locale={locale} />

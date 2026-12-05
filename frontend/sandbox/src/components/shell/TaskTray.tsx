@@ -51,14 +51,21 @@ export function TaskTray({ locale }: TaskTrayProps) {
         header={
           <DrawerHeader
             title={t('title')}
-            subtitle={tasks.length === 0 ? t('subtitle') : t('traySummary', { total: tasks.length, active: activeCount })}
+            subtitle={
+              tasks.length === 0 ? t('subtitle') : t('traySummary', { total: tasks.length, active: activeCount })
+            }
             onOpenChange={setOpen}
           />
         }
         content={
           <LayoutContent>
             {tasks.length === 0 ? (
-              <EmptyState title={t('empty')} description={t('emptyDescription')} icon={<Icon icon={ListTodo} size="lg" color="secondary" />} isCompact />
+              <EmptyState
+                title={t('empty')}
+                description={t('emptyDescription')}
+                icon={<Icon icon={ListTodo} size="lg" color="secondary" />}
+                isCompact
+              />
             ) : (
               <VStack gap={3}>
                 {tasks.map((task) => (
@@ -78,9 +85,13 @@ export function TaskTray({ locale }: TaskTrayProps) {
             <LayoutFooter>
               <HStack width="100%" justify="between" vAlign="center" wrap="wrap" gap={2}>
                 {hasUncancellableActive ? (
-                  <Text type="supporting" color="secondary">{t('cancelHint')}</Text>
+                  <Text type="supporting" color="secondary">
+                    {t('cancelHint')}
+                  </Text>
                 ) : (
-                  <Text type="supporting" color="secondary">{t('subtitle')}</Text>
+                  <Text type="supporting" color="secondary">
+                    {t('subtitle')}
+                  </Text>
                 )}
                 <Button
                   label={t('clearFinished')}

@@ -27,22 +27,32 @@ export function OperationReceiptView({ receipt, canRestart, onRestart }: Operati
     <VStack gap={1}>
       <Text type="body">{rootT(receipt.messageKey)}</Text>
       {receipt.caveatKey !== null ? (
-        <Text type="supporting" color="secondary">{rootT(receipt.caveatKey)}</Text>
+        <Text type="supporting" color="secondary">
+          {rootT(receipt.caveatKey)}
+        </Text>
       ) : null}
       {receipt.nextStepKey !== null ? (
-        <Text type="supporting" color="secondary">{rootT('task.nextStep')}: {rootT(receipt.nextStepKey)}</Text>
+        <Text type="supporting" color="secondary">
+          {rootT('task.nextStep')}: {rootT(receipt.nextStepKey)}
+        </Text>
       ) : null}
       {receipt.reason !== null ? (
-        <Text type="supporting" color="secondary">{rootT('task.reason')}: {rootT('plugins.attention.' + restartReasonKey(receipt.reason))}</Text>
+        <Text type="supporting" color="secondary">
+          {rootT('task.reason')}: {rootT('plugins.attention.' + restartReasonKey(receipt.reason))}
+        </Text>
       ) : null}
       {receipt.targetVersion !== null ? (
         <HStack gap={2} vAlign="center" wrap="wrap">
-          <Text type="supporting" color="secondary">{rootT('task.targetVersion')}</Text>
+          <Text type="supporting" color="secondary">
+            {rootT('task.targetVersion')}
+          </Text>
           <Text type="code">{receipt.targetVersion}</Text>
         </HStack>
       ) : null}
       {receipt.detail !== null && receipt.detail.length > 0 ? (
-        <Text type="supporting" color="secondary">{rootT('common.hostNote')}: {receipt.detail}</Text>
+        <Text type="supporting" color="secondary">
+          {rootT('common.hostNote')}: {receipt.detail}
+        </Text>
       ) : null}
       {receipt.outcome === 'pending-restart' && canRestart ? (
         <HStack gap={2}>

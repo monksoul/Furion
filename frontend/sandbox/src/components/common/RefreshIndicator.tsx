@@ -11,7 +11,9 @@ export function RefreshIndicator() {
   return (
     <HStack gap={1} vAlign="center" aria-live="polite">
       <Spinner size="sm" aria-label={t('refreshing')} />
-      <Text type="supporting" color="secondary">{t('refreshing')}</Text>
+      <Text type="supporting" color="secondary">
+        {t('refreshing')}
+      </Text>
     </HStack>
   );
 }

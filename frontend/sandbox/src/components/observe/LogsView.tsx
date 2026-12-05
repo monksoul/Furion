@@ -15,7 +15,14 @@ import { Section } from '@astryxdesign/core/Section';
 import { useLogs } from '@/lib/api/hooks';
 import { useDesktop } from '@/lib/media';
 import { levelFilterOptions } from '@/lib/observability';
-import { readPage, setQueryValue, useDebouncedValue, useQueryParams, useResetPageOnFilterChange, useUrlDraft } from '@/lib/query';
+import {
+  readPage,
+  setQueryValue,
+  useDebouncedValue,
+  useQueryParams,
+  useResetPageOnFilterChange,
+  useUrlDraft,
+} from '@/lib/query';
 import { useDocumentVisible } from '@/hooks/use-document-visible';
 import { useFocusSearch } from '@/hooks/use-focus-search';
 import { useLogLevelLabel } from '@/hooks/use-log-level-label';
@@ -64,7 +71,9 @@ export function LogsView({ locale }: LogsViewProps) {
   return (
     <Section variant="transparent" padding={4}>
       <VStack gap={3} width="100%">
-        <Text type="supporting" color="secondary">{t('logExceptionHint')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('logExceptionHint')}
+        </Text>
         <PagedBufferView
           title={t('logsTitle')}
           filters={
@@ -81,8 +90,22 @@ export function LogsView({ locale }: LogsViewProps) {
                 width={260}
                 size="sm"
               />
-              <Selector label={t('filterLevel')} isLabelHidden options={levelOptions} value={levelFilter ?? ''} onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')} width={160} size="sm" />
-              <Switch label={t('autoRefresh')} value={auto} onChange={setAuto} size="sm" labelTooltip={t('autoRefreshHint')} />
+              <Selector
+                label={t('filterLevel')}
+                isLabelHidden
+                options={levelOptions}
+                value={levelFilter ?? ''}
+                onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')}
+                width={160}
+                size="sm"
+              />
+              <Switch
+                label={t('autoRefresh')}
+                value={auto}
+                onChange={setAuto}
+                size="sm"
+                labelTooltip={t('autoRefreshHint')}
+              />
             </HStack>
           }
           refresh={{ label: common('refresh'), isRefreshing: logs.isValidating, onRefresh: () => void logs.mutate() }}
@@ -92,10 +115,16 @@ export function LogsView({ locale }: LogsViewProps) {
             error: logs.error,
             hasData: logs.data !== undefined,
             isEmpty: items.length === 0,
-            onRetry: () => void logs.mutate()
+            onRetry: () => void logs.mutate(),
           }}
           empty={
-            <EmptyState headingLevel={3} title={t('noLogs')} description={t('noLogsDescription')} icon={<Icon icon={ScrollText} size="lg" color="secondary" />} isCompact />
+            <EmptyState
+              headingLevel={3}
+              title={t('noLogs')}
+              description={t('noLogsDescription')}
+              icon={<Icon icon={ScrollText} size="lg" color="secondary" />}
+              isCompact
+            />
           }
         >
           {desktop ? (

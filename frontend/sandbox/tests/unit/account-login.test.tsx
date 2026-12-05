@@ -9,7 +9,7 @@ import { jsonResponse, stubApi } from '../support/api';
 
 vi.mock('@/components/account/navigation', () => ({
   assignLocation: vi.fn(),
-  replaceLocation: vi.fn()
+  replaceLocation: vi.fn(),
 }));
 
 const mockedReplace = vi.mocked(replaceLocation);
@@ -21,11 +21,11 @@ const LOGIN_OK = {
   tokens: {
     accessToken: 'access-token',
     refreshToken: 'refresh-token',
-    accessTokenExpiresAtUtc: FUTURE
+    accessTokenExpiresAtUtc: FUTURE,
   },
   username: 'furion',
   displayName: 'Furion Admin',
-  roles: ['admin']
+  roles: ['admin'],
 };
 
 const CURRENT_USER = {
@@ -33,7 +33,7 @@ const CURRENT_USER = {
   username: 'furion',
   displayName: 'Furion Admin',
   email: null,
-  roles: ['admin']
+  roles: ['admin'],
 };
 
 async function fillCredentials(): Promise<void> {
@@ -62,7 +62,7 @@ describe('登录页认证方式', () => {
     const requested = stubApi([
       { path: '/auth/providers', body: [PROVIDER] },
       { path: '/auth/acme-sso/login', body: LOGIN_OK },
-      { path: '/auth/me', body: CURRENT_USER }
+      { path: '/auth/me', body: CURRENT_USER },
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
@@ -81,9 +81,15 @@ describe('登录页认证方式', () => {
 
   it('认证方式加载中显示占位并保留登录标题', async () => {
     let resolveProviders: ((response: Response) => void) | null = null;
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
-      resolveProviders = resolve;
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveProviders = resolve;
+          }),
+      ),
+    );
     renderWithIntl(<LoginView locale="zh-CN" />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(zhCN.auth.title);
@@ -99,7 +105,7 @@ describe('登录页认证方式', () => {
     const requested = stubApi([
       { path: '/auth/providers', body: [PROVIDER] },
       { path: '/auth/acme-sso/login', body: LOGIN_OK },
-      { path: '/auth/me', body: CURRENT_USER }
+      { path: '/auth/me', body: CURRENT_USER },
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
     await screen.findByText('认证方式：Acme SSO');
@@ -116,8 +122,8 @@ describe('登录页认证方式', () => {
     stubApi([
       {
         path: '/auth/providers',
-        body: [PROVIDER, { pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]
-      }
+        body: [PROVIDER, { pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }],
+      },
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
@@ -136,7 +142,9 @@ describe('登录页认证方式', () => {
   });
 
   it('认证方式读取失败时显示错误与重试', async () => {
-    const requested = stubApi([{ path: '/auth/providers', status: 503, body: { code: 'identity.unavailable', detail: 'down' } }]);
+    const requested = stubApi([
+      { path: '/auth/providers', status: 503, body: { code: 'identity.unavailable', detail: 'down' } },
+    ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.errors.unavailable.message)).toBeInTheDocument();
@@ -162,14 +170,14 @@ describe('登录页失败分支', () => {
     { name: '触发限流', status: 429, code: 'identity.rate_limited', message: zhCN.auth.rateLimited },
     { name: '认证方式不存在', status: 404, code: 'identity.provider_missing', message: zhCN.auth.providerNotFound },
     { name: '身份插件故障', status: 502, code: 'identity.provider_faulted', message: zhCN.auth.providerFaulted },
-    { name: '认证服务不可用', status: 503, code: 'identity.unavailable', message: zhCN.auth.serviceUnavailable }
+    { name: '认证服务不可用', status: 503, code: 'identity.unavailable', message: zhCN.auth.serviceUnavailable },
   ] as const;
 
   for (const scenario of CASES) {
     it(scenario.name + '时留在登录页并给出对应文案', async () => {
       stubApi([
         { path: '/auth/providers', body: [PROVIDER] },
-        { path: '/auth/acme-sso/login', status: scenario.status, body: { code: scenario.code, detail: 'rejected' } }
+        { path: '/auth/acme-sso/login', status: scenario.status, body: { code: scenario.code, detail: 'rejected' } },
       ]);
       renderWithIntl(<LoginView locale="zh-CN" />);
       await screen.findByText('认证方式：Acme SSO');
@@ -183,10 +191,13 @@ describe('登录页失败分支', () => {
   }
 
   it('网络中断归类为认证服务不可用', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input).includes('/auth/providers')) return jsonResponse([PROVIDER]);
-      throw new TypeError('network down');
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input).includes('/auth/providers')) return jsonResponse([PROVIDER]);
+        throw new TypeError('network down');
+      }),
+    );
     renderWithIntl(<LoginView locale="zh-CN" />);
     await screen.findByText('认证方式：Acme SSO');
     await fillCredentials();

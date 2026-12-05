@@ -15,7 +15,7 @@ export function ThemeMenu() {
   const items = themeOptions(
     { light: t('themeLight'), dark: t('themeDark'), system: t('themeSystem') },
     theme,
-    setTheme
+    setTheme,
   );
   return (
     <DropdownMenu
@@ -25,7 +25,7 @@ export function ThemeMenu() {
         variant: 'ghost',
         size: 'sm',
         tooltip: t('theme'),
-        icon: <Icon icon={SunMoon} size="sm" />
+        icon: <Icon icon={SunMoon} size="sm" />,
       }}
       items={items}
     />

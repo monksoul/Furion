@@ -1,10 +1,4 @@
-import type {
-  CleanupDeadLetter,
-  PendingCleanup,
-  PendingRestart,
-  PluginHealth,
-  Residue
-} from '@/lib/api/schemas';
+import type { CleanupDeadLetter, PendingCleanup, PendingRestart, PluginHealth, Residue } from '@/lib/api/schemas';
 import { attentionSeverity, type AttentionKind, type AttentionSeverity } from '@/lib/attention-presentation';
 
 /** 待处理队列中的一项可操作事项 */
@@ -78,7 +72,7 @@ function healthItems(health: readonly PluginHealth[]): AttentionItem[] {
       severity: attentionSeverity('health', entry.status),
       pluginId: entry.pluginId,
       status: entry.status,
-      reason: null
+      reason: null,
     }));
 }
 
@@ -94,7 +88,7 @@ function residueItems(residue: readonly Residue[]): AttentionItem[] {
         severity: attentionSeverity('residue', status),
         pluginId: entry.pluginId,
         status,
-        reason: null
+        reason: null,
       };
     });
 }
@@ -107,7 +101,7 @@ function restartItems(restarts: readonly PendingRestart[]): AttentionItem[] {
     severity: attentionSeverity('pending-restart', entry.reason),
     pluginId: entry.pluginId,
     status: entry.reason,
-    reason: entry.reason
+    reason: entry.reason,
   }));
 }
 
@@ -119,7 +113,7 @@ function cleanupItems(cleanup: readonly PendingCleanup[]): AttentionItem[] {
     severity: attentionSeverity('pending-cleanup', null),
     pluginId: entry.pluginId,
     status: null,
-    reason: null
+    reason: null,
   }));
 }
 
@@ -131,7 +125,7 @@ function cleanupBlockedItems(deadLetters: readonly CleanupDeadLetter[]): Attenti
     severity: attentionSeverity('cleanup-blocked', null),
     pluginId: entry.pluginId,
     status: null,
-    reason: null
+    reason: null,
   }));
 }
 
@@ -142,7 +136,7 @@ export function buildAttentionItems(sources: AttentionSources): AttentionItem[] 
     ...residueItems(sources.residue ?? []),
     ...restartItems(sources.restarts ?? []),
     ...cleanupBlockedItems(sources.deadLetters ?? []),
-    ...cleanupItems(sources.cleanup ?? [])
+    ...cleanupItems(sources.cleanup ?? []),
   ].sort((left, right) => left.severity - right.severity || left.pluginId.localeCompare(right.pluginId));
 }
 
@@ -154,7 +148,7 @@ export function summarizeAttention(items: readonly Pick<AttentionItem, 'kind'>[]
     pendingCleanup: 0,
     cleanupBlocked: 0,
     residue: 0,
-    healthFailures: 0
+    healthFailures: 0,
   };
   for (const item of items) {
     switch (item.kind) {
@@ -179,9 +173,11 @@ export function summarizeAttention(items: readonly Pick<AttentionItem, 'kind'>[]
 
 /** 四个台账是否都没有待处理项 */
 export function isLedgerAttentionClear(ledgers: AttentionLedgers): boolean {
-  return ledgers.restarts.length === 0
-    && ledgers.cleanup.length === 0
-    && ledgers.deadLetters.length === 0
-    && ledgers.residue.length > 0
-    && ledgers.residue.every((entry) => entry.status === 'clean' && !entry.staleBackup);
+  return (
+    ledgers.restarts.length === 0 &&
+    ledgers.cleanup.length === 0 &&
+    ledgers.deadLetters.length === 0 &&
+    ledgers.residue.length > 0 &&
+    ledgers.residue.every((entry) => entry.status === 'clean' && !entry.staleBackup)
+  );
 }

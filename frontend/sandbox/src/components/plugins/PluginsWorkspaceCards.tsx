@@ -1,7 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Activity, AlertTriangle, ArrowRight, BadgeCheck, Ban, Blocks, Download, PackageX, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  BadgeCheck,
+  Ban,
+  Blocks,
+  Download,
+  PackageX,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import type { SWRResponse } from 'swr';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
@@ -48,10 +59,30 @@ export function PluginCountsCard({ plugins, rows }: PluginCountsCardProps) {
         skeleton={<LoadingSection rows={2} compact />}
       >
         <Grid columns={{ minWidth: 150, max: 4, repeat: 'fit' }} gap={3}>
-          <MetricTile label={overviewT('pluginTotal')} value={rows.length} hint={t('workspace.totalHint')} icon={<Icon icon={Blocks} size="sm" color="secondary" />} />
-          <MetricTile label={overviewT('enabled')} value={enabled} hint={overviewT('pluginBreakdown', { enabled, disabled, failed })} icon={<Icon icon={Activity} size="sm" color={enabled > 0 ? 'success' : 'secondary'} />} />
-          <MetricTile label={overviewT('disabled')} value={disabled} hint={t('workspace.disabledHint')} icon={<Icon icon={Ban} size="sm" color="secondary" />} />
-          <MetricTile label={t('workspace.failed')} value={failed} hint={t('workspace.failedHint')} icon={<Icon icon={AlertTriangle} size="sm" color={failed > 0 ? 'warning' : 'secondary'} />} />
+          <MetricTile
+            label={overviewT('pluginTotal')}
+            value={rows.length}
+            hint={t('workspace.totalHint')}
+            icon={<Icon icon={Blocks} size="sm" color="secondary" />}
+          />
+          <MetricTile
+            label={overviewT('enabled')}
+            value={enabled}
+            hint={overviewT('pluginBreakdown', { enabled, disabled, failed })}
+            icon={<Icon icon={Activity} size="sm" color={enabled > 0 ? 'success' : 'secondary'} />}
+          />
+          <MetricTile
+            label={overviewT('disabled')}
+            value={disabled}
+            hint={t('workspace.disabledHint')}
+            icon={<Icon icon={Ban} size="sm" color="secondary" />}
+          />
+          <MetricTile
+            label={t('workspace.failed')}
+            value={failed}
+            hint={t('workspace.failedHint')}
+            icon={<Icon icon={AlertTriangle} size="sm" color={failed > 0 ? 'warning' : 'secondary'} />}
+          />
         </Grid>
       </AsyncSection>
     </PageSection>
@@ -83,13 +114,15 @@ export function PluginAttentionCard({ attention, locale }: PluginAttentionCardPr
   const ledgersReady = !attention.isLoading;
   const error = attention.errors[0];
   const retry = (): void => attention.retry();
-  const goAttention = (): void => { goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention')); };
+  const goAttention = (): void => {
+    goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'));
+  };
   return (
     <PageSection
       title={attentionT('title')}
       description={t('workspace.attentionDescription')}
       count={ledgersReady ? attentionCount : undefined}
-      action={(
+      action={
         <Button
           label={attentionT('viewPending')}
           variant="ghost"
@@ -97,7 +130,7 @@ export function PluginAttentionCard({ attention, locale }: PluginAttentionCardPr
           endContent={<Icon icon={ArrowRight} size="sm" />}
           onClick={goAttention}
         />
-      )}
+      }
     >
       {error !== undefined ? <ErrorState error={error} onRetry={retry} compact /> : null}
       {!ledgersReady && error === undefined ? <LoadingSection rows={3} compact /> : null}
@@ -169,7 +202,7 @@ export function PluginQuickActionsCard({ locale }: PluginQuickActionsCardProps) 
   const canView = account?.capabilities.pluginsView === true;
   const canObserve = account?.capabilities.observabilityView === true;
   return (
-    <PageSection title={t('workspace.quickTitle')} description={t('workspace.quickDescription')}>
+    <PageSection title={t('workspace.quickTitle')}>
       <List hasDividers density="compact">
         {canInstall ? (
           <ListItem
@@ -192,7 +225,7 @@ export function PluginQuickActionsCard({ locale }: PluginQuickActionsCardProps) 
         {canObserve ? (
           <ListItem
             label={t('workspace.openObserve')}
-            description={t('workspace.quickDescription')}
+            description={t('workspace.openObserveDescription')}
             startContent={<Icon icon={ArrowRight} size="sm" color="secondary" />}
             endContent={<Icon icon={ArrowRight} size="sm" color="secondary" />}
             onClick={() => goToQueryUrl(consoleHref(base, locale, 'observe?view=events'))}

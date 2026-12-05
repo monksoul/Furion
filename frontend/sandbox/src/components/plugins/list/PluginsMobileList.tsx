@@ -29,12 +29,12 @@ export function PluginsMobileList({ rows, onSelect, onRowAction, selectedId }: P
             plugin={plugin}
             isSelected={plugin.pluginId === selectedId}
             onSelect={() => onSelect(plugin.pluginId)}
-            rowActions={(
+            rowActions={
               <PluginRowActionMenu
                 plugin={plugin}
-                onAction={(action) => action === 'view' ? onSelect(plugin.pluginId) : onRowAction(plugin, action)}
+                onAction={(action) => (action === 'view' ? onSelect(plugin.pluginId) : onRowAction(plugin, action))}
               />
-            )}
+            }
           />
         ))}
       </List>

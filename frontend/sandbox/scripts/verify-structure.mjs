@@ -28,13 +28,10 @@ const required = [
   'e2e/support/static-server.mjs',
   'scripts/postbuild.mjs',
   'scripts/verify-comments.mjs',
-  'scripts/deploy-wwwroot.mjs'
+  'scripts/deploy-wwwroot.mjs',
 ];
 
-const removed = [
-  'src/components/plugins/InstallView.tsx',
-  'src/components/plugins/UpgradeView.tsx'
-];
+const removed = ['src/components/plugins/InstallView.tsx', 'src/components/plugins/UpgradeView.tsx'];
 
 const missing = required.filter((path) => !existsSync(join(root, path)));
 if (missing.length > 0) {

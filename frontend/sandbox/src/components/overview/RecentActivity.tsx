@@ -32,14 +32,14 @@ export function RecentActivity({ locale }: RecentActivityProps) {
     <PageSection
       title={t('activityTitle')}
       description={t('activityDescription')}
-      action={(
+      action={
         <Button
           label={t('viewAll')}
           variant="ghost"
           size="sm"
           onClick={() => goToQueryUrl(consoleHref(base, locale, 'observe?view=events'))}
         />
-      )}
+      }
     >
       <AsyncSection
         isLoading={events.isLoading}
@@ -49,11 +49,23 @@ export function RecentActivity({ locale }: RecentActivityProps) {
         isEmpty={(events.data?.items.length ?? 0) === 0}
         onRetry={() => void events.mutate()}
         skeleton={<LoadingSection rows={3} compact />}
-        empty={<EmptyState title={t('activityEmpty')} description={t('activityEmptyDescription')} icon={<Icon icon={Activity} size="lg" color="secondary" />} isCompact />}
+        empty={
+          <EmptyState
+            title={t('activityEmpty')}
+            description={t('activityEmptyDescription')}
+            icon={<Icon icon={Activity} size="lg" color="secondary" />}
+            isCompact
+          />
+        }
       >
         <List hasDividers density="compact">
           {(events.data?.items ?? []).slice(0, 6).map((event, index) => (
-            <EventFeedRow key={event.timestampUtc + ':' + index} event={event} locale={locale} hostLabel={common('hostScope')} />
+            <EventFeedRow
+              key={event.timestampUtc + ':' + index}
+              event={event}
+              locale={locale}
+              hostLabel={common('hostScope')}
+            />
           ))}
         </List>
       </AsyncSection>

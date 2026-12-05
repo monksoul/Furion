@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t('name') + ' · ' + t('tagline'),
     description: t('description'),
-    icons: { icon: '../../favicon.svg' }
+    icons: { icon: '../../favicon.svg' },
   };
 }
 
@@ -39,7 +39,9 @@ export default async function LocaleLayout({ children }: { children: React.React
       </head>
       <body>
         <NextIntlClientProvider messages={messages}>
-          <AppProviders locale={locale}><LocationProvider>{children}</LocationProvider></AppProviders>
+          <AppProviders locale={locale}>
+            <LocationProvider>{children}</LocationProvider>
+          </AppProviders>
         </NextIntlClientProvider>
       </body>
     </html>

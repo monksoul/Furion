@@ -21,7 +21,9 @@ export function LoginBrandPanel() {
         <HStack gap={3} vAlign="center">
           <BrandMark size={48} />
           <VStack gap={0.5}>
-            <Text type="large" weight="bold">{t('app.name')}</Text>
+            <Text type="large" weight="bold">
+              {t('app.name')}
+            </Text>
             <Text type="supporting">{t('app.tagline')}</Text>
           </VStack>
         </HStack>
@@ -34,7 +36,9 @@ export function LoginBrandPanel() {
         </VStack>
         <Divider />
         <VStack gap={2}>
-          <Text type="label" weight="semibold">{t('auth.panelFeaturesTitle')}</Text>
+          <Text type="label" weight="semibold">
+            {t('auth.panelFeaturesTitle')}
+          </Text>
           {FEATURES.map((feature) => (
             <HStack key={feature} gap={2} vAlign="center">
               <Icon icon="check" size="sm" color="secondary" />

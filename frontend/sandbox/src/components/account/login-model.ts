@@ -8,7 +8,7 @@ import { swapLocalePath } from '@/lib/locale-switch';
 /** 登录表单 */
 export const LoginSchema = z.object({
   username: z.string().trim().min(1, 'validation.usernameRequired').max(32, 'validation.usernameTooLong'),
-  password: z.string().min(1, 'validation.passwordRequired').max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong')
+  password: z.string().min(1, 'validation.passwordRequired').max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong'),
 });
 
 /** 登录表单值 */
@@ -18,7 +18,7 @@ export type LoginValues = z.infer<typeof LoginSchema>;
 export const FLASH_DESCRIPTION_KEYS: Record<FlashMessage, string> = {
   'auth.revokeFailed': 'auth.revokeFailedDescription',
   'auth.passwordChanged': 'auth.passwordChangedDescription',
-  'auth.sessionExpired': 'auth.sessionExpiredDescription'
+  'auth.sessionExpired': 'auth.sessionExpiredDescription',
 };
 
 /** 把回跳路径的语言段换成当前语言 */

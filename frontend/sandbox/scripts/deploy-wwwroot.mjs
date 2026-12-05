@@ -35,7 +35,13 @@ function hash(file) {
 
 function requireOutput() {
   if (!fs.existsSync(out)) fail('out/ is missing; run pnpm build first.');
-  const required = ['index.html', 'locale-redirect.js', 'zh-CN/overview/index.html', 'en/overview/index.html', '404.html'];
+  const required = [
+    'index.html',
+    'locale-redirect.js',
+    'zh-CN/overview/index.html',
+    'en/overview/index.html',
+    '404.html',
+  ];
   for (const file of required) {
     if (!fs.existsSync(path.join(out, file))) fail('required export file is missing: ' + file);
   }
@@ -44,7 +50,18 @@ function requireOutput() {
 if (verify) {
   requireOutput();
   if (!fs.existsSync(target)) {
-    console.log('WWWROOT_VERIFY_JSON ' + JSON.stringify({ status: 'mismatch', project: projectLabel, distRoot: path.relative(repoRoot, out).replaceAll('\\', '/'), missing: ['<target missing>'], extra: [], hashMismatch: [], files: [] }));
+    console.log(
+      'WWWROOT_VERIFY_JSON ' +
+        JSON.stringify({
+          status: 'mismatch',
+          project: projectLabel,
+          distRoot: path.relative(repoRoot, out).replaceAll('\\', '/'),
+          missing: ['<target missing>'],
+          extra: [],
+          hashMismatch: [],
+          files: [],
+        }),
+    );
     process.exit(2);
   }
   const distFiles = walk(out);
@@ -53,23 +70,28 @@ if (verify) {
   const targetSet = new Set(targetFiles);
   const missing = distFiles.filter((file) => !targetSet.has(file));
   const extra = targetFiles.filter((file) => !distSet.has(file));
-  const hashMismatch = distFiles.filter((file) => targetSet.has(file) && hash(path.join(out, file)) !== hash(path.join(target, file)));
+  const hashMismatch = distFiles.filter(
+    (file) => targetSet.has(file) && hash(path.join(out, file)) !== hash(path.join(target, file)),
+  );
   const status = missing.length === 0 && extra.length === 0 && hashMismatch.length === 0 ? 'match' : 'mismatch';
-  console.log('WWWROOT_VERIFY_JSON ' + JSON.stringify({
-    status,
-    project: projectLabel,
-    distRoot: path.relative(repoRoot, out).replaceAll('\\', '/'),
-    target: path.relative(repoRoot, target).replaceAll('\\', '/'),
-    missing,
-    extra,
-    hashMismatch,
-    files: distFiles.map((file) => ({
-      path: file,
-      bytes: fs.statSync(path.join(out, file)).size,
-      sha256: hash(path.join(out, file)),
-      source: projectLabel
-    }))
-  }));
+  console.log(
+    'WWWROOT_VERIFY_JSON ' +
+      JSON.stringify({
+        status,
+        project: projectLabel,
+        distRoot: path.relative(repoRoot, out).replaceAll('\\', '/'),
+        target: path.relative(repoRoot, target).replaceAll('\\', '/'),
+        missing,
+        extra,
+        hashMismatch,
+        files: distFiles.map((file) => ({
+          path: file,
+          bytes: fs.statSync(path.join(out, file)).size,
+          sha256: hash(path.join(out, file)),
+          source: projectLabel,
+        })),
+      }),
+  );
   process.exit(status === 'match' ? 0 : 2);
 }
 

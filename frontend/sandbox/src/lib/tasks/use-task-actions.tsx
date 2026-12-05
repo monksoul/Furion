@@ -17,6 +17,6 @@ export function useTaskActions() {
 
   return useMemo(
     () => ({ ...packageTask, ...lifecycleTask, ...hostRestart }),
-    [packageTask, lifecycleTask, hostRestart]
+    [packageTask, lifecycleTask, hostRestart],
   );
 }

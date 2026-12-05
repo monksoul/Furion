@@ -31,7 +31,7 @@ export function ResidueDiagnosticsDialog({
   pluginId,
   canRestart,
   onOpenChange,
-  onRequestRestart
+  onRequestRestart,
 }: ResidueDiagnosticsDialogProps) {
   const t = useTranslations('plugins.attention');
   const common = useTranslations('common');
@@ -52,7 +52,14 @@ export function ResidueDiagnosticsDialog({
     } else if (residue.isLoading) {
       body = <LoadingSection rows={3} compact />;
     } else {
-      body = <EmptyState title={t('noResidueReport')} description={t('noResidueReportScopeDescription')} icon={<Icon icon={FileSearch} size="lg" color="secondary" />} isCompact />;
+      body = (
+        <EmptyState
+          title={t('noResidueReport')}
+          description={t('noResidueReportScopeDescription')}
+          icon={<Icon icon={FileSearch} size="lg" color="secondary" />}
+          isCompact
+        />
+      );
     }
   }
 

@@ -45,8 +45,12 @@ export function TaskTrustSection({ task, canTrust, reselectFile, onRetry }: Task
   if (task.trust === null) return null;
   return (
     <VStack gap={1}>
-      <Text type="body" weight="semibold">{t('trustTitle')}</Text>
-      <Text type="supporting" color="secondary">{t('trustDescription')}</Text>
+      <Text type="body" weight="semibold">
+        {t('trustTitle')}
+      </Text>
+      <Text type="supporting" color="secondary">
+        {t('trustDescription')}
+      </Text>
       <CodeLine label={pluginsT('signer')} value={task.trust.signer} />
       <CodeLine label={pluginsT('fingerprint')} value={task.trust.fingerprint} />
       {canTrust && !reselectFile ? (
@@ -54,7 +58,11 @@ export function TaskTrustSection({ task, canTrust, reselectFile, onRetry }: Task
           <Button label={t('approveAndRetry')} variant="secondary" size="sm" onClick={onRetry} />
         </HStack>
       ) : null}
-      {!canTrust ? <Text type="supporting" color="secondary">{t('trustPermissionRequired')}</Text> : null}
+      {!canTrust ? (
+        <Text type="supporting" color="secondary">
+          {t('trustPermissionRequired')}
+        </Text>
+      ) : null}
     </VStack>
   );
 }
@@ -79,16 +87,30 @@ export function TaskIdentitySection({ task, isTray, canTrust, reselectFile, onRe
   if (task.identity === null) return null;
   return (
     <VStack gap={1}>
-      <Text type="body" weight="semibold">{t('identityTitle')}</Text>
-      <Text type="supporting" color="secondary">{t('identityDescription')}</Text>
+      <Text type="body" weight="semibold">
+        {t('identityTitle')}
+      </Text>
+      <Text type="supporting" color="secondary">
+        {t('identityDescription')}
+      </Text>
       <CodeLine label={t('reason')} value={t(identityReasonKey(task.identity.reason))} />
       {isTray ? <CodeLine label={t('reasonCode')} value={task.identity.reason} /> : null}
       {canTrust && !reselectFile ? (
         <HStack gap={2}>
-          <Button label={t('overrideAndRetry')} variant="secondary" size="sm" isDisabled={task.options.overrideReservedIdentity === true} onClick={onRetry} />
+          <Button
+            label={t('overrideAndRetry')}
+            variant="secondary"
+            size="sm"
+            isDisabled={task.options.overrideReservedIdentity === true}
+            onClick={onRetry}
+          />
         </HStack>
       ) : null}
-      {!canTrust ? <Text type="supporting" color="secondary">{t('trustPermissionRequired')}</Text> : null}
+      {!canTrust ? (
+        <Text type="supporting" color="secondary">
+          {t('trustPermissionRequired')}
+        </Text>
+      ) : null}
     </VStack>
   );
 }

@@ -33,7 +33,12 @@ test('受信拒绝后批准并重试时带 approve 参数', async ({ page }) => 
   await mockConsole(page, { upload: 'trust-denied' });
   await openConsole(page, 'zh-CN/plugins/?view=install');
   await page.locator('input[type="file"]').setInputFiles(packageFile());
-  const approval = page.waitForRequest((request) => request.method() === 'POST' && request.url().includes('/furion/plugins') && request.url().includes('approve=true'));
+  const approval = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' &&
+      request.url().includes('/furion/plugins') &&
+      request.url().includes('approve=true'),
+  );
   await page.getByRole('button', { name: '开始安装' }).click();
   await expect(page.getByText('作者不受信').first()).toBeVisible();
   await clickApproveAndRetry(page);
@@ -52,9 +57,9 @@ test('上传超限显示专用提示', async ({ page }) => {
 
 test('缺少受信权限时不显示特权选项并说明原因', async ({ page }) => {
   await mockConsole(page, {
-    permissions: ['furion-sandbox.plugins.view', 'furion-sandbox.plugins.install']
+    permissions: ['furion-sandbox.plugins.view', 'furion-sandbox.plugins.install'],
   });
   await openConsole(page, 'zh-CN/plugins/?view=install');
-  await expect(page.getByText('未签名包与系统插件替换还需要受信作者权限；需要这些选项时请联系管理员。')).toBeVisible();
+  await expect(page.getByText('未签名包和系统插件替换还需受信作者权限，请联系管理员。')).toBeVisible();
   await expect(page.getByText('允许未签名包')).toHaveCount(0);
 });

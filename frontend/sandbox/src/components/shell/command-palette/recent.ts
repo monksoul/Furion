@@ -9,7 +9,9 @@ export function readRecentCommands(): string[] {
     const raw = window.localStorage.getItem(PREFERENCE_KEYS.recentCommands);
     if (raw === null) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === 'string').slice(0, RECENT_COMMAND_LIMIT) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((value): value is string => typeof value === 'string').slice(0, RECENT_COMMAND_LIMIT)
+      : [];
   } catch {
     return [];
   }

@@ -8,7 +8,7 @@ import { applyTokens, clearSession } from '@/lib/auth/session';
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: { 'content-type': 'application/json' }
+    headers: { 'content-type': 'application/json' },
   });
 }
 
@@ -19,11 +19,7 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 
 function wrapper({ children }: { children: ReactNode }) {
-  return (
-    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-      {children}
-    </SWRConfig>
-  );
+  return <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>{children}</SWRConfig>;
 }
 
 describe('待处理队列口径', () => {
@@ -32,19 +28,22 @@ describe('待处理队列口径', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      const url = requestUrl(input);
-      if (url.includes('/plugins/pending-restarts')) return jsonResponse([]);
-      if (url.includes('/plugins/pending-cleanup')) return jsonResponse([]);
-      if (url.includes('/plugins/cleanup-dead-letters')) return jsonResponse([{ pluginId: 'ghost', attempts: 10 }]);
-      if (url.includes('/plugins/residue')) return jsonResponse([]);
-      if (url.includes('/health/plugins')) return jsonResponse({ items: [] });
-      return jsonResponse([]);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes('/plugins/pending-restarts')) return jsonResponse([]);
+        if (url.includes('/plugins/pending-cleanup')) return jsonResponse([]);
+        if (url.includes('/plugins/cleanup-dead-letters')) return jsonResponse([{ pluginId: 'ghost', attempts: 10 }]);
+        if (url.includes('/plugins/residue')) return jsonResponse([]);
+        if (url.includes('/health/plugins')) return jsonResponse({ items: [] });
+        return jsonResponse([]);
+      }),
+    );
   });
 
   afterEach(() => {

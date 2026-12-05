@@ -9,7 +9,7 @@ import {
   ENABLED_ROW,
   pluginDetailWithState,
   renderTaskActions,
-  stubFetchRoutes
+  stubFetchRoutes,
 } from './task-actions-harness';
 
 function onlyTask() {
@@ -34,7 +34,7 @@ describe('生命周期任务回执', () => {
       { method: 'POST', path: 'plugins/demo/enable', body: { plugins: ['demo'], state: 'completed' } },
       { path: 'plugins/demo', body: ENABLED_DETAIL },
       ...EMPTY_LEDGERS,
-      { path: 'plugins', body: { items: [ENABLED_ROW] } }
+      { path: 'plugins', body: { items: [ENABLED_ROW] } },
     ]);
     const { result } = renderTaskActions();
 
@@ -60,7 +60,7 @@ describe('生命周期任务回执', () => {
       { path: 'plugins/pending-cleanup', body: [] },
       { path: 'plugins/cleanup-dead-letters', body: [] },
       { path: 'plugins/residue', body: [] },
-      { path: 'plugins', body: { items: [{ ...ENABLED_ROW, state: 'disabled' as const }] } }
+      { path: 'plugins', body: { items: [{ ...ENABLED_ROW, state: 'disabled' as const }] } },
     ]);
     const { result } = renderTaskActions();
 
@@ -85,7 +85,7 @@ describe('生命周期任务回执', () => {
       { path: 'plugins/pending-restarts', body: [] },
       { path: 'plugins/pending-cleanup', body: [] },
       { path: 'plugins/residue', body: [] },
-      { path: 'plugins', body: { items: [] } }
+      { path: 'plugins', body: { items: [] } },
     ]);
     const { result } = renderTaskActions();
 
@@ -106,7 +106,7 @@ describe('生命周期任务回执', () => {
       { path: 'plugins/pending-restarts', body: [] },
       { path: 'plugins/cleanup-dead-letters', body: [] },
       { path: 'plugins/residue', body: [] },
-      { path: 'plugins', body: { items: [] } }
+      { path: 'plugins', body: { items: [] } },
     ]);
     const { result } = renderTaskActions();
 

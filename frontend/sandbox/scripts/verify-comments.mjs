@@ -6,7 +6,8 @@ import ts from 'typescript';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceRoot = join(root, 'src');
 const commentFreeDirs = ['scripts', 'tests', 'e2e'];
-const FORBIDDEN = /避免|为了|因为|所以|因此|以便|从而|使得|防止|以免|之所以|由于|于是|以前|原本|改成|修复了|新增了|设计|过程|思路|方案|演变|修复|历史|之前|原来|不再|改为|调整|新增|兼容|目的|说明|表示|意味着|注意|通过|采用|用于|负责|问题|架构|背景|保证|确保|解决|缺陷/;
+const FORBIDDEN =
+  /避免|为了|因为|所以|因此|以便|从而|使得|防止|以免|之所以|由于|于是|以前|原本|改成|修复了|新增了|设计|过程|思路|方案|演变|修复|历史|之前|原来|不再|改为|调整|新增|兼容|目的|说明|表示|意味着|注意|通过|采用|用于|负责|问题|架构|背景|保证|确保|解决|缺陷/;
 const FORBIDDEN_PUNCTUATION = /[:：;；]/;
 const MAX_COMMENT_LINE = 50;
 const SKIP = new Set(['src/astryx-themes.ts']);
@@ -29,11 +30,18 @@ function previousMeaningfulLine(lines, index) {
 }
 
 function commentLineText(line) {
-  return line.replace(/^\s*(\/\*\*|\/\*|\*|\/\/)/, '').replace(/\*\/\s*$/, '').trim();
+  return line
+    .replace(/^\s*(\/\*\*|\/\*|\*|\/\/)/, '')
+    .replace(/\*\/\s*$/, '')
+    .trim();
 }
 
 function collectRanges(file, text) {
-  const scriptKind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : file.endsWith('.mjs') || file.endsWith('.js') ? ts.ScriptKind.JS : ts.ScriptKind.TS;
+  const scriptKind = file.endsWith('.tsx')
+    ? ts.ScriptKind.TSX
+    : file.endsWith('.mjs') || file.endsWith('.js')
+      ? ts.ScriptKind.JS
+      : ts.ScriptKind.TS;
   const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKind);
   const found = [];
   const add = (ranges) => {
@@ -57,7 +65,8 @@ function rawFor(text, range) {
 
 function checkBlankLines(name, source, failures) {
   if (/\n[ \t]*\n[ \t]*\n/.test(source)) failures.push(name + ' 不允许连续空行');
-  if (/\{\r?\n[ \t]*\r?\n/.test(source) || /\r?\n[ \t]*\r?\n[ \t]*\}/.test(source)) failures.push(name + ' 代码块首尾不允许空行');
+  if (/\{\r?\n[ \t]*\r?\n/.test(source) || /\r?\n[ \t]*\r?\n[ \t]*\}/.test(source))
+    failures.push(name + ' 代码块首尾不允许空行');
 }
 
 const failures = [];
@@ -126,7 +135,10 @@ for (const file of walk(sourceRoot, ['.ts', '.tsx'])) {
 
   let propsInterfaceDepth = 0;
   lines.forEach((line, index) => {
-    if (/^export (default )?(async )?function \w+/.test(line) || /^export const \w+ = (memo|forwardRef|dynamic)\(/.test(line)) {
+    if (
+      /^export (default )?(async )?function \w+/.test(line) ||
+      /^export const \w+ = (memo|forwardRef|dynamic)\(/.test(line)
+    ) {
       exportCount += 1;
       if (!previousMeaningfulLine(lines, index).endsWith('*/')) {
         failures.push(name + ':' + (index + 1) + ' 导出的组件或函数缺少 JSDoc');

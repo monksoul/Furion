@@ -28,7 +28,7 @@ export function ObserveToolbar({ label, startContent, refreshLabel, isRefreshing
       label={label}
       size="sm"
       startContent={startContent}
-      endContent={(
+      endContent={
         <HStack gap={2} vAlign="center">
           <IconButton
             label={refreshLabel}
@@ -40,7 +40,7 @@ export function ObserveToolbar({ label, startContent, refreshLabel, isRefreshing
             onClick={onRefresh}
           />
         </HStack>
-      )}
+      }
     />
   );
 }

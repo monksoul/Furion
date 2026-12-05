@@ -12,7 +12,7 @@ export function useBootstrap(options: { enabled?: boolean } = {}): SWRResponse<B
   const enabled = options.enabled ?? true;
   return useSWR(enabled ? apiKeys.bootstrap : null, () => read(BootstrapSchema, '/frontend'), {
     revalidateOnFocus: false,
-    shouldRetryOnError: false
+    shouldRetryOnError: false,
   });
 }
 
@@ -20,6 +20,6 @@ export function useBootstrap(options: { enabled?: boolean } = {}): SWRResponse<B
 export function useAuthProviders(): SWRResponse<AuthProvider[], ApiError> {
   return useSWR(apiKeys.providers, () => read(z.array(AuthProviderSchema), '/auth/providers', true), {
     revalidateOnFocus: false,
-    shouldRetryOnError: false
+    shouldRetryOnError: false,
   });
 }

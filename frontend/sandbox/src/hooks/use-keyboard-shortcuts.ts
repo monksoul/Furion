@@ -40,7 +40,12 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
   useEffect(() => {
     const navigate = (workspace: Workspace): boolean => {
       if (workspace === 'plugins' && account?.capabilities.pluginsView !== true) return false;
-      if (workspace === 'runtime' && account?.capabilities.settingsView !== true && account?.capabilities.hostRestart !== true) return false;
+      if (
+        workspace === 'runtime' &&
+        account?.capabilities.settingsView !== true &&
+        account?.capabilities.hostRestart !== true
+      )
+        return false;
       if (workspace === 'observe' && account?.capabilities.observabilityView !== true) return false;
       router.push(consoleHref(base, locale, workspace));
       return true;
@@ -86,10 +91,15 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
       if (Date.now() < chordUntil.current) {
         chordUntil.current = 0;
         const workspace =
-          key.toLowerCase() === 'o' ? 'overview' :
-          key.toLowerCase() === 'p' ? 'plugins' :
-          key.toLowerCase() === 'r' ? 'runtime' :
-          key.toLowerCase() === 'e' ? 'observe' : null;
+          key.toLowerCase() === 'o'
+            ? 'overview'
+            : key.toLowerCase() === 'p'
+              ? 'plugins'
+              : key.toLowerCase() === 'r'
+                ? 'runtime'
+                : key.toLowerCase() === 'e'
+                  ? 'observe'
+                  : null;
         if (workspace !== null && navigate(workspace)) event.preventDefault();
       }
     };

@@ -15,7 +15,7 @@ import {
   isDestructiveAction,
   PLUGIN_ACTIONS,
   resolvePluginActions,
-  type PluginActionMatrix
+  type PluginActionMatrix,
 } from '@/lib/plugin-actions';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
@@ -67,15 +67,16 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   const canHealth = capabilities?.healthView === true;
   const canTrustSystem = capabilities?.pluginsTrust === true || capabilities?.pluginsManage === true;
   const busy = tasks.some((task) => task.targetId === pluginId && isActiveStatus(task.status));
-  const matrix: PluginActionMatrix | null = plugin === undefined
-    ? null
-    : resolvePluginActions({
-        state: plugin.identity.state,
-        source: plugin.identity.source,
-        system: plugin.deployment.system,
-        capabilities,
-        isBusy: busy
-      });
+  const matrix: PluginActionMatrix | null =
+    plugin === undefined
+      ? null
+      : resolvePluginActions({
+          state: plugin.identity.state,
+          source: plugin.identity.source,
+          system: plugin.deployment.system,
+          capabilities,
+          isBusy: busy,
+        });
 
   useEffect(() => {
     if (action === null) {
@@ -104,7 +105,14 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   if (detail.isLoading && plugin === undefined) return <LoadingSection rows={8} />;
   if (detail.error !== undefined && plugin === undefined) {
     if (detail.error.isNotFound) {
-      return <EmptyState title={t('selectPlugin')} description={t('selectPluginDescription')} icon={<Icon icon={MousePointerClick} size="lg" color="secondary" />} isCompact />;
+      return (
+        <EmptyState
+          title={t('selectPlugin')}
+          description={t('selectPluginDescription')}
+          icon={<Icon icon={MousePointerClick} size="lg" color="secondary" />}
+          isCompact
+        />
+      );
     }
     return <ErrorState error={detail.error} onRetry={() => void detail.mutate()} />;
   }
@@ -121,13 +129,15 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
         publicPath={publicPath}
         showsSystemTrustWarning={systemBlocked}
         canReEnable={canReEnable}
-        onReEnable={() => void startLifecycle(
-          'enable',
-          { pluginId: plugin.identity.pluginId, name: plugin.identity.name, system: plugin.deployment.system },
-          false
-        )}
+        onReEnable={() =>
+          void startLifecycle(
+            'enable',
+            { pluginId: plugin.identity.pluginId, name: plugin.identity.name, system: plugin.deployment.system },
+            false,
+          )
+        }
         onBack={onBack}
-        actions={(
+        actions={
           <PluginActions
             plugin={plugin}
             matrix={matrix}
@@ -135,7 +145,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
             pending={pending}
             onPendingChange={setPending}
           />
-        )}
+        }
       />
 
       <PluginRuntimeStrip pluginId={pluginId} state={state} locale={locale} />

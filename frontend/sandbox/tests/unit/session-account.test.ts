@@ -15,9 +15,9 @@ function signInWith(accessToken: string): void {
     {
       accessToken,
       refreshToken: 'refresh-token',
-      accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+      accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
     },
-    'furion-identity'
+    'furion-identity',
   );
 }
 
@@ -38,7 +38,7 @@ describe('引导探测管理面权限', () => {
     signInWith(token(['*']));
     stubApi([
       { path: '/auth/me', body: CURRENT_USER },
-      { path: '/frontend', status: 403, body: { code: 'authentication.forbidden', detail: 'forbidden' } }
+      { path: '/frontend', status: 403, body: { code: 'authentication.forbidden', detail: 'forbidden' } },
     ]);
 
     const account = await fetchSessionAccount();
@@ -52,7 +52,7 @@ describe('引导探测管理面权限', () => {
     signInWith(token(['*']));
     stubApi([
       { path: '/auth/me', body: CURRENT_USER },
-      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } }
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
     ]);
 
     const account = await fetchSessionAccount();

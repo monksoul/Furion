@@ -6,15 +6,17 @@ export const AuditOutcomeSchema = z.string();
 export type AuditOutcome = z.infer<typeof AuditOutcomeSchema>;
 
 /** 管理动作审计记录 */
-export const AuditEntrySchema = z.object({
-  timestampUtc: z.string(),
-  operator: z.string(),
-  action: z.string(),
-  target: NullableText,
-  outcome: AuditOutcomeSchema,
-  statusCode: z.number().int(),
-  requestId: NullableText
-}).loose();
+export const AuditEntrySchema = z
+  .object({
+    timestampUtc: z.string(),
+    operator: z.string(),
+    action: z.string(),
+    target: NullableText,
+    outcome: AuditOutcomeSchema,
+    statusCode: z.number().int(),
+    requestId: NullableText,
+  })
+  .loose();
 export type AuditEntry = z.infer<typeof AuditEntrySchema>;
 
 /** 审计查询响应 */

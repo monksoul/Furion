@@ -8,7 +8,7 @@ import { renderWithIntl } from '../support/render';
 
 const CHECKS = [
   { name: 'database', status: 'degraded', description: 'slow query', durationMs: 12.5, kernel: false },
-  { name: 'self', status: 'healthy', description: null, durationMs: 0.4, kernel: true }
+  { name: 'self', status: 'healthy', description: null, durationMs: 0.4, kernel: true },
 ];
 
 describe('健康检查渲染', () => {
@@ -22,7 +22,7 @@ describe('健康检查渲染', () => {
         empty={<Text>没有检查项</Text>}
         meta={<Text>总耗时 13.0 ms</Text>}
         sourceLabels={{ kernel: '大脑检查', plugin: '插件检查' }}
-      />
+      />,
     );
 
     expect(screen.getByText('总耗时 13.0 ms')).toBeInTheDocument();
@@ -38,13 +38,7 @@ describe('健康检查渲染', () => {
 
   it('没有检查项时给出空态，整体状态仍然可见', () => {
     renderWithIntl(
-      <HealthChecks
-        variant="list"
-        status="healthy"
-        checks={[]}
-        locale="zh-CN"
-        empty={<Text>没有检查项</Text>}
-      />
+      <HealthChecks variant="list" status="healthy" checks={[]} locale="zh-CN" empty={<Text>没有检查项</Text>} />,
     );
 
     expect(screen.getByText('没有检查项')).toBeInTheDocument();
@@ -61,7 +55,7 @@ describe('健康检查渲染', () => {
         empty={<Text>没有检查项</Text>}
         error={new ApiError({ status: 500, message: 'server error' })}
         onRetry={onRetry}
-      />
+      />,
     );
 
     expect(await screen.findByText('宿主处理请求时出错。')).toBeInTheDocument();
@@ -79,7 +73,7 @@ describe('健康检查渲染', () => {
         locale="zh-CN"
         empty={<Text>没有检查项</Text>}
         columnLabels={{ name: '检查项', status: '状态', description: '说明', duration: '耗时' }}
-      />
+      />,
     );
 
     expect(await screen.findByRole('columnheader', { name: '检查项' })).toBeInTheDocument();

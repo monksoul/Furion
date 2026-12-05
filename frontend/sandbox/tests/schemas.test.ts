@@ -23,7 +23,7 @@ import {
   SettingsWriteSchema,
   TokenPairSchema,
   TrustedAuthorApproveRequestSchema,
-  TrustedAuthorSchema
+  TrustedAuthorSchema,
 } from '@/lib/api/schemas';
 import {
   discoveryDeclarationKey,
@@ -31,7 +31,7 @@ import {
   pluginSlotKey,
   pluginStateKey,
   residueStatusKey,
-  restartReasonKey
+  restartReasonKey,
 } from '@/lib/enums';
 
 function accepted<T>(schema: ZodType<T>, value: unknown): T {
@@ -69,40 +69,63 @@ function bootstrapPayload(): BootstrapFixture {
   return {
     apiPrefix: '/furion',
     brainVersion: '6.0.0+build.9',
-    plugins: [{
-      pluginId: 'demo',
-      version: '1.2.3',
-      name: 'Demo',
-      description: null,
-      assetsBase: '/furion/demo/app',
-      frontend: {
-        path: 'wwwroot',
-        entry: 'index.html',
-        icon: '/furion/demo/app/icon.png',
-        basePath: 'app',
-        cachePolicy: 'no-store'
-      }
-    }]
+    plugins: [
+      {
+        pluginId: 'demo',
+        version: '1.2.3',
+        name: 'Demo',
+        description: null,
+        assetsBase: '/furion/demo/app',
+        frontend: {
+          path: 'wwwroot',
+          entry: 'index.html',
+          icon: '/furion/demo/app/icon.png',
+          basePath: 'app',
+          cachePolicy: 'no-store',
+        },
+      },
+    ],
   };
 }
 
 function pluginDetailPayload(): Record<string, unknown> {
   return {
-    identity: { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', failure: null },
+    identity: {
+      pluginId: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      state: 'enabled',
+      source: 'installed',
+      failure: null,
+    },
     about: {
-      description: '示例插件', author: 'Furion', company: null, contactEmail: null, contactUrl: null,
-      license: 'MIT', repository: null, targetFurionVersion: '6.0', iconUrl: null, homepage: null
+      description: '示例插件',
+      author: 'Furion',
+      company: null,
+      contactEmail: null,
+      contactUrl: null,
+      license: 'MIT',
+      repository: null,
+      targetFurionVersion: '6.0',
+      iconUrl: null,
+      homepage: null,
     },
     deployment: {
-      shape: 'process', slot: 'plugin', entry: null, system: false, hasFrontend: true,
-      hasProcess: true, targetFrameworks: ['net11.0'], sharedContracts: ['Demo.Contracts']
+      shape: 'process',
+      slot: 'plugin',
+      entry: null,
+      system: false,
+      hasFrontend: true,
+      hasProcess: true,
+      targetFrameworks: ['net11.0'],
+      sharedContracts: ['Demo.Contracts'],
     },
     dependencies: [{ id: 'core', constraint: '>= 1.0.0' }],
     nugetPackages: { 'Newtonsoft.Json': '13.0.3' },
     endpoints: [{ method: 'GET', path: '/hello', permission: 'demo.hello', anonymous: false }],
     signature: { signed: true, signer: 'Furion', fingerprint: 'A'.repeat(64), signedAt: '2026-11-28T00:00:00+08:00' },
     licensing: { required: true },
-    documents: { readme: '# Demo', license: null, changelog: null }
+    documents: { readme: '# Demo', license: null, changelog: null },
   };
 }
 
@@ -121,20 +144,41 @@ describe('console schemas', () => {
 
   it('parses a plugin row with unknown state and slot instead of failing the whole list', () => {
     const parsed = PluginDetailSchema.safeParse({
-      identity: { pluginId: 'legacy', name: 'Legacy', version: '0.1.0', state: 'unknown', source: 'installed', failure: null },
+      identity: {
+        pluginId: 'legacy',
+        name: 'Legacy',
+        version: '0.1.0',
+        state: 'unknown',
+        source: 'installed',
+        failure: null,
+      },
       about: {
-        description: null, author: null, company: null, contactEmail: null, contactUrl: null,
-        license: null, repository: null, targetFurionVersion: null, iconUrl: null, homepage: null
+        description: null,
+        author: null,
+        company: null,
+        contactEmail: null,
+        contactUrl: null,
+        license: null,
+        repository: null,
+        targetFurionVersion: null,
+        iconUrl: null,
+        homepage: null,
       },
       deployment: {
-        shape: 'inProcess', slot: 'unknown', entry: null, system: false, hasFrontend: false,
-        hasProcess: false, targetFrameworks: [], sharedContracts: []
+        shape: 'inProcess',
+        slot: 'unknown',
+        entry: null,
+        system: false,
+        hasFrontend: false,
+        hasProcess: false,
+        targetFrameworks: [],
+        sharedContracts: [],
       },
       dependencies: [],
       nugetPackages: {},
       endpoints: [],
       signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
-      licensing: null
+      licensing: null,
     });
 
     expect(parsed.success).toBe(true);
@@ -144,21 +188,42 @@ describe('console schemas', () => {
 
   it('parses plugin documents when the host provides them', () => {
     const parsed = PluginDetailSchema.safeParse({
-      identity: { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed', failure: null },
+      identity: {
+        pluginId: 'demo',
+        name: 'Demo',
+        version: '1.0.0',
+        state: 'enabled',
+        source: 'installed',
+        failure: null,
+      },
       about: {
-        description: null, author: null, company: null, contactEmail: null, contactUrl: null,
-        license: null, repository: null, targetFurionVersion: null, iconUrl: null, homepage: null
+        description: null,
+        author: null,
+        company: null,
+        contactEmail: null,
+        contactUrl: null,
+        license: null,
+        repository: null,
+        targetFurionVersion: null,
+        iconUrl: null,
+        homepage: null,
       },
       deployment: {
-        shape: 'inProcess', slot: 'plugin', entry: 'Demo.dll', system: false, hasFrontend: false,
-        hasProcess: false, targetFrameworks: ['net11.0'], sharedContracts: []
+        shape: 'inProcess',
+        slot: 'plugin',
+        entry: 'Demo.dll',
+        system: false,
+        hasFrontend: false,
+        hasProcess: false,
+        targetFrameworks: ['net11.0'],
+        sharedContracts: [],
       },
       dependencies: [],
       nugetPackages: {},
       endpoints: [],
       signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
       licensing: { required: true },
-      documents: { readme: '# Demo', license: null, changelog: null }
+      documents: { readme: '# Demo', license: null, changelog: null },
     });
 
     expect(parsed.success).toBe(true);
@@ -229,8 +294,15 @@ describe('引导载荷契约', () => {
 describe('插件列表契约', () => {
   it('列表行必须带 publicPath，且允许为 null', () => {
     const row = {
-      pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled', source: 'installed',
-      slot: 'plugin', system: false, iconUrl: null, publicPath: '/furion/demo'
+      pluginId: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      state: 'enabled',
+      source: 'installed',
+      slot: 'plugin',
+      system: false,
+      iconUrl: null,
+      publicPath: '/furion/demo',
     };
     const parsed = accepted(PluginListSchema, { items: [row] });
     expect(parsed.items[0]?.publicPath).toBe('/furion/demo');
@@ -283,7 +355,7 @@ describe('诊断台账契约', () => {
       leaks: [{ source: 'static-caches', retainedCount: 3, recommendation: 'Clear it.', detail: 'Demo.Cache (3)' }],
       probes: [{ source: 'static-caches', status: 'unknown' }],
       suspectedCauses: ['Load context pinned.'],
-      deepDiagnosisHint: 'Run dotnet-dump.'
+      deepDiagnosisHint: 'Run dotnet-dump.',
     };
     const parsed = accepted(ResidueSchema, payload);
     expect(parsed.staleBackup).toBe(true);
@@ -318,15 +390,24 @@ describe('诊断台账契约', () => {
 describe('受信作者与操作结果契约', () => {
   it('受信作者 source 只有 config 与 admin', () => {
     for (const source of ['config', 'admin']) {
-      expect(TrustedAuthorSchema.safeParse({ fingerprint: 'A'.repeat(64), label: null, source, approvedBy: null }).success).toBe(true);
+      expect(
+        TrustedAuthorSchema.safeParse({ fingerprint: 'A'.repeat(64), label: null, source, approvedBy: null }).success,
+      ).toBe(true);
     }
-    expect(TrustedAuthorSchema.safeParse({ fingerprint: 'A'.repeat(64), label: null, source: 'runtime', approvedBy: null }).success).toBe(false);
+    expect(
+      TrustedAuthorSchema.safeParse({ fingerprint: 'A'.repeat(64), label: null, source: 'runtime', approvedBy: null })
+        .success,
+    ).toBe(false);
   });
 
   it('批准受信作者请求体只收 64 位十六进制指纹，label 可省略', () => {
     expect(TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'a'.repeat(64) }).success).toBe(true);
-    expect(TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'A'.repeat(64), label: '内部构建' }).success).toBe(true);
-    expect(TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'A'.repeat(64), label: null }).success).toBe(true);
+    expect(
+      TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'A'.repeat(64), label: '内部构建' }).success,
+    ).toBe(true);
+    expect(TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'A'.repeat(64), label: null }).success).toBe(
+      true,
+    );
     expect(TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'xyz' }).success).toBe(false);
     expect(TrustedAuthorApproveRequestSchema.safeParse({ fingerprint: 'G'.repeat(64) }).success).toBe(false);
   });
@@ -349,11 +430,22 @@ describe('受信作者与操作结果契约', () => {
 describe('观测与设置契约', () => {
   it('事件行带 targetPluginId 与可为 null 的 data', () => {
     const list = accepted(EventListSchema, {
-      items: [{
-        timestampUtc: '2026-11-28T00:00:00+08:00', pluginId: null, targetPluginId: 'demo',
-        eventType: 'Demo.Loaded', level: 'information', message: 'ok', data: null
-      }],
-      total: 1, page: 1, pageSize: 20, plugins: ['demo', 'furion'], captureEnabled: true
+      items: [
+        {
+          timestampUtc: '2026-11-28T00:00:00+08:00',
+          pluginId: null,
+          targetPluginId: 'demo',
+          eventType: 'Demo.Loaded',
+          level: 'information',
+          message: 'ok',
+          data: null,
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+      plugins: ['demo', 'furion'],
+      captureEnabled: true,
     });
     expect(list.items[0]?.targetPluginId).toBe('demo');
     expect(list.items[0]?.data).toBeNull();
@@ -361,8 +453,18 @@ describe('观测与设置契约', () => {
 
   it('日志行带首行摘要 exception', () => {
     const list = accepted(LogListSchema, {
-      items: [{ timestampUtc: '2026-11-28T00:00:00+08:00', level: 'error', category: 'Demo', message: 'boom', exception: 'System.Exception: boom' }],
-      total: 1, page: 1, pageSize: 20
+      items: [
+        {
+          timestampUtc: '2026-11-28T00:00:00+08:00',
+          level: 'error',
+          category: 'Demo',
+          message: 'boom',
+          exception: 'System.Exception: boom',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
     });
     expect(list.items[0]?.exception).toBe('System.Exception: boom');
   });
@@ -370,11 +472,19 @@ describe('观测与设置契约', () => {
   it('发现响应区分 summary 与最多 20 条的 items', () => {
     const discovery = accepted(DiscoverySchema, {
       summary: { total: 1, active: 1, superseded: 0, failed: 0, generatedAtUtc: '2026-11-28T00:00:00+08:00' },
-      items: [{
-        pluginId: 'demo', family: 'demo', contractTypeName: null, implementationTypeName: 'Demo.Impl',
-        sourceAssembly: 'Demo', declarationKind: 'attribute', status: 'active', failureCode: null,
-        timestampUtc: '2026-11-28T00:00:00+08:00'
-      }]
+      items: [
+        {
+          pluginId: 'demo',
+          family: 'demo',
+          contractTypeName: null,
+          implementationTypeName: 'Demo.Impl',
+          sourceAssembly: 'Demo',
+          declarationKind: 'attribute',
+          status: 'active',
+          failureCode: null,
+          timestampUtc: '2026-11-28T00:00:00+08:00',
+        },
+      ],
     });
     expect(discovery.summary.total).toBe(1);
     expect(discovery.items[0]?.failureCode).toBeNull();
@@ -384,7 +494,7 @@ describe('观测与设置契约', () => {
     const metrics = accepted(MetricsSchema, {
       eventDelivery: { published: 3, delivered: 3, failed: 0, canceled: 0, handlers: 1, partitions: 1 },
       buffers: { events: 2, logs: 4 },
-      watchdog: { timeouts: 5, activeGuards: 1 }
+      watchdog: { timeouts: 5, activeGuards: 1 },
     });
     expect(metrics.eventDelivery.published).toBe(3);
     expect(metrics.watchdog.timeouts).toBe(5);
@@ -395,7 +505,11 @@ describe('观测与设置契约', () => {
       expect(SettingsSchema.safeParse({ entries: [], storage }).success).toBe(true);
     }
     expect(SettingsSchema.safeParse({ entries: [], storage: 'database' }).success).toBe(false);
-    const write = accepted(SettingsWriteSchema, { key: 'Furion:RoutePrefix', changed: false, note: 'The change is not persisted.' });
+    const write = accepted(SettingsWriteSchema, {
+      key: 'Furion:RoutePrefix',
+      changed: false,
+      note: 'The change is not persisted.',
+    });
     expect(write.changed).toBe(false);
     expect(write.note).toBe('The change is not persisted.');
   });
@@ -412,7 +526,7 @@ describe('观测与设置契约', () => {
     const health = accepted(HostHealthSchema, {
       status: 'healthy',
       totalDurationMs: 12.5,
-      checks: [{ name: 'self', status: 'healthy', durationMs: 1.5, description: null }]
+      checks: [{ name: 'self', status: 'healthy', durationMs: 1.5, description: null }],
     });
     expect(health.checks[0]?.durationMs).toBe(1.5);
     expect(health.checks[0]?.description).toBeNull();
@@ -423,13 +537,23 @@ describe('审计契约（本期只补 schema）', () => {
   it('按后端字段名解析裸数组审计记录', () => {
     const entries = accepted(AuditEntryListSchema, [
       {
-        timestampUtc: '2026-11-28T00:00:00+08:00', operator: 'alice', action: 'Plugins.Enable',
-        target: 'demo', outcome: 'Succeeded', statusCode: 200, requestId: '0HN1'
+        timestampUtc: '2026-11-28T00:00:00+08:00',
+        operator: 'alice',
+        action: 'Plugins.Enable',
+        target: 'demo',
+        outcome: 'Succeeded',
+        statusCode: 200,
+        requestId: '0HN1',
       },
       {
-        timestampUtc: '2026-11-28T00:01:00+08:00', operator: 'unknown', action: 'Plugins.Install',
-        target: null, outcome: 'Denied', statusCode: 403, requestId: null
-      }
+        timestampUtc: '2026-11-28T00:01:00+08:00',
+        operator: 'unknown',
+        action: 'Plugins.Install',
+        target: null,
+        outcome: 'Denied',
+        statusCode: 403,
+        requestId: null,
+      },
     ]);
     expect(entries[0]?.outcome).toBe('Succeeded');
     expect(entries[1]?.target).toBeNull();
@@ -438,8 +562,12 @@ describe('审计契约（本期只补 schema）', () => {
 
   it('审计 outcome 保留字符串兜底，未知结果仍可解析', () => {
     const base = {
-      timestampUtc: '2026-11-28T00:00:00+08:00', operator: 'alice', action: 'Plugins.Enable',
-      target: null, statusCode: 200, requestId: null
+      timestampUtc: '2026-11-28T00:00:00+08:00',
+      operator: 'alice',
+      action: 'Plugins.Enable',
+      target: null,
+      statusCode: 200,
+      requestId: null,
     };
     for (const outcome of ['Succeeded', 'Denied', 'Faulted', 'Archived']) {
       expect(AuditEntryListSchema.safeParse([{ ...base, outcome }]).success).toBe(true);

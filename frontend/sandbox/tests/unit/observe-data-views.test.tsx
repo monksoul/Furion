@@ -24,7 +24,7 @@ function renderObserve(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -32,19 +32,39 @@ const NOW_UTC = '2026-01-02T03:04:05Z';
 
 function logPage(overrides: Partial<Record<string, unknown>> = {}) {
   return {
-    items: [{ timestampUtc: NOW_UTC, level: 'warning', category: 'Demo.Category', message: '示例日志', exception: '完整异常文本' }],
+    items: [
+      {
+        timestampUtc: NOW_UTC,
+        level: 'warning',
+        category: 'Demo.Category',
+        message: '示例日志',
+        exception: '完整异常文本',
+      },
+    ],
     total: 1,
     page: 1,
     pageSize: 20,
-    ...overrides
+    ...overrides,
   };
 }
 
 function discoveryBody(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     summary: { total: 1, active: 0, superseded: 0, failed: 1, generatedAtUtc: NOW_UTC },
-    items: [{ pluginId: 'demo', family: 'demo', contractTypeName: null, implementationTypeName: 'Demo.Impl', sourceAssembly: 'Demo', declarationKind: 'module', status: 'failed', failureCode: 'demo.contract.failed', timestampUtc: NOW_UTC }],
-    ...overrides
+    items: [
+      {
+        pluginId: 'demo',
+        family: 'demo',
+        contractTypeName: null,
+        implementationTypeName: 'Demo.Impl',
+        sourceAssembly: 'Demo',
+        declarationKind: 'module',
+        status: 'failed',
+        failureCode: 'demo.contract.failed',
+        timestampUtc: NOW_UTC,
+      },
+    ],
+    ...overrides,
   };
 }
 
@@ -66,7 +86,10 @@ describe('日志视图', () => {
   });
 
   it('首屏加载显示骨架', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     renderObserve(<LogsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.common.loading)).toBeInTheDocument();
@@ -74,13 +97,17 @@ describe('日志视图', () => {
   });
 
   it('请求失败显示可重试错误并在重试时重发请求', async () => {
-    const requested = stubApi([{ path: '/observability/logs', body: { code: 'test.failure', detail: 'logs unavailable' }, status: 500 }]);
+    const requested = stubApi([
+      { path: '/observability/logs', body: { code: 'test.failure', detail: 'logs unavailable' }, status: 500 },
+    ]);
     renderObserve(<LogsView locale="zh-CN" />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     const before = requested.filter((url) => url.includes('/observability/logs')).length;
     await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
-    await waitFor(() => expect(requested.filter((url) => url.includes('/observability/logs')).length).toBeGreaterThan(before));
+    await waitFor(() =>
+      expect(requested.filter((url) => url.includes('/observability/logs')).length).toBeGreaterThan(before),
+    );
   });
 
   it('没有日志时显示日志空态', async () => {
@@ -138,7 +165,10 @@ describe('发现视图', () => {
   });
 
   it('首屏加载显示骨架', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     renderObserve(<DiscoveryView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.common.loading)).toBeInTheDocument();
@@ -168,10 +198,12 @@ describe('发现视图', () => {
   });
 
   it('没有记录时保留汇总并显示发现空态', async () => {
-    stubApi([{
-      path: '/observability/discovery',
-      body: { summary: { total: 0, active: 0, superseded: 0, failed: 0, generatedAtUtc: NOW_UTC }, items: [] }
-    }]);
+    stubApi([
+      {
+        path: '/observability/discovery',
+        body: { summary: { total: 0, active: 0, superseded: 0, failed: 0, generatedAtUtc: NOW_UTC }, items: [] },
+      },
+    ]);
     renderObserve(<DiscoveryView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.observe.noDiscovery)).toBeInTheDocument();
@@ -179,12 +211,20 @@ describe('发现视图', () => {
   });
 
   it('请求失败显示可重试错误并在重试时重发请求', async () => {
-    const requested = stubApi([{ path: '/observability/discovery', body: { code: 'test.failure', detail: 'discovery unavailable' }, status: 500 }]);
+    const requested = stubApi([
+      {
+        path: '/observability/discovery',
+        body: { code: 'test.failure', detail: 'discovery unavailable' },
+        status: 500,
+      },
+    ]);
     renderObserve(<DiscoveryView locale="zh-CN" />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     const before = requested.filter((url) => url.includes('/observability/discovery')).length;
     await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
-    await waitFor(() => expect(requested.filter((url) => url.includes('/observability/discovery')).length).toBeGreaterThan(before));
+    await waitFor(() =>
+      expect(requested.filter((url) => url.includes('/observability/discovery')).length).toBeGreaterThan(before),
+    );
   });
 });

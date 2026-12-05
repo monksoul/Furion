@@ -18,7 +18,7 @@ test('自助改密成功后回到登录页并提示重新登录', async ({ page 
     await route.fulfill({
       status: 401,
       contentType: 'application/problem+json',
-      body: JSON.stringify({ code: 'authentication.unauthorized', detail: 'revoked' })
+      body: JSON.stringify({ code: 'authentication.unauthorized', detail: 'revoked' }),
     });
   });
 
@@ -48,8 +48,8 @@ test('当前口令不正确时留在本页并提示', async ({ page }) => {
     route.fulfill({
       status: 403,
       contentType: 'application/problem+json',
-      body: JSON.stringify({ code: 'furion-identity.user.current_password_incorrect', detail: 'wrong' })
-    })
+      body: JSON.stringify({ code: 'furion-identity.user.current_password_incorrect', detail: 'wrong' }),
+    }),
   );
 
   await openConsole(page, 'zh-CN/account/');
@@ -59,6 +59,6 @@ test('当前口令不正确时留在本页并提示', async ({ page }) => {
   await confirmPassword(page).fill('Another1!Password');
   await page.getByRole('button', { name: '修改口令' }).click();
 
-  await expect(page.getByText('当前口令不正确，口令未改动。')).toBeVisible();
+  await expect(page.getByText('当前口令不正确，未修改。')).toBeVisible();
   await expect(page).toHaveURL(/\/account\//);
 });

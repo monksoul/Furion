@@ -9,7 +9,7 @@ import {
   PluginHealthSchema,
   type HostHealth,
   type PluginHealth,
-  type PluginHealthList
+  type PluginHealthList,
 } from '@/lib/api/schemas';
 import { read } from './read';
 
@@ -18,7 +18,7 @@ export function usePluginHealth(id: string | null): SWRResponse<PluginHealth, Ap
   return useSWR(id === null ? null : apiKeys.pluginHealth(id), (key: string) => read(PluginHealthSchema, key), {
     keepPreviousData: true,
     revalidateOnFocus: false,
-    shouldRetryOnError: false
+    shouldRetryOnError: false,
   });
 }
 

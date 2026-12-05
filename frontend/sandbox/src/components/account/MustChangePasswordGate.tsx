@@ -15,7 +15,6 @@ import { signOut } from '@/lib/auth/sign-out';
 import { useSession } from '@/stores/session';
 import { assignLocation } from '@/components/account/navigation';
 import { ChangePasswordFields } from '@/components/account/ChangePasswordFields';
-import { loginStyles } from '@/components/account/login.stylex';
 
 /** 强制改密门属性 */
 export interface MustChangePasswordGateProps {
@@ -38,7 +37,7 @@ export function MustChangePasswordGate({ locale }: MustChangePasswordGateProps) 
 
   return (
     <AppShell variant="surface">
-      <Center axis="both" minHeight="100dvh" padding={5} width="100%" xstyle={loginStyles.blueprint}>
+      <Center axis="both" minHeight="100dvh" padding={5} width="100%">
         <VStack gap={4} width="100%" maxWidth={520}>
           <Card padding={5} elevation="med">
             <VStack gap={4}>

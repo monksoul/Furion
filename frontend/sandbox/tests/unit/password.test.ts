@@ -16,7 +16,7 @@ describe('自助改密表单', () => {
     const parsed = ChangePasswordSchema.safeParse({
       currentPassword: 'Valid1!Password',
       newPassword: 'Another1!Password',
-      confirmPassword: 'Another2!Password'
+      confirmPassword: 'Another2!Password',
     });
     expect(parsed.success).toBe(false);
     const messages = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
@@ -27,7 +27,7 @@ describe('自助改密表单', () => {
     const parsed = ChangePasswordSchema.safeParse({
       currentPassword: 'Valid1!Password',
       newPassword: 'Valid1!Password',
-      confirmPassword: 'Valid1!Password'
+      confirmPassword: 'Valid1!Password',
     });
     expect(parsed.success).toBe(false);
     const messages = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
@@ -38,7 +38,7 @@ describe('自助改密表单', () => {
     const parsed = ChangePasswordSchema.safeParse({
       currentPassword: 'Valid1!Password',
       newPassword: 'Another1!Password',
-      confirmPassword: 'Another1!Password'
+      confirmPassword: 'Another1!Password',
     });
     expect(parsed.success).toBe(true);
   });
@@ -47,17 +47,19 @@ describe('自助改密表单', () => {
     const maxLength = 'A1!' + 'x'.repeat(125);
     const other = 'C1!' + 'y'.repeat(125);
     expect(maxLength).toHaveLength(128);
-    expect(ChangePasswordSchema.safeParse({
-      currentPassword: other,
-      newPassword: maxLength,
-      confirmPassword: maxLength
-    }).success).toBe(true);
+    expect(
+      ChangePasswordSchema.safeParse({
+        currentPassword: other,
+        newPassword: maxLength,
+        confirmPassword: maxLength,
+      }).success,
+    ).toBe(true);
 
     const tooLong = 'A1!' + 'x'.repeat(126);
     const parsed = ChangePasswordSchema.safeParse({
       currentPassword: other,
       newPassword: tooLong,
-      confirmPassword: tooLong
+      confirmPassword: tooLong,
     });
     expect(parsed.success).toBe(false);
     const messages = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
@@ -68,7 +70,7 @@ describe('自助改密表单', () => {
     const parsed = ChangePasswordSchema.safeParse({
       currentPassword: 'Valid1!Password',
       newPassword: 'A1!shrt',
-      confirmPassword: 'A1!shrt'
+      confirmPassword: 'A1!shrt',
     });
     expect(parsed.success).toBe(false);
     const messages = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
@@ -78,7 +80,11 @@ describe('自助改密表单', () => {
 
 describe('改密失败提示', () => {
   it('当前口令错误映射到专用文案', () => {
-    const error = new ApiError({ status: 403, code: 'furion-identity.user.current_password_incorrect', message: 'wrong' });
+    const error = new ApiError({
+      status: 403,
+      code: 'furion-identity.user.current_password_incorrect',
+      message: 'wrong',
+    });
     expect(errorMessageKey(error)).toBe('errors.currentPassword.message');
     expect(errorNextStepKey(error)).toBe('errors.currentPassword.next');
   });

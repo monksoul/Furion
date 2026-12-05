@@ -4,7 +4,7 @@ const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
   day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
-  second: '2-digit'
+  second: '2-digit',
 };
 
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -29,8 +29,11 @@ function integerFormatter(locale: string): Intl.NumberFormat {
 }
 
 function decimalFormatter(locale: string, digits: 1 | 2): Intl.NumberFormat {
-  return cached(digits === 1 ? decimal1Formatters : decimal2Formatters, locale, () =>
-    new Intl.NumberFormat(locale, { maximumFractionDigits: digits }));
+  return cached(
+    digits === 1 ? decimal1Formatters : decimal2Formatters,
+    locale,
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }),
+  );
 }
 
 /** 按语言格式化 ISO 时间 */

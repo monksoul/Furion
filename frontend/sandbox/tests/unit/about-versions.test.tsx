@@ -14,7 +14,7 @@ import { applyTestTokens, resetConsoleSession, signIn } from '../support/render'
 import { stubApi } from '../support/api';
 
 const EXTRA_ABOUT = {
-  openSource: '基于开源 Furion 框架构建，管理控制台以插件形式独立发布。'
+  openSource: '基于开源 Furion 框架构建，管理控制台以插件形式独立发布。',
 } as const;
 
 function renderAbout(ui: ReactNode) {
@@ -23,7 +23,7 @@ function renderAbout(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 

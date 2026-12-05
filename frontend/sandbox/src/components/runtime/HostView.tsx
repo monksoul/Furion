@@ -83,12 +83,18 @@ export function HostView({ locale }: HostViewProps) {
               >
                 <MetadataList columns={1} label={{ position: 'start' }}>
                   <MetadataListItem label={t('brainVersion')}>
-                    <Text type="body" hasTabularNumbers>{formatVersion(bootstrap.data?.brainVersion)}</Text>
+                    <Text type="body" hasTabularNumbers>
+                      {formatVersion(bootstrap.data?.brainVersion)}
+                    </Text>
                   </MetadataListItem>
                   <MetadataListItem label={t('routePrefix')}>
                     <HStack gap={2} vAlign="center" wrap="wrap">
-                      <Text type="code" maxLines={1}>{bootstrap.data?.apiPrefix ?? EMPTY_TEXT}</Text>
-                      {bootstrap.data?.apiPrefix !== undefined ? <CopyButton text={bootstrap.data.apiPrefix} label={common('copy')} /> : null}
+                      <Text type="code" maxLines={1}>
+                        {bootstrap.data?.apiPrefix ?? EMPTY_TEXT}
+                      </Text>
+                      {bootstrap.data?.apiPrefix !== undefined ? (
+                        <CopyButton text={bootstrap.data.apiPrefix} label={common('copy')} />
+                      ) : null}
                     </HStack>
                   </MetadataListItem>
                 </MetadataList>
@@ -104,15 +110,25 @@ export function HostView({ locale }: HostViewProps) {
                 variant="list"
                 status={health.data?.status}
                 statusLabel={common('status')}
-                meta={health.data !== undefined ? (
-                  <HStack gap={3} wrap="wrap">
-                    <Text type="supporting" hasTabularNumbers>{t('totalDuration')} {formatDuration(health.data.totalDurationMs, locale)}</Text>
-                    <Text type="supporting" hasTabularNumbers>{t('fetchedAt')} {formatDateText(fetchedAt, locale)}</Text>
-                  </HStack>
-                ) : undefined}
+                meta={
+                  health.data !== undefined ? (
+                    <HStack gap={3} wrap="wrap">
+                      <Text type="supporting" hasTabularNumbers>
+                        {t('totalDuration')} {formatDuration(health.data.totalDurationMs, locale)}
+                      </Text>
+                      <Text type="supporting" hasTabularNumbers>
+                        {t('fetchedAt')} {formatDateText(fetchedAt, locale)}
+                      </Text>
+                    </HStack>
+                  ) : undefined
+                }
                 checks={checks}
                 locale={locale}
-                empty={<Text type="supporting" color="secondary">{t('checksEmpty')}</Text>}
+                empty={
+                  <Text type="supporting" color="secondary">
+                    {t('checksEmpty')}
+                  </Text>
+                }
                 error={health.error}
                 onRetry={() => void health.mutate()}
                 isLoading={health.isLoading}
@@ -129,10 +145,19 @@ export function HostView({ locale }: HostViewProps) {
         {canRestart ? (
           <PageSection title={t('restartCardTitle')} description={t('restartCardDescription')}>
             <VStack gap={2}>
-              {['restartAcceptedNote', 'restartConnectionNote', 'restartFailedNote', 'restartIdentityNote', 'restartTrayNote', ...(canHealth ? [] : ['restartNoHealthNote'])].map((key) => (
+              {[
+                'restartAcceptedNote',
+                'restartConnectionNote',
+                'restartFailedNote',
+                'restartIdentityNote',
+                'restartTrayNote',
+                ...(canHealth ? [] : ['restartNoHealthNote']),
+              ].map((key) => (
                 <HStack key={key} gap={2} vAlign="start">
                   <Icon icon={Info} size="sm" color="secondary" />
-                  <Text type="supporting" color="secondary">{t(key)}</Text>
+                  <Text type="supporting" color="secondary">
+                    {t(key)}
+                  </Text>
                 </HStack>
               ))}
             </VStack>

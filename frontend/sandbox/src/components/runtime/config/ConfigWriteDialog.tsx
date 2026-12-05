@@ -24,41 +24,46 @@ export interface ConfigWriteDialogProps {
 export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');
-  const {
-    editing,
-    error,
-    notApplied,
-    errorNote,
-    storageLabel,
-    isSubmitting,
-    removeChecked,
-    form,
-    submit
-  } = write;
+  const { editing, error, notApplied, errorNote, storageLabel, isSubmitting, removeChecked, form, submit } = write;
 
   return (
     <AppDialog
       isOpen={editing !== null}
-      onOpenChange={(open) => { if (!open) write.requestClose(); }}
+      onOpenChange={(open) => {
+        if (!open) write.requestClose();
+      }}
       title={write.discardOpen ? t('dirtyLeave') : t('writeTitle', { key: editing?.key ?? '' })}
       subtitle={write.discardOpen ? t('dirtyLeaveDescription') : t('writeDescription')}
       size="form"
     >
       {write.discardOpen ? (
         <VStack gap={3}>
-          <Text type="body" color="secondary">{t('dirtyLeaveDescription')}</Text>
+          <Text type="body" color="secondary">
+            {t('dirtyLeaveDescription')}
+          </Text>
           <HStack gap={2} justify="end" wrap="wrap">
             <Button label={common('cancel')} variant="secondary" onClick={write.cancelDiscard} />
             <Button label={common('confirm')} variant="destructive" onClick={write.confirmDiscard} />
           </HStack>
         </VStack>
       ) : (
-        <VStack gap={3} as="form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+        <VStack
+          gap={3}
+          as="form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
           <HStack gap={2} vAlign="center" wrap="wrap">
             <Text type="supporting">{storageLabel ?? '—'}</Text>
             {editing?.isSecret ? <Token size="sm" color="yellow" label={t('secret')} /> : null}
           </HStack>
-          {editing?.isSecret ? <Text type="supporting" color="secondary">{t('secretNotRevealable')}</Text> : null}
+          {editing?.isSecret ? (
+            <Text type="supporting" color="secondary">
+              {t('secretNotRevealable')}
+            </Text>
+          ) : null}
           <Controller
             control={form.control}
             name="value"
@@ -90,7 +95,11 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
                 description={t('writeNotAppliedDescription')}
                 collapsible={false}
               >
-                {errorNote !== null ? <Text type="supporting" color="secondary">{common('hostNote')}: {errorNote}</Text> : null}
+                {errorNote !== null ? (
+                  <Text type="supporting" color="secondary">
+                    {common('hostNote')}: {errorNote}
+                  </Text>
+                ) : null}
               </Banner>
             ) : (
               <ErrorState error={error} compact />
@@ -98,7 +107,13 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
           ) : null}
           <HStack gap={2} justify="end">
             <Button label={common('cancel')} variant="secondary" onClick={write.requestClose} />
-            <Button type="submit" label={t('writeConfirm')} variant="primary" isLoading={isSubmitting} isDisabled={isSubmitting} />
+            <Button
+              type="submit"
+              label={t('writeConfirm')}
+              variant="primary"
+              isLoading={isSubmitting}
+              isDisabled={isSubmitting}
+            />
           </HStack>
         </VStack>
       )}

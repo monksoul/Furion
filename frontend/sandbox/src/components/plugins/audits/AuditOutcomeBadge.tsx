@@ -7,7 +7,7 @@ import { Badge } from '@astryxdesign/core/Badge';
 const OUTCOME_VARIANTS = {
   Succeeded: 'success',
   Denied: 'warning',
-  Faulted: 'error'
+  Faulted: 'error',
 } as const;
 
 /** 已知审计结果类型 */
@@ -31,10 +31,7 @@ export function AuditOutcomeBadge({ outcome, statusCode }: AuditOutcomeBadgeProp
   const t = useTranslations('plugins.audits');
   if (statusCode === 202) return <Badge variant="neutral" label={t('outcomeAccepted')} />;
   if (!isKnownOutcome(outcome)) return <Badge variant="neutral" label={t('outcomeUnknown')} />;
-  const label = outcome === 'Succeeded'
-    ? t('outcomeSucceeded')
-    : outcome === 'Denied'
-      ? t('outcomeDenied')
-      : t('outcomeFaulted');
+  const label =
+    outcome === 'Succeeded' ? t('outcomeSucceeded') : outcome === 'Denied' ? t('outcomeDenied') : t('outcomeFaulted');
   return <Badge variant={OUTCOME_VARIANTS[outcome]} label={label} />;
 }

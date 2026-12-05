@@ -21,17 +21,22 @@ function renderConsole(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
 const SETTINGS = {
   entries: [
-    { key: 'Furion:PluginHost:InstallDirectory', value: 'furion-plugins', provider: 'JsonConfigurationProvider', isSecret: false },
+    {
+      key: 'Furion:PluginHost:InstallDirectory',
+      value: 'furion-plugins',
+      provider: 'JsonConfigurationProvider',
+      isSecret: false,
+    },
     { key: 'Furion:Identity:SigningKey', value: null, provider: 'JsonConfigurationProvider', isSecret: true },
-    { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false }
+    { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false },
   ],
-  storage: 'file'
+  storage: 'file',
 };
 
 interface RecordedCall {
@@ -48,15 +53,22 @@ interface StubRoute {
 
 function stubSettings(routes: StubRoute[]): RecordedCall[] {
   const calls: RecordedCall[] = [];
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-    const call: RecordedCall = { url, method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? init.body : null };
-    calls.push(call);
-    const route = routes.find((candidate) => candidate.match(call));
-    const body = route === undefined ? { detail: 'no mock route for ' + url } : route.body;
-    const status = route === undefined ? 404 : route.status ?? 200;
-    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const call: RecordedCall = {
+        url,
+        method: init?.method ?? 'GET',
+        body: typeof init?.body === 'string' ? init.body : null,
+      };
+      calls.push(call);
+      const route = routes.find((candidate) => candidate.match(call));
+      const body = route === undefined ? { detail: 'no mock route for ' + url } : route.body;
+      const status = route === undefined ? 404 : (route.status ?? 200);
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    }),
+  );
   return calls;
 }
 
@@ -122,12 +134,18 @@ describe('运行时配置视图', () => {
   it('未知配置节回退到全部配置并说明', async () => {
     queryState.params = new URLSearchParams('section=Ghost');
     const calls = stubSettings([
-      { match: (call) => call.url.includes('section=Ghost'), body: { code: 'configuration.invalid_key', detail: 'unknown section' }, status: 400 },
-      { match: () => true, body: SETTINGS }
+      {
+        match: (call) => call.url.includes('section=Ghost'),
+        body: { code: 'configuration.invalid_key', detail: 'unknown section' },
+        status: 400,
+      },
+      { match: () => true, body: SETTINGS },
     ]);
     renderConsole(<ConfigView />);
 
-    expect(await screen.findByText(zhCN.runtime.configSectionUnknown.replace('{section}', 'Ghost'))).toBeInTheDocument();
+    expect(
+      await screen.findByText(zhCN.runtime.configSectionUnknown.replace('{section}', 'Ghost')),
+    ).toBeInTheDocument();
     expect(await screen.findByText('Logging:LogLevel:Default')).toBeInTheDocument();
     expect(calls.some((call) => call.url.includes('/settings') && !call.url.includes('section='))).toBe(true);
   });
@@ -163,8 +181,11 @@ describe('运行时配置视图', () => {
   it('写入成功后提交键与值，并按 changed/note/storage 提示', async () => {
     const note = 'The change is persisted to the file-backed configuration store and will survive a host restart.';
     const calls = stubSettings([
-      { match: (call) => call.method === 'PUT', body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note } },
-      { match: () => true, body: SETTINGS }
+      {
+        match: (call) => call.method === 'PUT',
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note },
+      },
+      { match: () => true, body: SETTINGS },
     ]);
     renderConsole(<ConfigView />);
 
@@ -176,7 +197,9 @@ describe('运行时配置视图', () => {
     expect(put?.body).toBe('{"value":"new-directory"}');
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(calls.filter((call) => call.method === 'GET' && call.url.includes('/settings')).length).toBeGreaterThan(1));
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === 'GET' && call.url.includes('/settings')).length).toBeGreaterThan(1),
+    );
     await waitFor(() => expect(document.body.textContent).toContain(zhCN.runtime.writeSuccess));
     expect(document.body.textContent).toContain(zhCN.runtime.storageFile);
     expect(document.body.textContent).toContain(note);
@@ -185,8 +208,11 @@ describe('运行时配置视图', () => {
   it('内存存储写入成功时提示重启后丢失', async () => {
     const note = 'The change is stored in memory only and will be lost when the host restarts.';
     stubSettings([
-      { match: (call) => call.method === 'PUT', body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note } },
-      { match: () => true, body: { ...SETTINGS, storage: 'memory' } }
+      {
+        match: (call) => call.method === 'PUT',
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note },
+      },
+      { match: () => true, body: { ...SETTINGS, storage: 'memory' } },
     ]);
     renderConsole(<ConfigView />);
 
@@ -209,8 +235,11 @@ describe('运行时配置视图', () => {
 
   it('勾选移除后提交 null 表示删除该键', async () => {
     const calls = stubSettings([
-      { match: (call) => call.method === 'PUT', body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'removed' } },
-      { match: () => true, body: SETTINGS }
+      {
+        match: (call) => call.method === 'PUT',
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'removed' },
+      },
+      { match: () => true, body: SETTINGS },
     ]);
     renderConsole(<ConfigView />);
 

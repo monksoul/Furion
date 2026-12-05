@@ -42,7 +42,7 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
   const overlays = useAttentionOverlays(locale);
   const attention = useAttention({
     plugins: account?.capabilities.pluginsView === true,
-    health: account?.capabilities.healthView === true
+    health: account?.capabilities.healthView === true,
   });
 
   const openPlugins = (): void => {
@@ -88,7 +88,12 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
               <VStack gap={3}>
                 {hasError ? <ErrorState error={attention.errors[0]} onRetry={attention.retry} compact /> : null}
                 {!hasError && attention.count === 0 ? (
-                  <EmptyState title={t('empty')} description={t('emptyDescription')} icon={<Icon icon={CheckCircle2} size="lg" color="success" />} isCompact />
+                  <EmptyState
+                    title={t('empty')}
+                    description={t('emptyDescription')}
+                    icon={<Icon icon={CheckCircle2} size="lg" color="success" />}
+                    isCompact
+                  />
                 ) : null}
                 {attention.count > 0 ? (
                   <List edge="flush">
@@ -98,12 +103,18 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
                       return (
                         <ListItem
                           key={item.id}
-                          startContent={<Icon icon={presentation.icon} size="sm" color={attentionIconTone(presentation.tone)} />}
+                          startContent={
+                            <Icon icon={presentation.icon} size="sm" color={attentionIconTone(presentation.tone)} />
+                          }
                           label={item.pluginId}
                           description={
                             <HStack gap={2} vAlign="center" wrap="wrap">
-                              <Text type="supporting" color="secondary">{labels.kindLabel(item.kind)}</Text>
-                              {statusLabel.length > 0 ? <StatusLabel label={statusLabel} tone={presentation.tone} /> : null}
+                              <Text type="supporting" color="secondary">
+                                {labels.kindLabel(item.kind)}
+                              </Text>
+                              {statusLabel.length > 0 ? (
+                                <StatusLabel label={statusLabel} tone={presentation.tone} />
+                              ) : null}
                             </HStack>
                           }
                           endContent={

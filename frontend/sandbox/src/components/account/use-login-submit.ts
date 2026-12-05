@@ -35,11 +35,18 @@ export function useLoginSubmit(provider: string | null, returnTo: string, rememb
         anonymous: true,
         retryAuth: false,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values)
+        body: JSON.stringify(values),
       });
       const parsed = LoginResponseSchema.safeParse(raw);
       if (!parsed.success) {
-        setError(new ApiError({ status: 0, code: 'console.schema_mismatch', message: 'Login response mismatch', kind: 'schema' }));
+        setError(
+          new ApiError({
+            status: 0,
+            code: 'console.schema_mismatch',
+            message: 'Login response mismatch',
+            kind: 'schema',
+          }),
+        );
         return;
       }
       applyTokens(parsed.data.tokens, provider, remember);

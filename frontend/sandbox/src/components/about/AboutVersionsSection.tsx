@@ -54,7 +54,9 @@ export function AboutVersionsSection() {
             <Code>{formatVersion(SANDBOX_VERSION)}</Code>
           </MetadataListItem>
         </MetadataList>
-        <Text type="supporting" color="secondary">{t('versionsNote')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('versionsNote')}
+        </Text>
       </VStack>
     </PageSection>
   );

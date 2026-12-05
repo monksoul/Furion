@@ -12,7 +12,12 @@ const PAGES = [
   { name: 'plugins-audits', url: 'zh-CN/plugins/?view=audits', authenticated: true, ready: 'heading' },
   { name: 'plugin-detail', url: 'zh-CN/plugins/?view=detail&id=demo', authenticated: true, ready: 'heading' },
   { name: 'plugins-install', url: 'zh-CN/plugins/?view=install', authenticated: true, ready: 'heading' },
-  { name: 'plugins-trusted-authors', url: 'zh-CN/plugins/?view=trusted-authors', authenticated: true, ready: 'heading' },
+  {
+    name: 'plugins-trusted-authors',
+    url: 'zh-CN/plugins/?view=trusted-authors',
+    authenticated: true,
+    ready: 'heading',
+  },
   { name: 'plugins-attention', url: 'zh-CN/plugins/?view=attention', authenticated: true, ready: 'heading' },
   { name: 'runtime-host', url: 'zh-CN/runtime/?view=host', authenticated: true, ready: 'heading' },
   { name: 'runtime-config', url: 'zh-CN/runtime/?view=config&section=Furion', authenticated: true, ready: 'heading' },
@@ -20,14 +25,14 @@ const PAGES = [
   { name: 'observe-logs', url: 'zh-CN/observe/?view=logs', authenticated: true, ready: 'heading' },
   { name: 'observe-metrics', url: 'zh-CN/observe/?view=metrics', authenticated: true, ready: 'heading' },
   { name: 'account', url: 'zh-CN/account/', authenticated: true, ready: 'heading' },
-  { name: 'about', url: 'zh-CN/about/', authenticated: true, ready: 'heading' }
+  { name: 'about', url: 'zh-CN/about/', authenticated: true, ready: 'heading' },
 ] as const;
 
 const VARIANTS = [
   { mode: 'system', width: 1440, height: 900, suffix: 'light-1440' },
   { mode: 'dark', width: 1440, height: 900, suffix: 'dark-1440' },
   { mode: 'system', width: 1024, height: 768, suffix: 'light-1024' },
-  { mode: 'system', width: 390, height: 844, suffix: 'light-390' }
+  { mode: 'system', width: 390, height: 844, suffix: 'light-390' },
 ] as const;
 
 async function waitReady(page: import('@playwright/test').Page, ready: 'form' | 'heading'): Promise<void> {
@@ -44,7 +49,7 @@ test('capture representative console screenshots', async ({ browser }) => {
       viewport: { width: variant.width, height: variant.height },
       colorScheme: variant.mode === 'dark' ? 'dark' : 'light',
       deviceScaleFactor: 1,
-      locale: 'zh-CN'
+      locale: 'zh-CN',
     });
     for (const target of PAGES) {
       const page = await context.newPage();
@@ -61,7 +66,7 @@ test('capture representative console screenshots', async ({ browser }) => {
       await page.screenshot({
         path: path.join(directory, variant.suffix + '.png'),
         fullPage: true,
-        animations: 'disabled'
+        animations: 'disabled',
       });
       await page.close();
     }
@@ -73,14 +78,17 @@ test('capture representative console screenshots', async ({ browser }) => {
   await mockConsole(dialogPage);
   await dialogPage.goto('zh-CN/observe/', { waitUntil: 'domcontentloaded' });
   const triggers = dialogPage.getByRole('button', { name: /详情|查看|展开/ });
-  if (await triggers.count() > 0) {
+  if ((await triggers.count()) > 0) {
     await triggers.first().click();
     const dialog = dialogPage.getByRole('dialog');
     if (await dialog.isVisible()) {
       const dialogDirectory = path.join(OUTPUT_ROOT, 'dialogs');
       fs.mkdirSync(dialogDirectory, { recursive: true });
       await dialogPage.waitForTimeout(300);
-      await dialogPage.screenshot({ path: path.join(dialogDirectory, 'event-payload-light-1440.png'), animations: 'disabled' });
+      await dialogPage.screenshot({
+        path: path.join(dialogDirectory, 'event-payload-light-1440.png'),
+        animations: 'disabled',
+      });
     }
   }
   await dialogContext.close();

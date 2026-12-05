@@ -27,13 +27,21 @@ export function PluginSignatureCard({ signature, licensing, locale }: PluginSign
     <PluginDetailCard title={t('signature')} description={t('signatureDescription')}>
       <VStack gap={3}>
         <MetadataList columns={1} label={{ position: 'start' }}>
-          <MetadataListItem label={t('signatureStatus')}>{signature.signed ? t('signed') : t('unsigned')}</MetadataListItem>
+          <MetadataListItem label={t('signatureStatus')}>
+            {signature.signed ? t('signed') : t('unsigned')}
+          </MetadataListItem>
           {signature.signer !== null && signature.signer.length > 0 ? (
-            <MetadataListItem label={t('signer')}><Text type="body" maxLines={1}>{signature.signer}</Text></MetadataListItem>
+            <MetadataListItem label={t('signer')}>
+              <Text type="body" maxLines={1}>
+                {signature.signer}
+              </Text>
+            </MetadataListItem>
           ) : null}
           {signature.fingerprint !== null ? (
             <MetadataListItem label={t('fingerprint')}>
-              <Text type="code" maxLines={1}>{signature.fingerprint}</Text>
+              <Text type="code" maxLines={1}>
+                {signature.fingerprint}
+              </Text>
             </MetadataListItem>
           ) : null}
           {signature.signedAt !== null ? (
@@ -42,7 +50,9 @@ export function PluginSignatureCard({ signature, licensing, locale }: PluginSign
         </MetadataList>
         <VStack gap={1}>
           <Heading level={3}>{t('licensing')}</Heading>
-          <Text type="body">{licensing === null ? '—' : licensing.required ? t('licenseRequired') : t('licenseNotRequired')}</Text>
+          <Text type="body">
+            {licensing === null ? '—' : licensing.required ? t('licenseRequired') : t('licenseNotRequired')}
+          </Text>
         </VStack>
       </VStack>
     </PluginDetailCard>

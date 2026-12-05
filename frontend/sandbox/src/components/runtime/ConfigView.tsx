@@ -51,7 +51,7 @@ export function ConfigView() {
   const sections = useConfigSections(settings.data?.entries, section);
   const write = useConfigWrite({
     storage: settings.data?.storage,
-    onWritten: () => settings.mutate()
+    onWritten: () => settings.mutate(),
   });
 
   return (
@@ -59,10 +59,18 @@ export function ConfigView() {
       <Section variant="transparent" padding={4}>
         <VStack gap={3} width="100%">
           {unknownSection !== null ? (
-            <Text type="supporting" color="secondary">{t('configSectionUnknown', { section: unknownSection })}</Text>
+            <Text type="supporting" color="secondary">
+              {t('configSectionUnknown', { section: unknownSection })}
+            </Text>
           ) : null}
-          <Text type="supporting" color="secondary">{t('configRestartHint')}</Text>
-          {canManage ? null : <Text type="supporting" color="secondary">{t('manageForbiddenHint')}</Text>}
+          <Text type="supporting" color="secondary">
+            {t('configRestartHint')}
+          </Text>
+          {canManage ? null : (
+            <Text type="supporting" color="secondary">
+              {t('manageForbiddenHint')}
+            </Text>
+          )}
           <VStack gap={3} width="100%">
             <ConfigToolbar
               sections={sections}
@@ -85,9 +93,21 @@ export function ConfigView() {
           onRetry={() => void settings.mutate()}
           skeleton={<LoadingSection rows={8} compact />}
           empty={
-            sections.keySearch.trim().length > 0
-              ? <EmptyState title={t('noMatchingEntries')} description={t('noMatchingEntriesDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />
-              : <EmptyState title={t('noEntries')} description={t('noEntriesDescription')} icon={<Icon icon={Settings2} size="lg" color="secondary" />} isCompact />
+            sections.keySearch.trim().length > 0 ? (
+              <EmptyState
+                title={t('noMatchingEntries')}
+                description={t('noMatchingEntriesDescription')}
+                icon={<Icon icon={SearchX} size="lg" color="secondary" />}
+                isCompact
+              />
+            ) : (
+              <EmptyState
+                title={t('noEntries')}
+                description={t('noEntriesDescription')}
+                icon={<Icon icon={Settings2} size="lg" color="secondary" />}
+                isCompact
+              />
+            )
           }
         >
           <VStack gap={4} width="100%">

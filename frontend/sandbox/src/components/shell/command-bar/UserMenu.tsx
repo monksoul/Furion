@@ -48,8 +48,8 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
       id: 'shortcuts',
       label: shortcuts('title'),
       icon: <Icon icon={CircleHelp} size="sm" />,
-      onClick: onOpenShortcuts
-    }
+      onClick: onOpenShortcuts,
+    },
   ];
 
   if (isCompact) {
@@ -58,25 +58,19 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
       label: isRefreshing ? common('refreshing') : common('refresh'),
       icon: <Icon icon={RefreshCw} size="sm" />,
       isDisabled: isRefreshing,
-      onClick: refreshAll
+      onClick: refreshAll,
     });
     items.push({
       type: 'section',
       title: t('theme'),
-      items: themeOptions(
-        { light: t('themeLight'), dark: t('themeDark'), system: t('themeSystem') },
-        theme,
-        setTheme
-      )
+      items: themeOptions({ light: t('themeLight'), dark: t('themeDark'), system: t('themeSystem') }, theme, setTheme),
     });
     items.push({
       type: 'section',
       title: t('language'),
-      items: languageOptions(
-        { zh: t('languageZh'), en: t('languageEn') },
-        locale,
-        (target) => switchLocale(locale, target)
-      )
+      items: languageOptions({ zh: t('languageZh'), en: t('languageEn') }, locale, (target) =>
+        switchLocale(locale, target),
+      ),
     });
   }
 
@@ -85,14 +79,14 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
     id: 'account',
     label: t('userMenu'),
     icon: <Icon icon={UserRound} size="sm" />,
-    href: consoleHref(base, locale, 'account')
+    href: consoleHref(base, locale, 'account'),
   });
   items.push({
     id: 'sign-out',
     label: t('signOut'),
     icon: <Icon icon={LogOut} size="sm" />,
     variant: 'destructive',
-    onClick: leave
+    onClick: leave,
   });
 
   return (
@@ -103,7 +97,7 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
         variant: 'ghost',
         size: 'sm',
         tooltip: t('userMenu'),
-        icon: <Avatar name={displayName} size="xsm" />
+        icon: <Avatar name={displayName} size="xsm" />,
       }}
       items={items}
     />

@@ -22,7 +22,7 @@ import {
   AUDIT_LIMITS,
   AuditsToolbar,
   DEFAULT_AUDIT_LIMIT,
-  type AuditLimit
+  type AuditLimit,
 } from '@/components/plugins/audits/AuditsToolbar';
 import { AuditsTable } from '@/components/plugins/audits/AuditsTable';
 import { AuditsMobileList } from '@/components/plugins/audits/AuditsMobileList';
@@ -66,14 +66,18 @@ export function AuditsView({ locale }: AuditsViewProps) {
   const changeLimit = (next: AuditLimit): void => {
     setQueryValue('limit', next === DEFAULT_AUDIT_LIMIT ? null : String(next), 'replace');
   };
-  const retry = (): void => { void audits.mutate(); };
+  const retry = (): void => {
+    void audits.mutate();
+  };
 
   return (
     <CapabilityGate capability="pluginsView" locale={locale}>
       <Section variant="transparent" padding={4}>
         <VStack gap={3} width="100%">
           <HStack gap={3} justify="between" vAlign="center" wrap="wrap" width="100%">
-            <Text type="supporting" color="secondary">{t('description')}</Text>
+            <Text type="supporting" color="secondary">
+              {t('description')}
+            </Text>
             <AuditsToolbar
               limit={limit}
               onLimitChange={changeLimit}
@@ -82,7 +86,9 @@ export function AuditsView({ locale }: AuditsViewProps) {
             />
           </HStack>
           <Banner status="info" title={t('statusNoteTitle')} description={t('statusNote')} collapsible={false} />
-          <Text type="supporting" color="secondary">{t('scopeNote')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('scopeNote')}
+          </Text>
           {endpointMissing ? (
             <Banner
               status="warning"
@@ -98,7 +104,7 @@ export function AuditsView({ locale }: AuditsViewProps) {
               title={t('storageUnavailableTitle')}
               description={t('storageUnavailableDescription')}
               collapsible={false}
-              endContent={(
+              endContent={
                 <Button
                   label={t('storageUnavailableRetry')}
                   variant="secondary"
@@ -106,7 +112,7 @@ export function AuditsView({ locale }: AuditsViewProps) {
                   isLoading={audits.isValidating}
                   onClick={retry}
                 />
-              )}
+              }
             />
           ) : null}
           {showList ? (
@@ -118,21 +124,25 @@ export function AuditsView({ locale }: AuditsViewProps) {
               isEmpty={entries.length === 0}
               onRetry={retry}
               skeleton={<LoadingSection rows={6} compact />}
-              empty={(
+              empty={
                 <EmptyState
                   title={t('emptyTitle')}
                   description={t('emptyDescription')}
                   icon={<Icon icon={ScrollText} size="lg" color="secondary" />}
                   isCompact
                 />
-              )}
+              }
             >
-              {desktop
-                ? <AuditsTable entries={entries} locale={locale} />
-                : <AuditsMobileList entries={entries} locale={locale} />}
+              {desktop ? (
+                <AuditsTable entries={entries} locale={locale} />
+              ) : (
+                <AuditsMobileList entries={entries} locale={locale} />
+              )}
             </AsyncSection>
           ) : null}
-          <Text type="supporting" color="secondary">{t('retentionNote')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('retentionNote')}
+          </Text>
         </VStack>
       </Section>
     </CapabilityGate>

@@ -16,7 +16,9 @@ describe('query 解析', () => {
   });
 
   it('按类型拼接查询串并丢弃空值', () => {
-    expect(withQuery('/plugins', { q: 'demo', page: 2, empty: '', flag: false, missing: null })).toBe('/plugins?q=demo&page=2');
+    expect(withQuery('/plugins', { q: 'demo', page: 2, empty: '', flag: false, missing: null })).toBe(
+      '/plugins?q=demo&page=2',
+    );
     expect(withQuery('/plugins', {})).toBe('/plugins');
   });
 });

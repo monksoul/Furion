@@ -26,7 +26,7 @@ function renderConsole(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -34,7 +34,7 @@ const BOOTSTRAP = { apiPrefix: '/furion', brainVersion: '6.0.0+build.1', plugins
 const HEALTH = {
   status: 'healthy',
   totalDurationMs: 2.3,
-  checks: [{ name: 'self', status: 'healthy', durationMs: 1.1, description: null }]
+  checks: [{ name: 'self', status: 'healthy', durationMs: 1.1, description: null }],
 };
 
 describe('运行时页门控', () => {
@@ -52,7 +52,7 @@ describe('运行时页门控', () => {
     signIn({ settingsView: false, settingsManage: false, hostRestart: true });
     const requested = stubApi([
       { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: HEALTH }
+      { path: '/health', body: HEALTH },
     ]);
     renderConsole(<RuntimeView locale="zh-CN" />);
 
@@ -66,7 +66,7 @@ describe('运行时页门控', () => {
     stubApi([
       { path: '/frontend', body: BOOTSTRAP },
       { path: '/health', body: HEALTH },
-      { path: '/settings', body: { entries: [], storage: 'file' } }
+      { path: '/settings', body: { entries: [], storage: 'file' } },
     ]);
     renderConsole(<RuntimeView locale="zh-CN" />);
 
@@ -93,7 +93,7 @@ describe('运行时页门控', () => {
     queryState.params = new URLSearchParams('view=config');
     const requested = stubApi([
       { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: HEALTH }
+      { path: '/health', body: HEALTH },
     ]);
     renderConsole(<RuntimeView locale="zh-CN" />);
 
@@ -122,7 +122,7 @@ describe('宿主视图', () => {
   it('只展示宿主版本、只读管理前缀与实时健康检查结果', async () => {
     const requested = stubApi([
       { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: HEALTH }
+      { path: '/health', body: HEALTH },
     ]);
     renderConsole(<HostView locale="zh-CN" />);
 
@@ -137,7 +137,7 @@ describe('宿主视图', () => {
   it('健康检查失败时显示可重试错误', async () => {
     const requested = stubApi([
       { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: { code: 'test.failure', detail: 'health unavailable' }, status: 500 }
+      { path: '/health', body: { code: 'test.failure', detail: 'health unavailable' }, status: 500 },
     ]);
     renderConsole(<HostView locale="zh-CN" />);
 
@@ -151,7 +151,7 @@ describe('宿主视图', () => {
     stubApi([
       { path: '/host/restart', body: { restarted: false, failureReason: 'process path unavailable' }, status: 503 },
       { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: HEALTH }
+      { path: '/health', body: HEALTH },
     ]);
     renderConsole(<HostView locale="zh-CN" />);
 
@@ -170,7 +170,7 @@ describe('宿主视图', () => {
     const requested = stubApi([
       { path: '/host/restart', body: { restarted: false, failureReason: 'process path unavailable' }, status: 503 },
       { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: HEALTH }
+      { path: '/health', body: HEALTH },
     ]);
     renderConsole(<HostView locale="zh-CN" />);
 

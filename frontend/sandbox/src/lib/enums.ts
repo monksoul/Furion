@@ -8,7 +8,7 @@ export const PLUGIN_STATE_KEYS: Record<PluginState, string> = {
   installed: 'installed',
   enabled: 'enabled',
   disabled: 'disabled',
-  failed: 'failed'
+  failed: 'failed',
 };
 
 /** 插件挂载槽位（`plugins` 命名空间） */
@@ -17,7 +17,7 @@ export const PLUGIN_SLOT_KEYS: Record<PluginSlot, string> = {
   plugin: 'slotPlugin',
   admin: 'slotAdmin',
   root: 'slotRoot',
-  fixed: 'slotFixed'
+  fixed: 'slotFixed',
 };
 
 /** 发现记录的登记状态（`observe` 命名空间） */
@@ -25,7 +25,7 @@ export const DISCOVERY_STATUS_KEYS: Record<string, string> = {
   unknown: 'discoveryStatusUnknown',
   active: 'discoveryStatusActive',
   superseded: 'discoveryStatusSuperseded',
-  failed: 'discoveryStatusFailed'
+  failed: 'discoveryStatusFailed',
 };
 
 /** 发现记录的声明方式（`observe` 命名空间） */
@@ -34,7 +34,7 @@ export const DISCOVERY_DECLARATION_KEYS: Record<string, string> = {
   attribute: 'declarationAttribute',
   interface: 'declarationInterface',
   manifest: 'declarationManifest',
-  native: 'declarationNative'
+  native: 'declarationNative',
 };
 
 /** 卸载残留状态（`plugins.attention` 命名空间） */
@@ -44,7 +44,7 @@ export const RESIDUE_STATUS_KEYS: Record<string, string> = {
   'restart-pending': 'statusRestartPending',
   'leak-suspected': 'statusLeakSuspected',
   'no-load-context': 'statusNoLoadContext',
-  'stale-backup': 'staleBackup'
+  'stale-backup': 'staleBackup',
 };
 
 /** 待重启 `reason`（`plugins.attention` 命名空间） */
@@ -53,14 +53,14 @@ export const RESTART_REASON_KEYS: Record<string, string> = {
   unload: 'reasonUnload',
   disable: 'reasonDisable',
   upgrade: 'reasonUpgrade',
-  contract: 'reasonContract'
+  contract: 'reasonContract',
 };
 
 /** 身份拒绝码（`task` 命名空间） */
 export const IDENTITY_REASON_KEYS: Record<string, string> = {
   unknown: 'identityReasonUnknown',
   reservedPrefix: 'identityReasonReservedPrefix',
-  reservedMountSlot: 'identityReasonReservedMountSlot'
+  reservedMountSlot: 'identityReasonReservedMountSlot',
 };
 
 /** 在映射表中查键 */

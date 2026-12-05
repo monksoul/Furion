@@ -18,19 +18,41 @@ function evidence(overrides: Partial<OperationEvidence> = {}): OperationEvidence
       pendingRestarts: true,
       pendingCleanup: true,
       deadLetters: true,
-      residue: true
+      residue: true,
     },
-    ...overrides
+    ...overrides,
   };
 }
 
-const enabledRow = { pluginId: 'demo', name: 'Demo', version: '2.0.0', state: 'enabled' as const, source: 'installed' as const, slot: 'plugin' as const, system: false, iconUrl: null, publicPath: null };
+const enabledRow = {
+  pluginId: 'demo',
+  name: 'Demo',
+  version: '2.0.0',
+  state: 'enabled' as const,
+  source: 'installed' as const,
+  slot: 'plugin' as const,
+  system: false,
+  iconUrl: null,
+  publicPath: null,
+};
 const disabledRow = { ...enabledRow, state: 'disabled' as const };
-const failedDetail = { identity: { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'failed' as const, source: 'installed' as const, failure: 'boom' } };
+const failedDetail = {
+  identity: {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.0.0',
+    state: 'failed' as const,
+    source: 'installed' as const,
+    failure: 'boom',
+  },
+};
 
 describe('安装回执', () => {
   it('激活失败时结论为失败', () => {
-    const receipt = buildPackageReceipt('install', evidence({ row: { ...enabledRow, state: 'failed' }, detail: failedDetail as never }));
+    const receipt = buildPackageReceipt(
+      'install',
+      evidence({ row: { ...enabledRow, state: 'failed' }, detail: failedDetail as never }),
+    );
     expect(receipt.outcome).toBe('failed');
     expect(receipt.messageKey).toBe('task.receipt.installFailed');
     expect(receipt.detail).toBe('boom');
@@ -55,18 +77,24 @@ describe('升级回执', () => {
   });
 
   it('版本未变且存在 upgrade 待重启时结论为待重启', () => {
-    const receipt = buildPackageReceipt('upgrade', evidence({
-      row: { ...enabledRow, version: '1.0.0' },
-      versionBefore: '1.0.0',
-      pendingRestarts: [{ pluginId: 'demo', version: '2.0.0', reason: 'upgrade' }]
-    }));
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({
+        row: { ...enabledRow, version: '1.0.0' },
+        versionBefore: '1.0.0',
+        pendingRestarts: [{ pluginId: 'demo', version: '2.0.0', reason: 'upgrade' }],
+      }),
+    );
     expect(receipt.outcome).toBe('pending-restart');
     expect(receipt.targetVersion).toBe('2.0.0');
     expect(receipt.reason).toBe('upgrade');
   });
 
   it('版本未变且没有台账时保持待确认', () => {
-    const receipt = buildPackageReceipt('upgrade', evidence({ row: { ...enabledRow, version: '1.0.0' }, versionBefore: '1.0.0' }));
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({ row: { ...enabledRow, version: '1.0.0' }, versionBefore: '1.0.0' }),
+    );
     expect(receipt.outcome).toBe('accepted');
     expect(receipt.messageKey).toBe('task.receipt.upgradeUnconfirmed');
   });
@@ -74,25 +102,34 @@ describe('升级回执', () => {
 
 describe('生命周期回执', () => {
   it('禁用后仍有 disable 待重启时结论为待重启', () => {
-    const receipt = buildLifecycleReceipt('disable', evidence({
-      row: disabledRow,
-      pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'disable' }]
-    }));
+    const receipt = buildLifecycleReceipt(
+      'disable',
+      evidence({
+        row: disabledRow,
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'disable' }],
+      }),
+    );
     expect(receipt.outcome).toBe('pending-restart');
     expect(receipt.reason).toBe('disable');
   });
 
   it('启用后仍失败时结论为失败', () => {
-    const receipt = buildLifecycleReceipt('enable', evidence({ row: { ...enabledRow, state: 'failed' }, detail: failedDetail as never }));
+    const receipt = buildLifecycleReceipt(
+      'enable',
+      evidence({ row: { ...enabledRow, state: 'failed' }, detail: failedDetail as never }),
+    );
     expect(receipt.outcome).toBe('failed');
     expect(receiptStageKey(receipt.outcome)).toBe('stage.receiptFailed');
   });
 
   it('重载后存在 unload 待重启时结论为待重启', () => {
-    const receipt = buildLifecycleReceipt('reload', evidence({
-      row: enabledRow,
-      pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }]
-    }));
+    const receipt = buildLifecycleReceipt(
+      'reload',
+      evidence({
+        row: enabledRow,
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }],
+      }),
+    );
     expect(receipt.outcome).toBe('pending-restart');
     expect(receipt.messageKey).toBe('task.receipt.reloadedPendingRestart');
   });
@@ -114,7 +151,10 @@ describe('卸载回执', () => {
   });
 
   it('unload 待重启存在时结论为待重启', () => {
-    const receipt = buildLifecycleReceipt('uninstall', evidence({ pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }] }));
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({ pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }] }),
+    );
     expect(receipt.outcome).toBe('pending-restart');
     expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
   });
@@ -127,39 +167,90 @@ describe('卸载回执', () => {
   });
 
   it('残留状态 clean 时给出回收说明与限定条件', () => {
-    const receipt = buildLifecycleReceipt('uninstall', evidence({
-      residues: [{ pluginId: 'demo', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }]
-    }));
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        residues: [
+          { pluginId: 'demo', status: 'clean', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] },
+        ],
+      }),
+    );
     expect(receipt.outcome).toBe('completed');
     expect(receipt.messageKey).toBe('task.receipt.uninstalled');
     expect(receipt.caveatKey).toBe('task.receipt.caveatClean');
   });
 
   it('残留报告读取失败时不给清理完成结论', () => {
-    const receipt = buildLifecycleReceipt('uninstall', evidence({
-      reads: { list: true, detail: false, pendingRestarts: true, pendingCleanup: true, deadLetters: true, residue: false }
-    }));
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        reads: {
+          list: true,
+          detail: false,
+          pendingRestarts: true,
+          pendingCleanup: true,
+          deadLetters: true,
+          residue: false,
+        },
+      }),
+    );
     expect(receipt.outcome).toBe('accepted');
     expect(receipt.messageKey).toBe('task.receipt.uninstallEvidenceMissing');
   });
 
   it('泄漏疑似时给出诊断入口而不是直接重启', () => {
-    const receipt = buildLifecycleReceipt('uninstall', evidence({
-      residues: [{ pluginId: 'demo', status: 'leak-suspected', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }]
-    }));
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        residues: [
+          {
+            pluginId: 'demo',
+            status: 'leak-suspected',
+            staleBackup: false,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+        ],
+      }),
+    );
     expect(receipt.outcome).toBe('cleanup-blocked');
     expect(receipt.nextStepKey).toBe('task.receipt.checkResidueThenRestart');
   });
 
   it('无进程内装载上下文时不参与回收判定', () => {
-    const receipt = buildLifecycleReceipt('uninstall', evidence({ residues: [{ pluginId: 'demo', status: 'no-load-context', staleBackup: false, leaks: [], probes: [], suspectedCauses: [] }] }));
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        residues: [
+          {
+            pluginId: 'demo',
+            status: 'no-load-context',
+            staleBackup: false,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+        ],
+      }),
+    );
     expect(receipt.messageKey).toBe('task.receipt.uninstalledNoLoadContext');
   });
 
   it('台账回读失败时不把空值当清理完成', () => {
-    const receipt = buildLifecycleReceipt('uninstall', evidence({
-      reads: { list: true, detail: false, pendingRestarts: false, pendingCleanup: false, deadLetters: true, residue: false }
-    }));
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        reads: {
+          list: true,
+          detail: false,
+          pendingRestarts: false,
+          pendingCleanup: false,
+          deadLetters: true,
+          residue: false,
+        },
+      }),
+    );
     expect(receipt.outcome).toBe('accepted');
     expect(receipt.messageKey).toBe('task.receipt.uninstallEvidenceMissing');
   });

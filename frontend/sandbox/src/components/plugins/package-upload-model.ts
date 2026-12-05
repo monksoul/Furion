@@ -6,7 +6,7 @@ export const PackageUploadSchema = z.object({
   file: PackageFileSchema,
   allowUnsigned: z.boolean(),
   confirmSystem: z.boolean(),
-  allowDowngrade: z.boolean()
+  allowDowngrade: z.boolean(),
 });
 
 /** 插件包上传表单值 */

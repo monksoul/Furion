@@ -29,8 +29,12 @@ export function ConfigSectionCard({ section, rows, desktop, canManage, onEdit }:
   return (
     <VStack gap={3} width="100%">
       <HStack gap={2} vAlign="center" wrap="wrap">
-        <Heading level={3} accessibilityLevel={2}>{section}</Heading>
-        <Text type="supporting" color="secondary">{t('sectionEntryCount', { count: rows.length })}</Text>
+        <Heading level={3} accessibilityLevel={2}>
+          {section}
+        </Heading>
+        <Text type="supporting" color="secondary">
+          {t('sectionEntryCount', { count: rows.length })}
+        </Text>
       </HStack>
       <ConfigList rows={rows} desktop={desktop} canManage={canManage} onEdit={onEdit} />
     </VStack>

@@ -38,12 +38,16 @@ export function OverviewHero({ locale }: OverviewHeroProps) {
   const prefix = bootstrap.data?.apiPrefix ?? '—';
 
   const healthNode = !canHealth ? (
-    <Text type="supporting" color="secondary">{t('healthPermissionMissing')}</Text>
+    <Text type="supporting" color="secondary">
+      {t('healthPermissionMissing')}
+    </Text>
   ) : health.data !== undefined ? (
     <StatusLabel label={healthLabel(health.data.status)} tone={healthDotTone(health.data.status)} />
   ) : health.error !== undefined ? (
     <HStack gap={2} vAlign="center" wrap="wrap">
-      <Text type="supporting" color="secondary">{t('pulseUnavailable')}</Text>
+      <Text type="supporting" color="secondary">
+        {t('pulseUnavailable')}
+      </Text>
       <Button label={common('retry')} variant="ghost" size="sm" onClick={() => void health.mutate()} />
     </HStack>
   ) : (
@@ -64,11 +68,15 @@ export function OverviewHero({ locale }: OverviewHeroProps) {
           <HStack gap={6} wrap="wrap">
             <VStack gap={0.5}>
               <Text type="label">{runtimeT('brainVersion')}</Text>
-              <Text type="code" maxLines={1}>{version}</Text>
+              <Text type="code" maxLines={1}>
+                {version}
+              </Text>
             </VStack>
             <VStack gap={0.5}>
               <Text type="label">{t('routePrefix')}</Text>
-              <Text type="code" maxLines={1}>{prefix}</Text>
+              <Text type="code" maxLines={1}>
+                {prefix}
+              </Text>
             </VStack>
           </HStack>
         </AsyncSection>

@@ -11,10 +11,10 @@ describe('登录回跳地址校验', () => {
   });
 
   it('站内同源路径保留查询串，语言段对齐当前语言', () => {
-    expect(safeReturnTo('/furion/en/plugins/?view=detail&id=demo', BASE, 'zh-CN'))
-      .toBe('/furion/zh-CN/plugins/?view=detail&id=demo');
-    expect(safeReturnTo('/furion/zh-CN/account/', BASE, 'en'))
-      .toBe('/furion/en/account/');
+    expect(safeReturnTo('/furion/en/plugins/?view=detail&id=demo', BASE, 'zh-CN')).toBe(
+      '/furion/zh-CN/plugins/?view=detail&id=demo',
+    );
+    expect(safeReturnTo('/furion/zh-CN/account/', BASE, 'en')).toBe('/furion/en/account/');
   });
 
   it('语言段已是当前语言时原样返回', () => {

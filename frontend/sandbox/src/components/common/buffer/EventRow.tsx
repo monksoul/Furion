@@ -26,7 +26,9 @@ export function EventPluginCell({ publisherId, targetId, hostLabel, publisherLab
   const identity = eventPluginIdentity(publisherId, targetId, hostLabel);
   return (
     <VStack gap={0.5}>
-      <Text type="body" maxLines={1}>{identity.primary ?? hostLabel}</Text>
+      <Text type="body" maxLines={1}>
+        {identity.primary ?? hostLabel}
+      </Text>
       {identity.publisher !== null ? (
         <Text type="supporting" color="secondary" maxLines={1}>
           {publisherLabel}: {identity.publisher}
@@ -48,8 +50,8 @@ export interface EventFeedRowProps {
 
 /** 把事件的标识拼成单行主体 */
 function eventSubject(event: EventRow, hostLabel: string): string {
-  const publisher = event.pluginId === BRAIN_PUBLISHER_ID ? hostLabel : event.pluginId ?? hostLabel;
-  const target = event.targetPluginId === BRAIN_PUBLISHER_ID ? hostLabel : event.targetPluginId ?? null;
+  const publisher = event.pluginId === BRAIN_PUBLISHER_ID ? hostLabel : (event.pluginId ?? hostLabel);
+  const target = event.targetPluginId === BRAIN_PUBLISHER_ID ? hostLabel : (event.targetPluginId ?? null);
   return target === null || target === publisher ? publisher : target + ' ← ' + publisher;
 }
 

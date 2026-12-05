@@ -44,7 +44,7 @@ export function buildTaskRecord(init: NewTaskRecordInit): TaskRecord {
     resultState: null,
     options: init.options ?? {},
     file: init.file ?? null,
-    canCancel: false
+    canCancel: false,
   };
 }
 
@@ -58,12 +58,17 @@ export function failureStage(kind: TaskKind): string {
 /** 回执结论对应的任务状态 */
 export function statusOfReceipt(receipt: OperationReceipt): TaskStatus {
   switch (receipt.outcome) {
-    case 'failed': return 'error';
-    case 'accepted': return 'accepted';
+    case 'failed':
+      return 'error';
+    case 'accepted':
+      return 'accepted';
     case 'pending-restart':
-    case 'pending-cleanup': return 'pending';
-    case 'cleanup-blocked': return 'blocked';
-    default: return 'success';
+    case 'pending-cleanup':
+      return 'pending';
+    case 'cleanup-blocked':
+      return 'blocked';
+    default:
+      return 'success';
   }
 }
 
@@ -74,7 +79,7 @@ export function applyFailure(taskId: string, error: unknown, kind: TaskKind): vo
       status: 'canceled',
       stage: 'stage.canceled',
       finishedAt: Date.now(),
-      canCancel: false
+      canCancel: false,
     });
     return;
   }
@@ -84,7 +89,7 @@ export function applyFailure(taskId: string, error: unknown, kind: TaskKind): vo
     finishedAt: Date.now(),
     canCancel: false,
     receipt: null,
-    error: toTaskError(error)
+    error: toTaskError(error),
   });
 }
 
@@ -99,15 +104,16 @@ export function applyReceipt(taskId: string, receipt: OperationReceipt, result: 
     receipt,
     resultPlugins: result.plugins,
     resultState: result.state,
-    error: receipt.outcome === 'failed'
-      ? {
-          status: null,
-          code: null,
-          traceId: null,
-          message: receipt.detail ?? '',
-          messageKey: receipt.messageKey,
-          nextStepKey: receipt.nextStepKey ?? undefined
-        }
-      : null
+    error:
+      receipt.outcome === 'failed'
+        ? {
+            status: null,
+            code: null,
+            traceId: null,
+            message: receipt.detail ?? '',
+            messageKey: receipt.messageKey,
+            nextStepKey: receipt.nextStepKey ?? undefined,
+          }
+        : null,
   });
 }

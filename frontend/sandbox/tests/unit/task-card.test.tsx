@@ -25,7 +25,7 @@ function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
     options: {},
     file: new File(['x'], 'demo.fpkg'),
     canCancel: false,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -35,7 +35,7 @@ const FAILURE = {
   traceId: 'trace-1',
   message: 'quarantined',
   messageKey: 'errors.activationQuarantined.message',
-  nextStepKey: 'errors.activationQuarantined.next'
+  nextStepKey: 'errors.activationQuarantined.next',
 };
 
 function renderCard(task: TaskRecord, variant: TaskCardVariant) {
@@ -55,14 +55,17 @@ describe('任务卡片', () => {
   });
 
   it('托盘变体展示身份、阶段、回执错误、诊断、影响插件与全部动作', () => {
-    renderCard(sampleTask({
-      status: 'error',
-      stage: 'stage.installFailed',
-      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
-      canCancel: true,
-      error: FAILURE,
-      resultPlugins: ['demo', 'other']
-    }), 'tray');
+    renderCard(
+      sampleTask({
+        status: 'error',
+        stage: 'stage.installFailed',
+        finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+        canCancel: true,
+        error: FAILURE,
+        resultPlugins: ['demo', 'other'],
+      }),
+      'tray',
+    );
 
     expect(screen.getByText('安装 · Demo')).toBeInTheDocument();
     expect(screen.getByText(new RegExp(zhCN.task.startedAt))).toBeInTheDocument();
@@ -85,14 +88,17 @@ describe('任务卡片', () => {
   });
 
   it('页内变体保留状态、错误码与动作，收起托盘专属信息', () => {
-    renderCard(sampleTask({
-      status: 'error',
-      stage: 'stage.installFailed',
-      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
-      canCancel: true,
-      error: FAILURE,
-      resultPlugins: ['demo']
-    }), 'inline');
+    renderCard(
+      sampleTask({
+        status: 'error',
+        stage: 'stage.installFailed',
+        finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+        canCancel: true,
+        error: FAILURE,
+        resultPlugins: ['demo'],
+      }),
+      'inline',
+    );
 
     expect(screen.queryByText('安装 · Demo')).not.toBeInTheDocument();
     expect(screen.queryByText(new RegExp(zhCN.task.startedAt))).not.toBeInTheDocument();
@@ -111,15 +117,19 @@ describe('任务卡片', () => {
     expect(screen.getByRole('button', { name: zhCN.task.restartHostNow })).toBeInTheDocument();
   });
 
-  it('重启任务的托盘标题与打开目标入口沿用宿主文案', () => {    renderCard(sampleTask({
-      kind: 'restart',
-      targetId: null,
-      targetLabel: 'host',
-      status: 'success',
-      stage: 'stage.restarted',
-      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
-      error: null
-    }), 'tray');
+  it('重启任务的托盘标题与打开目标入口沿用宿主文案', () => {
+    renderCard(
+      sampleTask({
+        kind: 'restart',
+        targetId: null,
+        targetLabel: 'host',
+        status: 'success',
+        stage: 'stage.restarted',
+        finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+        error: null,
+      }),
+      'tray',
+    );
 
     expect(screen.getByText('重启 · 宿主')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.task.openTarget })).toBeInTheDocument();
@@ -134,9 +144,14 @@ describe('任务卡片', () => {
       nextStepKey: 'task.receipt.restartHost',
       reason: 'upgrade',
       targetVersion: '2.0.0',
-      detail: null
+      detail: null,
     };
-    const task = sampleTask({ status: 'success', stage: 'stage.pendingRestart', finishedAt: Date.parse('2026-01-02T03:05:05Z'), receipt });
+    const task = sampleTask({
+      status: 'success',
+      stage: 'stage.pendingRestart',
+      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+      receipt,
+    });
 
     renderCard(task, 'tray');
     expect(screen.getByText(zhCN.task.receipt.upgradeStaged)).toBeInTheDocument();
@@ -151,11 +166,20 @@ describe('任务卡片', () => {
   });
 
   it('不受信任务给出签字信息与批准并重试', () => {
-    renderCard(sampleTask({
-      status: 'needs-trust',
-      stage: 'stage.trustRequired',
-      trust: { pluginId: 'demo', fingerprint: 'ABCDEF0123456789', signer: 'Furion Author', code: 'plugin.untrusted', message: 'untrusted' }
-    }), 'tray');
+    renderCard(
+      sampleTask({
+        status: 'needs-trust',
+        stage: 'stage.trustRequired',
+        trust: {
+          pluginId: 'demo',
+          fingerprint: 'ABCDEF0123456789',
+          signer: 'Furion Author',
+          code: 'plugin.untrusted',
+          message: 'untrusted',
+        },
+      }),
+      'tray',
+    );
 
     expect(screen.getByText(zhCN.task.trustTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.task.trustDescription)).toBeInTheDocument();
@@ -166,18 +190,32 @@ describe('任务卡片', () => {
 
   it('没有信任权限时只提示所需权限，不给批准按钮', () => {
     signIn({ pluginsTrust: false, pluginsManage: false });
-    renderCard(sampleTask({
-      status: 'needs-trust',
-      stage: 'stage.trustRequired',
-      trust: { pluginId: 'demo', fingerprint: 'ABCDEF0123456789', signer: 'Furion Author', code: 'plugin.untrusted', message: 'untrusted' }
-    }), 'inline');
+    renderCard(
+      sampleTask({
+        status: 'needs-trust',
+        stage: 'stage.trustRequired',
+        trust: {
+          pluginId: 'demo',
+          fingerprint: 'ABCDEF0123456789',
+          signer: 'Furion Author',
+          code: 'plugin.untrusted',
+          message: 'untrusted',
+        },
+      }),
+      'inline',
+    );
 
     expect(screen.getByText(zhCN.task.trustPermissionRequired)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.task.approveAndRetry })).not.toBeInTheDocument();
   });
 
   it('身份冲突可覆盖并重试，已覆盖时按钮禁用', () => {
-    const identity = { pluginId: 'demo', reason: 'reserved identity', code: 'plugin.identity_reserved', message: 'reserved' };
+    const identity = {
+      pluginId: 'demo',
+      reason: 'reserved identity',
+      code: 'plugin.identity_reserved',
+      message: 'reserved',
+    };
     renderCard(sampleTask({ status: 'needs-identity', stage: 'stage.identityRequired', identity }), 'tray');
     expect(screen.getByText(zhCN.task.identityTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.task.identityDescription)).toBeInTheDocument();
@@ -185,12 +223,20 @@ describe('任务卡片', () => {
   });
 
   it('已覆盖保留身份时覆盖按钮禁用', () => {
-    renderCard(sampleTask({
-      status: 'needs-identity',
-      stage: 'stage.identityRequired',
-      identity: { pluginId: 'demo', reason: 'reserved identity', code: 'plugin.identity_reserved', message: 'reserved' },
-      options: { overrideReservedIdentity: true }
-    }), 'inline');
+    renderCard(
+      sampleTask({
+        status: 'needs-identity',
+        stage: 'stage.identityRequired',
+        identity: {
+          pluginId: 'demo',
+          reason: 'reserved identity',
+          code: 'plugin.identity_reserved',
+          message: 'reserved',
+        },
+        options: { overrideReservedIdentity: true },
+      }),
+      'inline',
+    );
 
     expect(screen.getByRole('button', { name: zhCN.task.overrideAndRetry })).toHaveAttribute('aria-disabled', 'true');
   });

@@ -34,7 +34,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
       targetId: null,
       targetLabel: 'host',
       status: 'running',
-      stage: 'stage.restarting'
+      stage: 'stage.restarting',
     });
     useTasks.getState().add(task);
     const controller = registerTaskController(task.id);
@@ -43,7 +43,11 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
       let failureReason: string | null = null;
       let accepted = false;
       try {
-        const raw = await apiRequest<unknown>('host/restart', { method: 'POST', signal: controller.signal, timeoutMs: 30_000 });
+        const raw = await apiRequest<unknown>('host/restart', {
+          method: 'POST',
+          signal: controller.signal,
+          timeoutMs: 30_000,
+        });
         const parsed = RestartResultSchema.safeParse(raw);
         if (parsed.success) {
           if (parsed.data.restarted) accepted = true;
@@ -68,11 +72,15 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
             traceId: null,
             message: failureReason,
             messageKey: 'errors.restartFailed.message',
-            nextStepKey: 'errors.restartFailed.next'
-          }
+            nextStepKey: 'errors.restartFailed.next',
+          },
         });
         refreshHealthSurfaces();
-        notifyFailure(t('kindRestart'), new ApiError({ status: 503, code: 'console.restart_failed', message: failureReason }), task.id);
+        notifyFailure(
+          t('kindRestart'),
+          new ApiError({ status: 503, code: 'console.restart_failed', message: failureReason }),
+          task.id,
+        );
         return;
       }
 
@@ -89,8 +97,8 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
             traceId: null,
             message: 'This account lacks health.view, so host recovery cannot be verified.',
             messageKey: accepted ? 'task.restartAcceptedNoHealth' : 'task.restartNoHealth',
-            nextStepKey: 'task.restartNoHealthNext'
-          }
+            nextStepKey: 'task.restartNoHealthNext',
+          },
         });
         refreshHealthSurfaces();
         refreshPluginSurfaces();
@@ -110,8 +118,8 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
               traceId: null,
               message: 'The session expired before the restart result could be verified.',
               messageKey: 'task.restartAuthLost',
-              nextStepKey: 'task.restartAuthLostNext'
-            }
+              nextStepKey: 'task.restartAuthLostNext',
+            },
           });
         } else {
           useTasks.getState().patch(task.id, {
@@ -124,10 +132,14 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
               traceId: null,
               message: 'The host did not answer health checks within 6 minutes.',
               messageKey: 'task.restartTimeout',
-              nextStepKey: 'task.restartTimeoutNext'
-            }
+              nextStepKey: 'task.restartTimeoutNext',
+            },
           });
-          notifyFailure(t('kindRestart'), new ApiError({ status: 0, code: 'console.restart_timeout', message: 'timeout' }), task.id);
+          notifyFailure(
+            t('kindRestart'),
+            new ApiError({ status: 0, code: 'console.restart_timeout', message: 'timeout' }),
+            task.id,
+          );
         }
       } else if (unconfirmed) {
         useTasks.getState().patch(task.id, {
@@ -142,8 +154,8 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
             traceId: null,
             message: 'The restart request was accepted, but no restart signal was observed.',
             messageKey: 'task.restartUnconfirmed',
-            nextStepKey: 'task.restartUnconfirmedNext'
-          }
+            nextStepKey: 'task.restartUnconfirmedNext',
+          },
         });
       } else {
         useTasks.getState().patch(task.id, {
@@ -151,7 +163,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
           stage: 'stage.restarted',
           finishedAt: Date.now(),
           resultState: lastStatus,
-          resultPlugins: []
+          resultPlugins: [],
         });
         toast({ type: 'info', uniqueID: 'task-success-' + task.id, body: t('toast.restart') });
       }

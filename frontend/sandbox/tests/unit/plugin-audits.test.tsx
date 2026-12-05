@@ -21,7 +21,7 @@ const AUDITS = [
     target: 'demo',
     outcome: 'Succeeded',
     statusCode: 200,
-    requestId: '0HN-DEMO-1'
+    requestId: '0HN-DEMO-1',
   },
   {
     timestampUtc: '2026-01-02T03:00:00Z',
@@ -30,8 +30,8 @@ const AUDITS = [
     target: null,
     outcome: 'Faulted',
     statusCode: 500,
-    requestId: null
-  }
+    requestId: null,
+  },
 ];
 
 const originalMatchMedia = window.matchMedia;
@@ -45,7 +45,7 @@ function stubNarrow(): void {
     removeEventListener: () => {},
     addListener: () => {},
     removeListener: () => {},
-    dispatchEvent: () => false
+    dispatchEvent: () => false,
   })) as typeof window.matchMedia;
 }
 
@@ -110,10 +110,13 @@ describe('插件审计视图', () => {
 
   it('审计存储不可用显示专用错误态并可重试', async () => {
     let calls = 0;
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      calls += 1;
-      return new Response(null, { status: 503 });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls += 1;
+        return new Response(null, { status: 503 });
+      }),
+    );
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.plugins.audits.storageUnavailableTitle)).toBeInTheDocument();
@@ -125,7 +128,10 @@ describe('插件审计视图', () => {
   });
 
   it('首屏加载显示骨架', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
     await waitFor(() => expect(screen.getAllByRole('status').length).toBeGreaterThan(0));
@@ -133,13 +139,12 @@ describe('插件审计视图', () => {
   });
 
   it('未知审计结果按未识别呈现，不丢失其余记录', async () => {
-    stubApi([{
-      path: '/plugins/audits',
-      body: [
-        { ...AUDITS[0], outcome: 'Archived' },
-        AUDITS[1]
-      ]
-    }]);
+    stubApi([
+      {
+        path: '/plugins/audits',
+        body: [{ ...AUDITS[0], outcome: 'Archived' }, AUDITS[1]],
+      },
+    ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.plugins.audits.outcomeUnknown)).toBeInTheDocument();
@@ -147,10 +152,12 @@ describe('插件审计视图', () => {
   });
 
   it('202 审计结果显示为已受理', async () => {
-    stubApi([{
-      path: '/plugins/audits',
-      body: [{ ...AUDITS[0], action: 'Host.Restart', statusCode: 202 }]
-    }]);
+    stubApi([
+      {
+        path: '/plugins/audits',
+        body: [{ ...AUDITS[0], action: 'Host.Restart', statusCode: 202 }],
+      },
+    ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.plugins.audits.outcomeAccepted)).toBeInTheDocument();
@@ -181,7 +188,7 @@ describe('插件审计视图', () => {
     queryState.params = new URLSearchParams('view=audits');
     stubApi([
       { path: '/plugins/audits', body: AUDITS },
-      { path: '/plugins', body: { items: [] } }
+      { path: '/plugins', body: { items: [] } },
     ]);
     renderWithIntl(<PluginsView locale="zh-CN" />);
 

@@ -31,7 +31,9 @@ export function readAccessTokenClaims(token: string | null): JwtPayload | null {
 
 function readStringList(value: unknown): string[] {
   const list = Array.isArray(value) ? value : [value];
-  return list.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim());
+  return list
+    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+    .map((item) => item.trim());
 }
 
 /** 读取 furion */

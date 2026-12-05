@@ -55,7 +55,7 @@ export function buildRows(entries: readonly SettingsEntry[]): ConfigRow[] {
     value: entry.value,
     provider: entry.provider,
     isSecret: entry.isSecret,
-    entry
+    entry,
   }));
 }
 

@@ -26,7 +26,7 @@ const DISCOVERY = { summary: { total: 0, active: 0, superseded: 0, failed: 0, ge
 const METRICS = {
   eventDelivery: { published: 0, delivered: 0, failed: 0, canceled: 0, handlers: 0, partitions: 0 },
   buffers: { events: 0, logs: 0 },
-  watchdog: { timeouts: 0, activeGuards: 0 }
+  watchdog: { timeouts: 0, activeGuards: 0 },
 };
 
 function observeApi(): string[] {
@@ -34,7 +34,7 @@ function observeApi(): string[] {
     { path: '/observability/events', body: EVENTS },
     { path: '/observability/logs', body: LOGS },
     { path: '/observability/discovery', body: DISCOVERY },
-    { path: '/observability/metrics', body: METRICS }
+    { path: '/observability/metrics', body: METRICS },
   ]);
 }
 
@@ -44,7 +44,7 @@ function renderObserve(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 

@@ -52,7 +52,7 @@ export function ConfirmDialog({
   cancelLabel,
   tone = 'primary',
   requireMatch,
-  extraContent
+  extraContent,
 }: ConfirmDialogProps) {
   const t = useTranslations('common');
 
@@ -81,7 +81,7 @@ export function ConfirmDialog({
         title={title}
         subtitle={description}
         size="confirm"
-        footer={(
+        footer={
           <HStack gap={2} justify="end" wrap="wrap">
             <Button label={cancelLabel ?? t('cancel')} variant="secondary" onClick={() => onOpenChange(false)} />
             <Button
@@ -91,7 +91,7 @@ export function ConfirmDialog({
               onClick={() => void onAction()}
             />
           </HStack>
-        )}
+        }
       >
         {extraContent}
       </AppDialog>
@@ -126,8 +126,22 @@ function SystemConfirmDialog({
   cancelLabel,
   tone,
   requireMatch,
-  extraContent
-}: Required<Pick<ConfirmDialogProps, 'isOpen' | 'onOpenChange' | 'title' | 'description' | 'actionLabel' | 'onAction' | 'cancelLabel' | 'tone' | 'requireMatch'>> & Pick<ConfirmDialogProps, 'isActionLoading' | 'extraContent'>) {
+  extraContent,
+}: Required<
+  Pick<
+    ConfirmDialogProps,
+    | 'isOpen'
+    | 'onOpenChange'
+    | 'title'
+    | 'description'
+    | 'actionLabel'
+    | 'onAction'
+    | 'cancelLabel'
+    | 'tone'
+    | 'requireMatch'
+  >
+> &
+  Pick<ConfirmDialogProps, 'isActionLoading' | 'extraContent'>) {
   const t = useTranslations('common');
   const [value, setValue] = useState('');
   const matches = value === requireMatch;
@@ -143,7 +157,7 @@ function SystemConfirmDialog({
       title={title}
       subtitle={description}
       size="confirm"
-      footer={(
+      footer={
         <HStack gap={2} justify="end" wrap="wrap">
           <Button label={cancelLabel} variant="secondary" onClick={() => onOpenChange(false)} />
           <Button
@@ -151,13 +165,19 @@ function SystemConfirmDialog({
             variant={tone === 'danger' ? 'destructive' : 'primary'}
             isDisabled={!matches}
             isLoading={isActionLoading}
-            onClick={() => { if (matches) void onAction(); }}
+            onClick={() => {
+              if (matches) void onAction();
+            }}
           />
         </HStack>
-      )}
+      }
     >
       <VStack gap={3}>
-        <Banner status="warning" title={t('systemConfirmTitle')} description={t('systemConfirmDescription', { pluginId: requireMatch })} />
+        <Banner
+          status="warning"
+          title={t('systemConfirmTitle')}
+          description={t('systemConfirmDescription', { pluginId: requireMatch })}
+        />
         {extraContent}
         <TextInput
           label={t('typeToConfirm')}

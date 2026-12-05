@@ -24,7 +24,7 @@ const task: TaskRecord = {
   versionBefore: null,
   options: {},
   file: null,
-  canCancel: false
+  canCancel: false,
 };
 
 describe('退出登录', () => {
@@ -40,7 +40,10 @@ describe('退出登录', () => {
     applyTokens({ accessToken: 'access', refreshToken: 'refresh', accessTokenExpiresAtUtc: future }, 'furion-identity');
     useTasks.setState({ tasks: [task] });
     useSession.getState().setBooting();
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
 
     const result = await signOut();
 

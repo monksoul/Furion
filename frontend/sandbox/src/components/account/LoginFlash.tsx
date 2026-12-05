@@ -9,14 +9,14 @@ import { FLASH_DESCRIPTION_KEYS } from '@/components/account/login-model';
 const FLASH_PRESENTATION: Record<FlashMessage, { status: 'success' | 'warning'; role: 'status' | 'alert' }> = {
   'auth.passwordChanged': { status: 'success', role: 'status' },
   'auth.revokeFailed': { status: 'warning', role: 'alert' },
-  'auth.sessionExpired': { status: 'warning', role: 'alert' }
+  'auth.sessionExpired': { status: 'warning', role: 'alert' },
 };
 
 /** 一次性提示的标题文案键 */
 const FLASH_TITLE_KEYS: Record<FlashMessage, string> = {
   'auth.passwordChanged': 'auth.passwordChanged',
   'auth.revokeFailed': 'auth.revokeFailed',
-  'auth.sessionExpired': 'auth.sessionExpiredTitle'
+  'auth.sessionExpired': 'auth.sessionExpiredTitle',
 };
 
 /** 一次性提示条属性 */

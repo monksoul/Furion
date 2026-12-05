@@ -6,7 +6,7 @@ import {
   clearPluginHealth,
   refreshAttentionSurfaces,
   refreshPluginSurfaces,
-  useLifecycleMutation
+  useLifecycleMutation,
 } from '@/lib/api/hooks';
 import { buildLifecycleReceipt } from '@/lib/tasks/receipt';
 import { lifecycleActionKey } from '@/lib/tasks/task-feedback';
@@ -23,7 +23,7 @@ export interface LifecycleTaskActions {
     plugin: { pluginId: string; name: string; system: boolean },
     confirmSystem: boolean,
     onSuccess?: () => void,
-    removeData?: boolean
+    removeData?: boolean,
   ) => Promise<void>;
 }
 
@@ -36,23 +36,34 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
   lifecycleRef.current = lifecycle.trigger;
 
   const startLifecycle = useCallback(
-    async (kind: 'enable' | 'disable' | 'reload' | 'uninstall', plugin: { pluginId: string; name: string; system: boolean }, confirmSystem: boolean, onSuccess?: () => void, removeData = false) => {
+    async (
+      kind: 'enable' | 'disable' | 'reload' | 'uninstall',
+      plugin: { pluginId: string; name: string; system: boolean },
+      confirmSystem: boolean,
+      onSuccess?: () => void,
+      removeData = false,
+    ) => {
       const task = buildTaskRecord({
         kind,
         targetId: plugin.pluginId,
         targetLabel: plugin.name,
         status: 'running',
         stage: 'stage.' + kind,
-        options: kind === 'uninstall' ? { confirmSystem, removeData } : { confirmSystem }
+        options: kind === 'uninstall' ? { confirmSystem, removeData } : { confirmSystem },
       });
       useTasks.getState().add(task);
       const suffix = kind === 'enable' ? 'enable' : kind === 'disable' ? 'disable' : kind === 'reload' ? 'reload' : '';
       const path = 'plugins/' + encodeURIComponent(plugin.pluginId) + (suffix.length > 0 ? '/' + suffix : '');
-      const confirmation = kind === 'enable' ? '' : '?confirmSystem=' + (confirmSystem ? 'true' : 'false') + (kind === 'uninstall' ? '&removeData=' + (removeData ? 'true' : 'false') : '');
+      const confirmation =
+        kind === 'enable'
+          ? ''
+          : '?confirmSystem=' +
+            (confirmSystem ? 'true' : 'false') +
+            (kind === 'uninstall' ? '&removeData=' + (removeData ? 'true' : 'false') : '');
       try {
         const raw = await lifecycleRef.current({
           path: path + confirmation,
-          method: kind === 'uninstall' ? 'DELETE' : 'POST'
+          method: kind === 'uninstall' ? 'DELETE' : 'POST',
         });
         const result = parseOperation(raw);
         useTasks.getState().patch(task.id, { stage: 'stage.verifying' });
@@ -70,7 +81,7 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
         refreshAttentionSurfaces();
       }
     },
-    [notifyFailure, notifyReceipt, t]
+    [notifyFailure, notifyReceipt, t],
   );
 
   return useMemo(() => ({ startLifecycle }), [startLifecycle]);

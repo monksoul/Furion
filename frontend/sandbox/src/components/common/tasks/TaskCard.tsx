@@ -8,7 +8,12 @@ import { goToQueryUrl } from '@/lib/query';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { useTasks, type TaskRecord } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
-import { TaskCardActions, TaskCardHeader, TaskCardNotes, TaskCardOutcome } from '@/components/common/tasks/TaskCardSections';
+import {
+  TaskCardActions,
+  TaskCardHeader,
+  TaskCardNotes,
+  TaskCardOutcome,
+} from '@/components/common/tasks/TaskCardSections';
 import { TaskIdentitySection, TaskTrustSection } from '@/components/common/tasks/TaskCardPrompts';
 
 /** 任务卡片排版变体 */
@@ -31,16 +36,19 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
   const actions = useTaskActions();
   const remove = useTasks((state) => state.remove);
   const isTray = variant === 'tray';
-  const finished = task.status === 'success'
-    || task.status === 'pending'
-    || task.status === 'blocked'
-    || task.status === 'accepted'
-    || task.status === 'error'
-    || task.status === 'canceled'
-    || task.status === 'interrupted';
+  const finished =
+    task.status === 'success' ||
+    task.status === 'pending' ||
+    task.status === 'blocked' ||
+    task.status === 'accepted' ||
+    task.status === 'error' ||
+    task.status === 'canceled' ||
+    task.status === 'interrupted';
   const canRestart = account?.capabilities.hostRestart === true;
   const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
-  const targetGone = task.kind === 'uninstall' && (task.status === 'success' || task.status === 'pending' || task.status === 'blocked' || task.status === 'accepted');
+  const targetGone =
+    task.kind === 'uninstall' &&
+    (task.status === 'success' || task.status === 'pending' || task.status === 'blocked' || task.status === 'accepted');
   const reselectFile = task.file === null && (task.status === 'needs-trust' || task.status === 'needs-identity');
   const uninstallingAccepted = task.resultState === 'uninstalling' && task.status !== 'success';
   const goRestart = (): void => goToQueryUrl(consoleHref(base, locale, 'runtime?view=host&action=restart'));
@@ -51,9 +59,27 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
         <TaskCardHeader task={task} isTray={isTray} locale={locale} />
         <TaskCardOutcome task={task} isTray={isTray} canRestart={canRestart} onRestart={goRestart} />
         <TaskCardNotes task={task} uninstallingAccepted={uninstallingAccepted} reselectFile={reselectFile} />
-        <TaskTrustSection task={task} canTrust={canTrust} reselectFile={reselectFile} onRetry={() => actions.retryTrust(task.id)} />
-        <TaskIdentitySection task={task} isTray={isTray} canTrust={canTrust} reselectFile={reselectFile} onRetry={() => actions.retryIdentity(task.id)} />
-        <TaskCardActions task={task} isTray={isTray} finished={finished} targetGone={targetGone} onRemove={() => remove(task.id)} locale={locale} />
+        <TaskTrustSection
+          task={task}
+          canTrust={canTrust}
+          reselectFile={reselectFile}
+          onRetry={() => actions.retryTrust(task.id)}
+        />
+        <TaskIdentitySection
+          task={task}
+          isTray={isTray}
+          canTrust={canTrust}
+          reselectFile={reselectFile}
+          onRetry={() => actions.retryIdentity(task.id)}
+        />
+        <TaskCardActions
+          task={task}
+          isTray={isTray}
+          finished={finished}
+          targetGone={targetGone}
+          onRemove={() => remove(task.id)}
+          locale={locale}
+        />
       </VStack>
     </Card>
   );

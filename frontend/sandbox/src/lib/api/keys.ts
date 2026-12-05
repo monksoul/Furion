@@ -9,8 +9,7 @@ export const apiKeys = {
   pluginsFor: (culture: string | null) => withQuery('/plugins', { culture }),
   plugin: (id: string) => '/plugins/' + encodeURIComponent(id),
   /** 带界面语言的插件详情 */
-  pluginFor: (id: string, culture: string | null) =>
-    withQuery('/plugins/' + encodeURIComponent(id), { culture }),
+  pluginFor: (id: string, culture: string | null) => withQuery('/plugins/' + encodeURIComponent(id), { culture }),
   pluginHealth: (id: string) => '/plugins/' + encodeURIComponent(id) + '/health',
   pendingRestarts: '/plugins/pending-restarts',
   pendingCleanup: '/plugins/pending-cleanup',
@@ -29,5 +28,5 @@ export const apiKeys = {
   discovery: (plugin: string | null) => withQuery('/observability/discovery', { pluginId: plugin }),
   settings: '/settings',
   /** 按节读取配置 */
-  settingsFor: (section: string | null) => withQuery('/settings', { section })
+  settingsFor: (section: string | null) => withQuery('/settings', { section }),
 } as const;

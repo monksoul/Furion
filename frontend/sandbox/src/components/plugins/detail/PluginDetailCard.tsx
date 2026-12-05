@@ -30,10 +30,16 @@ export function PluginDetailCard({ title, description, count, action, children }
         <HStack gap={2} justify="between" vAlign="start" wrap="wrap">
           <VStack gap={0.5}>
             <HStack gap={2} vAlign="center" wrap="wrap">
-              <Heading level={3} accessibilityLevel={2}>{title}</Heading>
+              <Heading level={3} accessibilityLevel={2}>
+                {title}
+              </Heading>
               {count !== undefined ? <Badge variant="neutral" label={String(count)} /> : null}
             </HStack>
-            {description !== undefined ? <Text type="supporting" color="secondary">{description}</Text> : null}
+            {description !== undefined ? (
+              <Text type="supporting" color="secondary">
+                {description}
+              </Text>
+            ) : null}
           </VStack>
           {action}
         </HStack>

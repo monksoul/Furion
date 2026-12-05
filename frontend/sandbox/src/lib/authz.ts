@@ -15,7 +15,7 @@ export const SANDBOX_PERMISSIONS = {
   observabilityView: 'furion-sandbox.observability.view',
   settingsView: 'furion-sandbox.settings.view',
   settingsManage: 'furion-sandbox.settings.manage',
-  hostRestart: 'furion-sandbox.host.restart'
+  hostRestart: 'furion-sandbox.host.restart',
 } as const;
 
 /** 控制台动作能力名 */

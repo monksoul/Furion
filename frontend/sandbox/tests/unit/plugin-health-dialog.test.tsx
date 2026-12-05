@@ -11,8 +11,8 @@ const HEALTH = {
   checkedAtUtc: NOW_UTC,
   checks: [
     { name: 'database', status: 'unhealthy', description: 'connection refused', durationMs: 12.5, kernel: false },
-    { name: 'self', status: 'healthy', description: null, durationMs: 0.4, kernel: true }
-  ]
+    { name: 'self', status: 'healthy', description: null, durationMs: 0.4, kernel: true },
+  ],
 };
 
 function renderDialog(pluginId: string | null = 'demo') {
@@ -68,7 +68,7 @@ describe('插件健康详情对话框', () => {
     stubApi([{ path: '/plugins/demo/health', body: { ...HEALTH, checks: [] } }]);
     renderDialog();
 
-    expect(await screen.findByText('该插件没有注册健康检查项。')).toBeInTheDocument();
+    expect(await screen.findByText('插件未注册健康检查。')).toBeInTheDocument();
   });
 
   it('请求失败时展示可重试错误态', async () => {

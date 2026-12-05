@@ -44,7 +44,7 @@ export function AccountPreferencesSection({ locale }: AccountPreferencesSectionP
             options={[
               { value: 'system', label: commandBarT('themeSystem') },
               { value: 'light', label: commandBarT('themeLight') },
-              { value: 'dark', label: commandBarT('themeDark') }
+              { value: 'dark', label: commandBarT('themeDark') },
             ]}
             value={theme}
             onChange={(value) => {
@@ -57,7 +57,7 @@ export function AccountPreferencesSection({ locale }: AccountPreferencesSectionP
             options={[
               { value: 'compact', label: t('densityCompact') },
               { value: 'balanced', label: t('densityBalanced') },
-              { value: 'spacious', label: t('densitySpacious') }
+              { value: 'spacious', label: t('densitySpacious') },
             ]}
             value={density}
             onChange={(value) => {
@@ -69,7 +69,7 @@ export function AccountPreferencesSection({ locale }: AccountPreferencesSectionP
             presentation="adaptive"
             options={[
               { value: 'zh-CN', label: commandBarT('languageZh') },
-              { value: 'en', label: commandBarT('languageEn') }
+              { value: 'en', label: commandBarT('languageEn') },
             ]}
             value={locale}
             onChange={(value) => {
@@ -77,7 +77,9 @@ export function AccountPreferencesSection({ locale }: AccountPreferencesSectionP
             }}
           />
         </Grid>
-        <Text type="supporting" color="secondary">{t('preferencesScope')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('preferencesScope')}
+        </Text>
       </VStack>
     </PageSection>
   );

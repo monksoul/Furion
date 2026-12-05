@@ -7,7 +7,7 @@ import { applyTestTokens, renderWithIntl, resetConsoleSession } from '../support
 
 const reconcileMock = vi.hoisted(() => vi.fn());
 vi.mock('@/features/tasks/task-reconciliation', () => ({
-  reconcileOpenTasks: reconcileMock
+  reconcileOpenTasks: reconcileMock,
 }));
 
 describe('任务托盘打开时复核', () => {

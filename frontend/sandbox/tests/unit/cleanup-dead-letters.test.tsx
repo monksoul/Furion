@@ -31,17 +31,20 @@ describe('弃弃理理的死信', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      requested.push(requestUrl(input));
-      return new Response(JSON.stringify(body), {
-        status,
-        headers: { 'content-type': 'application/json' }
-      });
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        requested.push(requestUrl(input));
+        return new Response(JSON.stringify(body), {
+          status,
+          headers: { 'content-type': 'application/json' },
+        });
+      }),
+    );
   });
 
   afterEach(() => {
@@ -50,7 +53,10 @@ describe('弃弃理理的死信', () => {
   });
 
   it('解析 pluginId 与 attempts', async () => {
-    body = [{ pluginId: 'ghost-plugin', attempts: 3 }, { pluginId: 'legacy-plugin', attempts: 1 }];
+    body = [
+      { pluginId: 'ghost-plugin', attempts: 3 },
+      { pluginId: 'legacy-plugin', attempts: 1 },
+    ];
     const { result } = renderHook(() => useCleanupDeadLetters(), { wrapper });
 
     await waitFor(() => expect(result.current.data).toHaveLength(2));
@@ -102,9 +108,9 @@ describe('待处理页的死信面板', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
   });
 
@@ -115,35 +121,42 @@ describe('待处理页的死信面板', () => {
 
   it('旧宿主 404 时整块隐藏，不显示错误也不留下空壳', async () => {
     let resolveDeadLetters: ((response: Response) => void) | undefined;
-    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
-      const url = requestUrl(input);
-      if (url.includes('/plugins/cleanup-dead-letters')) {
-        return new Promise<Response>((resolve) => {
-          resolveDeadLetters = resolve;
-        });
-      }
-      return Promise.resolve(new Response(JSON.stringify([]), {
-        status: 200,
-        headers: { 'content-type': 'application/json' }
-      }));
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes('/plugins/cleanup-dead-letters')) {
+          return new Promise<Response>((resolve) => {
+            resolveDeadLetters = resolve;
+          });
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }),
+    );
 
     render(
       <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <PluginsAttentionView locale="zh-CN" />
         </SWRConfig>
-      </NextIntlClientProvider>
+      </NextIntlClientProvider>,
     );
 
     await waitFor(() => expect(resolveDeadLetters).toBeDefined());
     expect(screen.getByRole('heading', { name: '清理已放弃的残留' })).toBeInTheDocument();
 
     await act(async () => {
-      resolveDeadLetters?.(new Response(JSON.stringify({ code: 'not_found' }), {
-        status: 404,
-        headers: { 'content-type': 'application/json' }
-      }));
+      resolveDeadLetters?.(
+        new Response(JSON.stringify({ code: 'not_found' }), {
+          status: 404,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
     });
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: '清理已放弃的残留' })).not.toBeInTheDocument());
@@ -151,29 +164,36 @@ describe('待处理页的死信面板', () => {
   });
 
   it('403 时展示权限错误而不是隐藏整块面板', async () => {
-    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
-      const url = requestUrl(input);
-      if (url.includes('/plugins/cleanup-dead-letters')) {
-        return Promise.resolve(new Response(JSON.stringify({ code: 'forbidden' }), {
-          status: 403,
-          headers: { 'content-type': 'application/json' }
-        }));
-      }
-      return Promise.resolve(new Response(JSON.stringify([]), {
-        status: 200,
-        headers: { 'content-type': 'application/json' }
-      }));
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        if (url.includes('/plugins/cleanup-dead-letters')) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ code: 'forbidden' }), {
+              status: 403,
+              headers: { 'content-type': 'application/json' },
+            }),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }),
+    );
 
     render(
       <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <PluginsAttentionView locale="zh-CN" />
         </SWRConfig>
-      </NextIntlClientProvider>
+      </NextIntlClientProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText('当前账号没有执行这次操作所需的权限。')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('缺少执行此操作的权限。')).toBeInTheDocument());
     expect(screen.getByRole('heading', { name: '清理已放弃的残留' })).toBeInTheDocument();
   });
 });

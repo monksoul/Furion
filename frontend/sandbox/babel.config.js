@@ -15,13 +15,13 @@ module.exports = {
         enableInlinedConditionalMerge: true,
         treeshakeCompensation: true,
         aliases: {
-          '@/*': [path.join(__dirname, '*')]
+          '@/*': [path.join(__dirname, '*')],
         },
         classNamePrefix: 'p',
         unstable_moduleResolution: {
-          type: 'commonJS'
-        }
-      }
-    ]
-  ]
+          type: 'commonJS',
+        },
+      },
+    ],
+  ],
 };

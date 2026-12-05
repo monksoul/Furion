@@ -22,5 +22,5 @@ export const useSession = create<SessionState>()((set) => ({
   setBooting: () => set({ status: 'booting', account: null }),
   setAuthenticated: (account) => set({ status: 'authenticated', account }),
   setAnonymous: () => set({ status: 'anonymous', account: null }),
-  setUnavailable: () => set({ status: 'unavailable', account: null })
+  setUnavailable: () => set({ status: 'unavailable', account: null }),
 }));

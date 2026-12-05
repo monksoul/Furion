@@ -24,19 +24,33 @@ export interface AppDialogProps {
 }
 
 /** 统一样式的模态对话框 */
-export function AppDialog({ isOpen, onOpenChange, title, subtitle, size = 'detail', footer, children }: AppDialogProps) {
+export function AppDialog({
+  isOpen,
+  onOpenChange,
+  title,
+  subtitle,
+  size = 'detail',
+  footer,
+  children,
+}: AppDialogProps) {
   const close = (): void => onOpenChange(false);
   return (
     <Dialog
       isOpen={isOpen}
-      onOpenChange={(next) => { if (!next) close(); }}
+      onOpenChange={(next) => {
+        if (!next) close();
+      }}
       width={DIALOG_WIDTH[size]}
       maxHeight={DIALOG_MAX_HEIGHT}
     >
       {isOpen ? (
         <Layout
           header={<DialogHeader title={title} subtitle={subtitle} onOpenChange={close} />}
-          content={<LayoutContent isScrollable label={title}>{children}</LayoutContent>}
+          content={
+            <LayoutContent isScrollable label={title}>
+              {children}
+            </LayoutContent>
+          }
           footer={footer !== undefined ? <LayoutFooter>{footer}</LayoutFooter> : undefined}
         />
       ) : null}

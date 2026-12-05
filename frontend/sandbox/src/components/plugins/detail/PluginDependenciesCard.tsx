@@ -28,23 +28,35 @@ export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDe
       <VStack gap={3}>
         <Heading level={3}>{t('pluginDependencies')}</Heading>
         {dependencies.length === 0 ? (
-          <Text type="supporting" color="secondary">{t('noDependenciesDescription')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('noDependenciesDescription')}
+          </Text>
         ) : (
           <List hasDividers density="compact">
             {dependencies.map((dependency) => (
-              <ListItem key={dependency.id} label={dependency.id} endContent={<Text type="supporting" color="secondary">{dependency.constraint}</Text>} />
+              <ListItem
+                key={dependency.id}
+                label={dependency.id}
+                endContent={
+                  <Text type="supporting" color="secondary">
+                    {dependency.constraint}
+                  </Text>
+                }
+              />
             ))}
           </List>
         )}
         <Heading level={3}>{t('nugetPackages')}</Heading>
         {Object.keys(nugetPackages).length === 0 ? (
-          <Text type="supporting" color="secondary">{t('noPackagesDescription')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('noPackagesDescription')}
+          </Text>
         ) : (
           <List hasDividers density="compact">
             {Object.entries(nugetPackages).map(([id, version]) => (
               <ListItem
                 key={id}
-                label={(
+                label={
                   <Link
                     href={'https://www.nuget.org/packages/' + encodeURIComponent(id)}
                     isExternalLink
@@ -52,7 +64,7 @@ export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDe
                   >
                     {id}
                   </Link>
-                )}
+                }
                 endContent={<Code>{version}</Code>}
               />
             ))}

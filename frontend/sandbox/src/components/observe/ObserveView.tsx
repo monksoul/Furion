@@ -27,7 +27,7 @@ const VIEW_DESCRIPTION_KEYS = {
   events: 'eventsDescription',
   logs: 'logsDescription',
   discovery: 'discoveryDescription',
-  metrics: 'metricsDescription'
+  metrics: 'metricsDescription',
 } as const;
 
 /** 观测工作区 */
@@ -42,7 +42,7 @@ export function ObserveView({ locale }: ObserveViewProps) {
         title={t('title')}
         description={t(VIEW_DESCRIPTION_KEYS[view])}
 
-        headerExtra={(
+        headerExtra={
           <VStack gap={2} width="100%">
             <QueryTabs
               label={t('title')}
@@ -51,14 +51,17 @@ export function ObserveView({ locale }: ObserveViewProps) {
                 { value: 'events', label: t('eventsView') },
                 { value: 'logs', label: t('logsView') },
                 { value: 'discovery', label: t('discoveryView') },
-                { value: 'metrics', label: t('metricsView') }
+                { value: 'metrics', label: t('metricsView') },
               ]}
             />
             {parsed.unknown ? (
-              <QueryViewNotice titleKey="common.noticeUnknownView" descriptionKey="common.noticeUnknownViewDescription" />
+              <QueryViewNotice
+                titleKey="common.noticeUnknownView"
+                descriptionKey="common.noticeUnknownViewDescription"
+              />
             ) : null}
           </VStack>
-        )}
+        }
       >
         {view === 'logs' ? <LogsView locale={locale} /> : null}
         {view === 'discovery' ? <DiscoveryView locale={locale} /> : null}

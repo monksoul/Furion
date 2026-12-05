@@ -44,7 +44,7 @@ describe('上传任务取消', () => {
           }
           signal?.addEventListener('abort', stop, { once: true });
         });
-      })
+      }),
     );
     const stages: string[] = [];
     const unsubscribe = useTasks.subscribe((state) => {

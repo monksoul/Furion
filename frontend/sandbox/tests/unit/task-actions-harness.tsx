@@ -39,7 +39,12 @@ export function stubFetchRoutes(routes: FetchRoute[]): string[] {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = init?.method ?? 'GET';
       requested.push(method + ' ' + url);
-      const routeIndex = routes.findIndex((candidate, index) => !consumed.has(index) && url.includes(candidate.path) && (candidate.method === undefined || candidate.method === method));
+      const routeIndex = routes.findIndex(
+        (candidate, index) =>
+          !consumed.has(index) &&
+          url.includes(candidate.path) &&
+          (candidate.method === undefined || candidate.method === method),
+      );
       if (routeIndex < 0) {
         return jsonResponse({ code: 'test.not_found', detail: 'No mock route for ' + method + ' ' + url }, 404);
       }
@@ -49,12 +54,13 @@ export function stubFetchRoutes(routes: FetchRoute[]): string[] {
       }
       if (route.once === true) consumed.add(routeIndex);
       return jsonResponse(route.body, route.status ?? 200);
-    })
+    }),
   );
   return requested;
 }
 
-export const ENABLED_ROW = {  pluginId: 'demo',
+export const ENABLED_ROW = {
+  pluginId: 'demo',
   name: 'Demo',
   version: '1.0.0',
   state: 'enabled' as const,
@@ -62,11 +68,18 @@ export const ENABLED_ROW = {  pluginId: 'demo',
   slot: 'plugin' as const,
   system: false,
   iconUrl: null,
-  publicPath: null
+  publicPath: null,
 };
 
 export const ENABLED_DETAIL = {
-  identity: { pluginId: 'demo', name: 'Demo', version: '1.0.0', state: 'enabled' as const, source: 'installed' as const, failure: null },
+  identity: {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.0.0',
+    state: 'enabled' as const,
+    source: 'installed' as const,
+    failure: null,
+  },
   about: {
     description: null,
     author: null,
@@ -77,7 +90,7 @@ export const ENABLED_DETAIL = {
     repository: null,
     targetFurionVersion: null,
     iconUrl: null,
-    homepage: null
+    homepage: null,
   },
   deployment: {
     shape: 'plugin',
@@ -87,13 +100,13 @@ export const ENABLED_DETAIL = {
     hasFrontend: false,
     hasProcess: false,
     targetFrameworks: [],
-    sharedContracts: []
+    sharedContracts: [],
   },
   dependencies: [],
   nugetPackages: {},
   endpoints: [],
   signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
-  licensing: null
+  licensing: null,
 };
 
 export function pluginDetailWithState(state: 'installed' | 'enabled' | 'disabled' | 'failed' | 'unknown') {
@@ -104,5 +117,5 @@ export const EMPTY_LEDGERS: FetchRoute[] = [
   { path: 'plugins/pending-restarts', body: [] },
   { path: 'plugins/pending-cleanup', body: [] },
   { path: 'plugins/cleanup-dead-letters', body: [] },
-  { path: 'plugins/residue', body: [] }
+  { path: 'plugins/residue', body: [] },
 ];

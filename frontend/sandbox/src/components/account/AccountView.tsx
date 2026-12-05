@@ -63,10 +63,7 @@ export function AccountView({ locale }: AccountViewProps) {
   }
 
   return (
-    <PageLayout
-      title={t('title')}
-      description={t('subtitle')}
-    >
+    <PageLayout title={t('title')} description={t('subtitle')}>
       <VStack gap={0}>
         <AccountIdentitySection
           account={account}

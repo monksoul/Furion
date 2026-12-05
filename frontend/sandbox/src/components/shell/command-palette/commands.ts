@@ -83,25 +83,87 @@ type PluginAction = (typeof PLUGIN_ACTIONS)[number];
 type PluginActionCapability = 'pluginsEnable' | 'pluginsDisable' | 'pluginsReload' | 'pluginsUninstall';
 
 /** 构建命令面板的条目列表 */
-export function buildCommands({ t, nav, runtimeT, permissions, plugins, selectedId, actions }: CommandBuildInput): PaletteCommand[] {
+export function buildCommands({
+  t,
+  nav,
+  runtimeT,
+  permissions,
+  plugins,
+  selectedId,
+  actions,
+}: CommandBuildInput): PaletteCommand[] {
   const navigateGroup = t('navigate');
   const inspectGroup = t('inspect');
   const actGroup = t('act');
   const helpGroup = nav('help');
   const list: PaletteCommand[] = [
-    { id: 'go-overview', label: t('goOverview'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['overview', nav('overview')], run: () => actions.go('overview') } },
-    { id: 'go-account', label: t('goAccount'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['account', nav('account')], run: () => actions.go('account') } },
-    { id: 'go-about', label: t('goAbout'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['about', nav('about')], run: () => actions.go('about') } }
+    {
+      id: 'go-overview',
+      label: t('goOverview'),
+      auxiliaryData: {
+        group: navigateGroup,
+        icon: 'navigate',
+        keywords: ['overview', nav('overview')],
+        run: () => actions.go('overview'),
+      },
+    },
+    {
+      id: 'go-account',
+      label: t('goAccount'),
+      auxiliaryData: {
+        group: navigateGroup,
+        icon: 'navigate',
+        keywords: ['account', nav('account')],
+        run: () => actions.go('account'),
+      },
+    },
+    {
+      id: 'go-about',
+      label: t('goAbout'),
+      auxiliaryData: {
+        group: navigateGroup,
+        icon: 'navigate',
+        keywords: ['about', nav('about')],
+        run: () => actions.go('about'),
+      },
+    },
   ];
 
   if (permissions.pluginsView) {
-    list.push({ id: 'go-plugins', label: t('goPlugins'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['plugins', nav('plugins')], run: () => actions.go('plugins') } });
+    list.push({
+      id: 'go-plugins',
+      label: t('goPlugins'),
+      auxiliaryData: {
+        group: navigateGroup,
+        icon: 'navigate',
+        keywords: ['plugins', nav('plugins')],
+        run: () => actions.go('plugins'),
+      },
+    });
   }
   if (permissions.settingsView || permissions.hostRestart) {
-    list.push({ id: 'go-runtime', label: t('goRuntime'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['runtime', nav('runtime')], run: () => actions.go('runtime') } });
+    list.push({
+      id: 'go-runtime',
+      label: t('goRuntime'),
+      auxiliaryData: {
+        group: navigateGroup,
+        icon: 'navigate',
+        keywords: ['runtime', nav('runtime')],
+        run: () => actions.go('runtime'),
+      },
+    });
   }
   if (permissions.observabilityView) {
-    list.push({ id: 'go-observe', label: t('goObserve'), auxiliaryData: { group: navigateGroup, icon: 'navigate', keywords: ['observe', nav('observe')], run: () => actions.go('observe') } });
+    list.push({
+      id: 'go-observe',
+      label: t('goObserve'),
+      auxiliaryData: {
+        group: navigateGroup,
+        icon: 'navigate',
+        keywords: ['observe', nav('observe')],
+        run: () => actions.go('observe'),
+      },
+    });
   }
 
   if (permissions.pluginsView) {
@@ -114,17 +176,35 @@ export function buildCommands({ t, nav, runtimeT, permissions, plugins, selected
           icon: 'inspect',
           description: plugin.pluginId + ' · ' + plugin.version,
           keywords: [plugin.pluginId, plugin.version],
-          run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(plugin.pluginId))
-        }
+          run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(plugin.pluginId)),
+        },
       });
     }
   }
 
   if (permissions.pluginsInstall) {
-    list.push({ id: 'install-plugin', label: t('installPlugin'), auxiliaryData: { group: actGroup, icon: 'act', keywords: ['install', 'fpkg'], run: () => actions.go('plugins?view=install') } });
+    list.push({
+      id: 'install-plugin',
+      label: t('installPlugin'),
+      auxiliaryData: {
+        group: actGroup,
+        icon: 'act',
+        keywords: ['install', 'fpkg'],
+        run: () => actions.go('plugins?view=install'),
+      },
+    });
   }
   if (permissions.hostRestart) {
-    list.push({ id: 'restart-host', label: runtimeT('restart'), auxiliaryData: { group: actGroup, icon: 'act', keywords: ['restart', 'host'], run: () => actions.go('runtime?view=host&action=restart') } });
+    list.push({
+      id: 'restart-host',
+      label: runtimeT('restart'),
+      auxiliaryData: {
+        group: actGroup,
+        icon: 'act',
+        keywords: ['restart', 'host'],
+        run: () => actions.go('runtime?view=host&action=restart'),
+      },
+    });
   }
   if (permissions.pluginsView) {
     const selectedPlugin = plugins.find((plugin) => plugin.pluginId === selectedId);
@@ -142,8 +222,8 @@ export function buildCommands({ t, nav, runtimeT, permissions, plugins, selected
             icon: 'act',
             description: selectedId,
             keywords: [selectedId, action],
-            run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action)
-          }
+            run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action),
+          },
         });
       }
     }
@@ -156,8 +236,8 @@ export function buildCommands({ t, nav, runtimeT, permissions, plugins, selected
       group: actGroup,
       icon: 'act',
       keywords: ['theme', 'dark', 'light'],
-      run: actions.toggleTheme
-    }
+      run: actions.toggleTheme,
+    },
   });
   list.push({
     id: 'switch-language',
@@ -166,15 +246,19 @@ export function buildCommands({ t, nav, runtimeT, permissions, plugins, selected
       group: actGroup,
       icon: 'act',
       keywords: ['language', 'locale'],
-      run: actions.switchLanguage
-    }
+      run: actions.switchLanguage,
+    },
   });
   list.push({
     id: 'refresh-data',
     label: t('refreshData'),
-    auxiliaryData: { group: actGroup, icon: 'act', keywords: ['refresh', 'reload'], run: actions.refreshAll }
+    auxiliaryData: { group: actGroup, icon: 'act', keywords: ['refresh', 'reload'], run: actions.refreshAll },
   });
-  list.push({ id: 'shortcuts', label: t('shortcuts'), auxiliaryData: { group: helpGroup, icon: 'help', keywords: ['keyboard', 'help'], run: actions.openShortcuts } });
+  list.push({
+    id: 'shortcuts',
+    label: t('shortcuts'),
+    auxiliaryData: { group: helpGroup, icon: 'help', keywords: ['keyboard', 'help'], run: actions.openShortcuts },
+  });
 
   return list;
 }
@@ -182,9 +266,13 @@ export function buildCommands({ t, nav, runtimeT, permissions, plugins, selected
 /** 返回图标类型对应的图标组件 */
 export function paletteIcon(kind: CommandData['icon']) {
   switch (kind) {
-    case 'navigate': return LayoutDashboard;
-    case 'inspect': return Blocks;
-    case 'act': return ServerCog;
-    default: return Info;
+    case 'navigate':
+      return LayoutDashboard;
+    case 'inspect':
+      return Blocks;
+    case 'act':
+      return ServerCog;
+    default:
+      return Info;
   }
 }

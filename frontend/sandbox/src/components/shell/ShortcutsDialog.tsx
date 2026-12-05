@@ -18,7 +18,7 @@ const SHORTCUTS = [
   ['overview', ['g', 'o']],
   ['plugins', ['g', 'p']],
   ['runtime', ['g', 'r']],
-  ['observe', ['g', 'e']]
+  ['observe', ['g', 'e']],
 ] as const;
 
 /** 键盘快捷键参考对话框 */
@@ -38,7 +38,11 @@ export function ShortcutsDialog() {
                 <HStack gap={1} vAlign="center">
                   {keys.map((value, index) => (
                     <HStack key={value + index} gap={1} vAlign="center">
-                      {index > 0 ? <Text type="supporting" color="secondary">{t('then')}</Text> : null}
+                      {index > 0 ? (
+                        <Text type="supporting" color="secondary">
+                          {t('then')}
+                        </Text>
+                      ) : null}
                       <Kbd keys={value} />
                     </HStack>
                   ))}
@@ -47,7 +51,9 @@ export function ShortcutsDialog() {
             />
           ))}
         </List>
-        <Text type="supporting" color="secondary">{t('chordHint')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('chordHint')}
+        </Text>
       </VStack>
     </AppDialog>
   );

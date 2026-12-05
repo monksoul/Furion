@@ -21,17 +21,22 @@ function renderConsole(ui: ReactNode) {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <LayerProvider>{ui}</LayerProvider>
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
 const SETTINGS = {
   entries: [
-    { key: 'Furion:PluginHost:InstallDirectory', value: 'furion-plugins', provider: 'JsonConfigurationProvider', isSecret: false },
+    {
+      key: 'Furion:PluginHost:InstallDirectory',
+      value: 'furion-plugins',
+      provider: 'JsonConfigurationProvider',
+      isSecret: false,
+    },
     { key: 'Furion:Identity:SigningKey', value: null, provider: 'JsonConfigurationProvider', isSecret: true },
-    { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false }
+    { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false },
   ],
-  storage: 'file'
+  storage: 'file',
 };
 
 interface RecordedCall {
@@ -48,15 +53,22 @@ interface StubRoute {
 
 function stubSettings(routes: StubRoute[]): RecordedCall[] {
   const calls: RecordedCall[] = [];
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-    const call: RecordedCall = { url, method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? init.body : null };
-    calls.push(call);
-    const route = routes.find((candidate) => candidate.match(call));
-    const body = route === undefined ? { detail: 'no mock route for ' + url } : route.body;
-    const status = route === undefined ? 404 : route.status ?? 200;
-    return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const call: RecordedCall = {
+        url,
+        method: init?.method ?? 'GET',
+        body: typeof init?.body === 'string' ? init.body : null,
+      };
+      calls.push(call);
+      const route = routes.find((candidate) => candidate.match(call));
+      const body = route === undefined ? { detail: 'no mock route for ' + url } : route.body;
+      const status = route === undefined ? 404 : (route.status ?? 200);
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    }),
+  );
   return calls;
 }
 
@@ -86,8 +98,12 @@ describe('运行时配置写入失败语义', () => {
   it('写入器不可用的 503 显示改动未应用并保留输入', async () => {
     const note = 'The runtime configuration writer is not available; the change was not applied.';
     stubSettings([
-      { match: (call) => call.method === 'PUT', body: { key: 'Furion:PluginHost:InstallDirectory', changed: false, note }, status: 503 },
-      { match: () => true, body: SETTINGS }
+      {
+        match: (call) => call.method === 'PUT',
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: false, note },
+        status: 503,
+      },
+      { match: () => true, body: SETTINGS },
     ]);
     renderConsole(<ConfigView />);
 
@@ -102,8 +118,11 @@ describe('运行时配置写入失败语义', () => {
 
   it('值未变化时按 changed=false 提示未变化', async () => {
     stubSettings([
-      { match: (call) => call.method === 'PUT', body: { key: 'Furion:PluginHost:InstallDirectory', changed: false, note: '' } },
-      { match: () => true, body: SETTINGS }
+      {
+        match: (call) => call.method === 'PUT',
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: false, note: '' },
+      },
+      { match: () => true, body: SETTINGS },
     ]);
     renderConsole(<ConfigView />);
 
@@ -113,8 +132,12 @@ describe('运行时配置写入失败语义', () => {
 
   it('受保护键错误沿用共享错误映射', async () => {
     stubSettings([
-      { match: (call) => call.method === 'PUT', body: { code: 'configuration.protected_key', detail: 'This key is protected.' }, status: 400 },
-      { match: () => true, body: SETTINGS }
+      {
+        match: (call) => call.method === 'PUT',
+        body: { code: 'configuration.protected_key', detail: 'This key is protected.' },
+        status: 400,
+      },
+      { match: () => true, body: SETTINGS },
     ]);
     renderConsole(<ConfigView />);
 
@@ -152,12 +175,16 @@ describe('运行时配置写入失败语义', () => {
   });
 
   it('配置读取失败时显示可重试错误', async () => {
-    const calls = stubSettings([{ match: () => true, body: { code: 'test.failure', detail: 'settings unavailable' }, status: 500 }]);
+    const calls = stubSettings([
+      { match: () => true, body: { code: 'test.failure', detail: 'settings unavailable' }, status: 500 },
+    ]);
     renderConsole(<ConfigView />);
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     const readsBefore = calls.filter((call) => call.url.includes('/settings')).length;
     await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
-    await waitFor(() => expect(calls.filter((call) => call.url.includes('/settings')).length).toBeGreaterThan(readsBefore));
+    await waitFor(() =>
+      expect(calls.filter((call) => call.url.includes('/settings')).length).toBeGreaterThan(readsBefore),
+    );
   });
 });

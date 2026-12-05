@@ -27,13 +27,13 @@ const CAPABILITY_GROUPS: ReadonlyArray<{ key: string; capabilities: readonly Cap
       'pluginsReload',
       'pluginsUninstall',
       'pluginsTrust',
-      'pluginsManage'
-    ]
+      'pluginsManage',
+    ],
   },
   { key: 'groupHealth', capabilities: ['healthView'] },
   { key: 'groupObservability', capabilities: ['observabilityView'] },
   { key: 'groupSettings', capabilities: ['settingsView', 'settingsManage'] },
-  { key: 'groupHost', capabilities: ['hostRestart'] }
+  { key: 'groupHost', capabilities: ['hostRestart'] },
 ];
 
 /** 全部能力项 */
@@ -46,17 +46,17 @@ export interface AccountPermissionsSectionProps {
 }
 
 /** 单个能力分组列表 */
-function CapabilityGroup({ group, account, t }: {
+function CapabilityGroup({
+  group,
+  account,
+  t,
+}: {
   group: (typeof CAPABILITY_GROUPS)[number];
   account: Account;
   t: ReturnType<typeof useTranslations>;
 }) {
   return (
-    <List
-      hasDividers
-      density="compact"
-      header={<Heading level={4}>{t(group.key)}</Heading>}
-    >
+    <List hasDividers density="compact" header={<Heading level={4}>{t(group.key)}</Heading>}>
       {group.capabilities.map((capability) => (
         <ListItem
           key={capability}
@@ -91,47 +91,63 @@ export function AccountPermissionsSection({ account }: AccountPermissionsSection
         />
       </Section>
       <PageSection title={t('permissions')} description={t('permissionsDescription')}>
-      <VStack gap={4}>
-        <Text type="supporting">{t('capabilitySummary', { granted, total: ALL_CAPABILITIES.length })}</Text>
-        <Collapsible
-          defaultIsOpen={false}
-          trigger={<Text type="supporting" color="secondary">{t('permissionsDetails')}</Text>}
-        >
-          <VStack gap={4}>
-            <VStack gap={1}>
-              <Heading level={3}>{t('capabilities')}</Heading>
-              <Text type="supporting" color="secondary">{t('permissionSource')}</Text>
-            </VStack>
-            <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
-              {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
-              <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
-                {restGroups.map((group) => (
-                  <CapabilityGroup key={group.key} group={group} account={account} t={t} />
-                ))}
-              </Grid>
-            </Grid>
-            <Collapsible
-              defaultIsOpen={false}
-              trigger={<Text type="supporting" color="secondary">{t('rawPermissions')}</Text>}
-            >
-              <VStack gap={2}>
-                {account.permissions.length === 0 ? (
-                  <Text type="supporting" color="secondary">{t('noPermissionsDescription')}</Text>
-                ) : (
-                  <VStack gap={1}>
-                    {account.permissions.map((permission) => (
-                      <Text key={permission} type="code" wordBreak="break-all">{permission}</Text>
-                    ))}
-                  </VStack>
-                )}
-                {account.permissions.includes('*') ? (
-                  <Text type="supporting" color="secondary">{t('wildcardPermissions')}</Text>
-                ) : null}
+        <VStack gap={4}>
+          <Text type="supporting">{t('capabilitySummary', { granted, total: ALL_CAPABILITIES.length })}</Text>
+          <Collapsible
+            defaultIsOpen={false}
+            trigger={
+              <Text type="supporting" color="secondary">
+                {t('permissionsDetails')}
+              </Text>
+            }
+          >
+            <VStack gap={4}>
+              <VStack gap={1}>
+                <Heading level={3}>{t('capabilities')}</Heading>
+                <Text type="supporting" color="secondary">
+                  {t('permissionSource')}
+                </Text>
               </VStack>
-            </Collapsible>
-          </VStack>
-        </Collapsible>
-      </VStack>
+              <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
+                {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
+                <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
+                  {restGroups.map((group) => (
+                    <CapabilityGroup key={group.key} group={group} account={account} t={t} />
+                  ))}
+                </Grid>
+              </Grid>
+              <Collapsible
+                defaultIsOpen={false}
+                trigger={
+                  <Text type="supporting" color="secondary">
+                    {t('rawPermissions')}
+                  </Text>
+                }
+              >
+                <VStack gap={2}>
+                  {account.permissions.length === 0 ? (
+                    <Text type="supporting" color="secondary">
+                      {t('noPermissionsDescription')}
+                    </Text>
+                  ) : (
+                    <VStack gap={1}>
+                      {account.permissions.map((permission) => (
+                        <Text key={permission} type="code" wordBreak="break-all">
+                          {permission}
+                        </Text>
+                      ))}
+                    </VStack>
+                  )}
+                  {account.permissions.includes('*') ? (
+                    <Text type="supporting" color="secondary">
+                      {t('wildcardPermissions')}
+                    </Text>
+                  ) : null}
+                </VStack>
+              </Collapsible>
+            </VStack>
+          </Collapsible>
+        </VStack>
       </PageSection>
     </>
   );

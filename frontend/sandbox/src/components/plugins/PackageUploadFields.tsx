@@ -36,35 +36,72 @@ export function PackageUploadFields({ form, upgrading, canTrust }: PackageUpload
               mode="dropzone"
               value={field.value instanceof File ? field.value : null}
               onChange={(files) => {
-                const next = Array.isArray(files) ? files[0] ?? null : files;
+                const next = Array.isArray(files) ? (files[0] ?? null) : files;
                 field.onChange(next);
               }}
               accept={PACKAGE_EXTENSION}
               isRequired
               placeholder={t('installForm.chooseFile')}
-              status={fieldState.error ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.packageRequired') } : undefined}
+              status={
+                fieldState.error
+                  ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.packageRequired') }
+                  : undefined
+              }
             />
           )}
         />
-        <Text type="supporting" color="secondary">{t('installForm.maxSizeHint')}</Text>
-        <Text type="supporting" color="secondary">{t('upload.retainFileHint')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('installForm.maxSizeHint')}
+        </Text>
+        <Text type="supporting" color="secondary">
+          {t('upload.retainFileHint')}
+        </Text>
       </VStack>
       {upgrading ? (
-        <Controller control={form.control} name="allowDowngrade" render={({ field }) => (
-          <CheckboxInput label={t('upgradeForm.allowDowngrade')} description={t('upgradeForm.allowDowngradeHint')} value={field.value} onChange={field.onChange} />
-        )} />
+        <Controller
+          control={form.control}
+          name="allowDowngrade"
+          render={({ field }) => (
+            <CheckboxInput
+              label={t('upgradeForm.allowDowngrade')}
+              description={t('upgradeForm.allowDowngradeHint')}
+              value={field.value}
+              onChange={field.onChange}
+            />
+          )}
+        />
       ) : null}
       {canTrust ? (
         <VStack gap={2}>
-          <Controller control={form.control} name="allowUnsigned" render={({ field }) => (
-            <CheckboxInput label={t('installForm.allowUnsigned')} description={t('installForm.allowUnsignedHint')} value={field.value} onChange={field.onChange} />
-          )} />
-          <Controller control={form.control} name="confirmSystem" render={({ field }) => (
-            <CheckboxInput label={t('installForm.confirmSystem')} description={t('installForm.confirmSystemHint')} value={field.value} onChange={field.onChange} />
-          )} />
+          <Controller
+            control={form.control}
+            name="allowUnsigned"
+            render={({ field }) => (
+              <CheckboxInput
+                label={t('installForm.allowUnsigned')}
+                description={t('installForm.allowUnsignedHint')}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="confirmSystem"
+            render={({ field }) => (
+              <CheckboxInput
+                label={t('installForm.confirmSystem')}
+                description={t('installForm.confirmSystemHint')}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
         </VStack>
       ) : (
-        <Text type="supporting" color="secondary">{t('installForm.privilegedHint')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('installForm.privilegedHint')}
+        </Text>
       )}
     </VStack>
   );

@@ -25,19 +25,16 @@ import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 
 const CommandPaletteHost = dynamic(
   () => import('@/components/shell/CommandPaletteHost').then((module) => module.CommandPaletteHost),
-  { ssr: false }
+  { ssr: false },
 );
-const TaskTray = dynamic(
-  () => import('@/components/shell/TaskTray').then((module) => module.TaskTray),
-  { ssr: false }
-);
+const TaskTray = dynamic(() => import('@/components/shell/TaskTray').then((module) => module.TaskTray), { ssr: false });
 const AttentionDrawer = dynamic(
   () => import('@/components/shell/AttentionDrawer').then((module) => module.AttentionDrawer),
-  { ssr: false }
+  { ssr: false },
 );
 const ShortcutsDialog = dynamic(
   () => import('@/components/shell/ShortcutsDialog').then((module) => module.ShortcutsDialog),
-  { ssr: false }
+  { ssr: false },
 );
 
 /** 控制台外壳属性 */
@@ -56,7 +53,9 @@ function BootSurface() {
     <Center width="100%" height="100dvh">
       <VStack gap={3} hAlign="center" align="center">
         <Spinner size="lg" label={t('loading')} />
-        <Text type="supporting" color="secondary">{app('name')}</Text>
+        <Text type="supporting" color="secondary">
+          {app('name')}
+        </Text>
       </VStack>
     </Center>
   );
@@ -85,12 +84,12 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
         palette: previous.palette || paletteOpen,
         tasks: previous.tasks || taskTrayOpen,
         attention: previous.attention || attentionOpen,
-        shortcuts: previous.shortcuts || shortcutsOpen
+        shortcuts: previous.shortcuts || shortcutsOpen,
       };
-      return next.palette === previous.palette
-        && next.tasks === previous.tasks
-        && next.attention === previous.attention
-        && next.shortcuts === previous.shortcuts
+      return next.palette === previous.palette &&
+        next.tasks === previous.tasks &&
+        next.attention === previous.attention &&
+        next.shortcuts === previous.shortcuts
         ? previous
         : next;
     });

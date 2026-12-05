@@ -16,7 +16,7 @@ const severePatterns = [
   ['github-token', /ghp_[A-Za-z0-9]{36}/],
   ['openai-key', /sk-[A-Za-z0-9]{32,}/],
   ['bearer-token', /Bearer\s+[A-Za-z0-9._-]{20,}/],
-  ['jwt', /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/]
+  ['jwt', /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/],
 ];
 
 const scopedPatterns = [
@@ -24,7 +24,7 @@ const scopedPatterns = [
   ['localhost', /localhost/i],
   ['loopback-address', /127\.0\.0\.1/],
   ['private-address-10', /\b10\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/],
-  ['private-address-192-168', /\b192\.168\.\d{1,3}\.\d{1,3}\b/]
+  ['private-address-192-168', /\b192\.168\.\d{1,3}\.\d{1,3}\b/],
 ];
 
 const scopedRoots = new Set(['src', 'messages']);

@@ -42,16 +42,30 @@ export interface AttentionSectionCardProps {
 }
 
 /** 待处理区块 */
-export function AttentionSectionCard({ title, hint, count, action, state, empty, children }: AttentionSectionCardProps) {
+export function AttentionSectionCard({
+  title,
+  hint,
+  count,
+  action,
+  state,
+  empty,
+  children,
+}: AttentionSectionCardProps) {
   return (
     <VStack gap={3}>
       <HStack justify="between" vAlign="start" wrap="wrap" gap={2}>
         <VStack gap={1}>
           <HStack gap={2} vAlign="center" wrap="wrap">
-            <Heading level={3} accessibilityLevel={2}>{title}</Heading>
+            <Heading level={3} accessibilityLevel={2}>
+              {title}
+            </Heading>
             {count !== undefined ? <Badge variant="neutral" label={String(count)} /> : null}
           </HStack>
-          {hint !== undefined ? <Text type="supporting" color="secondary">{hint}</Text> : null}
+          {hint !== undefined ? (
+            <Text type="supporting" color="secondary">
+              {hint}
+            </Text>
+          ) : null}
         </VStack>
         {action}
       </HStack>

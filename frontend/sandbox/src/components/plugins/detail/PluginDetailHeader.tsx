@@ -50,7 +50,7 @@ export function PluginDetailHeader({
   actions,
   canReEnable,
   onReEnable,
-  onBack
+  onBack,
 }: PluginDetailHeaderProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
@@ -62,7 +62,9 @@ export function PluginDetailHeader({
   const developer = plugin.identity.source === 'developer';
   const failure = plugin.identity.failure;
   const openEvents = (): void => {
-    goToQueryUrl(consoleHref(base, locale, 'observe?view=events&plugin=' + encodeURIComponent(plugin.identity.pluginId)));
+    goToQueryUrl(
+      consoleHref(base, locale, 'observe?view=events&plugin=' + encodeURIComponent(plugin.identity.pluginId)),
+    );
   };
 
   return (
@@ -82,19 +84,27 @@ export function PluginDetailHeader({
             <PluginIcon iconUrl={plugin.about.iconUrl} size={40} />
             <VStack gap={1}>
               <HStack gap={2} vAlign="center" wrap="wrap">
-                <Heading level={2} maxLines={1}>{plugin.identity.name}</Heading>
+                <Heading level={2} maxLines={1}>
+                  {plugin.identity.name}
+                </Heading>
                 <StatusLabel label={t(state)} tone={pluginStateDotTone(state)} />
                 {plugin.deployment.system ? <Token size="sm" label={t('systemBadge')} /> : null}
                 {developer ? <Token size="sm" label={t('developerBadge')} /> : null}
               </HStack>
               <HStack gap={2} vAlign="center" wrap="wrap">
-                <Text type="supporting" color="secondary" maxLines={1}>{plugin.identity.pluginId}</Text>
+                <Text type="supporting" color="secondary" maxLines={1}>
+                  {plugin.identity.pluginId}
+                </Text>
                 <Code>{plugin.identity.version}</Code>
                 {publicPath !== null ? <ExternalText value={publicPath} newTabLabel={common('openInNewTab')} /> : null}
               </HStack>
               <HStack gap={3} vAlign="center" wrap="wrap">
-                <Text type="supporting" color="secondary">{t('table.source')}: {developer ? t('sourceDeveloper') : t('sourceInstalled')}</Text>
-                <Text type="supporting" color="secondary">{t('slot')}: {slotLabel(plugin.deployment.slot)}</Text>
+                <Text type="supporting" color="secondary">
+                  {t('table.source')}: {developer ? t('sourceDeveloper') : t('sourceInstalled')}
+                </Text>
+                <Text type="supporting" color="secondary">
+                  {t('slot')}: {slotLabel(plugin.deployment.slot)}
+                </Text>
               </HStack>
             </VStack>
           </HStack>
@@ -104,33 +114,43 @@ export function PluginDetailHeader({
           <Banner
             status="error"
             title={t('failureSummary')}
-            description={<Text type="supporting" maxLines={3}>{failure}</Text>}
-            endContent={(canViewEvents || canReEnable) ? (
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                {canViewEvents ? (
-                  <Button
-                    label={t('failureViewEvents')}
-                    variant="secondary"
-                    size="sm"
-                    endContent={<Icon icon={ArrowRight} size="sm" />}
-                    onClick={openEvents}
-                  />
-                ) : null}
-                {canReEnable ? (
-                  <Button
-                    label={t('failureReEnable')}
-                    variant="primary"
-                    size="sm"
-                    icon={<Icon icon={Play} size="sm" />}
-                    onClick={onReEnable}
-                  />
-                ) : null}
-              </HStack>
-            ) : undefined}
+            description={
+              <Text type="supporting" maxLines={3}>
+                {failure}
+              </Text>
+            }
+            endContent={
+              canViewEvents || canReEnable ? (
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  {canViewEvents ? (
+                    <Button
+                      label={t('failureViewEvents')}
+                      variant="secondary"
+                      size="sm"
+                      endContent={<Icon icon={ArrowRight} size="sm" />}
+                      onClick={openEvents}
+                    />
+                  ) : null}
+                  {canReEnable ? (
+                    <Button
+                      label={t('failureReEnable')}
+                      variant="primary"
+                      size="sm"
+                      icon={<Icon icon={Play} size="sm" />}
+                      onClick={onReEnable}
+                    />
+                  ) : null}
+                </HStack>
+              ) : undefined
+            }
           />
         ) : null}
         {showsSystemTrustWarning ? (
-          <Banner status="warning" title={t('systemTrustRequiredTitle')} description={t('systemTrustRequiredDescription')} />
+          <Banner
+            status="warning"
+            title={t('systemTrustRequiredTitle')}
+            description={t('systemTrustRequiredDescription')}
+          />
         ) : null}
         {developer ? (
           <Banner status="info" title={t('developerSourceTitle')} description={t('developerSourceDescription')} />

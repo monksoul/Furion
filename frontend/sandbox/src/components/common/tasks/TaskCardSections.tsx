@@ -47,11 +47,19 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
         <HStack gap={2} vAlign="center">
           <Icon icon={statusIcon(task.status)} size="sm" />
           <VStack gap={0.5}>
-            {isTray ? <Text type="body" weight="semibold">{kindLabel} · {targetLabel}</Text> : null}
             {isTray ? (
-              <Text type="supporting" color="secondary" role="status" aria-live="polite" aria-atomic>{t(task.stage)}</Text>
+              <Text type="body" weight="semibold">
+                {kindLabel} · {targetLabel}
+              </Text>
+            ) : null}
+            {isTray ? (
+              <Text type="supporting" color="secondary" role="status" aria-live="polite" aria-atomic>
+                {t(task.stage)}
+              </Text>
             ) : (
-              <Text type="body" weight="semibold">{t(task.stage)}</Text>
+              <Text type="body" weight="semibold">
+                {t(task.stage)}
+              </Text>
             )}
           </VStack>
         </HStack>
@@ -59,8 +67,14 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
       </HStack>
       {isTray ? (
         <HStack gap={3} wrap="wrap">
-          <Text type="supporting" color="secondary">{t('startedAt')}: {formatDateTime(new Date(task.startedAt).toISOString(), locale)}</Text>
-          {task.finishedAt !== null ? <Text type="supporting" color="secondary">{t('finishedAt')}: {formatDateTime(new Date(task.finishedAt).toISOString(), locale)}</Text> : null}
+          <Text type="supporting" color="secondary">
+            {t('startedAt')}: {formatDateTime(new Date(task.startedAt).toISOString(), locale)}
+          </Text>
+          {task.finishedAt !== null ? (
+            <Text type="supporting" color="secondary">
+              {t('finishedAt')}: {formatDateTime(new Date(task.finishedAt).toISOString(), locale)}
+            </Text>
+          ) : null}
         </HStack>
       ) : null}
     </>
@@ -90,9 +104,13 @@ export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCar
   if (task.error === null) return null;
   return (
     <VStack gap={1}>
-      <Text type="body" color="secondary">{rootT(task.error.messageKey ?? 'errors.unknown.message')}</Text>
+      <Text type="body" color="secondary">
+        {rootT(task.error.messageKey ?? 'errors.unknown.message')}
+      </Text>
       {task.error.nextStepKey !== undefined ? (
-        <Text type="supporting" color="secondary">{t('nextStep')}: {rootT(task.error.nextStepKey)}</Text>
+        <Text type="supporting" color="secondary">
+          {t('nextStep')}: {rootT(task.error.nextStepKey)}
+        </Text>
       ) : null}
       {needsRestart && canRestart ? (
         <Button
@@ -105,17 +123,21 @@ export function TaskCardOutcome({ task, isTray, canRestart, onRestart }: TaskCar
       ) : null}
       {isTray ? (
         task.error.code !== null || task.error.traceId !== null ? (
-          <Diagnostics error={new ApiError({
-            status: task.error.status ?? 0,
-            code: task.error.code,
-            traceId: task.error.traceId,
-            message: task.error.message,
-            kind: 'problem'
-          })} />
+          <Diagnostics
+            error={
+              new ApiError({
+                status: task.error.status ?? 0,
+                code: task.error.code,
+                traceId: task.error.traceId,
+                message: task.error.message,
+                kind: 'problem',
+              })
+            }
+          />
         ) : null
-      ) : (
-        task.error.code !== null ? <Code>{task.error.code}</Code> : null
-      )}
+      ) : task.error.code !== null ? (
+        <Code>{task.error.code}</Code>
+      ) : null}
     </VStack>
   );
 }
@@ -137,20 +159,32 @@ export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: Task
     <>
       {task.status === 'interrupted' && task.file === null ? (
         <VStack gap={0.5}>
-          <Text type="supporting" color="secondary">{t('fileUnavailable')}</Text>
-          <Text type="supporting" color="secondary">{t('fileUnavailableNext')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('fileUnavailable')}
+          </Text>
+          <Text type="supporting" color="secondary">
+            {t('fileUnavailableNext')}
+          </Text>
         </VStack>
       ) : null}
       {task.kind === 'uninstall' && (task.status === 'running' || task.status === 'waiting') ? (
-        <Text type="supporting" color="secondary">{t('uninstallCannotCancel')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('uninstallCannotCancel')}
+        </Text>
       ) : null}
       {uninstallingAccepted ? (
-        <Text type="supporting" color="secondary">{t('uninstallingNote')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('uninstallingNote')}
+        </Text>
       ) : null}
       {reselectFile ? (
         <VStack gap={0.5}>
-          <Text type="supporting" color="secondary">{t('reselectFile')}</Text>
-          <Text type="supporting" color="secondary">{t('reselectFileNext')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('reselectFile')}
+          </Text>
+          <Text type="supporting" color="secondary">
+            {t('reselectFileNext')}
+          </Text>
         </VStack>
       ) : null}
     </>
@@ -182,14 +216,28 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
   return (
     <>
       {task.resultPlugins.length > 0 ? (
-        <Text type="supporting" color="secondary" maxLines={isTray ? 0 : 2}>{t('affectedPlugins')}: {task.resultPlugins.join(', ')}</Text>
+        <Text type="supporting" color="secondary" maxLines={isTray ? 0 : 2}>
+          {t('affectedPlugins')}: {task.resultPlugins.join(', ')}
+        </Text>
       ) : null}
       <HStack gap={1} wrap="wrap">
         {task.canCancel ? (
-          <Button label={t('cancel')} variant="ghost" size="sm" icon={<Icon icon={Ban} size="sm" />} onClick={() => cancelTask(task.id)} />
+          <Button
+            label={t('cancel')}
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={Ban} size="sm" />}
+            onClick={() => cancelTask(task.id)}
+          />
         ) : null}
         {(task.status === 'error' || task.status === 'interrupted') && task.file !== null ? (
-          <Button label={common('retry')} variant="secondary" size="sm" icon={<Icon icon={RotateCcw} size="sm" />} onClick={() => actions.retryPackage(task.id)} />
+          <Button
+            label={common('retry')}
+            variant="secondary"
+            size="sm"
+            icon={<Icon icon={RotateCcw} size="sm" />}
+            onClick={() => actions.retryPackage(task.id)}
+          />
         ) : null}
         {isTray ? (
           <>
@@ -199,14 +247,29 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
                 variant="ghost"
                 size="sm"
                 icon={<Icon icon={ExternalLink} size="sm" />}
-                onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(task.targetId ?? '')))}
+                onClick={() =>
+                  goToQueryUrl(
+                    consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(task.targetId ?? '')),
+                  )
+                }
               />
             ) : null}
             {task.kind === 'restart' ? (
-              <Button label={t('openTarget')} variant="ghost" size="sm" onClick={() => goToQueryUrl(consoleHref(base, locale, 'runtime?view=host'))} />
+              <Button
+                label={t('openTarget')}
+                variant="ghost"
+                size="sm"
+                onClick={() => goToQueryUrl(consoleHref(base, locale, 'runtime?view=host'))}
+              />
             ) : null}
             {finished ? (
-              <Button label={common('remove')} variant="ghost" size="sm" icon={<Icon icon={X} size="sm" />} onClick={onRemove} />
+              <Button
+                label={common('remove')}
+                variant="ghost"
+                size="sm"
+                icon={<Icon icon={X} size="sm" />}
+                onClick={onRemove}
+              />
             ) : null}
           </>
         ) : null}
@@ -214,4 +277,3 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
     </>
   );
 }
-

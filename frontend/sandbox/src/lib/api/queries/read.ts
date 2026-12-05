@@ -9,9 +9,11 @@ export async function read<T>(schema: ZodType<T>, path: string, anonymous = fals
     throw new ApiError({
       status: 0,
       code: 'console.schema_mismatch',
-      message: 'The server response does not match the console contract: ' + parsed.error.issues.map((issue) => issue.path.join('.')).join(', '),
+      message:
+        'The server response does not match the console contract: ' +
+        parsed.error.issues.map((issue) => issue.path.join('.')).join(', '),
       kind: 'schema',
-      details: parsed.error.issues.map((issue) => issue.path.join('.'))
+      details: parsed.error.issues.map((issue) => issue.path.join('.')),
     });
   }
   return parsed.data;

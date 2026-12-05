@@ -63,7 +63,10 @@ describe('全量文案质量', () => {
   });
 
   it('不存在重复的长文案', () => {
-    for (const [label, values] of [['中文', zh], ['英文', english]] as const) {
+    for (const [label, values] of [
+      ['中文', zh],
+      ['英文', english],
+    ] as const) {
       const groups = new Map<string, string[]>();
       for (const key of keys) {
         const value = values[key] ?? '';
@@ -89,8 +92,16 @@ describe('全量文案质量', () => {
           const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
           failures.push(relative + ':' + line + ' ' + node.text.trim());
         }
-        if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && ['label', 'title', 'description', 'placeholder', 'aria-label'].includes(node.name.text)) {
-          if (node.initializer !== undefined && ts.isStringLiteral(node.initializer) && node.initializer.text.length > 0) {
+        if (
+          ts.isJsxAttribute(node) &&
+          ts.isIdentifier(node.name) &&
+          ['label', 'title', 'description', 'placeholder', 'aria-label'].includes(node.name.text)
+        ) {
+          if (
+            node.initializer !== undefined &&
+            ts.isStringLiteral(node.initializer) &&
+            node.initializer.text.length > 0
+          ) {
             const value = node.initializer.text;
             if (!allowedHardcoded.has(value)) {
               const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;

@@ -15,7 +15,7 @@ export interface LevelFilterOption {
 export function levelFilterOptions(allLabel: string, labelOf: (level: string) => string): LevelFilterOption[] {
   return [
     { value: '', label: allLabel },
-    ...OBSERVABILITY_LEVELS.map((level) => ({ value: level, label: labelOf(level) }))
+    ...OBSERVABILITY_LEVELS.map((level) => ({ value: level, label: labelOf(level) })),
   ];
 }
 
@@ -34,14 +34,15 @@ export interface EventPluginIdentity {
 export function eventPluginIdentity(
   publisherId: string | null | undefined,
   targetId: string | null | undefined,
-  hostLabel?: string
+  hostLabel?: string,
 ): EventPluginIdentity {
-  const mapId = (id: string | null): string | null => (id === BRAIN_PUBLISHER_ID && hostLabel !== undefined ? hostLabel : id);
+  const mapId = (id: string | null): string | null =>
+    id === BRAIN_PUBLISHER_ID && hostLabel !== undefined ? hostLabel : id;
   const target = mapId(targetId ?? null);
   const publisher = mapId(publisherId ?? null);
   return {
     primary: target ?? publisher,
-    publisher: target !== null && publisher !== null && target !== publisher ? publisher : null
+    publisher: target !== null && publisher !== null && target !== publisher ? publisher : null,
   };
 }
 

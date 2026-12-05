@@ -5,7 +5,7 @@ export const DIALOG_WIDTH = {
   /** 表单类 */
   form: 640,
   /** 详情类 */
-  detail: 760
+  detail: 760,
 } as const;
 
 /** 模态窗最大高度 */

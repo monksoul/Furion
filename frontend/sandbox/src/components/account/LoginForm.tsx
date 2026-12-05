@@ -37,14 +37,14 @@ export function LoginForm({ returnTo }: LoginFormProps) {
   const [remember, setRemember] = useState(false);
   const options = useMemo(
     () => (providers.data ?? []).map((provider) => ({ value: provider.pluginId, label: provider.displayName })),
-    [providers.data]
+    [providers.data],
   );
   const firstProvider = providers.data?.[0];
   const activeProvider = providerId ?? firstProvider?.pluginId ?? null;
   const form = useForm<LoginValues>({
     resolver: zodResolver(LoginSchema),
     defaultValues: { username: '', password: '' },
-    mode: 'onSubmit'
+    mode: 'onSubmit',
   });
   const { submitting, error, submit } = useLoginSubmit(activeProvider, returnTo, remember);
   const onSubmit = form.handleSubmit((values) => void submit(values));
@@ -90,7 +90,14 @@ export function LoginForm({ returnTo }: LoginFormProps) {
   }
 
   return (
-    <VStack gap={4} as="form" onSubmit={(event) => { event.preventDefault(); void onSubmit(event); }}>
+    <VStack
+      gap={4}
+      as="form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSubmit(event);
+      }}
+    >
       {options.length === 1 && firstProvider !== undefined ? (
         <Text type="supporting">{t('auth.providerSingle', { provider: firstProvider.displayName })}</Text>
       ) : null}
@@ -116,7 +123,11 @@ export function LoginForm({ returnTo }: LoginFormProps) {
             isDisabled={submitting}
             autoComplete="username"
             width="100%"
-            status={fieldState.error ? { type: 'error', message: t(fieldState.error.message ?? 'validation.usernameRequired') } : undefined}
+            status={
+              fieldState.error
+                ? { type: 'error', message: t(fieldState.error.message ?? 'validation.usernameRequired') }
+                : undefined
+            }
           />
         )}
       />
@@ -134,7 +145,11 @@ export function LoginForm({ returnTo }: LoginFormProps) {
             isDisabled={submitting}
             autoComplete="current-password"
             width="100%"
-            status={fieldState.error ? { type: 'error', message: t(fieldState.error.message ?? 'validation.passwordRequired') } : undefined}
+            status={
+              fieldState.error
+                ? { type: 'error', message: t(fieldState.error.message ?? 'validation.passwordRequired') }
+                : undefined
+            }
           />
         )}
       />
@@ -152,7 +167,9 @@ export function LoginForm({ returnTo }: LoginFormProps) {
         width="100%"
       />
       <HStack gap={1} vAlign="center" justify="center" width="100%">
-        <Text type="supporting" color="secondary">{t('auth.poweredBy')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('auth.poweredBy')}
+        </Text>
         <Link href="https://baiqian.com" target="_blank" rel="noopener noreferrer" label="baiqian" isStandalone>
           <img src="../../baiqian.svg" alt="" width={51} height={16} draggable={false} decoding="async" />
         </Link>

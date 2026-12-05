@@ -48,9 +48,13 @@ function PermissionNotice({ locale }: { locale: string }) {
       }
     >
       <HStack gap={2} vAlign="center" wrap="wrap">
-        <Text type="supporting" color="secondary">{t('requiredPermission')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('requiredPermission')}
+        </Text>
         <Code>{SANDBOX_PERMISSIONS.settingsView}</Code>
-        <Text type="supporting" color="secondary">{runtimeT('gateOr')}</Text>
+        <Text type="supporting" color="secondary">
+          {runtimeT('gateOr')}
+        </Text>
         <Code>{SANDBOX_PERMISSIONS.hostRestart}</Code>
       </HStack>
     </Banner>
@@ -75,18 +79,26 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
   const view = canConfig ? parsed.view : 'host';
   const notices = [
     parsed.unknown ? (
-      <QueryViewNotice key="unknown" titleKey="common.noticeUnknownView" descriptionKey="common.noticeUnknownViewDescription" />
+      <QueryViewNotice
+        key="unknown"
+        titleKey="common.noticeUnknownView"
+        descriptionKey="common.noticeUnknownViewDescription"
+      />
     ) : null,
     configBlocked ? (
-      <QueryViewNotice key="config" titleKey="runtime.configViewForbidden" descriptionKey="runtime.configViewForbiddenDescription" />
-    ) : null
+      <QueryViewNotice
+        key="config"
+        titleKey="runtime.configViewForbidden"
+        descriptionKey="runtime.configViewForbiddenDescription"
+      />
+    ) : null,
   ].filter((notice) => notice !== null);
   return (
     <PageLayout
       title={t('title')}
       description={t('subtitle')}
 
-      headerExtra={(
+      headerExtra={
         <VStack gap={2} width="100%">
           {canConfig ? (
             <QueryTabs
@@ -94,19 +106,23 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
               value={view}
               tabs={[
                 { value: VIEWS[0], label: t('hostView') },
-                { value: VIEWS[1], label: t('configView') }
+                { value: VIEWS[1], label: t('configView') },
               ]}
             />
           ) : null}
           {notices.length > 0 ? notices : null}
         </VStack>
-      )}
+      }
     >
       {!canEnter ? (
         <Section variant="transparent" padding={4}>
           <PermissionNotice locale={locale} />
         </Section>
-      ) : view === 'config' ? <ConfigView /> : <HostView locale={locale} />}
+      ) : view === 'config' ? (
+        <ConfigView />
+      ) : (
+        <HostView locale={locale} />
+      )}
     </PageLayout>
   );
 }

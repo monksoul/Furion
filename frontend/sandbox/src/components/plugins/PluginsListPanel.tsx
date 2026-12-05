@@ -15,7 +15,11 @@ import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { filterPlugins, usePluginFilters } from '@/hooks/use-plugin-filters';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
-import { PluginLifecycleConfirm, type PluginDestructiveAction, type PluginRowAction } from '@/components/plugins/PluginRowActions';
+import {
+  PluginLifecycleConfirm,
+  type PluginDestructiveAction,
+  type PluginRowAction,
+} from '@/components/plugins/PluginRowActions';
 import { PluginsToolbar } from '@/components/plugins/list/PluginsToolbar';
 import { PluginsTable } from '@/components/plugins/list/PluginsTable';
 import { PluginsMobileList } from '@/components/plugins/list/PluginsMobileList';
@@ -56,14 +60,25 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
 
   const filtered = useMemo(
     () => filterPlugins(plugins.data?.items ?? [], filtersApi.filters),
-    [plugins.data?.items, filtersApi.filters]
+    [plugins.data?.items, filtersApi.filters],
   );
 
-  const empty = plugins.data?.items.length === 0 ? (
-    <EmptyState title={t('noPlugins')} description={t('noPluginsDescription')} icon={<Icon icon={Package} size="lg" color="secondary" />} isCompact />
-  ) : (
-    <EmptyState title={t('noMatches')} description={t('noMatchesDescription')} icon={<Icon icon={SearchX} size="lg" color="secondary" />} isCompact />
-  );
+  const empty =
+    plugins.data?.items.length === 0 ? (
+      <EmptyState
+        title={t('noPlugins')}
+        description={t('noPluginsDescription')}
+        icon={<Icon icon={Package} size="lg" color="secondary" />}
+        isCompact
+      />
+    ) : (
+      <EmptyState
+        title={t('noMatches')}
+        description={t('noMatchesDescription')}
+        icon={<Icon icon={SearchX} size="lg" color="secondary" />}
+        isCompact
+      />
+    );
 
   const handleRowAction = (plugin: PluginRow, action: PluginRowAction): void => {
     if (action === 'view') {
@@ -103,7 +118,12 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
         {showTable ? (
           <PluginsTable rows={filtered} onRowAction={handleRowAction} empty={empty} />
         ) : (
-          <PluginsMobileList rows={filtered} onSelect={onSelect} onRowAction={handleRowAction} selectedId={selectedId} />
+          <PluginsMobileList
+            rows={filtered}
+            onSelect={onSelect}
+            onRowAction={handleRowAction}
+            selectedId={selectedId}
+          />
         )}
       </AsyncSection>
 

@@ -36,15 +36,23 @@ export function PluginLastReceipt({ pluginId, locale }: PluginLastReceiptProps) 
       <Section variant="transparent" padding={4}>
         <VStack gap={2}>
           <VStack gap={1}>
-            <Heading level={3} accessibilityLevel={2}>{t('receiptTitle')}</Heading>
-            <Text type="supporting" color="secondary">{t('receiptDescription')}</Text>
+            <Heading level={3} accessibilityLevel={2}>
+              {t('receiptTitle')}
+            </Heading>
+            <Text type="supporting" color="secondary">
+              {t('receiptDescription')}
+            </Text>
           </VStack>
           <OperationReceiptView
             receipt={latest.receipt}
             canRestart={overlays.canRestart}
             onRestart={overlays.requestRestart}
           />
-          {isSelf ? <Text type="supporting" color="secondary">{t('selfOperationHint')}</Text> : null}
+          {isSelf ? (
+            <Text type="supporting" color="secondary">
+              {t('selfOperationHint')}
+            </Text>
+          ) : null}
         </VStack>
       </Section>
       {overlays.overlays}

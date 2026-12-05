@@ -31,20 +31,34 @@ export function TrustedAuthorsMobileList({ authors, canTrust, onRevoke }: Truste
       {authors.map((author) => (
         <ListItem
           key={author.fingerprint}
-          label={<Text type="code" maxLines={1}>{author.fingerprint}</Text>}
-          description={(
+          label={
+            <Text type="code" maxLines={1}>
+              {author.fingerprint}
+            </Text>
+          }
+          description={
             <VStack gap={1}>
-              {author.label === null ? null : <Text type="body" maxLines={1}>{author.label}</Text>}
+              {author.label === null ? null : (
+                <Text type="body" maxLines={1}>
+                  {author.label}
+                </Text>
+              )}
               <HStack gap={2} vAlign="center" wrap="wrap">
                 <Token size="sm" label={author.source === 'config' ? t('sourceConfig') : t('sourceAdmin')} />
-                {author.source === 'config' ? <Text type="supporting" color="secondary">{t('configSourceNote')}</Text> : null}
+                {author.source === 'config' ? (
+                  <Text type="supporting" color="secondary">
+                    {t('configSourceNote')}
+                  </Text>
+                ) : null}
               </HStack>
               {author.approvedBy === null ? null : (
-                <Text type="supporting" color="secondary" maxLines={1}>{t('approvedBy')}: {author.approvedBy}</Text>
+                <Text type="supporting" color="secondary" maxLines={1}>
+                  {t('approvedBy')}: {author.approvedBy}
+                </Text>
               )}
             </VStack>
-          )}
-          endContent={(
+          }
+          endContent={
             <HStack gap={1} vAlign="center">
               <CopyButton text={author.fingerprint} label={t('copyFingerprint')} />
               <Button
@@ -56,7 +70,7 @@ export function TrustedAuthorsMobileList({ authors, canTrust, onRevoke }: Truste
                 onClick={() => onRevoke(author)}
               />
             </HStack>
-          )}
+          }
         />
       ))}
     </List>

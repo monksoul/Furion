@@ -1,12 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  discoveryDeclarationKey,
-  discoveryStatusKey,
-  pluginSlotKey,
-  pluginStateKey
-} from '@/lib/enums';
+import { discoveryDeclarationKey, discoveryStatusKey, pluginSlotKey, pluginStateKey } from '@/lib/enums';
 
 /** 插件运行状态标签 */
 export function usePluginStateLabel(): (state: string) => string {

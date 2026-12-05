@@ -19,7 +19,9 @@ describe('语言切换', () => {
 
   it('不匹配语言前缀的片段不会被误改', () => {
     expect(swapLocalePath('/furion/zh-CN-demo/overview/', 'zh-CN', 'en')).toBe('/furion/zh-CN-demo/overview/');
-    expect(swapLocalePath('/furion/plugin-zh-CN/zh-CN/overview/', 'zh-CN', 'en')).toBe('/furion/plugin-zh-CN/en/overview/');
+    expect(swapLocalePath('/furion/plugin-zh-CN/zh-CN/overview/', 'zh-CN', 'en')).toBe(
+      '/furion/plugin-zh-CN/en/overview/',
+    );
   });
 
   it('在两种受支持语言之间来回', () => {

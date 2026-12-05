@@ -9,7 +9,6 @@ import { useLogLevelLabel } from '@/hooks/use-log-level-label';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { LogLevelBadge } from '@/components/common/LogLevelBadge';
 import { EventPluginCell } from '@/components/common/buffer/EventRow';
-import { TableFrame } from '@/components/common/TableFrame';
 import type { BufferPaging } from '@/components/common/buffer/use-buffer-paging';
 import type { EventRow } from '@/lib/api/schemas';
 
@@ -33,8 +32,7 @@ export function EventsTable({ items, paging, locale, onSelect }: EventsTableProp
   const density = useTableDensity();
   const rows = items.map((item, index) => ({ ...item, __rowId: index }));
   return (
-    <TableFrame>
-      <Table
+    <Table
       plugins={paging.showPagination ? { pagination: paging.pagination } : undefined}
       data={rows}
       density={density}
@@ -44,7 +42,16 @@ export function EventsTable({ items, paging, locale, onSelect }: EventsTableProp
       rowIndexStart={(paging.currentPage - 1) * paging.pageSize + 1}
       rowCount={paging.total}
       columns={[
-        { key: 'timestampUtc', header: t('eventTime'), width: pixel(180), renderCell: (row) => <Text type="body" hasTabularNumbers>{formatDateTime(String(row.timestampUtc ?? ''), locale)}</Text> },
+        {
+          key: 'timestampUtc',
+          header: t('eventTime'),
+          width: pixel(180),
+          renderCell: (row) => (
+            <Text type="body" hasTabularNumbers>
+              {formatDateTime(String(row.timestampUtc ?? ''), locale)}
+            </Text>
+          ),
+        },
         {
           key: 'pluginId',
           header: t('eventPlugin'),
@@ -56,19 +63,52 @@ export function EventsTable({ items, paging, locale, onSelect }: EventsTableProp
               hostLabel={common('hostScope')}
               publisherLabel={t('eventPublisher')}
             />
-          )
+          ),
         },
-        { key: 'eventType', header: t('eventType'), width: proportional(2, { minWidth: 260 }), renderCell: (row) => <Text type="code" maxLines={1}>{String(row.eventType ?? '')}</Text> },
-        { key: 'level', header: t('eventLevel'), width: pixel(110), renderCell: (row) => <LogLevelBadge level={String(row.level ?? '')} label={levelLabel(String(row.level ?? ''))} /> },
-        { key: 'message', header: t('eventMessage'), renderCell: (row) => <Text type="body" maxLines={2}>{String(row.message ?? '')}</Text> },
+        {
+          key: 'eventType',
+          header: t('eventType'),
+          width: proportional(2, { minWidth: 260 }),
+          renderCell: (row) => (
+            <Text type="code" maxLines={1}>
+              {String(row.eventType ?? '')}
+            </Text>
+          ),
+        },
+        {
+          key: 'level',
+          header: t('eventLevel'),
+          width: pixel(110),
+          renderCell: (row) => (
+            <LogLevelBadge level={String(row.level ?? '')} label={levelLabel(String(row.level ?? ''))} />
+          ),
+        },
+        {
+          key: 'message',
+          header: t('eventMessage'),
+          renderCell: (row) => (
+            <Text type="body" maxLines={2}>
+              {String(row.message ?? '')}
+            </Text>
+          ),
+        },
         {
           key: 'data',
           header: common('actions'),
           width: pixel(110),
-          renderCell: (row) => row.data === null ? '—' : <Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(items[Number(row.__rowId)] ?? null)} />
-        }
+          renderCell: (row) =>
+            row.data === null ? (
+              '—'
+            ) : (
+              <Button
+                label={common('details')}
+                variant="ghost"
+                size="sm"
+                onClick={() => onSelect(items[Number(row.__rowId)] ?? null)}
+              />
+            ),
+        },
       ]}
-      />
-    </TableFrame>
+    />
   );
 }

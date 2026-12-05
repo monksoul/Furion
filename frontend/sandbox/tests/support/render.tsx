@@ -25,24 +25,28 @@ export const ALL_CAPABILITIES: Capabilities = {
   observabilityView: true,
   settingsView: true,
   settingsManage: true,
-  hostRestart: true
+  hostRestart: true,
 };
 
-export function signIn(capabilities: Partial<Capabilities> = {}, mustChangePassword = false, managingBlocked = false): Account {
+export function signIn(
+  capabilities: Partial<Capabilities> = {},
+  mustChangePassword = false,
+  managingBlocked = false,
+): Account {
   const account: Account = {
     user: {
       id: '1',
       username: 'furion',
       displayName: 'Furion Admin',
       email: 'admin@example.com',
-      roles: ['admin']
+      roles: ['admin'],
     },
     tenantId: 'default',
     sandboxVersion: '6.0.0',
     permissions: [],
     capabilities: { ...ALL_CAPABILITIES, ...capabilities },
     mustChangePassword,
-    managingBlocked
+    managingBlocked,
   };
   useSession.getState().setAuthenticated(account);
   return account;
@@ -53,9 +57,9 @@ export function applyTestTokens(): void {
     {
       accessToken: 'access-token',
       refreshToken: 'refresh-token',
-      accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+      accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
     },
-    'furion-identity'
+    'furion-identity',
   );
 }
 
@@ -64,15 +68,21 @@ export function resetConsoleSession(): void {
   clearSession();
 }
 
-export function renderWithIntl(ui: ReactNode, locale: 'zh-CN' | 'en' = 'zh-CN', options: { isolated?: boolean } = {}): RenderResult {
+export function renderWithIntl(
+  ui: ReactNode,
+  locale: 'zh-CN' | 'en' = 'zh-CN',
+  options: { isolated?: boolean } = {},
+): RenderResult {
   const content = (
     <NextIntlClientProvider locale={locale} messages={locale === 'zh-CN' ? zhCN : en}>
       <LayerProvider>{ui}</LayerProvider>
     </NextIntlClientProvider>
   );
-  return render(options.isolated === false ? content : (
-    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-      {content}
-    </SWRConfig>
-  ));
+  return render(
+    options.isolated === false ? (
+      content
+    ) : (
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>{content}</SWRConfig>
+    ),
+  );
 }

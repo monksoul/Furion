@@ -21,7 +21,7 @@ import {
   type PluginDetail,
   type PluginList,
   type Residue,
-  type TrustedAuthor
+  type TrustedAuthor,
 } from '@/lib/api/schemas';
 import { read } from './read';
 
@@ -35,18 +35,22 @@ export function usePlugins(enabled = true): SWRResponse<PluginList, ApiError> {
 export function usePluginDetail(id: string | null): SWRResponse<PluginDetail, ApiError> {
   const key = id === null ? null : apiKeys.pluginFor(id, getRequestCulture());
   return useSWR(key, (path: string) => read(PluginDetailSchema, path), {
-    keepPreviousData: true
+    keepPreviousData: true,
   });
 }
 
 /** 等待下次宿主重启生效的操作 */
 export function usePendingRestarts(enabled = true): SWRResponse<PendingRestart[], ApiError> {
-  return useSWR(enabled ? apiKeys.pendingRestarts : null, () => read(z.array(PendingRestartSchema), '/plugins/pending-restarts'));
+  return useSWR(enabled ? apiKeys.pendingRestarts : null, () =>
+    read(z.array(PendingRestartSchema), '/plugins/pending-restarts'),
+  );
 }
 
 /** 等待下次宿主重启后物理清理的文件 */
 export function usePendingCleanup(enabled = true): SWRResponse<PendingCleanup[], ApiError> {
-  return useSWR(enabled ? apiKeys.pendingCleanup : null, () => read(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'));
+  return useSWR(enabled ? apiKeys.pendingCleanup : null, () =>
+    read(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'),
+  );
 }
 
 /** 每个插件最近一次卸载残留报告 */
@@ -56,7 +60,9 @@ export function useResidue(enabled = true): SWRResponse<Residue[], ApiError> {
 
 /** 多次删除失败后被放弃清理的死信 */
 export function useCleanupDeadLetters(enabled = true): SWRResponse<CleanupDeadLetter[], ApiError> {
-  return useSWR(enabled ? apiKeys.cleanupDeadLetters : null, (key: string) => read(z.array(CleanupDeadLetterSchema), key));
+  return useSWR(enabled ? apiKeys.cleanupDeadLetters : null, (key: string) =>
+    read(z.array(CleanupDeadLetterSchema), key),
+  );
 }
 
 /** 死信端点不存在 */
@@ -71,9 +77,8 @@ export function useTrustedAuthors(): SWRResponse<TrustedAuthor[], ApiError> {
 
 /** 管理动作审计记录 */
 export function useAudits(limit: number, enabled = true): SWRResponse<AuditEntry[], ApiError> {
-  return useSWR(
-    enabled ? apiKeys.audits(limit) : null,
-    (key: string) => read(AuditEntryListSchema, key),
-    { revalidateOnFocus: false, shouldRetryOnError: false }
-  );
+  return useSWR(enabled ? apiKeys.audits(limit) : null, (key: string) => read(AuditEntryListSchema, key), {
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
+  });
 }

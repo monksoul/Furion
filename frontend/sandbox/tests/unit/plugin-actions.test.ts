@@ -9,7 +9,7 @@ import {
   resolvePluginActions,
   type PluginActionCapabilities,
   type PluginActionContext,
-  type PluginActionKind
+  type PluginActionKind,
 } from '@/lib/plugin-actions';
 
 const ALL_CAPABILITIES: PluginActionCapabilities = {
@@ -19,7 +19,7 @@ const ALL_CAPABILITIES: PluginActionCapabilities = {
   pluginsUpgrade: true,
   pluginsUninstall: true,
   pluginsTrust: false,
-  pluginsManage: false
+  pluginsManage: false,
 };
 
 function context(overrides: Partial<PluginActionContext> = {}): PluginActionContext {
@@ -29,7 +29,7 @@ function context(overrides: Partial<PluginActionContext> = {}): PluginActionCont
     system: false,
     capabilities: ALL_CAPABILITIES,
     isBusy: false,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -51,7 +51,7 @@ describe('插件动作可用性矩阵', () => {
   it.each([
     ['installed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
     ['disabled', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
-    ['failed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }]
+    ['failed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
   ] as const)('%s 状态的动作约束', (state, action, expected, others) => {
     const matrix = resolvePluginActions(context({ state }));
     expect(matrix[action]).toEqual({ status: expected, reason: null });
@@ -90,16 +90,24 @@ describe('插件动作可用性矩阵', () => {
   });
 
   it('系统插件持有信任或管理权限后受守卫的动作恢复可用', () => {
-    expect(actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsTrust: true } }, 'disable').status).toBe('available');
-    expect(actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsTrust: true } }, 'upgrade').status).toBe('available');
-    expect(actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsManage: true } }, 'uninstall').status).toBe('available');
+    expect(
+      actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsTrust: true } }, 'disable').status,
+    ).toBe('available');
+    expect(
+      actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsTrust: true } }, 'upgrade').status,
+    ).toBe('available');
+    expect(
+      actionOf({ system: true, capabilities: { ...ALL_CAPABILITIES, pluginsManage: true } }, 'uninstall').status,
+    ).toBe('available');
   });
 
   it('缺少权限的动作直接隐藏而不是禁用', () => {
-    const matrix = resolvePluginActions(context({
-      state: 'enabled',
-      capabilities: { ...ALL_CAPABILITIES, pluginsDisable: false, pluginsUpgrade: false }
-    }));
+    const matrix = resolvePluginActions(
+      context({
+        state: 'enabled',
+        capabilities: { ...ALL_CAPABILITIES, pluginsDisable: false, pluginsUpgrade: false },
+      }),
+    );
     expect(matrix.disable).toEqual({ status: 'hidden', reason: 'permission' });
     expect(matrix.upgrade).toEqual({ status: 'hidden', reason: 'permission' });
     expect(matrix.reload.status).toBe('available');

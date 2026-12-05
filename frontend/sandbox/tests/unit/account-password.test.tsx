@@ -11,7 +11,7 @@ import { stubApi } from '../support/api';
 
 vi.mock('@/components/account/navigation', () => ({
   assignLocation: vi.fn(),
-  replaceLocation: vi.fn()
+  replaceLocation: vi.fn(),
 }));
 
 const mockedAssign = vi.mocked(assignLocation);
@@ -45,7 +45,11 @@ describe('账户页自助改密', () => {
 
   it('当前口令不正确时留在本页并按错误码给出文案', async () => {
     stubApi([
-      { path: 'profile/password', status: 403, body: { code: 'furion-identity.user.current_password_incorrect', detail: 'wrong' } }
+      {
+        path: 'profile/password',
+        status: 403,
+        body: { code: 'furion-identity.user.current_password_incorrect', detail: 'wrong' },
+      },
     ]);
     await fillPasswordForm();
     await submitPasswordForm();
@@ -57,7 +61,9 @@ describe('账户页自助改密', () => {
   });
 
   it('口令策略不满足时展示策略文案', async () => {
-    stubApi([{ path: 'profile/password', status: 400, body: { code: 'furion-identity.user.password_policy', detail: 'weak' } }]);
+    stubApi([
+      { path: 'profile/password', status: 400, body: { code: 'furion-identity.user.password_policy', detail: 'weak' } },
+    ]);
     await fillPasswordForm();
     await submitPasswordForm();
 
@@ -99,9 +105,15 @@ describe('账户页自助改密', () => {
 
   it('提交期间禁用全部输入与按钮', async () => {
     let resolveRequest: ((response: Response) => void) | null = null;
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
-      resolveRequest = resolve;
-    })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveRequest = resolve;
+          }),
+      ),
+    );
     renderWithIntl(<AccountView locale="zh-CN" />);
     await userEvent.type(screen.getByLabelText(/^当前口令/), CURRENT);
     await userEvent.type(screen.getByLabelText(/^新口令/), NEXT);
@@ -109,7 +121,10 @@ describe('账户页自助改密', () => {
     await submitPasswordForm();
 
     await waitFor(() => expect(resolveRequest).not.toBeNull());
-    expect(screen.getByRole('button', { name: new RegExp(zhCN.account.changePasswordSubmitting) })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: new RegExp(zhCN.account.changePasswordSubmitting) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(screen.getByLabelText(/^当前口令/)).toHaveAttribute('aria-disabled', 'true');
 
     await act(async () => {

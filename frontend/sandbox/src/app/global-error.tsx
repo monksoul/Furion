@@ -22,7 +22,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               border: '1px solid ButtonBorder',
               background: 'ButtonFace',
               color: 'ButtonText',
-              cursor: 'pointer'
+              cursor: 'pointer',
             }}
           >
             Retry / 重试

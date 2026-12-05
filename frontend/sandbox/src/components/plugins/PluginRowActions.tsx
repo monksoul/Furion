@@ -17,7 +17,7 @@ import {
   pluginActionLabelKey,
   pluginActionReasonKey,
   resolvePluginActions,
-  type PluginActionKind
+  type PluginActionKind,
 } from '@/lib/plugin-actions';
 import type { PluginRow } from '@/lib/api/schemas';
 
@@ -30,11 +30,16 @@ export type PluginDestructiveAction = 'disable' | 'reload' | 'uninstall';
 /** 动作对应的图标 */
 export function PluginActionIcon({ action }: { action: PluginActionKind }): ReactNode {
   switch (action) {
-    case 'enable': return <Icon icon={Play} size="sm" />;
-    case 'disable': return <Icon icon={Ban} size="sm" />;
-    case 'reload': return <Icon icon={RefreshCw} size="sm" />;
-    case 'upgrade': return <Icon icon={ArrowUpCircle} size="sm" />;
-    default: return <Icon icon={Trash2} size="sm" />;
+    case 'enable':
+      return <Icon icon={Play} size="sm" />;
+    case 'disable':
+      return <Icon icon={Ban} size="sm" />;
+    case 'reload':
+      return <Icon icon={RefreshCw} size="sm" />;
+    case 'upgrade':
+      return <Icon icon={ArrowUpCircle} size="sm" />;
+    default:
+      return <Icon icon={Trash2} size="sm" />;
   }
 }
 
@@ -50,15 +55,15 @@ export interface PluginRowActionMenuProps {
 export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuProps) {
   const t = useTranslations('plugins');
   const capabilities = useSession((state) => state.account?.capabilities);
-  const isBusy = useTasks((state) => state.tasks.some(
-    (task) => task.targetId === plugin.pluginId && isActiveStatus(task.status)
-  ));
+  const isBusy = useTasks((state) =>
+    state.tasks.some((task) => task.targetId === plugin.pluginId && isActiveStatus(task.status)),
+  );
   const matrix = resolvePluginActions({
     state: plugin.state,
     source: plugin.source,
     system: plugin.system,
     capabilities: capabilities ?? null,
-    isBusy
+    isBusy,
   });
 
   const items: DropdownMenuOption[] = [
@@ -68,8 +73,8 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
       onClick: (event) => {
         event.stopPropagation();
         onAction('view');
-      }
-    }
+      },
+    },
   ];
   for (const action of PLUGIN_ACTIONS) {
     const state = matrix[action];
@@ -83,7 +88,7 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
       onClick: (event) => {
         event.stopPropagation();
         onAction(action);
-      }
+      },
     });
   }
 
@@ -135,23 +140,24 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
 
   const isSystem = plugin.system;
   const systemNote = isSystem ? ' ' + t('confirm.systemNote') : '';
-  const labels = action === 'disable'
-    ? {
-        title: t('confirm.disableTitle', { name: plugin.name }),
-        description: t('confirm.disableDescription') + systemNote,
-        actionLabel: t('confirm.actionDisable')
-      }
-    : action === 'reload'
+  const labels =
+    action === 'disable'
       ? {
-          title: t('confirm.reloadTitle', { name: plugin.name }),
-          description: t('confirm.reloadDescription') + systemNote,
-          actionLabel: t('confirm.actionReload')
+          title: t('confirm.disableTitle', { name: plugin.name }),
+          description: t('confirm.disableDescription') + systemNote,
+          actionLabel: t('confirm.actionDisable'),
         }
-      : {
-          title: t('confirm.uninstallTitle', { name: plugin.name }),
-          description: t('confirm.uninstallDescription') + systemNote + ' ' + t('confirm.uninstallNoCancel'),
-          actionLabel: t('confirm.actionUninstall')
-        };
+      : action === 'reload'
+        ? {
+            title: t('confirm.reloadTitle', { name: plugin.name }),
+            description: t('confirm.reloadDescription') + systemNote,
+            actionLabel: t('confirm.actionReload'),
+          }
+        : {
+            title: t('confirm.uninstallTitle', { name: plugin.name }),
+            description: t('confirm.uninstallDescription') + systemNote + ' ' + t('confirm.uninstallNoCancel'),
+            actionLabel: t('confirm.actionUninstall'),
+          };
 
   const run = (): void => {
     const pendingAction = action;
@@ -160,7 +166,7 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
       plugin,
       isSystem,
       pendingAction === 'uninstall' ? onUninstalled : undefined,
-      pendingAction === 'uninstall' ? removeData : false
+      pendingAction === 'uninstall' ? removeData : false,
     );
     onClose();
   };
@@ -168,7 +174,9 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
   return (
     <ConfirmDialog
       isOpen
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title={labels.title}
       description={labels.description}
       actionLabel={labels.actionLabel}
@@ -176,14 +184,16 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
       cancelLabel={common('cancel')}
       tone={action === 'uninstall' ? 'danger' : 'primary'}
       requireMatch={isSystem ? plugin.pluginId : undefined}
-      extraContent={action === 'uninstall' ? (
-        <CheckboxInput
-          label={t('confirm.uninstallRemoveDataLabel')}
-          description={t('confirm.uninstallRemoveDataHint')}
-          value={removeData}
-          onChange={setRemoveData}
-        />
-      ) : undefined}
+      extraContent={
+        action === 'uninstall' ? (
+          <CheckboxInput
+            label={t('confirm.uninstallRemoveDataLabel')}
+            description={t('confirm.uninstallRemoveDataHint')}
+            value={removeData}
+            onChange={setRemoveData}
+          />
+        ) : undefined
+      }
     />
   );
 }

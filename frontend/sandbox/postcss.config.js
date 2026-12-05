@@ -8,14 +8,14 @@ module.exports = {
       babelConfig: {
         babelrc: false,
         parserOpts: {
-          plugins: ['typescript', 'jsx']
+          plugins: ['typescript', 'jsx'],
         },
-        plugins: babelConfig.plugins
+        plugins: babelConfig.plugins,
       },
       useCSSLayers: {
-        before: ['reset', 'astryx-base', 'astryx-theme']
-      }
+        before: ['reset', 'astryx-base', 'astryx-theme'],
+      },
     },
-    autoprefixer: {}
-  }
+    autoprefixer: {},
+  },
 };

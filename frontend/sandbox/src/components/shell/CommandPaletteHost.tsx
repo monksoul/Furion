@@ -21,18 +21,14 @@ import {
   buildCommands,
   paletteIcon,
   type CommandActions,
-  type CommandPermissions
+  type CommandPermissions,
 } from '@/components/shell/command-palette/commands';
 import {
   createCommandSource,
   orderCommands,
-  RECENT_ID_PREFIX
+  RECENT_ID_PREFIX,
 } from '@/components/shell/command-palette/command-source';
-import {
-  readRecentCommands,
-  rememberCommand,
-  writeRecentCommands
-} from '@/components/shell/command-palette/recent';
+import { readRecentCommands, rememberCommand, writeRecentCommands } from '@/components/shell/command-palette/recent';
 
 /** 命令面板属性 */
 interface CommandPaletteHostProps {
@@ -57,17 +53,20 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   const selectedId = params.get('id');
   const [recent, setRecent] = useState<string[]>([]);
 
-  const permissions = useMemo<CommandPermissions>(() => ({
-    pluginsView: account?.capabilities.pluginsView === true,
-    pluginsInstall: account?.capabilities.pluginsInstall === true,
-    pluginsEnable: account?.capabilities.pluginsEnable === true,
-    pluginsDisable: account?.capabilities.pluginsDisable === true,
-    pluginsReload: account?.capabilities.pluginsReload === true,
-    pluginsUninstall: account?.capabilities.pluginsUninstall === true,
-    settingsView: account?.capabilities.settingsView === true,
-    hostRestart: account?.capabilities.hostRestart === true,
-    observabilityView: account?.capabilities.observabilityView === true
-  }), [account]);
+  const permissions = useMemo<CommandPermissions>(
+    () => ({
+      pluginsView: account?.capabilities.pluginsView === true,
+      pluginsInstall: account?.capabilities.pluginsInstall === true,
+      pluginsEnable: account?.capabilities.pluginsEnable === true,
+      pluginsDisable: account?.capabilities.pluginsDisable === true,
+      pluginsReload: account?.capabilities.pluginsReload === true,
+      pluginsUninstall: account?.capabilities.pluginsUninstall === true,
+      settingsView: account?.capabilities.settingsView === true,
+      hostRestart: account?.capabilities.hostRestart === true,
+      observabilityView: account?.capabilities.observabilityView === true,
+    }),
+    [account],
+  );
 
   const plugins = usePlugins(permissions.pluginsView);
 
@@ -75,57 +74,70 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
     setRecent(readRecentCommands());
   }, []);
 
-  const go = useCallback((path: string) => {
-    const href = consoleHref(base, locale, path);
-    if (path.includes('?')) goToQueryUrl(href);
-    else router.push(href);
-  }, [base, locale, router]);
-
-  const actions = useMemo<CommandActions>(() => ({
-    go,
-    toggleTheme: () => {
-      const current = usePreferences.getState().theme;
-      setTheme(current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
+  const go = useCallback(
+    (path: string) => {
+      const href = consoleHref(base, locale, path);
+      if (path.includes('?')) goToQueryUrl(href);
+      else router.push(href);
     },
-    switchLanguage: () => switchLocale(locale),
-    refreshAll,
-    openShortcuts: () => setShortcutsOpen(true)
-  }), [go, locale, refreshAll, setShortcutsOpen, setTheme]);
+    [base, locale, router],
+  );
 
-  const commands = useMemo(() => buildCommands({
-    t,
-    nav,
-    runtimeT,
-    permissions,
-    plugins: plugins.data?.items ?? [],
-    selectedId,
-    actions
-  }), [actions, nav, permissions, plugins.data?.items, runtimeT, selectedId, t]);
+  const actions = useMemo<CommandActions>(
+    () => ({
+      go,
+      toggleTheme: () => {
+        const current = usePreferences.getState().theme;
+        setTheme(current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
+      },
+      switchLanguage: () => switchLocale(locale),
+      refreshAll,
+      openShortcuts: () => setShortcutsOpen(true),
+    }),
+    [go, locale, refreshAll, setShortcutsOpen, setTheme],
+  );
+
+  const commands = useMemo(
+    () =>
+      buildCommands({
+        t,
+        nav,
+        runtimeT,
+        permissions,
+        plugins: plugins.data?.items ?? [],
+        selectedId,
+        actions,
+      }),
+    [actions, nav, permissions, plugins.data?.items, runtimeT, selectedId, t],
+  );
 
   const commandById = useMemo(() => new Map(commands.map((command) => [command.id, command])), [commands]);
 
   const ordered = useMemo(
     () => orderCommands(commands, recent, [t('navigate'), t('inspect'), t('act'), nav('help')]),
-    [commands, nav, recent, t]
+    [commands, nav, recent, t],
   );
 
   const source = useMemo(
     () => createCommandSource({ ordered, commandById, recent, recentGroup: t('recent') }),
-    [commandById, ordered, recent, t]
+    [commandById, ordered, recent, t],
   );
 
-  const runCommand = useCallback((value: string) => {
-    const id = value.startsWith(RECENT_ID_PREFIX) ? value.slice(RECENT_ID_PREFIX.length) : value;
-    const command = commandById.get(id);
-    if (command === undefined) return;
-    setRecent((current) => {
-      const next = rememberCommand(current, id);
-      writeRecentCommands(next);
-      return next;
-    });
-    setOpen(false);
-    command.auxiliaryData?.run();
-  }, [commandById, setOpen]);
+  const runCommand = useCallback(
+    (value: string) => {
+      const id = value.startsWith(RECENT_ID_PREFIX) ? value.slice(RECENT_ID_PREFIX.length) : value;
+      const command = commandById.get(id);
+      if (command === undefined) return;
+      setRecent((current) => {
+        const next = rememberCommand(current, id);
+        writeRecentCommands(next);
+        return next;
+      });
+      setOpen(false);
+      command.auxiliaryData?.run();
+    },
+    [commandById, setOpen],
+  );
 
   return (
     <CommandPalette
@@ -144,7 +156,11 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
             <Icon icon={Glyph} size="sm" />
             <VStack gap={0.5}>
               <Text type="body">{item.label}</Text>
-              {data?.description !== undefined ? <Text type="supporting" color="secondary">{data.description}</Text> : null}
+              {data?.description !== undefined ? (
+                <Text type="supporting" color="secondary">
+                  {data.description}
+                </Text>
+              ) : null}
             </VStack>
           </>
         );

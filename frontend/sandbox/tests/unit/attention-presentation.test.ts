@@ -5,7 +5,7 @@ import {
   attentionPresentation,
   attentionSeverity,
   residuePresentation,
-  restartReasonPresentation
+  restartReasonPresentation,
 } from '@/lib/attention-presentation';
 
 describe('待处理条目的唯一呈现映射', () => {
@@ -76,7 +76,7 @@ describe('待处理条目的唯一呈现映射', () => {
       ['unload', 'reasonUnload', 'nextRestartUnload'],
       ['disable', 'reasonDisable', 'nextRestartDisable'],
       ['upgrade', 'reasonUpgrade', 'nextRestartUpgrade'],
-      ['contract', 'reasonContract', 'nextRestartContract']
+      ['contract', 'reasonContract', 'nextRestartContract'],
     ] as const) {
       const presentation = attentionPresentation('pending-restart', reason, reason);
       expect(presentation.labelKey).toBe('pendingRestart');
@@ -142,14 +142,26 @@ describe('残留状态的呈现语义', () => {
   });
 
   it('restart-pending 与 leak-suspected 都需要重启收尾，泄漏级最高', () => {
-    expect(residuePresentation('restart-pending', false)).toMatchObject({ labelKey: 'statusRestartPending', tone: 'warning' });
-    expect(residuePresentation('leak-suspected', false)).toMatchObject({ labelKey: 'statusLeakSuspected', tone: 'error' });
+    expect(residuePresentation('restart-pending', false)).toMatchObject({
+      labelKey: 'statusRestartPending',
+      tone: 'warning',
+    });
+    expect(residuePresentation('leak-suspected', false)).toMatchObject({
+      labelKey: 'statusLeakSuspected',
+      tone: 'error',
+    });
   });
 
   it('待重启原因映射到标签与下一步，未知原因有兜底', () => {
-    expect(restartReasonPresentation('upgrade')).toEqual({ labelKey: 'reasonUpgrade', nextStepKey: 'nextRestartUpgrade' });
+    expect(restartReasonPresentation('upgrade')).toEqual({
+      labelKey: 'reasonUpgrade',
+      nextStepKey: 'nextRestartUpgrade',
+    });
     expect(restartReasonPresentation('unload')).toEqual({ labelKey: 'reasonUnload', nextStepKey: 'nextRestartUnload' });
-    expect(restartReasonPresentation('surprise')).toEqual({ labelKey: 'reasonUnknown', nextStepKey: 'nextRestartUnknown' });
+    expect(restartReasonPresentation('surprise')).toEqual({
+      labelKey: 'reasonUnknown',
+      nextStepKey: 'nextRestartUnknown',
+    });
   });
 });
 

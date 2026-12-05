@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/errors';
-import {
-  lifecycleActionKey,
-  restartRequiredForCode,
-  toTaskError
-} from '@/lib/tasks/task-feedback';
+import { lifecycleActionKey, restartRequiredForCode, toTaskError } from '@/lib/tasks/task-feedback';
 import { cancelTask } from '@/lib/tasks/use-task-actions';
 import { useTasks, type TaskRecord } from '@/stores/tasks';
 
@@ -28,7 +24,7 @@ function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
     options: {},
     file: null,
     canCancel: false,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -72,7 +68,9 @@ describe('任务反馈口径', () => {
   });
 
   it('上传任务在控制器缺失时同样不会伪造取消进度', () => {
-    useTasks.setState({ tasks: [sampleTask({ kind: 'install', canCancel: true, file: new File(['x'], 'demo.fpkg') })] });
+    useTasks.setState({
+      tasks: [sampleTask({ kind: 'install', canCancel: true, file: new File(['x'], 'demo.fpkg') })],
+    });
     cancelTask('task-1');
     expect(useTasks.getState().tasks[0]?.status).toBe('running');
     expect(useTasks.getState().tasks[0]?.stage).toBe('stage.enable');

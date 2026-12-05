@@ -23,7 +23,7 @@ export interface PackageTaskActions {
     options: TaskOptions,
     label: string,
     targetId: string | null,
-    versionBefore?: string | null
+    versionBefore?: string | null,
   ) => string;
   /** 重新上传失败任务的文件 */
   retryPackage: (taskId: string) => void;
@@ -40,99 +40,112 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
 
   const packageTrigger = useSWRMutation(
     '/plugins/package',
-    async (_key, { arg }: { arg: { file: File; kind: 'install' | 'upgrade'; options: PackageUploadOptions; signal: AbortSignal } }) =>
-      uploadPackage(arg.file, arg.kind, arg.options, arg.signal)
+    async (
+      _key,
+      { arg }: { arg: { file: File; kind: 'install' | 'upgrade'; options: PackageUploadOptions; signal: AbortSignal } },
+    ) => uploadPackage(arg.file, arg.kind, arg.options, arg.signal),
   );
   const triggerRef = useRef(packageTrigger.trigger);
   triggerRef.current = packageTrigger.trigger;
 
-  const executePackage = useCallback(async (task: TaskRecord, overrides: TaskOptions): Promise<void> => {
-    if (task.file === null) {
+  const executePackage = useCallback(
+    async (task: TaskRecord, overrides: TaskOptions): Promise<void> => {
+      if (task.file === null) {
+        useTasks.getState().patch(task.id, {
+          status: 'error',
+          stage: failureStage(task.kind),
+          finishedAt: Date.now(),
+          canCancel: false,
+          error: {
+            status: null,
+            code: 'console.file_unavailable',
+            traceId: null,
+            message: 'The selected package is no longer available after a page reload.',
+            messageKey: 'task.fileUnavailable',
+            nextStepKey: 'task.fileUnavailableNext',
+          },
+        });
+        return;
+      }
+
+      const controller = registerTaskController(task.id);
+      const options: PackageUploadOptions = { ...task.options, ...overrides };
       useTasks.getState().patch(task.id, {
-        status: 'error',
-        stage: failureStage(task.kind),
-        finishedAt: Date.now(),
-        canCancel: false,
-        error: {
-          status: null,
-          code: 'console.file_unavailable',
-          traceId: null,
-          message: 'The selected package is no longer available after a page reload.',
-          messageKey: 'task.fileUnavailable',
-          nextStepKey: 'task.fileUnavailableNext'
-        }
-      });
-      return;
-    }
-
-    const controller = registerTaskController(task.id);
-    const options: PackageUploadOptions = { ...task.options, ...overrides };
-    useTasks.getState().patch(task.id, {
-      status: 'running',
-      stage: 'stage.uploading',
-      canCancel: true,
-      error: null,
-      receipt: null,
-      trust: null,
-      identity: null,
-      options,
-      finishedAt: null
-    });
-
-    try {
-      const raw = await triggerRef.current({
-        file: task.file,
-        kind: task.kind === 'upgrade' ? 'upgrade' : 'install',
+        status: 'running',
+        stage: 'stage.uploading',
+        canCancel: true,
+        error: null,
+        receipt: null,
+        trust: null,
+        identity: null,
         options,
-        signal: controller.signal
+        finishedAt: null,
       });
-      const result = parseOperation(raw);
-      useTasks.getState().patch(task.id, { stage: 'stage.verifying' });
-      const installedId = result.plugins.length > 0 ? result.plugins[result.plugins.length - 1] ?? null : null;
-      const targetId = task.kind === 'upgrade' ? task.targetId : installedId;
-      const evidence = await readEvidence(targetId, task.versionBefore);
-      const receipt = evidence === null
-        ? unconfirmedReceipt()
-        : task.kind === 'upgrade'
-          ? buildPackageReceipt('upgrade', evidence)
-          : buildPackageReceipt('install', evidence);
-      if (task.kind === 'upgrade') refreshAttentionSurfaces();
-      refreshPluginSurfaces();
-      applyReceipt(task.id, receipt, result);
-      notifyReceipt(receipt, task.id);
-    } catch (error) {
-      if (error instanceof ApiError && error.kind === 'trust') {
-        useTasks.getState().patch(task.id, {
-          status: 'needs-trust',
-          stage: 'stage.trustRequired',
-          canCancel: false,
-          trust: error.trust,
-          options
+
+      try {
+        const raw = await triggerRef.current({
+          file: task.file,
+          kind: task.kind === 'upgrade' ? 'upgrade' : 'install',
+          options,
+          signal: controller.signal,
         });
-        openTaskTray();
-        return;
+        const result = parseOperation(raw);
+        useTasks.getState().patch(task.id, { stage: 'stage.verifying' });
+        const installedId = result.plugins.length > 0 ? (result.plugins[result.plugins.length - 1] ?? null) : null;
+        const targetId = task.kind === 'upgrade' ? task.targetId : installedId;
+        const evidence = await readEvidence(targetId, task.versionBefore);
+        const receipt =
+          evidence === null
+            ? unconfirmedReceipt()
+            : task.kind === 'upgrade'
+              ? buildPackageReceipt('upgrade', evidence)
+              : buildPackageReceipt('install', evidence);
+        if (task.kind === 'upgrade') refreshAttentionSurfaces();
+        refreshPluginSurfaces();
+        applyReceipt(task.id, receipt, result);
+        notifyReceipt(receipt, task.id);
+      } catch (error) {
+        if (error instanceof ApiError && error.kind === 'trust') {
+          useTasks.getState().patch(task.id, {
+            status: 'needs-trust',
+            stage: 'stage.trustRequired',
+            canCancel: false,
+            trust: error.trust,
+            options,
+          });
+          openTaskTray();
+          return;
+        }
+        if (error instanceof ApiError && error.kind === 'identity') {
+          useTasks.getState().patch(task.id, {
+            status: 'needs-identity',
+            stage: 'stage.identityRequired',
+            canCancel: false,
+            identity: error.identity,
+            options,
+          });
+          openTaskTray();
+          return;
+        }
+        applyFailure(task.id, error, task.kind);
+        notifyFailure(t(task.kind === 'upgrade' ? 'kindUpgrade' : 'kindInstall'), error, task.id);
+        refreshPluginSurfaces();
+      } finally {
+        releaseTaskController(task.id);
       }
-      if (error instanceof ApiError && error.kind === 'identity') {
-        useTasks.getState().patch(task.id, {
-          status: 'needs-identity',
-          stage: 'stage.identityRequired',
-          canCancel: false,
-          identity: error.identity,
-          options
-        });
-        openTaskTray();
-        return;
-      }
-      applyFailure(task.id, error, task.kind);
-      notifyFailure(t(task.kind === 'upgrade' ? 'kindUpgrade' : 'kindInstall'), error, task.id);
-      refreshPluginSurfaces();
-    } finally {
-      releaseTaskController(task.id);
-    }
-  }, [notifyFailure, notifyReceipt, t]);
+    },
+    [notifyFailure, notifyReceipt, t],
+  );
 
   const startPackage = useCallback(
-    (kind: 'install' | 'upgrade', file: File, options: TaskOptions, label: string, targetId: string | null, versionBefore: string | null = null) => {
+    (
+      kind: 'install' | 'upgrade',
+      file: File,
+      options: TaskOptions,
+      label: string,
+      targetId: string | null,
+      versionBefore: string | null = null,
+    ) => {
       const task = buildTaskRecord({
         kind,
         targetId,
@@ -141,13 +154,13 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
         stage: 'stage.queued',
         options,
         file,
-        versionBefore
+        versionBefore,
       });
       useTasks.getState().add(task);
       void executePackage(task, {});
       return task.id;
     },
-    [executePackage]
+    [executePackage],
   );
 
   const retryPackage = useCallback(
@@ -156,7 +169,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
       if (!task || task.file === null) return;
       void executePackage(task, {});
     },
-    [executePackage]
+    [executePackage],
   );
 
   const retryTrust = useCallback(
@@ -165,7 +178,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
       if (!task || task.file === null) return;
       void executePackage(task, { approve: true });
     },
-    [executePackage]
+    [executePackage],
   );
 
   const retryIdentity = useCallback(
@@ -174,11 +187,11 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
       if (!task || task.file === null || task.options.overrideReservedIdentity === true) return;
       void executePackage(task, { overrideReservedIdentity: true });
     },
-    [executePackage]
+    [executePackage],
   );
 
   return useMemo(
     () => ({ startPackage, retryPackage, retryTrust, retryIdentity }),
-    [startPackage, retryPackage, retryTrust, retryIdentity]
+    [startPackage, retryPackage, retryTrust, retryIdentity],
   );
 }

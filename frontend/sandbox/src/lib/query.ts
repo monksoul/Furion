@@ -16,10 +16,7 @@ export function useQueryParams(): URLSearchParams {
 }
 
 /** 不经过 Next.js 导航更新查询串 */
-export function writeQuery(
-  mutate: (params: URLSearchParams) => void,
-  mode: QueryWriteMode = 'replace'
-): void {
+export function writeQuery(mutate: (params: URLSearchParams) => void, mode: QueryWriteMode = 'replace'): void {
   if (typeof window === 'undefined') return;
   const url = new window.URL(window.location.href);
   const params = new URLSearchParams(url.search);

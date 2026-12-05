@@ -2,27 +2,33 @@ import { z } from 'zod';
 import { NullableText } from './shared';
 
 /** 配置项。机密值始终由服务端打码 */
-export const SettingsEntrySchema = z.object({
-  key: z.string(),
-  value: NullableText,
-  provider: z.string(),
-  isSecret: z.boolean()
-}).loose();
+export const SettingsEntrySchema = z
+  .object({
+    key: z.string(),
+    value: NullableText,
+    provider: z.string(),
+    isSecret: z.boolean(),
+  })
+  .loose();
 export type SettingsEntry = z.infer<typeof SettingsEntrySchema>;
 
 /** 配置响应 */
-export const SettingsSchema = z.object({
-  entries: z.array(SettingsEntrySchema),
-  storage: z.enum(['file', 'memory'])
-}).loose();
+export const SettingsSchema = z
+  .object({
+    entries: z.array(SettingsEntrySchema),
+    storage: z.enum(['file', 'memory']),
+  })
+  .loose();
 export type Settings = z.infer<typeof SettingsSchema>;
 
 /** 配置写入结果 */
-export const SettingsWriteSchema = z.object({
-  key: z.string(),
-  changed: z.boolean(),
-  note: z.string()
-}).loose();
+export const SettingsWriteSchema = z
+  .object({
+    key: z.string(),
+    changed: z.boolean(),
+    note: z.string(),
+  })
+  .loose();
 export type SettingsWrite = z.infer<typeof SettingsWriteSchema>;
 
 /** 配置写入请求体 */

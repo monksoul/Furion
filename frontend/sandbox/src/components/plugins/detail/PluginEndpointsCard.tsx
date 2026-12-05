@@ -27,11 +27,7 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
   const density = useTableDensity();
 
   return (
-    <PluginDetailCard
-      title={t('endpoints')}
-      description={t('endpointsDescription')}
-      count={endpoints.length}
-    >
+    <PluginDetailCard title={t('endpoints')} description={t('endpointsDescription')} count={endpoints.length}>
       {endpoints.length === 0 ? (
         <EmptyState title={t('noEndpoints')} icon={<Icon icon={Link2} size="lg" color="secondary" />} isCompact />
       ) : desktop ? (
@@ -40,10 +36,43 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
           density={density}
           dividers="rows"
           columns={[
-            { key: 'method', header: t('endpointMethod'), width: pixel(96), renderCell: (row) => <Text type="code" maxLines={1}>{row.method}</Text> },
-            { key: 'path', header: t('endpointPath'), renderCell: (row) => <Text type="code" maxLines={1}>{row.path}</Text> },
-            { key: 'permission', header: t('endpointPermission'), renderCell: (row) => row.permission === null ? '—' : <Text type="code" maxLines={1}>{row.permission}</Text> },
-            { key: 'anonymous', header: t('endpointAnonymous'), width: pixel(112), renderCell: (row) => row.anonymous ? common('yes') : common('no') }
+            {
+              key: 'method',
+              header: t('endpointMethod'),
+              width: pixel(96),
+              renderCell: (row) => (
+                <Text type="code" maxLines={1}>
+                  {row.method}
+                </Text>
+              ),
+            },
+            {
+              key: 'path',
+              header: t('endpointPath'),
+              renderCell: (row) => (
+                <Text type="code" maxLines={1}>
+                  {row.path}
+                </Text>
+              ),
+            },
+            {
+              key: 'permission',
+              header: t('endpointPermission'),
+              renderCell: (row) =>
+                row.permission === null ? (
+                  '—'
+                ) : (
+                  <Text type="code" maxLines={1}>
+                    {row.permission}
+                  </Text>
+                ),
+            },
+            {
+              key: 'anonymous',
+              header: t('endpointAnonymous'),
+              width: pixel(112),
+              renderCell: (row) => (row.anonymous ? common('yes') : common('no')),
+            },
           ]}
         />
       ) : (
@@ -51,8 +80,12 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
           {endpoints.map((endpoint, index) => (
             <ListItem
               key={endpoint.method + ':' + endpoint.path + ':' + index}
-              label={<Text type="code" maxLines={1}>{endpoint.method} {endpoint.path}</Text>}
-              description={(
+              label={
+                <Text type="code" maxLines={1}>
+                  {endpoint.method} {endpoint.path}
+                </Text>
+              }
+              description={
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   <Text type="supporting" color="secondary">
                     {t('endpointPermission')}: {endpoint.permission ?? '—'}
@@ -61,7 +94,7 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
                     {t('endpointAnonymous')}: {endpoint.anonymous ? common('yes') : common('no')}
                   </Text>
                 </HStack>
-              )}
+              }
             />
           ))}
         </List>

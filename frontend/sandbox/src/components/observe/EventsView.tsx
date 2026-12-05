@@ -19,7 +19,15 @@ import { consoleHref } from '@/lib/api/base';
 import { BRAIN_PUBLISHER_ID, levelFilterOptions } from '@/lib/observability';
 import { useAdminBase } from '@/lib/location';
 import { useDesktop } from '@/lib/media';
-import { goToQueryUrl, readPage, setQueryValue, useDebouncedValue, useQueryParams, useResetPageOnFilterChange, useUrlDraft } from '@/lib/query';
+import {
+  goToQueryUrl,
+  readPage,
+  setQueryValue,
+  useDebouncedValue,
+  useQueryParams,
+  useResetPageOnFilterChange,
+  useUrlDraft,
+} from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { useDocumentVisible } from '@/hooks/use-document-visible';
 import { useFocusSearch } from '@/hooks/use-focus-search';
@@ -72,7 +80,10 @@ export function EventsView({ locale }: EventsViewProps) {
 
   const pluginOptions = [
     { value: '', label: t('allPlugins') },
-    ...(events.data?.plugins ?? []).map((plugin) => ({ value: plugin, label: plugin === BRAIN_PUBLISHER_ID ? common('hostScope') : plugin }))
+    ...(events.data?.plugins ?? []).map((plugin) => ({
+      value: plugin,
+      label: plugin === BRAIN_PUBLISHER_ID ? common('hostScope') : plugin,
+    })),
   ];
   const levelOptions = levelFilterOptions(t('allLevels'), levelLabel);
   const items = events.data?.items ?? [];
@@ -84,30 +95,33 @@ export function EventsView({ locale }: EventsViewProps) {
       onClick={() => goToQueryUrl(consoleHref(base, locale, 'runtime?view=config'))}
     />
   ) : undefined;
-  const emptyState = captureEnabled === false ? (
-    <EmptyState
-      headingLevel={3}
-      title={t('noEventsCaptureDisabled')}
-      description={t('noEventsCaptureDisabledDescription')}
-      actions={captureAction}
-      icon={<Icon icon={EyeOff} size="lg" color="secondary" />}
-      isCompact
-    />
-  ) : (
-    <EmptyState
-      headingLevel={3}
-      title={t('noEvents')}
-      description={t('noEventsDescription')}
-      actions={captureAction}
-      icon={<Icon icon={Inbox} size="lg" color="secondary" />}
-      isCompact
-    />
-  );
+  const emptyState =
+    captureEnabled === false ? (
+      <EmptyState
+        headingLevel={3}
+        title={t('noEventsCaptureDisabled')}
+        description={t('noEventsCaptureDisabledDescription')}
+        actions={captureAction}
+        icon={<Icon icon={EyeOff} size="lg" color="secondary" />}
+        isCompact
+      />
+    ) : (
+      <EmptyState
+        headingLevel={3}
+        title={t('noEvents')}
+        description={t('noEventsDescription')}
+        actions={captureAction}
+        icon={<Icon icon={Inbox} size="lg" color="secondary" />}
+        isCompact
+      />
+    );
 
   return (
     <Section variant="transparent" padding={4}>
       <VStack gap={3} width="100%">
-        <Text type="supporting" color="secondary">{t('filterPluginHint')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('filterPluginHint')}
+        </Text>
         <PagedBufferView
           title={t('eventsTitle')}
           filters={
@@ -124,19 +138,45 @@ export function EventsView({ locale }: EventsViewProps) {
                 width={260}
                 size="sm"
               />
-              <Selector label={t('filterPlugin')} isLabelHidden options={pluginOptions} value={pluginFilter ?? ''} onChange={(value) => setQueryValue('plugin', value.length > 0 ? value : null, 'replace')} width={200} size="sm" />
-              <Selector label={t('filterLevel')} isLabelHidden options={levelOptions} value={levelFilter ?? ''} onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')} width={160} size="sm" />
-              <Switch label={t('autoRefresh')} value={auto} onChange={setAuto} size="sm" labelTooltip={t('autoRefreshHint')} />
+              <Selector
+                label={t('filterPlugin')}
+                isLabelHidden
+                options={pluginOptions}
+                value={pluginFilter ?? ''}
+                onChange={(value) => setQueryValue('plugin', value.length > 0 ? value : null, 'replace')}
+                width={200}
+                size="sm"
+              />
+              <Selector
+                label={t('filterLevel')}
+                isLabelHidden
+                options={levelOptions}
+                value={levelFilter ?? ''}
+                onChange={(value) => setQueryValue('level', value.length > 0 ? value : null, 'replace')}
+                width={160}
+                size="sm"
+              />
+              <Switch
+                label={t('autoRefresh')}
+                value={auto}
+                onChange={setAuto}
+                size="sm"
+                labelTooltip={t('autoRefreshHint')}
+              />
             </HStack>
           }
-          refresh={{ label: common('refresh'), isRefreshing: events.isValidating, onRefresh: () => void events.mutate() }}
+          refresh={{
+            label: common('refresh'),
+            isRefreshing: events.isValidating,
+            onRefresh: () => void events.mutate(),
+          }}
           status={{
             isLoading: events.isLoading,
             isValidating: events.isValidating,
             error: events.error,
             hasData: events.data !== undefined,
             isEmpty: items.length === 0,
-            onRetry: () => void events.mutate()
+            onRetry: () => void events.mutate(),
           }}
           empty={emptyState}
         >

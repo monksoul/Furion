@@ -8,14 +8,10 @@ import {
   usePluginHealthList,
   usePendingCleanup,
   usePendingRestarts,
-  useResidue
+  useResidue,
 } from '@/lib/api/hooks';
 import { attentionPresentation, type AttentionKind } from '@/lib/attention-presentation';
-import {
-  buildAttentionItems,
-  summarizeAttention,
-  type AttentionItem
-} from '@/lib/attention-summary';
+import { buildAttentionItems, summarizeAttention, type AttentionItem } from '@/lib/attention-summary';
 
 export type { AttentionItem } from '@/lib/attention-summary';
 
@@ -43,14 +39,15 @@ export function useAttention({ plugins, health }: AttentionOptions) {
   const healthData = healthList.data;
 
   const items = useMemo<AttentionItem[]>(
-    () => buildAttentionItems({
-      health: healthData?.items ?? [],
-      residue: residueData ?? [],
-      restarts: restartsData ?? [],
-      deadLetters: deadLettersUnavailable ? [] : deadLettersData ?? [],
-      cleanup: cleanupData ?? []
-    }),
-    [cleanupData, deadLettersData, deadLettersUnavailable, healthData, residueData, restartsData]
+    () =>
+      buildAttentionItems({
+        health: healthData?.items ?? [],
+        residue: residueData ?? [],
+        restarts: restartsData ?? [],
+        deadLetters: deadLettersUnavailable ? [] : (deadLettersData ?? []),
+        cleanup: cleanupData ?? [],
+      }),
+    [cleanupData, deadLettersData, deadLettersUnavailable, healthData, residueData, restartsData],
   );
   const summary = useMemo(() => summarizeAttention(items), [items]);
 
@@ -59,15 +56,22 @@ export function useAttention({ plugins, health }: AttentionOptions) {
     cleanup.error,
     deadLettersUnavailable ? undefined : deadLetters.error,
     residue.error,
-    healthList.error
+    healthList.error,
   ].filter((error) => error !== undefined);
 
   return {
     items,
     summary,
     count: summary.total,
-    isLoading: (plugins && (restarts.isLoading || cleanup.isLoading || deadLetters.isLoading || residue.isLoading)) || (health && healthList.isLoading),
-    isValidating: restarts.isValidating || cleanup.isValidating || deadLetters.isValidating || residue.isValidating || healthList.isValidating,
+    isLoading:
+      (plugins && (restarts.isLoading || cleanup.isLoading || deadLetters.isLoading || residue.isLoading)) ||
+      (health && healthList.isLoading),
+    isValidating:
+      restarts.isValidating ||
+      cleanup.isValidating ||
+      deadLetters.isValidating ||
+      residue.isValidating ||
+      healthList.isValidating,
     errors,
     retry: () => {
       void restarts.mutate();
@@ -75,7 +79,7 @@ export function useAttention({ plugins, health }: AttentionOptions) {
       void deadLetters.mutate();
       void residue.mutate();
       void healthList.mutate();
-    }
+    },
   };
 }
 
@@ -100,6 +104,6 @@ export function useAttentionLabels(): AttentionLabels {
       return presentation.statusNamespace === 'status'
         ? statusT(presentation.statusKey)
         : pluginT(presentation.statusKey);
-    }
+    },
   };
 }

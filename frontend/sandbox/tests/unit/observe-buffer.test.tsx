@@ -17,7 +17,7 @@ function bufferStatus(overrides: Partial<Parameters<typeof PagedBufferView>[0]['
     hasData: true,
     isEmpty: false,
     onRetry: () => {},
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -30,7 +30,7 @@ const EVENT: EventRow = {
   eventType: 'Demo.Plugin.Unloaded',
   level: 'information',
   message: '生命周期事件',
-  data: null
+  data: null,
 };
 
 const LOG: LogRow = {
@@ -38,15 +38,21 @@ const LOG: LogRow = {
   level: 'warning',
   category: 'Demo.Category',
   message: '示例日志',
-  exception: null
+  exception: null,
 };
 
 describe('分页缓冲骨架', () => {
   it('首屏加载显示骨架并隐藏正文', () => {
     renderWithIntl(
-      <PagedBufferView title="事件" filters={null} refresh={REFRESH} status={bufferStatus({ isLoading: true, hasData: false })} empty={null}>
+      <PagedBufferView
+        title="事件"
+        filters={null}
+        refresh={REFRESH}
+        status={bufferStatus({ isLoading: true, hasData: false })}
+        empty={null}
+      >
         <span>正文</span>
-      </PagedBufferView>
+      </PagedBufferView>,
     );
 
     expect(screen.getByText(zhCN.common.loading)).toBeInTheDocument();
@@ -64,7 +70,7 @@ describe('分页缓冲骨架', () => {
         empty={null}
       >
         <span>正文</span>
-      </PagedBufferView>
+      </PagedBufferView>,
     );
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -75,9 +81,15 @@ describe('分页缓冲骨架', () => {
 
   it('空态与正文互斥', () => {
     renderWithIntl(
-      <PagedBufferView title="事件" filters={null} refresh={REFRESH} status={bufferStatus({ isEmpty: true })} empty={<span>没有记录</span>}>
+      <PagedBufferView
+        title="事件"
+        filters={null}
+        refresh={REFRESH}
+        status={bufferStatus({ isEmpty: true })}
+        empty={<span>没有记录</span>}
+      >
         <span>正文</span>
-      </PagedBufferView>
+      </PagedBufferView>,
     );
 
     expect(screen.getByText('没有记录')).toBeInTheDocument();
@@ -86,9 +98,15 @@ describe('分页缓冲骨架', () => {
 
   it('有数据时渲染正文', () => {
     renderWithIntl(
-      <PagedBufferView title="事件" filters={null} refresh={REFRESH} status={bufferStatus()} empty={<span>没有记录</span>}>
+      <PagedBufferView
+        title="事件"
+        filters={null}
+        refresh={REFRESH}
+        status={bufferStatus()}
+        empty={<span>没有记录</span>}
+      >
         <span>正文</span>
-      </PagedBufferView>
+      </PagedBufferView>,
     );
 
     expect(screen.getByText('正文')).toBeInTheDocument();
@@ -106,7 +124,9 @@ describe('服务端分页', () => {
   });
 
   it('页码与总数取后端响应，超过一页才显示分页', () => {
-    const { result } = renderHook(() => useBufferPaging({ page: 3, pageSize: 20, total: 41 }, 1, zhCN.common.pagination));
+    const { result } = renderHook(() =>
+      useBufferPaging({ page: 3, pageSize: 20, total: 41 }, 1, zhCN.common.pagination),
+    );
     expect(result.current.currentPage).toBe(3);
     expect(result.current.total).toBe(41);
     expect(result.current.showPagination).toBe(true);
@@ -125,7 +145,12 @@ describe('服务端分页', () => {
 describe('共享事件行', () => {
   it('插件列以目标为主、发布者作次要说明，大脑标识显示为宿主', () => {
     renderWithIntl(
-      <EventPluginCell publisherId="furion" targetId="demo" hostLabel={zhCN.common.hostScope} publisherLabel={zhCN.observe.eventPublisher} />
+      <EventPluginCell
+        publisherId="furion"
+        targetId="demo"
+        hostLabel={zhCN.common.hostScope}
+        publisherLabel={zhCN.observe.eventPublisher}
+      />,
     );
 
     expect(screen.getByText('demo')).toBeInTheDocument();
@@ -135,7 +160,12 @@ describe('共享事件行', () => {
 
   it('主标识与发布者相同时不重复显示', () => {
     renderWithIntl(
-      <EventPluginCell publisherId="demo" targetId="demo" hostLabel={zhCN.common.hostScope} publisherLabel={zhCN.observe.eventPublisher} />
+      <EventPluginCell
+        publisherId="demo"
+        targetId="demo"
+        hostLabel={zhCN.common.hostScope}
+        publisherLabel={zhCN.observe.eventPublisher}
+      />,
     );
 
     expect(screen.getByText('demo')).toBeInTheDocument();
@@ -146,7 +176,7 @@ describe('共享事件行', () => {
     renderWithIntl(
       <List>
         <EventFeedRow event={EVENT} locale="zh-CN" hostLabel={zhCN.common.hostScope} />
-      </List>
+      </List>,
     );
 
     expect(screen.getByText('生命周期事件')).toBeInTheDocument();
@@ -156,8 +186,12 @@ describe('共享事件行', () => {
   it('没有插件标识时回退宿主范围文案', () => {
     renderWithIntl(
       <List>
-        <EventFeedRow event={{ ...EVENT, pluginId: null, targetPluginId: null }} locale="zh-CN" hostLabel={zhCN.common.hostScope} />
-      </List>
+        <EventFeedRow
+          event={{ ...EVENT, pluginId: null, targetPluginId: null }}
+          locale="zh-CN"
+          hostLabel={zhCN.common.hostScope}
+        />
+      </List>,
     );
 
     expect(screen.getByText('Demo.Plugin.Unloaded · ' + zhCN.common.hostScope)).toBeInTheDocument();
@@ -187,7 +221,9 @@ describe('日志表格页码回退', () => {
   });
 
   it('请求页与响应页不一致时以响应页为准', () => {
-    const { result } = renderHook(() => useBufferPaging({ page: 4, pageSize: 20, total: 61 }, 2, zhCN.common.pagination));
+    const { result } = renderHook(() =>
+      useBufferPaging({ page: 4, pageSize: 20, total: 61 }, 2, zhCN.common.pagination),
+    );
     expect(result.current.currentPage).toBe(4);
   });
 });

@@ -11,7 +11,9 @@ export function AboutProductSection() {
 
   return (
     <PageSection title={app('name')}>
-      <Text type="supporting" color="secondary">{t('productDescription')}</Text>
+      <Text type="supporting" color="secondary">
+        {t('productDescription')}
+      </Text>
     </PageSection>
   );
 }

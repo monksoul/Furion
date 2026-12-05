@@ -18,8 +18,8 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   experimental: {
     optimizePackageImports: ['lucide-react'],
-    globalNotFound: true
-  }
+    globalNotFound: true,
+  },
 };
 
 export default withNextIntl(nextConfig);

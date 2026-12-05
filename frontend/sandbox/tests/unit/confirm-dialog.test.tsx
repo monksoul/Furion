@@ -15,7 +15,7 @@ function renderSystemConfirm(requireMatch = 'furion-identity') {
       actionLabel="禁用插件"
       onAction={onAction}
       requireMatch={requireMatch}
-    />
+    />,
   );
   return { onAction };
 }

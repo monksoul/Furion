@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+playwright-report
+test-results
+coverage
+public
+pnpm-lock.yaml
+src/astryx-themes.ts
+next-env.d.ts

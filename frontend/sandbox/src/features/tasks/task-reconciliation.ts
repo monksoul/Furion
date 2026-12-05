@@ -1,4 +1,9 @@
-import { buildLifecycleReceipt, buildPackageReceipt, receiptStageKey, type OperationReceipt } from '@/lib/tasks/receipt';
+import {
+  buildLifecycleReceipt,
+  buildPackageReceipt,
+  receiptStageKey,
+  type OperationReceipt,
+} from '@/lib/tasks/receipt';
 import type { TaskRecord } from '@/stores/tasks';
 import { useTasks } from '@/stores/tasks';
 import { readEvidence } from './receipt-runner';
@@ -36,11 +41,13 @@ function isCandidate(task: TaskRecord): boolean {
 /** 回执是否与任务上已有的结论不同 */
 function isReceiptChanged(previous: OperationReceipt | null, next: OperationReceipt): boolean {
   if (previous === null) return true;
-  return previous.outcome !== next.outcome
-    || previous.messageKey !== next.messageKey
-    || previous.caveatKey !== next.caveatKey
-    || previous.reason !== next.reason
-    || previous.targetVersion !== next.targetVersion;
+  return (
+    previous.outcome !== next.outcome ||
+    previous.messageKey !== next.messageKey ||
+    previous.caveatKey !== next.caveatKey ||
+    previous.reason !== next.reason ||
+    previous.targetVersion !== next.targetVersion
+  );
 }
 
 /** 按任务类型重新读取证据并生成回执 */
@@ -70,16 +77,17 @@ async function runReconcile(): Promise<ReconcileResult> {
       receipt,
       finishedAt: status === 'success' ? Date.now() : task.finishedAt,
       canCancel: false,
-      error: receipt.outcome === 'failed'
-        ? {
-            status: null,
-            code: null,
-            traceId: null,
-            message: receipt.detail ?? '',
-            messageKey: receipt.messageKey,
-            nextStepKey: receipt.nextStepKey ?? undefined
-          }
-        : null
+      error:
+        receipt.outcome === 'failed'
+          ? {
+              status: null,
+              code: null,
+              traceId: null,
+              message: receipt.detail ?? '',
+              messageKey: receipt.messageKey,
+              nextStepKey: receipt.nextStepKey ?? undefined,
+            }
+          : null,
     });
   }
   return { checked: candidates.length, updated, completed };

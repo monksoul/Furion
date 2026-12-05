@@ -13,10 +13,14 @@ export type IconTone = 'secondary' | 'accent' | 'info' | 'success' | 'error' | '
 /** 插件状态到状态点语气 */
 export function pluginStateDotTone(state: PluginRow['state']): DotTone {
   switch (state) {
-    case 'enabled': return 'success';
-    case 'installed': return 'accent';
-    case 'failed': return 'error';
-    default: return 'neutral';
+    case 'enabled':
+      return 'success';
+    case 'installed':
+      return 'accent';
+    case 'failed':
+      return 'error';
+    default:
+      return 'neutral';
   }
 }
 
@@ -39,26 +43,38 @@ export function probeDotTone(status: string): DotTone {
 export function logLevelBadgeTone(level: string): BadgeTone {
   switch (level.toLowerCase()) {
     case 'error':
-    case 'critical': return 'error';
-    case 'warning': return 'warning';
+    case 'critical':
+      return 'error';
+    case 'warning':
+      return 'warning';
     case 'information':
-    case 'info': return 'info';
-    default: return 'neutral';
+    case 'info':
+      return 'info';
+    default:
+      return 'neutral';
   }
 }
 
 /** 任务状态到状态点语气 */
 export function taskStatusDotTone(status: TaskStatus): DotTone {
   switch (status) {
-    case 'success': return 'success';
-    case 'pending': return 'warning';
-    case 'blocked': return 'error';
-    case 'accepted': return 'accent';
+    case 'success':
+      return 'success';
+    case 'pending':
+      return 'warning';
+    case 'blocked':
+      return 'error';
+    case 'accepted':
+      return 'accent';
     case 'error':
-    case 'interrupted': return 'error';
+    case 'interrupted':
+      return 'error';
     case 'needs-trust':
-    case 'needs-identity': return 'warning';
-    case 'canceled': return 'neutral';
-    default: return 'accent';
+    case 'needs-identity':
+      return 'warning';
+    case 'canceled':
+      return 'neutral';
+    default:
+      return 'accent';
   }
 }

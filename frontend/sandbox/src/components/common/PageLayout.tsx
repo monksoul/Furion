@@ -2,8 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
-import { Layout, LayoutContent, LayoutHeader } from '@astryxdesign/core/Layout';
-import { Divider } from '@astryxdesign/core/Divider';
+import { Layout, LayoutContent, LayoutHeader, LayoutPanel } from '@astryxdesign/core/Layout';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -37,7 +36,7 @@ export interface PageLayoutProps {
   contentLabel?: string;
 }
 
-/** 控制台工作区页面骨架 */
+/** 控制台页面骨架，统一页头、正文和起始栏框架 */
 export function PageLayout({
   title,
   description,
@@ -49,7 +48,7 @@ export function PageLayout({
   start,
   isContentScrollable,
   contentPadding,
-  contentLabel
+  contentLabel,
 }: PageLayoutProps) {
   const [refreshingIds, setRefreshingIds] = useState<ReadonlySet<string>>(() => new Set());
   const setSectionRefreshing = useCallback((id: string, refreshing: boolean) => {
@@ -69,36 +68,39 @@ export function PageLayout({
   }, []);
   const isRefreshing = refreshingIds.size > 0;
   const frameWidth = contentWidth ?? 1600;
-  const body = start === undefined ? (
-    <HStack width="100%" justify="center">
-      <VStack width="100%" maxWidth={frameWidth}>
-        {children}
-      </VStack>
-    </HStack>
-  ) : (
-    <HStack width="100%" justify="center">
-      <HStack width="100%" maxWidth={frameWidth} align="stretch" gap={0}>
-        <VStack width={380} padding={4} style={{ flex: '0 0 380px' }}>{start}</VStack>
-        <Divider orientation="vertical" />
-        <VStack style={{ flex: '1 1 0%', minWidth: 0 }}>{children}</VStack>
+  const content =
+    start === undefined ? (
+      <HStack width="100%" justify="center">
+        <VStack width="100%" maxWidth={frameWidth}>
+          {children}
+        </VStack>
       </HStack>
-    </HStack>
-  );
+    ) : (
+      children
+    );
 
   return (
     <PageRefreshContext.Provider value={setSectionRefreshing}>
-      <VStack width="100%" height="100%" paddingInline={2}>
-        <Layout
-          height={height}
-          contentWidth={frameWidth}
-          header={
+      <Layout
+        height={height}
+        contentWidth={frameWidth}
+        start={
+          start === undefined ? undefined : (
+            <LayoutPanel width={380} hasDivider padding={4} isScrollable role="complementary" label={title}>
+              {start}
+            </LayoutPanel>
+          )
+        }
+        header={
           <LayoutHeader label={title} padding={4}>
             <VStack gap={3} width="100%">
               <HStack gap={4} justify="between" vAlign="center" wrap="wrap">
                 <VStack gap={1}>
                   <Heading level={1}>{title}</Heading>
                   {description !== undefined ? (
-                    <Text type="supporting" color="secondary">{description}</Text>
+                    <Text type="supporting" color="secondary">
+                      {description}
+                    </Text>
                   ) : null}
                 </VStack>
                 {actions !== undefined || isRefreshing ? (
@@ -118,11 +120,10 @@ export function PageLayout({
             isScrollable={isContentScrollable}
             padding={start === undefined ? (contentPadding ?? 0) : 0}
           >
-            {body}
+            {content}
           </LayoutContent>
         }
       />
-      </VStack>
     </PageRefreshContext.Provider>
   );
 }

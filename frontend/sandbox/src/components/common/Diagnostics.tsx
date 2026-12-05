@@ -20,14 +20,20 @@ export function Diagnostics({ error }: DiagnosticsProps) {
     'status=' + (error.status === 0 ? 'network' : String(error.status)),
     'code=' + (error.code ?? 'unknown'),
     'traceId=' + (error.traceId ?? 'none'),
-    'kind=' + error.kind
+    'kind=' + error.kind,
   ];
   return (
     <HStack gap={2} vAlign="center" wrap="wrap">
       {error.code !== null ? <Code>{error.code}</Code> : null}
-      {error.traceId !== null ? <Code>{t('traceId')}: {error.traceId}</Code> : null}
+      {error.traceId !== null ? (
+        <Code>
+          {t('traceId')}: {error.traceId}
+        </Code>
+      ) : null}
       <CopyButton text={parts.join('\n')} label={t('copyDiagnostics')} />
-      <Text type="supporting" color="secondary">{t('diagnostics')}</Text>
+      <Text type="supporting" color="secondary">
+        {t('diagnostics')}
+      </Text>
     </HStack>
   );
 }

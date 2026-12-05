@@ -29,7 +29,9 @@ describe('文案与错误码对账', () => {
 
   it('错误码映射引用的文案键在中英文案中都存在', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/lib/error-code-messages.ts'), 'utf8');
-    const referenced = new Set([...source.matchAll(/'(errors\.[A-Za-z0-9]+\.(?:message|next))'/g)].map((match) => match[1] ?? ''));
+    const referenced = new Set(
+      [...source.matchAll(/'(errors\.[A-Za-z0-9]+\.(?:message|next))'/g)].map((match) => match[1] ?? ''),
+    );
     expect(referenced.size).toBeGreaterThan(40);
     expect([...referenced].filter((key) => !zhKeys.has(key))).toEqual([]);
     expect([...referenced].filter((key) => !enKeys.has(key))).toEqual([]);

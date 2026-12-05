@@ -4,7 +4,7 @@ import {
   readAccessTokenClaims,
   readMustChangePassword,
   readPermissions,
-  readTenantId
+  readTenantId,
 } from '@/lib/auth/token';
 
 function token(payload: Record<string, unknown>): string {
@@ -43,10 +43,7 @@ describe('访问令牌声明', () => {
   it('按完整权限码派生控制台能力，星号代表全部', () => {
     const none = deriveCapabilities([]);
     expect(Object.values(none).every((value) => value === false)).toBe(true);
-    const capabilities = deriveCapabilities([
-      'furion-sandbox.plugins.view',
-      'furion-sandbox.host.restart'
-    ]);
+    const capabilities = deriveCapabilities(['furion-sandbox.plugins.view', 'furion-sandbox.host.restart']);
     expect(capabilities.pluginsView).toBe(true);
     expect(capabilities.hostRestart).toBe(true);
     expect(capabilities.pluginsManage).toBe(false);

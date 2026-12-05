@@ -9,7 +9,7 @@ import { applyTokens, clearSession } from '@/lib/auth/session';
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: { 'content-type': 'application/json' }
+    headers: { 'content-type': 'application/json' },
   });
 }
 
@@ -20,14 +20,17 @@ function requestUrl(input: RequestInfo | URL): string {
 }
 
 function stubPendingRestart(reason: string): void {
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-    const url = requestUrl(input);
-    if (url.includes('/plugins/pending-restarts')) {
-      return jsonResponse([{ pluginId: 'furion-sandbox', version: '2.0.0', reason }]);
-    }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = requestUrl(input);
+      if (url.includes('/plugins/pending-restarts')) {
+        return jsonResponse([{ pluginId: 'furion-sandbox', version: '2.0.0', reason }]);
+      }
 
-    return jsonResponse([]);
-  }));
+      return jsonResponse([]);
+    }),
+  );
 }
 
 function renderView(): void {
@@ -36,7 +39,7 @@ function renderView(): void {
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <PluginsAttentionView locale="zh-CN" />
       </SWRConfig>
-    </NextIntlClientProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -46,9 +49,9 @@ describe('待处理面板的待重启原因', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
   });
 

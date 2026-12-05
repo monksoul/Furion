@@ -20,19 +20,21 @@ function task(id: string, status: TaskRecord['status']): TaskRecord {
     versionBefore: null,
     options: {},
     file: null,
-    canCancel: false
+    canCancel: false,
   };
 }
 
 describe('任务统计', () => {
   it('只统计仍需关注的任务', () => {
-    expect(activeTaskCount([
-      task('1', 'running'),
-      task('2', 'success'),
-      task('3', 'needs-trust'),
-      task('4', 'error'),
-      task('5', 'waiting')
-    ])).toBe(3);
+    expect(
+      activeTaskCount([
+        task('1', 'running'),
+        task('2', 'success'),
+        task('3', 'needs-trust'),
+        task('4', 'error'),
+        task('5', 'waiting'),
+      ]),
+    ).toBe(3);
   });
 
   it('生成非空且不同的任务标识', () => {

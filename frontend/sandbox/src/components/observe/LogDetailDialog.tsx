@@ -31,7 +31,9 @@ export function LogDetailDialog({ log, locale, onClose }: LogDetailDialogProps) 
   return (
     <AppDialog
       isOpen={log !== null}
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       title={t('logDetailTitle')}
       subtitle={log?.category}
       size="detail"
@@ -45,24 +47,37 @@ export function LogDetailDialog({ log, locale, onClose }: LogDetailDialogProps) 
         <VStack gap={4}>
           <MetadataList columns={2} label={{ position: 'top' }}>
             <MetadataListItem label={t('logTime')}>
-              <Text type="body" hasTabularNumbers>{formatDateTime(log.timestampUtc, locale)}</Text>
+              <Text type="body" hasTabularNumbers>
+                {formatDateTime(log.timestampUtc, locale)}
+              </Text>
             </MetadataListItem>
             <MetadataListItem label={t('logLevel')}>
               <LogLevelBadge level={log.level} label={levelLabel(log.level)} />
             </MetadataListItem>
             <MetadataListItem label={t('logCategory')}>
-              <Text type="body" maxLines={1}>{log.category}</Text>
+              <Text type="body" maxLines={1}>
+                {log.category}
+              </Text>
             </MetadataListItem>
           </MetadataList>
           <VStack gap={1}>
             <Text type="label">{t('logMessage')}</Text>
-            <CodeBlock code={log.message} language="plaintext" container="card" hasLanguageLabel={false} isWrapped width="100%" />
+            <CodeBlock
+              code={log.message}
+              language="plaintext"
+              container="card"
+              hasLanguageLabel={false}
+              isWrapped
+              width="100%"
+            />
           </VStack>
           {log.exception !== null ? (
             <VStack gap={1}>
               <Text type="label">{t('logException')}</Text>
               <CodeBlock code={log.exception} language="plaintext" container="card" isWrapped width="100%" />
-              <Text type="supporting" color="secondary">{t('logExceptionHint')}</Text>
+              <Text type="supporting" color="secondary">
+                {t('logExceptionHint')}
+              </Text>
             </VStack>
           ) : null}
         </VStack>

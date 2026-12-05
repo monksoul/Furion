@@ -15,7 +15,7 @@ test('无权限访问工作区时就地说明所需权限与返回入口', async
   await mockConsole(page, { permissions: [] });
   await page.goto('zh-CN/plugins/', { waitUntil: 'domcontentloaded' });
   await waitForConsoleShell(page);
-  await expect(page.getByText('无权访问')).toBeVisible();
+  await expect(page.getByText('无权访问', { exact: true })).toBeVisible();
   await expect(page.getByText('furion-sandbox.plugins.view')).toBeVisible();
   await expect(page.getByRole('button', { name: '返回首页' })).toBeVisible();
 });

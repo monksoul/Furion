@@ -15,7 +15,7 @@ const ProblemSchema = {
       return typeof candidate === 'string' && candidate.length > 0 ? candidate : null;
     };
     return { code: text('code'), detail: text('detail'), traceId: text('traceId'), title: text('title') };
-  }
+  },
 };
 
 /** 读取 409 信任拒绝体 */
@@ -26,7 +26,7 @@ function readTrust(value: Record<string, unknown>): TrustDenial | null {
     fingerprint: value.fingerprint,
     signer: typeof value.signer === 'string' ? value.signer : '',
     code: typeof value.code === 'string' ? value.code : '',
-    message: typeof value.message === 'string' ? value.message : ''
+    message: typeof value.message === 'string' ? value.message : '',
   };
 }
 
@@ -37,7 +37,7 @@ function readIdentity(value: Record<string, unknown>): IdentityDenial | null {
     pluginId: value.pluginId,
     reason: value.reason,
     code: typeof value.code === 'string' ? value.code : '',
-    message: typeof value.message === 'string' ? value.message : ''
+    message: typeof value.message === 'string' ? value.message : '',
   };
 }
 
@@ -73,7 +73,7 @@ function jsonApiError(response: Response, value: Record<string, unknown>, retryA
       code: trust.code,
       kind: 'trust',
       trust,
-      retryAfterMs
+      retryAfterMs,
     });
   }
   const identity = response.status === 409 ? readIdentity(value) : null;
@@ -84,30 +84,29 @@ function jsonApiError(response: Response, value: Record<string, unknown>, retryA
       code: identity.code,
       kind: 'identity',
       identity,
-      retryAfterMs
+      retryAfterMs,
     });
   }
   const problem = ProblemSchema.read(value);
-  const failureReason = typeof value.failureReason === 'string' && value.failureReason.length > 0
-    ? value.failureReason
-    : null;
+  const failureReason =
+    typeof value.failureReason === 'string' && value.failureReason.length > 0 ? value.failureReason : null;
   const note = typeof value.note === 'string' && value.note.length > 0 ? value.note : null;
   const validationErrors = readValidationErrors(value);
   return new ApiError({
     status: response.status,
     message:
-      failureReason
-      ?? problem.detail
-      ?? note
-      ?? problem.title
-      ?? problem.code
-      ?? `The server returned HTTP ${response.status}.`,
+      failureReason ??
+      problem.detail ??
+      note ??
+      problem.title ??
+      problem.code ??
+      `The server returned HTTP ${response.status}.`,
     code: problem.code,
     traceId: problem.traceId,
     kind: 'problem',
     details: value.details ?? validationErrors ?? null,
     note,
-    retryAfterMs
+    retryAfterMs,
   });
 }
 
@@ -124,7 +123,7 @@ export async function toApiError(response: Response): Promise<ApiError> {
       status: response.status,
       message: `The server returned HTTP ${response.status} without a response body.`,
       kind: response.status === 413 ? 'too-large' : 'unknown',
-      retryAfterMs
+      retryAfterMs,
     });
   }
   return new ApiError({
@@ -132,6 +131,6 @@ export async function toApiError(response: Response): Promise<ApiError> {
     message: plainText,
     kind: response.status === 413 ? 'too-large' : 'unknown',
     body: text,
-    retryAfterMs
+    retryAfterMs,
   });
 }

@@ -17,7 +17,11 @@ export interface CommandSourceInput {
 }
 
 /** 给命令排序 */
-export function orderCommands(commands: PaletteCommand[], recent: string[], groupOrder: readonly string[]): PaletteCommand[] {
+export function orderCommands(
+  commands: PaletteCommand[],
+  recent: string[],
+  groupOrder: readonly string[],
+): PaletteCommand[] {
   const order = new Map(groupOrder.map((group, index) => [group, index]));
   return [...commands].sort((left, right) => {
     const leftRecent = recent.indexOf(left.id);
@@ -27,7 +31,8 @@ export function orderCommands(commands: PaletteCommand[], recent: string[], grou
       if (rightRecent < 0) return -1;
       return leftRecent - rightRecent;
     }
-    const byGroup = (order.get(left.auxiliaryData?.group ?? '') ?? 9) - (order.get(right.auxiliaryData?.group ?? '') ?? 9);
+    const byGroup =
+      (order.get(left.auxiliaryData?.group ?? '') ?? 9) - (order.get(right.auxiliaryData?.group ?? '') ?? 9);
     return byGroup !== 0 ? byGroup : left.label.localeCompare(right.label);
   });
 }
@@ -38,14 +43,21 @@ export function searchCommands(ordered: PaletteCommand[], query: string): Palett
   if (text.length === 0) return ordered;
   return ordered.filter((command) => {
     const data = command.auxiliaryData;
-    return command.label.toLowerCase().includes(text)
-      || (data?.description?.toLowerCase().includes(text) ?? false)
-      || (data?.keywords.some((keyword) => keyword.toLowerCase().includes(text)) ?? false);
+    return (
+      command.label.toLowerCase().includes(text) ||
+      (data?.description?.toLowerCase().includes(text) ?? false) ||
+      (data?.keywords.some((keyword) => keyword.toLowerCase().includes(text)) ?? false)
+    );
   });
 }
 
 /** 创建命令面板的搜索源 */
-export function createCommandSource({ ordered, commandById, recent, recentGroup }: CommandSourceInput): SearchSource<PaletteCommand> {
+export function createCommandSource({
+  ordered,
+  commandById,
+  recent,
+  recentGroup,
+}: CommandSourceInput): SearchSource<PaletteCommand> {
   return {
     bootstrap: () => {
       if (recent.length === 0) return ordered;
@@ -60,6 +72,6 @@ export function createCommandSource({ ordered, commandById, recent, recentGroup 
         });
       return [...recentCommands, ...ordered.filter((command) => !recent.includes(command.id))];
     },
-    search: (query) => searchCommands(ordered, query)
+    search: (query) => searchCommands(ordered, query),
   };
 }

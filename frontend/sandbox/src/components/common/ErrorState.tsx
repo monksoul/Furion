@@ -49,7 +49,9 @@ export function ErrorState({ error, onRetry, isRetrying = false, compact = false
       }
     >
       {apiError !== null && apiError.note !== null ? (
-        <Text type="supporting" color="secondary">{t('common.hostNote')}: {apiError.note}</Text>
+        <Text type="supporting" color="secondary">
+          {t('common.hostNote')}: {apiError.note}
+        </Text>
       ) : null}
       {apiError !== null ? <Diagnostics error={apiError} /> : null}
     </Banner>

@@ -7,7 +7,7 @@ import { useSession } from '@/stores/session';
 import {
   PluginAttentionCard,
   PluginCountsCard,
-  PluginQuickActionsCard
+  PluginQuickActionsCard,
 } from '@/components/plugins/PluginsWorkspaceCards';
 
 /** 插件工作区概览属性 */

@@ -18,7 +18,7 @@ export const PREFERENCE_KEYS = {
   locale: 'furion.sandbox.locale',
   rail: 'furion.sandbox.rail',
   density: 'furion.sandbox.density',
-  recentCommands: 'furion.sandbox.recent-commands'
+  recentCommands: 'furion.sandbox.recent-commands',
 } as const;
 
 /** 会话相关键 */
@@ -27,7 +27,7 @@ export const SESSION_KEYS = {
   refreshTokenExpiresAt: 'furion.sandbox.refresh-expires-at',
   provider: 'furion.sandbox.provider',
   /** 跳转前写入、登录页读取并清除的一次性提示 */
-  flash: 'furion.sandbox.flash'
+  flash: 'furion.sandbox.flash',
 } as const;
 
 /** 一次性提示的取值 */

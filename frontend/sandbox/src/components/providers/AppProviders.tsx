@@ -73,9 +73,10 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
       } catch {
         storedTheme = null;
       }
-      const theme = storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system'
-        ? storedTheme
-        : usePreferences.getState().theme;
+      const theme =
+        storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system'
+          ? storedTheme
+          : usePreferences.getState().theme;
       usePreferences.getState().setTheme(theme);
     });
     void Promise.resolve(useTasks.persist.rehydrate())
@@ -107,7 +108,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
           window.setTimeout(() => {
             void revalidate({ retryCount: options.retryCount + 1 });
           }, delay);
-        }
+        },
       }}
     >
       <InternationalizationProvider locale={locale} messages={locale === 'zh-CN' ? { 'zh-CN': zhCN } : undefined}>

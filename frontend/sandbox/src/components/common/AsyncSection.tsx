@@ -38,7 +38,7 @@ export function AsyncSection({
   onRetry,
   skeleton,
   empty,
-  children
+  children,
 }: AsyncSectionProps) {
   const insidePageLayout = usePageRefresh(isValidating);
   if (isLoading && !hasData) {

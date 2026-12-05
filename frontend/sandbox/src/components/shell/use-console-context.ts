@@ -27,13 +27,11 @@ export function useConsoleContext(locale: AppLocale): ConsoleContext {
   const isPluginDetail = workspace === 'plugins' && params.get('view') === 'detail' && pluginId !== null;
   const plugins = usePlugins(isPluginDetail && account?.capabilities.pluginsView === true);
 
-  const pluginName = isPluginDetail
-    ? plugins.data?.items.find((item) => item.pluginId === pluginId)?.name
-    : undefined;
+  const pluginName = isPluginDetail ? plugins.data?.items.find((item) => item.pluginId === pluginId)?.name : undefined;
 
   return {
     workspace,
     workspaceLabel: workspace === null ? '' : rail(workspace),
-    detailTitle: isPluginDetail ? (pluginName ?? pluginId) : null
+    detailTitle: isPluginDetail ? (pluginName ?? pluginId) : null,
   };
 }

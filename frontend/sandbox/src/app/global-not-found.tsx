@@ -39,13 +39,21 @@ export default function GlobalNotFound() {
           <span className="code">404</span>
           <h1>
             页面不存在
-            <span lang="en" style={{ display: 'block', fontSize: '16px', fontWeight: 500, marginTop: '4px' }}>Page not found</span>
+            <span lang="en" style={{ display: 'block', fontSize: '16px', fontWeight: 500, marginTop: '4px' }}>
+              Page not found
+            </span>
           </h1>
           <p lang="zh-CN">该地址没有对应的控制台页面。检查链接，或返回控制台继续操作。</p>
-          <p lang="en" className="secondary">No console page matches this address. Check the link or return to the console.</p>
+          <p lang="en" className="secondary">
+            No console page matches this address. Check the link or return to the console.
+          </p>
           <div className="actions">
-            <a id="not-found-overview" className="primary" href="../overview/">返回控制台</a>
-            <a id="not-found-login" href="../login/">重新登录</a>
+            <a id="not-found-overview" className="primary" href="../overview/">
+              返回控制台
+            </a>
+            <a id="not-found-login" href="../login/">
+              重新登录
+            </a>
           </div>
         </main>
         <script>{NAV_SCRIPT}</script>

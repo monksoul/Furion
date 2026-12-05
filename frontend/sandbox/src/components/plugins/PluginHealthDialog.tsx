@@ -49,19 +49,30 @@ export function PluginHealthDialog({ pluginId, locale, onOpenChange }: PluginHea
       }
     >
       <VStack gap={3}>
-        <Text type="supporting" color="secondary">{t('healthDialogDescription')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('healthDialogDescription')}
+        </Text>
         <HealthChecks
           variant="table"
           status={payload?.status}
           statusLabel={common('status')}
-          meta={payload !== undefined ? (
-            <Text type="supporting" color="secondary">
-              {pluginsT('healthCheckedAt')}: {formatDateTime(payload.checkedAtUtc, locale)}
-            </Text>
-          ) : undefined}
+          meta={
+            payload !== undefined ? (
+              <Text type="supporting" color="secondary">
+                {pluginsT('healthCheckedAt')}: {formatDateTime(payload.checkedAtUtc, locale)}
+              </Text>
+            ) : undefined
+          }
           checks={checks}
           locale={locale}
-          empty={<EmptyState title={pluginsT('healthEmptyTitle')} description={pluginsT('healthEmptyDescription')} icon={<Icon icon={HeartPulse} size="lg" color="secondary" />} isCompact />}
+          empty={
+            <EmptyState
+              title={pluginsT('healthEmptyTitle')}
+              description={pluginsT('healthEmptyDescription')}
+              icon={<Icon icon={HeartPulse} size="lg" color="secondary" />}
+              isCompact
+            />
+          }
           error={health.error}
           isLoading={payload === undefined && (health.isLoading || health.isValidating)}
           isValidating={health.isValidating && payload !== undefined}
@@ -73,7 +84,7 @@ export function PluginHealthDialog({ pluginId, locale, onOpenChange }: PluginHea
             name: t('healthCheckName'),
             status: t('healthCheckStatus'),
             description: t('healthCheckDescription'),
-            duration: t('healthCheckDuration')
+            duration: t('healthCheckDuration'),
           }}
         />
       </VStack>

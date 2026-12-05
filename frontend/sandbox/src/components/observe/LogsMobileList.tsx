@@ -40,19 +40,27 @@ export function LogsMobileList({ items, paging, locale, onSelect }: LogsMobileLi
             label={
               <HStack as="span" gap={2} vAlign="center" wrap="wrap">
                 <LogLevelBadge level={item.level} label={levelLabel(item.level)} />
-                <Text type="body" hasTabularNumbers>{formatDateTime(item.timestampUtc, locale)}</Text>
+                <Text type="body" hasTabularNumbers>
+                  {formatDateTime(item.timestampUtc, locale)}
+                </Text>
               </HStack>
             }
             description={
               <VStack gap={1}>
-                <Text type="body" maxLines={2}>{item.message}</Text>
-                {item.exception === null ? null : <Text type="supporting" color="secondary" maxLines={2}>{item.exception}</Text>}
-                <Text type="supporting" color="secondary" maxLines={1}>{item.category}</Text>
+                <Text type="body" maxLines={2}>
+                  {item.message}
+                </Text>
+                {item.exception === null ? null : (
+                  <Text type="supporting" color="secondary" maxLines={2}>
+                    {item.exception}
+                  </Text>
+                )}
+                <Text type="supporting" color="secondary" maxLines={1}>
+                  {item.category}
+                </Text>
               </VStack>
             }
-            endContent={(
-              <Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(item)} />
-            )}
+            endContent={<Button label={common('details')} variant="ghost" size="sm" onClick={() => onSelect(item)} />}
           />
         ))}
       </List>

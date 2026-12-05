@@ -75,7 +75,7 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
   const [discardOpen, setDiscardOpen] = useState(false);
   const form = useForm<WriteValues>({
     defaultValues: { value: '', remove: false },
-    mode: 'onSubmit'
+    mode: 'onSubmit',
   });
   const formDirty = form.formState.isDirty;
   const removeChecked = form.watch('remove');
@@ -123,13 +123,17 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
         uniqueID: 'settings-write',
         body: (
           <VStack gap={0.5}>
-            <Text type="body" weight="semibold">{result.changed ? t('writeSuccess') : t('unchanged')}</Text>
+            <Text type="body" weight="semibold">
+              {result.changed ? t('writeSuccess') : t('unchanged')}
+            </Text>
             {storageLabel !== null ? <Text type="supporting">{storageLabel}</Text> : null}
-            {result.note.length > 0
-              ? <Text type="supporting" color="secondary">{common('hostNote')}: {result.note}</Text>
-              : null}
+            {result.note.length > 0 ? (
+              <Text type="supporting" color="secondary">
+                {common('hostNote')}: {result.note}
+              </Text>
+            ) : null}
           </VStack>
-        )
+        ),
       });
       setEditing(null);
       form.reset({ value: '', remove: false });
@@ -158,6 +162,6 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     requestClose,
     cancelDiscard,
     confirmDiscard,
-    submit
+    submit,
   };
 }

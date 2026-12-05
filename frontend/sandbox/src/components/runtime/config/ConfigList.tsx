@@ -12,7 +12,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useTableDensity } from '@/hooks/use-table-density';
 import type { SettingsEntry } from '@/lib/api/schemas';
 import type { ConfigRow } from '@/components/runtime/config/config-model';
-import { TableFrame } from '@/components/common/TableFrame';
+
 /** 机密值的固定掩码 */
 const SECRET_MASK = '••••••••';
 
@@ -33,58 +33,57 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
   const t = useTranslations('runtime');
   const common = useTranslations('common');
   const density = useTableDensity();
-  const valueText = (row: ConfigRow): string => row.isSecret ? SECRET_MASK : row.value ?? '—';
+  const valueText = (row: ConfigRow): string => (row.isSecret ? SECRET_MASK : (row.value ?? '—'));
 
   const columns: TableColumn<ConfigRow>[] = [
     { key: 'key', header: t('key'), renderCell: (row) => <Code>{row.key}</Code> },
     {
       key: 'value',
       header: t('value'),
-      renderCell: (row) => row.isSecret
-        ? <Text type="supporting">{SECRET_MASK}</Text>
-        : <Text maxLines={1}>{row.value === null ? '—' : row.value}</Text>
+      renderCell: (row) =>
+        row.isSecret ? (
+          <Text type="supporting">{SECRET_MASK}</Text>
+        ) : (
+          <Text maxLines={1}>{row.value === null ? '—' : row.value}</Text>
+        ),
     },
     {
       key: 'provider',
       header: t('provider'),
       width: pixel(200),
-      renderCell: (row) => <Text type="supporting" maxLines={1}>{row.provider}</Text>
+      renderCell: (row) => (
+        <Text type="supporting" maxLines={1}>
+          {row.provider}
+        </Text>
+      ),
     },
     {
       key: 'secret',
       header: t('secret'),
       width: pixel(90),
-      renderCell: (row) => row.isSecret ? <Token size="sm" color="yellow" label={t('secret')} /> : '—'
+      renderCell: (row) => (row.isSecret ? <Token size="sm" color="yellow" label={t('secret')} /> : '—'),
     },
     {
       key: 'actions',
       header: common('actions'),
       width: pixel(110),
       renderCell: (row) => (
-        <Button
-          label={t('edit')}
-          variant="ghost"
-          size="sm"
-          isDisabled={!canManage}
-          onClick={() => onEdit(row.entry)}
-        />
-      )
-    }
+        <Button label={t('edit')} variant="ghost" size="sm" isDisabled={!canManage} onClick={() => onEdit(row.entry)} />
+      ),
+    },
   ];
 
   if (desktop) {
     return (
-      <TableFrame>
-        <Table
-          data={rows}
-          idKey="id"
-          density={density}
-          dividers="rows"
-          hasHover
-          textOverflow="truncate"
-          columns={columns}
-        />
-      </TableFrame>
+      <Table
+        data={rows}
+        idKey="id"
+        density={density}
+        dividers="rows"
+        hasHover
+        textOverflow="truncate"
+        columns={columns}
+      />
     );
   }
 
@@ -93,15 +92,23 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
       {rows.map((row) => (
         <ListItem
           key={row.id}
-          label={<Text type="code" maxLines={1}>{row.key}</Text>}
+          label={
+            <Text type="code" maxLines={1}>
+              {row.key}
+            </Text>
+          }
           description={
             <VStack gap={1}>
               <HStack gap={1} vAlign="center" wrap="wrap">
-                <Text type="supporting" color="secondary">{t('value')}</Text>
+                <Text type="supporting" color="secondary">
+                  {t('value')}
+                </Text>
                 <Text maxLines={2}>{valueText(row)}</Text>
               </HStack>
               <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">
-                <Text type="supporting" color="secondary" maxLines={1}>{t('provider')}: {row.provider}</Text>
+                <Text type="supporting" color="secondary" maxLines={1}>
+                  {t('provider')}: {row.provider}
+                </Text>
                 <Button
                   label={t('edit')}
                   variant="ghost"

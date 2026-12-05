@@ -59,7 +59,7 @@ export const usePreferences = create<PreferencesState>()(
         set({ theme });
       },
       setRailCollapsed: (railCollapsed) => set({ railCollapsed }),
-      setDensity: (density) => set({ density })
+      setDensity: (density) => set({ density }),
     }),
     {
       name: 'furion.sandbox.preferences',
@@ -69,8 +69,8 @@ export const usePreferences = create<PreferencesState>()(
       partialize: (state) => ({
         theme: state.theme,
         railCollapsed: state.railCollapsed,
-        density: state.density
+        density: state.density,
       }),
-    }
-  )
+    },
+  ),
 );

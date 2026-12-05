@@ -12,7 +12,7 @@ const COMPLETED: OperationReceipt = {
   nextStepKey: null,
   reason: null,
   targetVersion: null,
-  detail: null
+  detail: null,
 };
 
 describe('操作回执正文', () => {
@@ -20,7 +20,7 @@ describe('操作回执正文', () => {
     render(
       <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
         <OperationReceiptView receipt={COMPLETED} canRestart={false} onRestart={() => undefined} />
-      </NextIntlClientProvider>
+      </NextIntlClientProvider>,
     );
 
     expect(screen.getByText(zhCN.task.receipt.installed)).toBeInTheDocument();

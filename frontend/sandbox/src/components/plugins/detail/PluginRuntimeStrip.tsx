@@ -56,9 +56,15 @@ function RuntimeItem({ label, statusLabel, tone, nextStep, note, action }: Runti
         <Text type="supporting">{label}</Text>
         <HStack gap={2} vAlign="center" wrap="wrap">
           <StatusLabel label={statusLabel} tone={tone} />
-          {note !== undefined ? <Text type="supporting" hasTabularNumbers>{note}</Text> : null}
+          {note !== undefined ? (
+            <Text type="supporting" hasTabularNumbers>
+              {note}
+            </Text>
+          ) : null}
         </HStack>
-        <Text type="supporting" color="secondary">{nextStep}</Text>
+        <Text type="supporting" color="secondary">
+          {nextStep}
+        </Text>
       </VStack>
       {action ?? null}
     </HStack>
@@ -71,15 +77,20 @@ function residueNextStep(
   staleBackup: boolean,
   t: ReturnType<typeof useTranslations>,
   attentionT: ReturnType<typeof useTranslations>,
-  rootAttentionT: ReturnType<typeof useTranslations>
+  rootAttentionT: ReturnType<typeof useTranslations>,
 ): string {
   if (staleBackup) return t('runtimeNextResidueStaleBackup');
   switch (status) {
-    case 'restart-pending': return rootAttentionT('nextResidueRestartPending');
-    case 'leak-suspected': return t('runtimeNextResidueLeak');
-    case 'clean': return t('runtimeNextResidueClean');
-    case 'no-load-context': return attentionT('residueMeaningNoLoadContext');
-    default: return t('runtimeNextResidueUnknown');
+    case 'restart-pending':
+      return rootAttentionT('nextResidueRestartPending');
+    case 'leak-suspected':
+      return t('runtimeNextResidueLeak');
+    case 'clean':
+      return t('runtimeNextResidueClean');
+    case 'no-load-context':
+      return attentionT('residueMeaningNoLoadContext');
+    default:
+      return t('runtimeNextResidueUnknown');
   }
 }
 
@@ -103,16 +114,16 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
   const restart = restarts.data?.find((entry) => entry.pluginId === pluginId) ?? null;
   const cleanupEntry = cleanup.data?.find((entry) => entry.pluginId === pluginId) ?? null;
   const residueEntry = residue.data?.find((entry) => entry.pluginId === pluginId) ?? null;
-  const residueView = residueEntry !== null
-    ? residuePresentation(residueEntry.status, residueEntry.staleBackup)
-    : null;
-  const residueAbnormal = residueEntry !== null
-    && (residueEntry.staleBackup || (residueEntry.status !== 'clean' && residueEntry.status !== 'no-load-context'));
+  const residueView = residueEntry !== null ? residuePresentation(residueEntry.status, residueEntry.staleBackup) : null;
+  const residueAbnormal =
+    residueEntry !== null &&
+    (residueEntry.staleBackup || (residueEntry.status !== 'clean' && residueEntry.status !== 'no-load-context'));
   const healthEntry = health.data !== undefined && health.data.status !== 'healthy' ? health.data : null;
-  const needsRestart = restart !== null
-    || cleanupEntry !== null
-    || residueEntry?.status === 'restart-pending'
-    || residueEntry?.status === 'leak-suspected';
+  const needsRestart =
+    restart !== null ||
+    cleanupEntry !== null ||
+    residueEntry?.status === 'restart-pending' ||
+    residueEntry?.status === 'leak-suspected';
   if (restart === null && cleanupEntry === null && !residueAbnormal && healthEntry === null) return null;
 
   return (
@@ -121,8 +132,12 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
         <VStack gap={3}>
           <HStack justify="between" vAlign="start" wrap="wrap" gap={2}>
             <VStack gap={1}>
-              <Heading level={3} accessibilityLevel={2}>{t('runtimeTitle')}</Heading>
-              <Text type="supporting" color="secondary">{t('runtimeDescription')}</Text>
+              <Heading level={3} accessibilityLevel={2}>
+                {t('runtimeTitle')}
+              </Heading>
+              <Text type="supporting" color="secondary">
+                {t('runtimeDescription')}
+              </Text>
             </VStack>
             <HStack gap={1} vAlign="center" wrap="wrap">
               {needsRestart && overlays.canRestart ? (
@@ -152,7 +167,14 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 statusLabel={healthLabel(healthEntry.status)}
                 tone={healthDotTone(healthEntry.status)}
                 nextStep={t('runtimeNextHealth')}
-                action={<Button label={attentionT('openHealthDetail')} variant="ghost" size="sm" onClick={() => overlays.openHealth(pluginId)} />}
+                action={
+                  <Button
+                    label={attentionT('openHealthDetail')}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => overlays.openHealth(pluginId)}
+                  />
+                }
               />
             ) : null}
             {restart !== null ? (
@@ -161,7 +183,10 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 statusLabel={attentionT(restartReasonKey(restart.reason))}
                 tone="warning"
                 note={restart.version}
-                nextStep={rootAttentionT('nextRestartDisable') + (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))}
+                nextStep={
+                  rootAttentionT('nextRestartDisable') +
+                  (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))
+                }
               />
             ) : null}
             {cleanupEntry !== null ? (
@@ -169,7 +194,9 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 label={attentionT('pendingCleanup')}
                 statusLabel={attentionT('pendingCleanup')}
                 tone="neutral"
-                nextStep={t('runtimeNextCleanup') + (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))}
+                nextStep={
+                  t('runtimeNextCleanup') + (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))
+                }
               />
             ) : null}
             {residueEntry !== null && residueView !== null ? (
@@ -178,7 +205,14 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 statusLabel={attentionT(residueView.labelKey)}
                 tone={residueView.tone}
                 nextStep={residueNextStep(residueEntry.status, residueEntry.staleBackup, t, attentionT, rootAttentionT)}
-                action={<Button label={attentionT('viewResidueDiagnostics')} variant="ghost" size="sm" onClick={() => overlays.openResidue(pluginId)} />}
+                action={
+                  <Button
+                    label={attentionT('viewResidueDiagnostics')}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => overlays.openResidue(pluginId)}
+                  />
+                }
               />
             ) : null}
           </VStack>

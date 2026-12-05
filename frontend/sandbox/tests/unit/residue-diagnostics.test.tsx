@@ -20,7 +20,7 @@ function renderDialog(options: RenderOptions = {}) {
       canRestart={options.canRestart ?? true}
       onOpenChange={onOpenChange}
       onRequestRestart={onRequestRestart}
-    />
+    />,
   );
   return { onOpenChange, onRequestRestart };
 }
@@ -70,7 +70,7 @@ describe('残留诊断对话框', () => {
 
     expect(await screen.findByText('已回收')).toBeInTheDocument();
     expect(screen.getByText('旧版本副本待清理')).toBeInTheDocument();
-    expect(screen.getByText('下次启动时自动删除旧版本副本，不需要重启。')).toBeInTheDocument();
+    expect(screen.getByText('下次启动时自动删除旧版本副本，无需重启。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 
@@ -83,20 +83,20 @@ describe('残留诊断对话框', () => {
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 
-  it('报告里没有该插件时给出“没有该插件的残留报告”', async () => {
+  it('报告里没有该插件时给出“没有残留报告”', async () => {
     stubApi([{ path: '/plugins/residue', body: [CLEAN] }]);
     renderDialog({ pluginId: 'missing-plugin' });
 
-    expect(await screen.findByText('没有该插件的残留报告')).toBeInTheDocument();
+    expect(await screen.findByText('没有残留报告')).toBeInTheDocument();
   });
 
-  it('残留接口失败时显示可重试的错误态，不显示“没有该插件的残留报告”', async () => {
+  it('残留接口失败时显示可重试的错误态，不显示“没有残留报告”', async () => {
     stubApi([{ path: '/plugins/residue', body: { code: 'server_error' }, status: 500 }]);
     renderDialog();
 
     expect(await screen.findByText('宿主处理请求时出错。')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
-    expect(screen.queryByText('没有该插件的残留报告')).not.toBeInTheDocument();
+    expect(screen.queryByText('没有残留报告')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 
@@ -105,7 +105,7 @@ describe('残留诊断对话框', () => {
     const requested = stubApi([{ path: '/plugins/residue', body: [RESTART_PENDING] }]);
     renderDialog();
 
-    expect(await screen.findByText('没有该插件的残留报告')).toBeInTheDocument();
+    expect(await screen.findByText('没有残留报告')).toBeInTheDocument();
     await waitFor(() => expect(requested).toHaveLength(0));
   });
 
@@ -116,18 +116,18 @@ describe('残留诊断对话框', () => {
       staleBackup: false,
       probes: [
         { source: 'event-subscriptions', status: 'clean' },
-        { source: 'static-caches', status: 'leak' }
+        { source: 'static-caches', status: 'leak' },
       ],
       leaks: [
         {
           source: 'static-caches',
           retainedCount: 3,
           recommendation: 'Clear the static cache before unloading.',
-          detail: 'Demo.Cache.s_entries (3)'
-        }
+          detail: 'Demo.Cache.s_entries (3)',
+        },
       ],
       suspectedCauses: ['The load context stayed alive past the reclamation window.'],
-      deepDiagnosisHint: 'Run dotnet-dump against the running host.'
+      deepDiagnosisHint: 'Run dotnet-dump against the running host.',
     };
     stubApi([{ path: '/plugins/residue', body: [withDiagnostics] }]);
     renderDialog();
@@ -148,7 +148,7 @@ describe('残留诊断对话框', () => {
     renderDialog({ canRestart: false });
 
     expect(await screen.findByText('需重启宿主收尾，重启后才会真正回收。')).toBeInTheDocument();
-    expect(screen.getByText('当前账号缺少 host.restart 权限；请联系管理员重启宿主。')).toBeInTheDocument();
+    expect(screen.getByText('缺少 host.restart 权限，请联系管理员重启宿主。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 });

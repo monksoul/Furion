@@ -17,7 +17,7 @@ export async function signOut(): Promise<{ revoked: boolean }> {
       await apiRequest<void>('auth/' + encodeURIComponent(provider) + '/logout', {
         method: 'POST',
         retryAuth: false,
-        timeoutMs: 10_000
+        timeoutMs: 10_000,
       });
       revoked = true;
     } catch {

@@ -49,7 +49,7 @@ export function AccountIdentitySection({ account, locale, isSigningOut, onSignOu
     <PageSection
       title={t('profile')}
       description={t('profileDescription')}
-      action={(
+      action={
         <Button
           label={t('signOut')}
           variant="secondary"
@@ -58,18 +58,24 @@ export function AccountIdentitySection({ account, locale, isSigningOut, onSignOu
           isDisabled={isSigningOut}
           onClick={onSignOut}
         />
-      )}
+      }
     >
       <VStack gap={4}>
         <Grid columns={{ minWidth: 260, max: 2, repeat: 'fit' }} gap={6} align="start">
           <HStack gap={4} vAlign="center">
             <Avatar name={displayName} size="lg" />
             <VStack gap={1}>
-              <Heading level={3} maxLines={1}>{displayName}</Heading>
-              <Text type="supporting" maxLines={1}>{user.email ?? user.username ?? EMPTY_TEXT}</Text>
+              <Heading level={3} maxLines={1}>
+                {displayName}
+              </Heading>
+              <Text type="supporting" maxLines={1}>
+                {user.email ?? user.username ?? EMPTY_TEXT}
+              </Text>
               <HStack gap={1} wrap="wrap">
                 {user.roles.length === 0 ? (
-                  <Text type="supporting" color="secondary">{t('noRoles')}</Text>
+                  <Text type="supporting" color="secondary">
+                    {t('noRoles')}
+                  </Text>
                 ) : (
                   user.roles.map((role) => <Token key={role} label={role} size="sm" />)
                 )}

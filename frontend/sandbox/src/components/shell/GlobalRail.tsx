@@ -1,14 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  Activity,
-  Blocks,
-  Info,
-  LayoutDashboard,
-  ServerCog,
-  UserRound
-} from 'lucide-react';
+import { Activity, Blocks, Info, LayoutDashboard, ServerCog, UserRound } from 'lucide-react';
 import { SideNav, SideNavCollapseButton, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -17,13 +10,11 @@ import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import type { AppLocale } from '@/lib/constants';
 import { useHostHealth } from '@/lib/api/hooks';
-import { useDesktop } from '@/lib/media';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { useHealthLabel } from '@/hooks/use-health-label';
 import { healthDotTone } from '@/lib/status-tone';
-import { railWidth } from '@/components/shell/rail.stylex';
 
 /** 一级导航属性 */
 interface GlobalRailProps {
@@ -36,12 +27,12 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   const t = useTranslations('rail');
   const healthLabel = useHealthLabel();
   const base = useAdminBase(locale);
-  const desktop = useDesktop();
   const selected = useSelectedWorkspace(locale);
   const account = useSession((state) => state.account);
   const collapsed = usePreferences((state) => state.railCollapsed);
   const setCollapsed = usePreferences((state) => state.setRailCollapsed);
-  const can = (capability: 'pluginsView' | 'settingsView' | 'hostRestart' | 'observabilityView' | 'healthView') => account?.capabilities[capability] === true;
+  const can = (capability: 'pluginsView' | 'settingsView' | 'hostRestart' | 'observabilityView' | 'healthView') =>
+    account?.capabilities[capability] === true;
   const canHealth = can('healthView');
   const health = useHostHealth(canHealth);
 
@@ -53,7 +44,6 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   return (
     <SideNav
       aria-label={t('navigation')}
-      xstyle={desktop && !collapsed ? railWidth.expanded : undefined}
       collapsible={{ hasButton: false, isCollapsed: collapsed, onCollapsedChange: setCollapsed }}
       footerIcons={
         <HStack gap={1} vAlign="center" justify={collapsed ? 'center' : 'between'} width="100%">
@@ -97,7 +87,6 @@ export function GlobalRail({ locale }: GlobalRailProps) {
         ) : null}
       </SideNavSection>
       <SideNavSection title={t('system')}>
-
         <SideNavItem
           label={t('account')}
           icon={<Icon icon={UserRound} size="sm" />}

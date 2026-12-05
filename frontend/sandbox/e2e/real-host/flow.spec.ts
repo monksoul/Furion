@@ -17,13 +17,13 @@ import {
   test,
   testPluginId,
   testTrustFingerprint,
-  waitForConsoleReady
+  waitForConsoleReady,
 } from './fixtures';
 
 async function expectPluginState(
   request: Parameters<typeof getPluginDetail>[0],
   session: Parameters<typeof getPluginDetail>[1],
-  state: string
+  state: string,
 ): Promise<void> {
   await expect
     .poll(
@@ -31,7 +31,7 @@ async function expectPluginState(
         const detail = await getPluginDetail(request, session, testPluginId);
         return detail?.identity?.state ?? null;
       },
-      { timeout: 60_000, message: `插件 ${testPluginId} 未到达状态 ${state}` }
+      { timeout: 60_000, message: `插件 ${testPluginId} 未到达状态 ${state}` },
     )
     .toBe(state);
 }
@@ -88,7 +88,7 @@ test('安装、禁用、启用、重载、卸载真实插件包', async ({ page,
   const fpkg = resolveSampleFpkg();
   test.skip(
     fpkg === null,
-    '未找到样例 .fpkg：先运行 pwsh backend/scripts/pack-sample-plugins.ps1，或设置 FURION_SAMPLE_FPKG 指向 .fpkg'
+    '未找到样例 .fpkg：先运行 pwsh backend/scripts/pack-sample-plugins.ps1，或设置 FURION_SAMPLE_FPKG 指向 .fpkg',
   );
   if (fpkg === null) return;
 
@@ -112,10 +112,10 @@ test('安装、禁用、启用、重载、卸载真实插件包', async ({ page,
     await dismissOverlays(page);
 
     await expect
-      .poll(
-        async () => (await getPlugins(request, session)).some((plugin) => plugin.pluginId === testPluginId),
-        { timeout: 90_000, message: '安装后插件未出现在真实宿主插件列表' }
-      )
+      .poll(async () => (await getPlugins(request, session)).some((plugin) => plugin.pluginId === testPluginId), {
+        timeout: 90_000,
+        message: '安装后插件未出现在真实宿主插件列表',
+      })
       .toBe(true);
     await expectPluginState(request, session, 'enabled');
     await waitForConsoleReady(page);
@@ -167,7 +167,7 @@ test('安装、禁用、启用、重载、卸载真实插件包', async ({ page,
     await expect
       .poll(async () => (await getPluginDetail(request, session, testPluginId)) === null, {
         timeout: 90_000,
-        message: '卸载后插件仍出现在真实宿主'
+        message: '卸载后插件仍出现在真实宿主',
       })
       .toBe(true);
 
@@ -187,7 +187,9 @@ test('待处理视图读取真实待重启/待清理/残留台账', async ({ pag
   await expect(page.getByText('卸载残留', { exact: true }).first()).toBeVisible();
 
   for (const endpoint of ['/plugins/pending-restarts', '/plugins/pending-cleanup', '/plugins/residue']) {
-    const response = await request.get(apiBase + endpoint, { headers: { Authorization: 'Bearer ' + session.accessToken } });
+    const response = await request.get(apiBase + endpoint, {
+      headers: { Authorization: 'Bearer ' + session.accessToken },
+    });
     expect(response.status(), endpoint + ' 应可读取').toBe(200);
     const payload = (await response.json()) as unknown;
     expect(Array.isArray(payload), endpoint + ' 应返回数组').toBe(true);
@@ -208,7 +210,7 @@ test('受信作者：新增运行时批准并撤销（信任确认）', async ({
   await expect
     .poll(async () => (await getTrustedAuthorFingerprints(request, session)).includes(testTrustFingerprint), {
       timeout: 30_000,
-      message: '运行时受信作者未写入宿主'
+      message: '运行时受信作者未写入宿主',
     })
     .toBe(true);
   const row = page.getByRole('row').filter({ hasText: testTrustFingerprint }).first();
@@ -221,7 +223,7 @@ test('受信作者：新增运行时批准并撤销（信任确认）', async ({
   await expect
     .poll(async () => (await getTrustedAuthorFingerprints(request, session)).includes(testTrustFingerprint), {
       timeout: 30_000,
-      message: '撤销后运行时受信作者仍在宿主清单里'
+      message: '撤销后运行时受信作者仍在宿主清单里',
     })
     .toBe(false);
 });
@@ -256,7 +258,7 @@ test('运行时配置读取并写入非敏感键（写后还原）', async ({ pa
   await expect
     .poll(async () => getSettingsValue(request, session, CONFIG_TEST_KEY), {
       timeout: 30_000,
-      message: '配置写入未在宿主生效'
+      message: '配置写入未在宿主生效',
     })
     .toBe(CONFIG_TEST_VALUE);
 
@@ -269,7 +271,7 @@ test('运行时配置读取并写入非敏感键（写后还原）', async ({ pa
   await expect
     .poll(async () => getSettingsValue(request, session, CONFIG_TEST_KEY), {
       timeout: 30_000,
-      message: '配置还原失败，宿主日志级别可能停留在 ' + CONFIG_TEST_VALUE
+      message: '配置还原失败，宿主日志级别可能停留在 ' + CONFIG_TEST_VALUE,
     })
     .toBe('Information');
 });

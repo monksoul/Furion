@@ -28,27 +28,31 @@ export interface LanguageLabels {
 const checked = <Icon icon={Check} size="sm" />;
 
 /** 生成主题菜单的三个条目 */
-export function themeOptions(labels: ThemeLabels, current: ThemeMode, onSelect: (mode: ThemeMode) => void): DropdownMenuItemData[] {
+export function themeOptions(
+  labels: ThemeLabels,
+  current: ThemeMode,
+  onSelect: (mode: ThemeMode) => void,
+): DropdownMenuItemData[] {
   const entry = (mode: ThemeMode, label: string): DropdownMenuItemData => ({
     id: 'theme-' + mode,
     label,
     endContent: current === mode ? checked : undefined,
-    onClick: () => onSelect(mode)
+    onClick: () => onSelect(mode),
   });
-  return [
-    entry('light', labels.light),
-    entry('dark', labels.dark),
-    entry('system', labels.system)
-  ];
+  return [entry('light', labels.light), entry('dark', labels.dark), entry('system', labels.system)];
 }
 
 /** 生成语言菜单的两个条目 */
-export function languageOptions(labels: LanguageLabels, current: AppLocale, onSelect: (locale: AppLocale) => void): DropdownMenuItemData[] {
+export function languageOptions(
+  labels: LanguageLabels,
+  current: AppLocale,
+  onSelect: (locale: AppLocale) => void,
+): DropdownMenuItemData[] {
   const entry = (locale: AppLocale, label: string): DropdownMenuItemData => ({
     id: 'locale-' + locale,
     label,
     endContent: current === locale ? checked : undefined,
-    onClick: () => onSelect(locale)
+    onClick: () => onSelect(locale),
   });
   return [entry('zh-CN', labels.zh), entry('en', labels.en)];
 }

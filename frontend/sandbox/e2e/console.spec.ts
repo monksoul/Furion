@@ -16,7 +16,7 @@ const test = base.extend<Diagnostics>({
     });
     page.on('pageerror', (error) => messages.push('pageerror: ' + error.message));
     await use(messages);
-  }
+  },
 });
 
 const workspacePages = [
@@ -33,7 +33,7 @@ const workspacePages = [
   'observe?view=discovery',
   'observe?view=metrics',
   'account',
-  'about'
+  'about',
 ];
 
 for (const entry of workspacePages) {
@@ -74,7 +74,14 @@ test('深链刷新保持 query 视图', async ({ page }) => {
 test('375px 无横向溢出', async ({ page }) => {
   await mockConsole(page);
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const entry of ['overview', 'plugins', 'observe?view=metrics', 'observe?view=events', 'observe?view=logs', 'runtime?view=config']) {
+  for (const entry of [
+    'overview',
+    'plugins',
+    'observe?view=metrics',
+    'observe?view=events',
+    'observe?view=logs',
+    'runtime?view=config',
+  ]) {
     const queryIndex = entry.indexOf('?');
     const path = queryIndex >= 0 ? entry.slice(0, queryIndex) : entry;
     const query = queryIndex >= 0 ? entry.slice(queryIndex) : '';

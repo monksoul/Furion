@@ -19,14 +19,30 @@ export interface ExternalTextProps {
 /** 外部地址文本 */
 export function ExternalText({ value, newTabLabel, fallback = '—', maxLines = 1 }: ExternalTextProps) {
   if (value === null || value.length === 0) {
-    return <Text type="body" maxLines={maxLines}>{fallback}</Text>;
+    return (
+      <Text type="body" maxLines={maxLines}>
+        {fallback}
+      </Text>
+    );
   }
   const external = safeExternalUrl(value);
   if (external !== null) {
-    return <Link href={external} isExternalLink maxLines={maxLines} newTabLabel={newTabLabel}>{value}</Link>;
+    return (
+      <Link href={external} isExternalLink maxLines={maxLines} newTabLabel={newTabLabel}>
+        {value}
+      </Link>
+    );
   }
   if (value.startsWith('/') && !value.startsWith('//')) {
-    return <Link href={value} isExternalLink maxLines={maxLines} newTabLabel={newTabLabel}>{value}</Link>;
+    return (
+      <Link href={value} isExternalLink maxLines={maxLines} newTabLabel={newTabLabel}>
+        {value}
+      </Link>
+    );
   }
-  return <Text type="body" maxLines={maxLines}>{value}</Text>;
+  return (
+    <Text type="body" maxLines={maxLines}>
+      {value}
+    </Text>
+  );
 }

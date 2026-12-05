@@ -24,11 +24,19 @@ export function MetricTile({ label, value, hint, icon }: MetricTileProps) {
     <Card padding={4}>
       <VStack gap={2}>
         <HStack gap={2} vAlign="center" justify="between">
-          <Text type="supporting" weight="medium">{label}</Text>
+          <Text type="supporting" weight="medium">
+            {label}
+          </Text>
           {icon}
         </HStack>
-        <Text type="display-3" hasTabularNumbers>{value}</Text>
-        {hint !== undefined ? <Text type="supporting" color="secondary">{hint}</Text> : null}
+        <Text type="display-3" hasTabularNumbers>
+          {value}
+        </Text>
+        {hint !== undefined ? (
+          <Text type="supporting" color="secondary">
+            {hint}
+          </Text>
+        ) : null}
       </VStack>
     </Card>
   );

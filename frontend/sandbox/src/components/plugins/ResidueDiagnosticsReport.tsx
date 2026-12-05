@@ -33,16 +33,26 @@ function probeStatusLabel(t: AttentionTranslator, status: string): string {
 /** 残留来源的显示文案 */
 function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source: string): string {
   switch (source) {
-    case 'event-subscriptions': return t('residueSourceEventSubscriptions');
-    case 'endpoints': return pluginsT('endpoints');
-    case 'dynamic-services': return t('residueSourceDynamicServices');
-    case 'in-flight-requests': return t('residueSourceInFlightRequests');
-    case 'health-checks': return t('residueSourceHealthChecks');
-    case 'discovery-sources': return t('residueSourceDiscoverySources');
-    case 'runtime': return t('residueSourceRuntime');
-    case 'static-caches': return t('residueSourceStaticCaches');
-    case 'api-descriptions': return t('residueSourceApiDescriptions');
-    default: return t('residueSourceUnknown');
+    case 'event-subscriptions':
+      return t('residueSourceEventSubscriptions');
+    case 'endpoints':
+      return pluginsT('endpoints');
+    case 'dynamic-services':
+      return t('residueSourceDynamicServices');
+    case 'in-flight-requests':
+      return t('residueSourceInFlightRequests');
+    case 'health-checks':
+      return t('residueSourceHealthChecks');
+    case 'discovery-sources':
+      return t('residueSourceDiscoverySources');
+    case 'runtime':
+      return t('residueSourceRuntime');
+    case 'static-caches':
+      return t('residueSourceStaticCaches');
+    case 'api-descriptions':
+      return t('residueSourceApiDescriptions');
+    default:
+      return t('residueSourceUnknown');
   }
 }
 
@@ -73,20 +83,28 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
   return (
     <VStack gap={3}>
       <VStack gap={1}>
-        <Text type="supporting" color="secondary">{t('residueDiagnosticsDescription')}</Text>
-        <Text type="supporting" color="secondary">{t('residueReportScope')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('residueDiagnosticsDescription')}
+        </Text>
+        <Text type="supporting" color="secondary">
+          {t('residueReportScope')}
+        </Text>
       </VStack>
       <MetadataList columns={2} label={{ position: 'top' }}>
         <MetadataListItem label={t('residuePluginId')}>
-          <Text type="code" maxLines={1}>{report.pluginId}</Text>
+          <Text type="code" maxLines={1}>
+            {report.pluginId}
+          </Text>
         </MetadataListItem>
         <MetadataListItem label={t('residueStatus')}>
           <StatusLabel label={t(statusPresentation.labelKey)} tone={statusPresentation.tone} />
         </MetadataListItem>
         <MetadataListItem label={t('residueStaleBackup')}>
-          {report.staleBackup
-            ? <StatusLabel label={t('staleBackup')} tone="warning" />
-            : <Text type="body">{common('none')}</Text>}
+          {report.staleBackup ? (
+            <StatusLabel label={t('staleBackup')} tone="warning" />
+          ) : (
+            <Text type="body">{common('none')}</Text>
+          )}
         </MetadataListItem>
         <MetadataListItem label={t('residueMeaning')}>
           <Text type="body">{t(statusPresentation.noteKey)}</Text>
@@ -99,7 +117,9 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
       {report.probes.length > 0 ? (
         <VStack gap={1}>
           <Text type="label">{t('probeCoverage')}</Text>
-          <Text type="supporting" color="secondary">{t('probeCoverageDescription')}</Text>
+          <Text type="supporting" color="secondary">
+            {t('probeCoverageDescription')}
+          </Text>
           <List hasDividers density="compact">
             {report.probes.map((probe) => (
               <ListItem
@@ -123,12 +143,18 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
                 description={
                   <VStack as="span" gap={1}>
                     <Text type="body">{leak.recommendation}</Text>
-                    {leak.detail ? <Text type="supporting" color="secondary">{leak.detail}</Text> : null}
+                    {leak.detail ? (
+                      <Text type="supporting" color="secondary">
+                        {leak.detail}
+                      </Text>
+                    ) : null}
                   </VStack>
                 }
                 endContent={
                   leak.retainedCount !== null && leak.retainedCount !== undefined ? (
-                    <Text type="supporting" color="secondary">{t('retainedCount', { count: leak.retainedCount })}</Text>
+                    <Text type="supporting" color="secondary">
+                      {t('retainedCount', { count: leak.retainedCount })}
+                    </Text>
                   ) : null
                 }
               />
@@ -141,7 +167,14 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
           <Text type="label">{t('suspectedCauses')}</Text>
           <List listStyle="disc" density="compact">
             {report.suspectedCauses.map((cause) => (
-              <ListItem key={cause} label={<Text type="supporting" color="secondary">{cause}</Text>} />
+              <ListItem
+                key={cause}
+                label={
+                  <Text type="supporting" color="secondary">
+                    {cause}
+                  </Text>
+                }
+              />
             ))}
           </List>
         </VStack>
@@ -149,11 +182,15 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
       {report.deepDiagnosisHint ? (
         <VStack gap={1}>
           <Text type="label">{t('deepDiagnosisHint')}</Text>
-          <Text type="supporting" color="secondary">{report.deepDiagnosisHint}</Text>
+          <Text type="supporting" color="secondary">
+            {report.deepDiagnosisHint}
+          </Text>
         </VStack>
       ) : null}
       {needsHostRestart(report.status) && !canRestart ? (
-        <Text type="supporting" color="secondary">{t('restartPermissionMissing')}</Text>
+        <Text type="supporting" color="secondary">
+          {t('restartPermissionMissing')}
+        </Text>
       ) : null}
     </VStack>
   );

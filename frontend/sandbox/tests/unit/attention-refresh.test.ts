@@ -6,7 +6,7 @@ import { applyTokens } from '@/lib/auth/session';
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
-    headers: { 'content-type': 'application/json' }
+    headers: { 'content-type': 'application/json' },
   });
 }
 
@@ -27,18 +27,21 @@ describe('待处理面板刷新', () => {
       {
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
-        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString()
+        accessTokenExpiresAtUtc: new Date(Date.now() + 3_600_000).toISOString(),
       },
-      'furion-identity'
+      'furion-identity',
     );
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-      const url = requestUrl(input);
-      requested.push(url);
-      if (url.includes('/plugins/pending-restarts')) return jsonResponse(pendingRestarts);
-      if (url.includes('/plugins/pending-cleanup')) return jsonResponse([]);
-      if (url.includes('/plugins/residue')) return jsonResponse([]);
-      return jsonResponse([]);
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = requestUrl(input);
+        requested.push(url);
+        if (url.includes('/plugins/pending-restarts')) return jsonResponse(pendingRestarts);
+        if (url.includes('/plugins/pending-cleanup')) return jsonResponse([]);
+        if (url.includes('/plugins/residue')) return jsonResponse([]);
+        return jsonResponse([]);
+      }),
+    );
   });
 
   afterEach(() => {

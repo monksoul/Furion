@@ -16,12 +16,12 @@ import {
   pluginActionLabelKey,
   pluginActionReasonKey,
   type PluginActionKind,
-  type PluginActionMatrix
+  type PluginActionMatrix,
 } from '@/lib/plugin-actions';
 import {
   PluginActionIcon,
   PluginLifecycleConfirm,
-  type PluginDestructiveAction
+  type PluginDestructiveAction,
 } from '@/components/plugins/PluginRowActions';
 import type { PluginDetail } from '@/lib/api/schemas';
 
@@ -65,8 +65,10 @@ export function PluginActions({ plugin, matrix, locale, pending, onPendingChange
           onPendingChange(action);
           return;
         }
-        goToQueryUrl(consoleHref(base, locale, 'plugins?view=upgrade&id=' + encodeURIComponent(plugin.identity.pluginId)));
-      }
+        goToQueryUrl(
+          consoleHref(base, locale, 'plugins?view=upgrade&id=' + encodeURIComponent(plugin.identity.pluginId)),
+        );
+      },
     });
   }
   if (primary === null && moreItems.length === 0) return null;
@@ -108,7 +110,7 @@ export function PluginActions({ plugin, matrix, locale, pending, onPendingChange
               label: t('actions.more'),
               icon: <Icon icon={MoreHorizontal} size="sm" />,
               variant: 'secondary',
-              size: 'sm'
+              size: 'sm',
             }}
           />
         ) : null}

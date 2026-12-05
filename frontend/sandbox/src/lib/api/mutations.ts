@@ -10,11 +10,13 @@ import {
   SettingsWriteSchema,
   type OperationResult,
   type SettingsWrite,
-  type TrustedAuthor
+  type TrustedAuthor,
 } from '@/lib/api/schemas';
 
 /** 发起一次插件生命周期动作 */
-export function useLifecycleMutation(): ReturnType<typeof useSWRMutation<OperationResult, ApiError, string, { path: string; method: 'POST' | 'DELETE' }>> {
+export function useLifecycleMutation(): ReturnType<
+  typeof useSWRMutation<OperationResult, ApiError, string, { path: string; method: 'POST' | 'DELETE' }>
+> {
   return useSWRMutation(
     apiKeys.plugins,
     async (_key, { arg }: { arg: { path: string; method: 'POST' | 'DELETE' } }) => {
@@ -24,64 +26,67 @@ export function useLifecycleMutation(): ReturnType<typeof useSWRMutation<Operati
           status: 0,
           code: 'console.schema_mismatch',
           message: 'The operation response does not match the console contract.',
-          kind: 'schema'
+          kind: 'schema',
         });
       }
       return parsed.data;
-    }
+    },
   );
 }
 
 /** 写入一个配置键 */
-export function useSettingsMutation(): ReturnType<typeof useSWRMutation<SettingsWrite, ApiError, string, { key: string; value: string | null }>> {
-  return useSWRMutation(
-    '/settings',
-    async (_key, { arg }: { arg: { key: string; value: string | null } }) => {
-      const parsed = SettingsWriteSchema.safeParse(
-        await apiRequest<unknown>('settings/' + encodeURIComponent(arg.key), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value: arg.value })
-        })
-      );
-      if (!parsed.success) {
-        throw new ApiError({
-          status: 0,
-          code: 'console.schema_mismatch',
-          message: 'The settings response does not match the console contract.',
-          kind: 'schema'
-        });
-      }
-      return parsed.data;
+export function useSettingsMutation(): ReturnType<
+  typeof useSWRMutation<SettingsWrite, ApiError, string, { key: string; value: string | null }>
+> {
+  return useSWRMutation('/settings', async (_key, { arg }: { arg: { key: string; value: string | null } }) => {
+    const parsed = SettingsWriteSchema.safeParse(
+      await apiRequest<unknown>('settings/' + encodeURIComponent(arg.key), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: arg.value }),
+      }),
+    );
+    if (!parsed.success) {
+      throw new ApiError({
+        status: 0,
+        code: 'console.schema_mismatch',
+        message: 'The settings response does not match the console contract.',
+        kind: 'schema',
+      });
     }
-  );
+    return parsed.data;
+  });
 }
 
 /** 批准受信作者 */
-export function useApproveAuthorMutation(): ReturnType<typeof useSWRMutation<TrustedAuthor, ApiError, string, { fingerprint: string; label: string | null }>> {
+export function useApproveAuthorMutation(): ReturnType<
+  typeof useSWRMutation<TrustedAuthor, ApiError, string, { fingerprint: string; label: string | null }>
+> {
   return useSWRMutation(
     apiKeys.trustedAuthors,
     async (_key, { arg }: { arg: { fingerprint: string; label: string | null } }) => {
       return apiRequest<TrustedAuthor>('plugins/trusted-authors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fingerprint: arg.fingerprint, label: arg.label })
+        body: JSON.stringify({ fingerprint: arg.fingerprint, label: arg.label }),
       });
-    }
+    },
   );
 }
 
 /** 撤销受信作者 */
-export function useRevokeAuthorMutation(): ReturnType<typeof useSWRMutation<void, ApiError, string, { fingerprint: string }>> {
-  return useSWRMutation(
-    apiKeys.trustedAuthors,
-    async (_key, { arg }: { arg: { fingerprint: string } }) =>
-      apiRequest<void>('plugins/trusted-authors/' + encodeURIComponent(arg.fingerprint), { method: 'DELETE' })
+export function useRevokeAuthorMutation(): ReturnType<
+  typeof useSWRMutation<void, ApiError, string, { fingerprint: string }>
+> {
+  return useSWRMutation(apiKeys.trustedAuthors, async (_key, { arg }: { arg: { fingerprint: string } }) =>
+    apiRequest<void>('plugins/trusted-authors/' + encodeURIComponent(arg.fingerprint), { method: 'DELETE' }),
   );
 }
 
 /** 修改当前账号口令 */
-export function useChangePassword(): ReturnType<typeof useSWRMutation<void, ApiError, string, { currentPassword: string; newPassword: string }>> {
+export function useChangePassword(): ReturnType<
+  typeof useSWRMutation<void, ApiError, string, { currentPassword: string; newPassword: string }>
+> {
   return useSWRMutation(
     'profile/password',
     async (_key, { arg }: { arg: { currentPassword: string; newPassword: string } }) => {
@@ -93,8 +98,8 @@ export function useChangePassword(): ReturnType<typeof useSWRMutation<void, ApiE
       await apiRequest<void>(encodeURIComponent(provider) + '/profile/password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword: arg.currentPassword, newPassword: arg.newPassword })
+        body: JSON.stringify({ currentPassword: arg.currentPassword, newPassword: arg.newPassword }),
       });
-    }
+    },
   );
 }

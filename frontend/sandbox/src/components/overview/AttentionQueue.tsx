@@ -39,11 +39,12 @@ export function AttentionQueue({ locale }: AttentionQueueProps) {
   const hasError = attention.errors.length > 0;
   const isEmpty = !attention.isLoading && !hasError && summary.total === 0;
 
-  const emptyDescription = canPlugins && canHealth
-    ? t('attentionEmptyDescription')
-    : canHealth
-      ? t('attentionEmptyLimitedDescription')
-      : t('attentionEmptyPluginsOnlyDescription');
+  const emptyDescription =
+    canPlugins && canHealth
+      ? t('attentionEmptyDescription')
+      : canHealth
+        ? t('attentionEmptyLimitedDescription')
+        : t('attentionEmptyPluginsOnlyDescription');
 
   return (
     <>
@@ -51,15 +52,17 @@ export function AttentionQueue({ locale }: AttentionQueueProps) {
         title={attentionT('title')}
         description={t('attentionDescription')}
         count={summary.total}
-        action={canPlugins && summary.total > 0 ? (
-          <Button
-            label={t('viewAll')}
-            variant="ghost"
-            size="sm"
-            endContent={<Icon icon={ArrowRight} size="sm" />}
-            onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'))}
-          />
-        ) : undefined}
+        action={
+          canPlugins && summary.total > 0 ? (
+            <Button
+              label={t('viewAll')}
+              variant="ghost"
+              size="sm"
+              endContent={<Icon icon={ArrowRight} size="sm" />}
+              onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'))}
+            />
+          ) : undefined
+        }
       >
         {canPlugins ? (
           <Text type="supporting" color="secondary" hasTabularNumbers>
@@ -68,7 +71,7 @@ export function AttentionQueue({ locale }: AttentionQueueProps) {
               cleanup: summary.pendingCleanup,
               blocked: summary.cleanupBlocked,
               residue: summary.residue,
-              health: summary.healthFailures
+              health: summary.healthFailures,
             })}
           </Text>
         ) : null}
@@ -77,9 +80,17 @@ export function AttentionQueue({ locale }: AttentionQueueProps) {
         {isEmpty ? (
           <HStack gap={2} vAlign="center" wrap="wrap">
             <Icon icon={ShieldCheck} size="sm" color="success" />
-            <Text type="body" weight="semibold">{attentionMsgT('empty')}</Text>
-            <Text type="supporting" color="secondary">{emptyDescription}</Text>
-            {canPlugins ? <Text type="supporting" color="secondary">{t('attentionEmptyScope')}</Text> : null}
+            <Text type="body" weight="semibold">
+              {attentionMsgT('empty')}
+            </Text>
+            <Text type="supporting" color="secondary">
+              {emptyDescription}
+            </Text>
+            {canPlugins ? (
+              <Text type="supporting" color="secondary">
+                {t('attentionEmptyScope')}
+              </Text>
+            ) : null}
           </HStack>
         ) : null}
         {summary.total > 0 ? (
