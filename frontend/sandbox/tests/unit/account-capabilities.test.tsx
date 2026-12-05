@@ -63,6 +63,7 @@ describe('账户能力清单', () => {
   it('14 项能力按五个分组呈现，标签走账户文案并说明权限来源', async () => {
     renderAccount(<AccountView locale="zh-CN" />);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
     const groupHeadings = screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent);
     expect(groupHeadings).toEqual(EXPECTED_GROUPS.map((group) => group.name));

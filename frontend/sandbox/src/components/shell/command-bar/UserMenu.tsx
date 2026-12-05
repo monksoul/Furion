@@ -10,9 +10,8 @@ import { useAdminBase } from '@/lib/location';
 import { switchLocale } from '@/lib/locale-switch';
 import { signOut } from '@/lib/auth/sign-out';
 import type { AppLocale } from '@/lib/constants';
-import { usePreferences } from '@/stores/preferences';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
-import { languageOptions, themeOptions } from '@/components/shell/command-bar/menu-options';
+import { languageOptions } from '@/components/shell/command-bar/menu-options';
 
 /** 账户菜单属性 */
 export interface UserMenuProps {
@@ -33,8 +32,6 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
   const common = useTranslations('common');
   const base = useAdminBase(locale);
   const { isRefreshing, refreshAll } = useFullRefresh();
-  const theme = usePreferences((state) => state.theme);
-  const setTheme = usePreferences((state) => state.setTheme);
   const loginUrl = consoleHref(base, locale, 'login');
 
   const leave = (): void => {
@@ -59,11 +56,6 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
       icon: <Icon icon={RefreshCw} size="sm" />,
       isDisabled: isRefreshing,
       onClick: refreshAll,
-    });
-    items.push({
-      type: 'section',
-      title: t('theme'),
-      items: themeOptions({ light: t('themeLight'), dark: t('themeDark'), system: t('themeSystem') }, theme, setTheme),
     });
     items.push({
       type: 'section',

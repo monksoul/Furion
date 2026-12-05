@@ -49,6 +49,7 @@ describe('关于页版本信息', () => {
     expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
     expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
     expect(screen.getByText(EXTRA_ABOUT.openSource)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'baiqian' })).toHaveAttribute('href', 'https://baiqian.com');
 
     const docsLinks = screen.getAllByRole('link', { name: zhCN.about.docs });
     expect(docsLinks.length).toBeGreaterThan(0);

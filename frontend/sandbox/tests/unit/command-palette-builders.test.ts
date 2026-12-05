@@ -60,7 +60,6 @@ const NO_PERMISSIONS: CommandPermissions = {
 function commandActions(): CommandActions {
   return {
     go: vi.fn(),
-    toggleTheme: vi.fn(),
     switchLanguage: vi.fn(),
     refreshAll: vi.fn(),
     openShortcuts: vi.fn(),
@@ -146,10 +145,8 @@ describe('命令构建', () => {
   it('本地动作通过回调执行，不经过跳转', () => {
     const actions = commandActions();
     const list = commands({}, null, actions);
-    list.find((command) => command.id === 'toggle-theme')?.auxiliaryData?.run();
     list.find((command) => command.id === 'refresh-data')?.auxiliaryData?.run();
     list.find((command) => command.id === 'shortcuts')?.auxiliaryData?.run();
-    expect(actions.toggleTheme).toHaveBeenCalledTimes(1);
     expect(actions.refreshAll).toHaveBeenCalledTimes(1);
     expect(actions.openShortcuts).toHaveBeenCalledTimes(1);
     expect(actions.go).not.toHaveBeenCalled();
@@ -177,7 +174,8 @@ describe('命令排序与搜索源', () => {
     const ordered = orderCommands(list, [], ['navigate', 'inspect', 'act', 'help']);
     expect(searchCommands(ordered, 'DEMO').map((command) => command.id)).toContain('plugin:demo');
     expect(searchCommands(ordered, 'restart').map((command) => command.id)).toContain('restart-host');
-    expect(searchCommands(ordered, 'theme').map((command) => command.id)).toContain('toggle-theme');
+    expect(searchCommands(ordered, 'language').map((command) => command.id)).toContain('switch-language');
+    expect(searchCommands(ordered, 'theme').map((command) => command.id)).not.toContain('toggle-theme');
     expect(searchCommands(ordered, '没有任何匹配')).toHaveLength(0);
   });
 

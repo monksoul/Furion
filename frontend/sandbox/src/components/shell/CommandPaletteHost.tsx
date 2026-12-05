@@ -14,7 +14,6 @@ import { useAdminBase } from '@/lib/location';
 import { usePlugins } from '@/lib/api/hooks';
 import { switchLocale } from '@/lib/locale-switch';
 import { useSession } from '@/stores/session';
-import { usePreferences } from '@/stores/preferences';
 import { useUi } from '@/stores/ui';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
 import {
@@ -47,7 +46,6 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   const open = useUi((state) => state.paletteOpen);
   const setOpen = useUi((state) => state.setPaletteOpen);
   const setShortcutsOpen = useUi((state) => state.setShortcutsOpen);
-  const setTheme = usePreferences((state) => state.setTheme);
   const { refreshAll } = useFullRefresh();
   const params = useQueryParams();
   const selectedId = params.get('id');
@@ -86,15 +84,11 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   const actions = useMemo<CommandActions>(
     () => ({
       go,
-      toggleTheme: () => {
-        const current = usePreferences.getState().theme;
-        setTheme(current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light');
-      },
       switchLanguage: () => switchLocale(locale),
       refreshAll,
       openShortcuts: () => setShortcutsOpen(true),
     }),
-    [go, locale, refreshAll, setShortcutsOpen, setTheme],
+    [go, locale, refreshAll, setShortcutsOpen],
   );
 
   const commands = useMemo(

@@ -47,6 +47,26 @@ for (const entry of workspacePages) {
   });
 }
 
+test('总览页显示实时日期与时间', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/overview/');
+  await expect(page.getByText(/^\d{2}:\d{2}$/)).toBeVisible();
+});
+
+test('移动端总览不显示实时时钟', async ({ page }) => {
+  await mockConsole(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openConsole(page, 'zh-CN/overview/');
+  await expect(page.getByText(/^\d{2}:\d{2}$/)).toHaveCount(0);
+});
+
+test('主题切换只保留在账户偏好中', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/account/');
+  await expect(page.getByRole('button', { name: '主题' })).toHaveCount(0);
+  await expect(page.getByText('主题', { exact: true })).toBeVisible();
+});
+
 test('登录页无浏览器诊断且渲染凭据表单', async ({ page, diagnostics }) => {
   await mockConsole(page, { authenticated: false });
   const frontendRequests: string[] = [];

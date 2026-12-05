@@ -8,6 +8,8 @@ const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+const calendarDateFormatters = new Map<string, Intl.DateTimeFormat>();
+const clockTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 const integerFormatters = new Map<string, Intl.NumberFormat>();
 const decimal1Formatters = new Map<string, Intl.NumberFormat>();
 const decimal2Formatters = new Map<string, Intl.NumberFormat>();
@@ -22,6 +24,24 @@ function cached<T>(store: Map<string, T>, locale: string, create: () => T): T {
 
 function dateTimeFormatter(locale: string): Intl.DateTimeFormat {
   return cached(dateTimeFormatters, locale, () => new Intl.DateTimeFormat(locale, DATE_TIME_OPTIONS));
+}
+
+/** 按语言格式化日历日期 */
+export function formatCalendarDate(value: Date, locale: string): string {
+  return cached(
+    calendarDateFormatters,
+    locale,
+    () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }),
+  ).format(value);
+}
+
+/** 按语言格式化时钟时间 */
+export function formatClockTime(value: Date, locale: string): string {
+  return cached(
+    clockTimeFormatters,
+    locale,
+    () => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+  ).format(value);
 }
 
 function integerFormatter(locale: string): Intl.NumberFormat {

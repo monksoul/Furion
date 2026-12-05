@@ -34,9 +34,9 @@ export function AuditsTable({ entries, locale }: AuditsTableProps) {
         {
           key: 'timestampUtc',
           header: t('columnTime'),
-          width: pixel(170),
+          width: pixel(200),
           renderCell: (row) => (
-            <Text type="body" hasTabularNumbers>
+            <Text type="body" hasTabularNumbers maxLines={1}>
               {formatDateTime(String(row.timestampUtc ?? ''), locale)}
             </Text>
           ),

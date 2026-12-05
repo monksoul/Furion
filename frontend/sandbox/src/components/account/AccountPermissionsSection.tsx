@@ -1,14 +1,18 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
+import { AppDialog } from '@/components/common/AppDialog';
 import { PageSection } from '@/components/common/PageSection';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import type { Account } from '@/lib/api/schemas';
@@ -76,6 +80,8 @@ function CapabilityGroup({
 /** 权限与能力区块 */
 export function AccountPermissionsSection({ account }: AccountPermissionsSectionProps) {
   const t = useTranslations('account');
+  const common = useTranslations('common');
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const granted = ALL_CAPABILITIES.filter((capability) => account.capabilities[capability]).length;
   const [pluginsGroup, ...restGroups] = CAPABILITY_GROUPS;
 
@@ -91,64 +97,62 @@ export function AccountPermissionsSection({ account }: AccountPermissionsSection
         />
       </Section>
       <PageSection title={t('permissions')} description={t('permissionsDescription')}>
-        <VStack gap={4}>
+        <HStack gap={3} vAlign="center" justify="between" wrap="wrap">
           <Text type="supporting">{t('capabilitySummary', { granted, total: ALL_CAPABILITIES.length })}</Text>
+          <Button label={t('permissionsDetails')} variant="secondary" size="sm" onClick={() => setDetailsOpen(true)} />
+        </HStack>
+      </PageSection>
+      <AppDialog
+        isOpen={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        title={t('capabilities')}
+        subtitle={t('permissionSource')}
+        footer={
+          <HStack gap={2} justify="end">
+            <Button label={common('close')} variant="secondary" size="sm" onClick={() => setDetailsOpen(false)} />
+          </HStack>
+        }
+      >
+        <VStack gap={3}>
+          <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
+            {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
+            <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
+              {restGroups.map((group) => (
+                <CapabilityGroup key={group.key} group={group} account={account} t={t} />
+              ))}
+            </Grid>
+          </Grid>
           <Collapsible
             defaultIsOpen={false}
             trigger={
               <Text type="supporting" color="secondary">
-                {t('permissionsDetails')}
+                {t('rawPermissions')}
               </Text>
             }
           >
-            <VStack gap={4}>
-              <VStack gap={1}>
-                <Heading level={3}>{t('capabilities')}</Heading>
+            <VStack gap={2}>
+              {account.permissions.length === 0 ? (
                 <Text type="supporting" color="secondary">
-                  {t('permissionSource')}
+                  {t('noPermissionsDescription')}
                 </Text>
-              </VStack>
-              <Grid columns={{ minWidth: 340, max: 2, repeat: 'fit' }} gap={6} align="start">
-                {pluginsGroup !== undefined ? <CapabilityGroup group={pluginsGroup} account={account} t={t} /> : null}
-                <Grid columns={{ minWidth: 180, max: 2, repeat: 'fit' }} gap={4} align="start">
-                  {restGroups.map((group) => (
-                    <CapabilityGroup key={group.key} group={group} account={account} t={t} />
+              ) : (
+                <VStack gap={1}>
+                  {account.permissions.map((permission) => (
+                    <Text key={permission} type="code" wordBreak="break-all">
+                      {permission}
+                    </Text>
                   ))}
-                </Grid>
-              </Grid>
-              <Collapsible
-                defaultIsOpen={false}
-                trigger={
-                  <Text type="supporting" color="secondary">
-                    {t('rawPermissions')}
-                  </Text>
-                }
-              >
-                <VStack gap={2}>
-                  {account.permissions.length === 0 ? (
-                    <Text type="supporting" color="secondary">
-                      {t('noPermissionsDescription')}
-                    </Text>
-                  ) : (
-                    <VStack gap={1}>
-                      {account.permissions.map((permission) => (
-                        <Text key={permission} type="code" wordBreak="break-all">
-                          {permission}
-                        </Text>
-                      ))}
-                    </VStack>
-                  )}
-                  {account.permissions.includes('*') ? (
-                    <Text type="supporting" color="secondary">
-                      {t('wildcardPermissions')}
-                    </Text>
-                  ) : null}
                 </VStack>
-              </Collapsible>
+              )}
+              {account.permissions.includes('*') ? (
+                <Text type="supporting" color="secondary">
+                  {t('wildcardPermissions')}
+                </Text>
+              ) : null}
             </VStack>
           </Collapsible>
         </VStack>
-      </PageSection>
+      </AppDialog>
     </>
   );
 }

@@ -11,7 +11,6 @@ import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
-import { Link } from '@astryxdesign/core/Link';
 import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -19,6 +18,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { useAuthProviders } from '@/lib/api/hooks';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
+import { BaiqianSupport } from '@/components/common/BaiqianSupport';
 import { LoginSchema, loginErrorMessage, type LoginValues } from '@/components/account/login-model';
 import { useLoginSubmit } from '@/components/account/use-login-submit';
 import { readRememberedUsername } from '@/lib/auth/remembered-username';
@@ -167,12 +167,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
         width="100%"
       />
       <HStack gap={1} vAlign="center" justify="center" width="100%">
-        <Text type="supporting" color="secondary">
-          {t('auth.poweredBy')}
-        </Text>
-        <Link href="https://baiqian.com" target="_blank" rel="noopener noreferrer" label="baiqian" isStandalone>
-          <img src="../../baiqian.svg" alt="" width={51} height={16} draggable={false} decoding="async" />
-        </Link>
+        <BaiqianSupport />
       </HStack>
     </VStack>
   );

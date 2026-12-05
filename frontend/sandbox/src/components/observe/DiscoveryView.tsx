@@ -202,7 +202,11 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
                     key: 'declarationKind',
                     header: t('discoveryDeclaration'),
                     width: pixel(120),
-                    renderCell: (row) => declarationLabel(String(row.declarationKind ?? '')),
+                    renderCell: (row) => (
+                      <Text type="body" maxLines={1}>
+                        {declarationLabel(String(row.declarationKind ?? ''))}
+                      </Text>
+                    ),
                   },
                   {
                     key: 'status',
@@ -232,9 +236,9 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
                   {
                     key: 'timestampUtc',
                     header: t('discoveryTime'),
-                    width: pixel(180),
+                    width: pixel(200),
                     renderCell: (row) => (
-                      <Text type="body" hasTabularNumbers>
+                      <Text type="body" hasTabularNumbers maxLines={1}>
                         {formatDateTime(String(row.timestampUtc ?? ''), locale)}
                       </Text>
                     ),

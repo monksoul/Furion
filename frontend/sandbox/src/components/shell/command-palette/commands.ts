@@ -49,8 +49,6 @@ export interface CommandPermissions {
 export interface CommandActions {
   /** 跳转控制台路径 */
   go: (path: string) => void;
-  /** 切换主题 */
-  toggleTheme: () => void;
   /** 切换语言 */
   switchLanguage: () => void;
   /** 刷新全部数据 */
@@ -229,16 +227,6 @@ export function buildCommands({
     }
   }
 
-  list.push({
-    id: 'toggle-theme',
-    label: t('toggleTheme'),
-    auxiliaryData: {
-      group: actGroup,
-      icon: 'act',
-      keywords: ['theme', 'dark', 'light'],
-      run: actions.toggleTheme,
-    },
-  });
   list.push({
     id: 'switch-language',
     label: t('switchLanguage'),

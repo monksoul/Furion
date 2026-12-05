@@ -45,9 +45,9 @@ export function LogsTable({ items, paging, locale, onSelect }: LogsTableProps) {
         {
           key: 'timestampUtc',
           header: t('logTime'),
-          width: pixel(180),
+          width: pixel(200),
           renderCell: (row) => (
-            <Text type="body" hasTabularNumbers>
+            <Text type="body" hasTabularNumbers maxLines={1}>
               {formatDateTime(String(row.timestampUtc ?? ''), locale)}
             </Text>
           ),

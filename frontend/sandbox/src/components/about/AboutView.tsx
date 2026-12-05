@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { Grid } from '@astryxdesign/core/Grid';
+import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { PageLayout } from '@/components/common/PageLayout';
+import { BaiqianSupport } from '@/components/common/BaiqianSupport';
 import { AboutProductSection } from '@/components/about/AboutProductSection';
 import { AboutVersionsSection } from '@/components/about/AboutVersionsSection';
 import { AboutResourcesSection } from '@/components/about/AboutResourcesSection';
@@ -20,6 +22,9 @@ export function AboutView() {
           <AboutVersionsSection />
           <AboutResourcesSection />
         </Grid>
+        <HStack justify="center" width="100%" paddingBlock={4}>
+          <BaiqianSupport />
+        </HStack>
       </VStack>
     </PageLayout>
   );

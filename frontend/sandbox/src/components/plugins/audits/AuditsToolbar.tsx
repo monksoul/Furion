@@ -8,13 +8,13 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { Selector } from '@astryxdesign/core/Selector';
 
 /** 审计读取条数可选项 */
-export const AUDIT_LIMITS = [50, 100, 200, 500] as const;
+export const AUDIT_LIMITS = [20, 50, 100, 200, 500] as const;
 
 /** 审计读取条数类型 */
 export type AuditLimit = (typeof AUDIT_LIMITS)[number];
 
-/** 默认读取条数 100 */
-export const DEFAULT_AUDIT_LIMIT: AuditLimit = 100;
+/** 默认读取条数 20 */
+export const DEFAULT_AUDIT_LIMIT: AuditLimit = 20;
 
 /** 审计工具栏属性 */
 export interface AuditsToolbarProps {

@@ -62,7 +62,7 @@ describe('插件审计视图', () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it('默认读取 100 条，本地化结果并说明状态码口径', async () => {
+  it('默认读取 20 条，本地化结果并说明状态码口径', async () => {
     const requested = stubApi([{ path: '/plugins/audits', body: AUDITS }]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
@@ -72,7 +72,7 @@ describe('插件审计视图', () => {
     expect(screen.getByText('500')).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.audits.statusNote)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.audits.retentionNote)).toBeInTheDocument();
-    expect(requested.some((url) => url.includes('/plugins/audits') && url.includes('limit=100'))).toBe(true);
+    expect(requested.some((url) => url.includes('/plugins/audits') && url.includes('limit=20'))).toBe(true);
     expect(screen.getByRole('button', { name: zhCN.plugins.audits.copyRequestId })).toBeInTheDocument();
   });
 
@@ -84,12 +84,12 @@ describe('插件审计视图', () => {
     await waitFor(() => expect(requested.some((url) => url.includes('limit=500'))).toBe(true));
   });
 
-  it('非法读取条数回到默认 100', async () => {
+  it('非法读取条数回到默认 20', async () => {
     queryState.params = new URLSearchParams('limit=7');
     const requested = stubApi([{ path: '/plugins/audits', body: [] }]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    await waitFor(() => expect(requested.some((url) => url.includes('limit=100'))).toBe(true));
+    await waitFor(() => expect(requested.some((url) => url.includes('limit=20'))).toBe(true));
   });
 
   it('空审计说明只保留最近一段', async () => {

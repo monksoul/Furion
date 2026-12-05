@@ -45,9 +45,9 @@ export function EventsTable({ items, paging, locale, onSelect }: EventsTableProp
         {
           key: 'timestampUtc',
           header: t('eventTime'),
-          width: pixel(180),
+          width: pixel(200),
           renderCell: (row) => (
-            <Text type="body" hasTabularNumbers>
+            <Text type="body" hasTabularNumbers maxLines={1}>
               {formatDateTime(String(row.timestampUtc ?? ''), locale)}
             </Text>
           ),

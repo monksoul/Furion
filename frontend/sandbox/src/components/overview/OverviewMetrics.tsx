@@ -55,7 +55,7 @@ export function OverviewMetrics({ locale }: OverviewMetricsProps) {
           label={t('enabled')}
           value={formatNumber(enabled, locale)}
           hint={t('enabledHint')}
-          icon={<Icon icon={Activity} size="sm" color="success" />}
+          icon={<Icon icon={Activity} size="sm" color={enabled > 0 ? 'success' : 'secondary'} />}
         />
         <MetricTile
           label={t('disabled')}
@@ -67,7 +67,7 @@ export function OverviewMetrics({ locale }: OverviewMetricsProps) {
           label={t('failed')}
           value={formatNumber(failed, locale)}
           hint={failed > 0 ? t('failedHint', { count: failed }) : t('noFailureHint')}
-          icon={<Icon icon={AlertTriangle} size="sm" color={failed > 0 ? 'warning' : 'success'} />}
+          icon={<Icon icon={AlertTriangle} size="sm" color={failed > 0 ? 'error' : 'secondary'} />}
         />
       </Grid>
     </AsyncSection>

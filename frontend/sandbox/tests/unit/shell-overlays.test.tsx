@@ -413,7 +413,7 @@ describe('外壳顶栏与一级导航', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('顶栏显示产品名与免费标签，并提供命令、刷新、主题、语言与账户控制', async () => {
+  it('顶栏显示产品名与免费标签，并提供命令、刷新、语言与账户控制', async () => {
     renderWithIntl(
       <LocationProvider>
         <CommandBar locale="zh-CN" />
@@ -426,12 +426,12 @@ describe('外壳顶栏与一级导航', () => {
     expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.search })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.common.refresh })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: zhCN.commandBar.theme })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.commandBar.theme })).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.language })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: zhCN.plugins.attention.title + ' 1' })).toBeInTheDocument();
   });
 
-  it('窄屏保留命令入口与产品名，主题、语言与刷新收进账户菜单', async () => {
+  it('窄屏保留命令入口与产品名，语言与刷新收进账户菜单', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
       media: query,
@@ -453,10 +453,11 @@ describe('外壳顶栏与一级导航', () => {
     expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.search })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.commandBar.theme })).toBeNull();
+    expect(screen.queryByRole('button', { name: zhCN.commandBar.language })).toBeNull();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Furion Admin' }));
     expect(await screen.findByRole('menuitem', { name: zhCN.common.refresh })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: zhCN.commandBar.themeLight })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: zhCN.commandBar.themeLight })).toBeNull();
     expect(screen.getByRole('menuitem', { name: zhCN.commandBar.languageEn })).toBeInTheDocument();
   });
 

@@ -5,6 +5,7 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useSession } from '@/stores/session';
 import { PageLayout } from '@/components/common/PageLayout';
+import { LiveClock } from '@/components/common/LiveClock';
 import { AttentionQueue } from '@/components/overview/AttentionQueue';
 import { OverviewHero } from '@/components/overview/OverviewHero';
 import { HealthSnapshot } from '@/components/overview/HealthSnapshot';
@@ -26,7 +27,12 @@ export function OverviewView({ locale }: OverviewViewProps) {
   const canObserve = account?.capabilities.observabilityView === true;
 
   return (
-    <PageLayout title={t('title')} description={t('subtitle')} isContentScrollable>
+    <PageLayout
+      title={t('title')}
+      description={t('subtitle')}
+      actions={<LiveClock locale={locale} />}
+      isContentScrollable
+    >
       <VStack gap={0}>
         {canPlugins ? <OverviewHero locale={locale} /> : null}
         {canPlugins || canHealth ? <AttentionQueue locale={locale} /> : null}

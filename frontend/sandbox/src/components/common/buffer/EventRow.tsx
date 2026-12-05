@@ -64,7 +64,7 @@ export function EventFeedRow({ event, locale, hostLabel }: EventFeedRowProps) {
       label={<Text maxLines={1}>{event.message}</Text>}
       description={event.eventType + ' · ' + eventSubject(event, hostLabel)}
       endContent={
-        <Text type="supporting" hasTabularNumbers>
+        <Text type="supporting" hasTabularNumbers maxLines={1}>
           {formatDateTime(event.timestampUtc, locale)}
         </Text>
       }

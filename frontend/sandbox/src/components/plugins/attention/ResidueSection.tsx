@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -51,7 +51,7 @@ export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionPr
         <EmptyState
           title={t('noResidue')}
           description={t('noResidueScopeDescription')}
-          icon={<Icon icon={CheckCircle2} size="lg" color="warning" />}
+          icon={<Icon icon={AlertTriangle} size="lg" color="warning" />}
           isCompact
         />
       }

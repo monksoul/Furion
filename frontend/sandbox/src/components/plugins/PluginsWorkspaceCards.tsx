@@ -81,7 +81,7 @@ export function PluginCountsCard({ plugins, rows }: PluginCountsCardProps) {
             label={t('workspace.failed')}
             value={failed}
             hint={t('workspace.failedHint')}
-            icon={<Icon icon={AlertTriangle} size="sm" color={failed > 0 ? 'warning' : 'secondary'} />}
+            icon={<Icon icon={AlertTriangle} size="sm" color={failed > 0 ? 'error' : 'secondary'} />}
           />
         </Grid>
       </AsyncSection>
@@ -148,7 +148,7 @@ export function PluginAttentionCard({ attention, locale }: PluginAttentionCardPr
             <ListItem
               label={t('workspace.health')}
               description={t('workspace.healthDescription')}
-              startContent={<Icon icon={AlertTriangle} size="sm" color={healthCount > 0 ? 'error' : 'secondary'} />}
+              startContent={<Icon icon={AlertTriangle} size="sm" color={healthCount > 0 ? 'warning' : 'secondary'} />}
               endContent={<Badge variant={healthCount > 0 ? 'warning' : 'neutral'} label={String(healthCount)} />}
               onClick={goAttention}
             />
@@ -217,7 +217,7 @@ export function PluginQuickActionsCard({ locale }: PluginQuickActionsCardProps) 
           <ListItem
             label={t('trustedAuthors')}
             description={t('trust.description')}
-            startContent={<Icon icon={BadgeCheck} size="sm" color="secondary" />}
+            startContent={<Icon icon={BadgeCheck} size="sm" color="accent" />}
             endContent={<Icon icon={ArrowRight} size="sm" color="secondary" />}
             onClick={() => goToQueryUrl(consoleHref(base, locale, 'plugins?view=trusted-authors'))}
           />
@@ -226,7 +226,7 @@ export function PluginQuickActionsCard({ locale }: PluginQuickActionsCardProps) 
           <ListItem
             label={t('workspace.openObserve')}
             description={t('workspace.openObserveDescription')}
-            startContent={<Icon icon={ArrowRight} size="sm" color="secondary" />}
+            startContent={<Icon icon={Activity} size="sm" color="accent" />}
             endContent={<Icon icon={ArrowRight} size="sm" color="secondary" />}
             onClick={() => goToQueryUrl(consoleHref(base, locale, 'observe?view=events'))}
           />

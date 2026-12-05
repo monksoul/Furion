@@ -18,7 +18,6 @@ import { useUi } from '@/stores/ui';
 import { useTasks, activeTaskCount } from '@/stores/tasks';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
 import { CountButton } from '@/components/shell/command-bar/CountButton';
-import { ThemeMenu } from '@/components/shell/command-bar/ThemeMenu';
 import { LanguageMenu } from '@/components/shell/command-bar/LanguageMenu';
 import { UserMenu } from '@/components/shell/command-bar/UserMenu';
 import { useWideLayout } from '@/components/shell/command-bar/use-wide-layout';
@@ -88,7 +87,6 @@ export function CommandBar({ locale }: CommandBarProps) {
               onClick={refreshAll}
             />
           ) : null}
-          {wide ? <ThemeMenu /> : null}
           {wide ? <LanguageMenu locale={locale} /> : null}
           <CountButton
             label={attentionT('title')}
