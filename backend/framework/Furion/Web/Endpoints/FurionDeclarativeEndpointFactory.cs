@@ -18,8 +18,7 @@ namespace Furion.Web.Endpoints;
 /// </summary>
 /// <remarks>
 /// 参数绑定与路径模板写法同宿主 Minimal API。
-/// 声明匿名按匿名放行，声明权限或插件互调约束注入 <see cref="FurionDefaults.FurionPolicyName" /> 策略。
-/// 其余端点由宿主 <see cref="AuthorizationOptions.FallbackPolicy" /> 决定。
+/// 声明匿名按匿名放行，其余端点一律挂 <see cref="FurionDefaults.FurionPolicyName" /> 策略要求登录。
 /// </remarks>
 internal static class FurionDeclarativeEndpointFactory
 {
@@ -69,7 +68,7 @@ internal static class FurionDeclarativeEndpointFactory
         {
             builder.Metadata.Add(new AllowAnonymousAttribute());
         }
-        else if (permission is not null || declaration.InteropOnly || declaration.InteropCallers.Count > 0)
+        else
         {
             builder.Metadata.Add(new AuthorizeAttribute { Policy = FurionDefaults.FurionPolicyName });
         }

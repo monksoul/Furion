@@ -33,6 +33,7 @@ interface AttentionDrawerProps {
 export function AttentionDrawer({ locale }: AttentionDrawerProps) {
   const t = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');
+  const common = useTranslations('common');
   const base = useAdminBase(locale);
   const open = useUi((state) => state.attentionOpen);
   const setOpen = useUi((state) => state.setAttentionOpen);
@@ -135,7 +136,7 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
           }
           footer={
             <LayoutFooter>
-              <Button label={t('openPlugins')} variant="secondary" size="sm" onClick={openPlugins} />
+              <Button label={common('openPlugins')} variant="secondary" size="sm" onClick={openPlugins} />
             </LayoutFooter>
           }
         />

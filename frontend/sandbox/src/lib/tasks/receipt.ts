@@ -170,7 +170,7 @@ export function buildLifecycleReceipt(kind: 'enable' | 'disable' | 'reload' | 'u
     return receipt('accepted', 'task.receipt.disableUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
   }
   if (state === 'failed') {
-    return receipt('failed', 'task.receipt.reloadFailed', { nextStepKey: 'task.receipt.checkEvents', detail: failedDetail });
+    return receipt('failed', 'errors.reloadFailed.message', { nextStepKey: 'task.receipt.checkEvents', detail: failedDetail });
   }
   const pending = restartOf(evidence, ['unload']);
   if (pending !== null) {

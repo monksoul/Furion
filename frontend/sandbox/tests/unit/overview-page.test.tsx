@@ -122,7 +122,7 @@ describe('总览页', () => {
     expect(screen.getByText(zhCN.overview.activityEmpty)).toBeInTheDocument();
     expect(screen.getByText(zhCN.overview.activityEmptyDescription)).toBeInTheDocument();
     expect(screen.getByText(zhCN.overview.installPlugin)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.overview.openPlugins)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.common.openPlugins)).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.restart)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.plugins.workspace.openObserve)).not.toBeInTheDocument();
     expect(screen.queryByText('宿主处理请求时出错。')).not.toBeInTheDocument();
@@ -196,7 +196,7 @@ describe('总览页', () => {
     stubApi(routes());
     renderWithIntl(<OverviewView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.overview.openPlugins)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.common.openPlugins)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.overview.installPlugin)).not.toBeInTheDocument();
     expect(screen.queryByText(zhCN.runtime.restart)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: zhCN.overview.activityTitle })).not.toBeInTheDocument();

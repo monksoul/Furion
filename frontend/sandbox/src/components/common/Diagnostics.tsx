@@ -25,7 +25,7 @@ export function Diagnostics({ error }: DiagnosticsProps) {
   return (
     <HStack gap={2} vAlign="center" wrap="wrap">
       {error.code !== null ? <Code>{error.code}</Code> : null}
-      {error.traceId !== null ? <Code>trace: {error.traceId}</Code> : null}
+      {error.traceId !== null ? <Code>{t('traceId')}: {error.traceId}</Code> : null}
       <CopyButton text={parts.join('\n')} label={t('copyDiagnostics')} />
       <Text type="supporting" color="secondary">{t('diagnostics')}</Text>
     </HStack>

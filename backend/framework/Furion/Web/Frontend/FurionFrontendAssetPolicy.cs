@@ -19,7 +19,8 @@ internal static class FurionFrontendAssetPolicy
     /// </summary>
     private static readonly FrozenSet<string> s_deniedAssetExtensions = new[]
     {
-        ".map", ".pdb", ".xml", ".config", ".log", ".csproj", ".user", ".env", ".db", ".sqlite", ".nupkg", ".snupkg"
+        ".map", ".pdb", ".xml", ".config", ".log", ".csproj", ".user", ".env", ".db", ".sqlite", ".nupkg", ".snupkg",
+        ".pem", ".key", ".pfx", ".p12"
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -40,6 +41,7 @@ internal static class FurionFrontendAssetPolicy
     /// </summary>
     /// <remarks>
     /// 以 .env 或 appsettings 开头、以 .deps.json 结尾的文件名同样拒绝。
+    /// 以点开头的文件与密钥、证书文件一律拒绝。
     /// </remarks>
     /// <param name="assetPath">逻辑资源路径</param>
     /// <returns>不外发时返回真</returns>
@@ -48,7 +50,8 @@ internal static class FurionFrontendAssetPolicy
         var fileName = Path.GetFileName(assetPath);
         if (fileName.StartsWith(".env", StringComparison.OrdinalIgnoreCase)
             || fileName.StartsWith("appsettings", StringComparison.OrdinalIgnoreCase)
-            || fileName.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase))
+            || fileName.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase)
+            || fileName.StartsWith(".", StringComparison.Ordinal))
         {
             return true;
         }

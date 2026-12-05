@@ -38,6 +38,7 @@ internal static partial class FurionSandboxRedaction
     /// </summary>
     /// <remarks>
     /// 空文本原样返回，结构不变，只替换敏感值。
+    /// 匹配超时时整条返回 <c>[redacted]</c>，不回显未脱敏文本。
     /// </remarks>
     /// <param name="text">待回显文本</param>
     /// <returns>脱敏后的文本</returns>
@@ -48,7 +49,14 @@ internal static partial class FurionSandboxRedaction
             return text;
         }
 
-        var redacted = BearerToken().Replace(text, "${scheme} " + Placeholder);
-        return SensitiveKeyValue().Replace(redacted, "${key}" + Placeholder);
+        try
+        {
+            var redacted = BearerToken().Replace(text, "${scheme} " + Placeholder);
+            return SensitiveKeyValue().Replace(redacted, "${key}" + Placeholder);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return Placeholder;
+        }
     }
 }

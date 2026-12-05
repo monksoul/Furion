@@ -584,7 +584,7 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
-    /// 验证匿名端点放行、受保护端点经原生策略挑战
+    /// 验证匿名端点放行、受保护端点要求登录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -702,23 +702,22 @@ public sealed class FurionDeclarativeEndpointTests
     private static RouteEndpoint Compile(string pluginId, string path, string handler, string? permission = null, bool anonymous = false) => FurionDeclarativeEndpointFactory.Create(pluginId, new FurionPluginEndpoint { Method = "GET", Path = path, Handler = handler, Permission = permission, Anonymous = anonymous }, typeof(RouteFixtures).Assembly, new ServiceCollection().BuildServiceProvider());
 
     /// <summary>
-    /// 验证未标注权限且未声明匿名的端点默认可达
+    /// 验证显式声明不匿名的端点要求登录
     /// </summary>
     /// <remarks>
-    /// 未配置 <see cref="Microsoft.AspNetCore.Authorization.AuthorizationOptions.FallbackPolicy" /> 时放行未标注端点。
-    /// 声明式端点默认不注入 Furion 策略。
+    /// 未配置 <see cref="Microsoft.AspNetCore.Authorization.AuthorizationOptions.FallbackPolicy" /> 时仍拒绝显式声明不匿名的端点。
+    /// 声明式端点未声明匿名一律挂 <c>Furion</c> 策略，未声明 <c>anonymous</c> 的清单在装包期被拒绝。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Declarative_UnannotatedEndpoint_WithoutFallbackPolicy_IsReachable(CancellationToken cancellationToken)
+    public async Task Declarative_AnonymousFalseEndpoint_WithoutFallbackPolicy_RequiresLogin(CancellationToken cancellationToken)
     {
         using var app = await BootAsync([("demo", "/plain-open", "RouteFixtures:EchoString", null, false)], cancellationToken: cancellationToken);
         using var client = new HttpClient();
 
         using var response = await client.GetAsync(app.Urls.First() + "/furion/demo/plain-open?value=hi", cancellationToken);
 
-        await Assert.That((int)response.StatusCode).IsEqualTo(StatusCodes.Status200OK);
-        await Assert.That(await response.Content.ReadAsStringAsync(cancellationToken)).IsEqualTo("hi");
+        await Assert.That((int)response.StatusCode).IsEqualTo(StatusCodes.Status401Unauthorized);
     }
 
     /// <summary>

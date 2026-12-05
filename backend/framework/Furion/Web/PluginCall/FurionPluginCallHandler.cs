@@ -11,7 +11,7 @@ namespace Furion.Web.PluginCall;
 /// </summary>
 /// <remarks>
 /// 调用方按标准 HTTP 客户端语义使用。
-/// 请求地址必须落在目标插件的公开前缀内，绝对地址只取相对路径，越界失败。
+/// 请求地址必须落在目标插件的公开前缀内，绝对地址只取相对路径与查询串，越界失败。
 /// </remarks>
 /// <param name="owner">互调客户端</param>
 /// <param name="targetPluginId">目标插件标识</param>
@@ -100,10 +100,10 @@ internal sealed class FurionPluginCallHandler(
     }
 
     /// <summary>
-    /// 解析相对目标前缀的请求路径
+    /// 解析相对目标前缀的请求目标
     /// </summary>
     /// <param name="requestUri">请求地址</param>
-    /// <returns>相对路径</returns>
+    /// <returns>相对路径与查询串</returns>
     /// <exception cref="ArgumentException">请求地址为空，或不在目标插件前缀内时抛出</exception>
     private string ResolveRelativePath(Uri? requestUri)
     {
@@ -115,10 +115,10 @@ internal sealed class FurionPluginCallHandler(
     }
 
     /// <summary>
-    /// 从绝对地址取相对目标前缀的路径
+    /// 从绝对地址取相对目标前缀的路径与查询串
     /// </summary>
     /// <param name="uri">绝对地址</param>
-    /// <returns>相对路径</returns>
+    /// <returns>相对路径与查询串</returns>
     /// <exception cref="ArgumentException">地址不在目标插件前缀内时抛出</exception>
     private string ResolveFromAbsolute(Uri uri)
     {
@@ -129,6 +129,6 @@ internal sealed class FurionPluginCallHandler(
             throw new ArgumentException("Invalid relative path.", "path");
         }
 
-        return uri.AbsolutePath[scopePath.Length..].TrimStart('/');
+        return uri.AbsolutePath[scopePath.Length..].TrimStart('/') + uri.Query;
     }
 }

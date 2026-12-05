@@ -298,7 +298,7 @@ describe('待处理抽屉动作分发', () => {
     useUi.setState({ attentionOpen: true });
     renderWithIntl(<AttentionDrawer locale="zh-CN" />);
 
-    await userEvent.click(await screen.findByRole('button', { name: zhCN.attention.openPlugins }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.common.openPlugins }));
 
     expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/plugins/');
     expect(useUi.getState().attentionOpen).toBe(false);

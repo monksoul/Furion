@@ -82,6 +82,42 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
+    /// 验证服务端错误写操作落 <c>Faulted</c> 结果
+    /// </summary>
+    /// <remarks>
+    /// 5xx 按失败结果记录，不归拒绝。
+    /// </remarks>
+    [Test]
+    public async Task ServerErrorManagementWrite_WritesFaultedAudit()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            var actionContext = CreateActionContext(context);
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object())
+            {
+                Result = new ObjectResult(null) { StatusCode = StatusCodes.Status500InternalServerError }
+            };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1).Because("a server error on a management write must be persisted");
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.FaultedOutcome)
+                .Because("a 5xx response is a fault, not a denial.");
+            await Assert.That(entries[0].StatusCode).IsEqualTo(StatusCodes.Status500InternalServerError);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 验证 GET 请求不落管理审计
     /// </summary>
     [Test]

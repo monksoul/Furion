@@ -252,7 +252,7 @@ describe('插件详情运行状态条', () => {
 
     expect(await screen.findByRole('heading', { name: zhCN.plugins.runtimeTitle })).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.reasonUpgrade)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.runtimeNextRestart)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.attention.nextRestartDisable)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.runtimeNextCleanup)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.runtimeNextResidueClean)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();

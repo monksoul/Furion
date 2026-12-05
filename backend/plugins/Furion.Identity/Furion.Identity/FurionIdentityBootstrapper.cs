@@ -69,7 +69,7 @@ internal sealed class FurionIdentityBootstrapper(
     /// </summary>
     /// <remarks>
     /// 多进程同时启动时串行进入引导。
-    /// 锁文件常驻数据目录，零字节，不删除。
+    /// 锁文件位于数据目录，零字节，释放时删除。
     /// </remarks>
     private const string BootstrapLockFileName = "identity-bootstrap.lock";
 
@@ -143,7 +143,7 @@ internal sealed class FurionIdentityBootstrapper(
     /// 获取首次引导的数据目录互斥锁
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>释放时关闭锁文件的句柄</returns>
+    /// <returns>释放时关闭并删除锁文件的句柄</returns>
     /// <exception cref="InvalidOperationException">等待超时仍拿不到锁时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌已触发时抛出</exception>
     private async Task<BootstrapLock> AcquireBootstrapLockAsync(CancellationToken cancellationToken)
@@ -162,7 +162,7 @@ internal sealed class FurionIdentityBootstrapper(
                     Access = FileAccess.ReadWrite,
                     Share = FileShare.None
                 });
-                return new BootstrapLock(stream);
+                return new BootstrapLock(stream, path);
             }
             catch (IOException exception) when (_timeProvider.GetUtcNow() < deadline)
             {
@@ -626,15 +626,25 @@ internal sealed class FurionIdentityBootstrapper(
     /// 引导期数据目录互斥锁句柄
     /// </summary>
     /// <remarks>
-    /// 释放时关闭锁文件，锁随之释放。
+    /// 释放时关闭并删除锁文件，删除失败时忽略。
     /// </remarks>
     /// <param name="stream">独占打开的锁文件</param>
-    private sealed class BootstrapLock(FileStream stream) : IAsyncDisposable
+    /// <param name="path">锁文件路径</param>
+    private sealed class BootstrapLock(FileStream stream, string path) : IAsyncDisposable
     {
         /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
             stream.Dispose();
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _ = exception;
+            }
+
             return ValueTask.CompletedTask;
         }
     }

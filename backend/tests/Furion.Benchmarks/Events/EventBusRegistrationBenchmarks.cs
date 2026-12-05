@@ -41,6 +41,16 @@ public class EventBusRegistrationBenchmarks
     public void Setup() => _bus = new FurionEventBus(NullLogger<FurionEventBus>.Instance);
 
     /// <summary>
+    /// 释放订阅句柄并清空事件登记
+    /// </summary>
+    [IterationSetup]
+    public void ResetSubscriptions()
+    {
+        DisposeHandles();
+        _bus.RemoveAllAsync("bench-registration").GetAwaiter().GetResult();
+    }
+
+    /// <summary>
     /// 登记指定数量的订阅
     /// </summary>
     /// <returns>登记后的订阅数</returns>
@@ -62,12 +72,21 @@ public class EventBusRegistrationBenchmarks
     [GlobalCleanup]
     public void Cleanup()
     {
+        DisposeHandles();
+        _bus.RemoveAllAsync("bench-registration").GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    /// 释放句柄并清空列表
+    /// </summary>
+    private void DisposeHandles()
+    {
         foreach (var handle in _handles)
         {
             handle.Dispose();
         }
 
-        _bus.RemoveAllAsync("bench-registration").GetAwaiter().GetResult();
+        _handles = [];
     }
 
     /// <summary>

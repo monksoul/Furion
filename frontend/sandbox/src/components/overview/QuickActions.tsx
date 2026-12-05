@@ -46,6 +46,7 @@ function ActionRow({ icon, title, description, onAction }: ActionRowProps) {
 /** 快捷操作面板 */
 export function QuickActions({ locale }: QuickActionsProps) {
   const t = useTranslations('overview');
+  const common = useTranslations('common');
   const runtimeT = useTranslations('runtime');
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
@@ -69,7 +70,7 @@ export function QuickActions({ locale }: QuickActionsProps) {
           {canPlugins ? (
             <ActionRow
               icon={LayoutGrid}
-              title={t('openPlugins')}
+              title={common('openPlugins')}
               description={t('openPluginsDescription')}
               onAction={() => goToQueryUrl(consoleHref(base, locale, 'plugins'))}
             />

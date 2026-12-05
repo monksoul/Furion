@@ -33,7 +33,7 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
       count={endpoints.length}
     >
       {endpoints.length === 0 ? (
-        <EmptyState title={t('noEndpoints')} description={t('noEndpointsDescription')} icon={<Icon icon={Link2} size="lg" color="secondary" />} isCompact />
+        <EmptyState title={t('noEndpoints')} icon={<Icon icon={Link2} size="lg" color="secondary" />} isCompact />
       ) : desktop ? (
         <Table
           data={endpoints}

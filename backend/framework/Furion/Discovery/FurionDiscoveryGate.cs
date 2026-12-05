@@ -110,42 +110,42 @@ internal sealed class FurionDiscoveryGate
         }
         catch (TimeoutException)
         {
-            if (!waiter.TrySetCanceled())
+            lock (_sync)
             {
-                return true;
-            }
+                if (!waiter.TrySetCanceled())
+                {
+                    return true;
+                }
 
-            RemoveQueuedWaiter(queue, waiter, exclusive);
-            return false;
+                RemoveQueuedWaiterCore(queue, waiter, exclusive);
+                return false;
+            }
         }
     }
 
     /// <summary>
-    /// 把超时的等待项移出队列
+    /// 在锁内把超时的等待项移出队列
     /// </summary>
     /// <param name="queue">等待项所属的队列</param>
     /// <param name="waiter">超时的等待项</param>
     /// <param name="exclusive">是否为独占闸等待项</param>
-    private void RemoveQueuedWaiter(Queue<TaskCompletionSource<bool>> queue, TaskCompletionSource<bool> waiter, bool exclusive)
+    private void RemoveQueuedWaiterCore(Queue<TaskCompletionSource<bool>> queue, TaskCompletionSource<bool> waiter, bool exclusive)
     {
-        lock (_sync)
+        if (!queue.Contains(waiter))
         {
-            if (!queue.Contains(waiter))
-            {
-                return;
-            }
+            return;
+        }
 
-            var remaining = queue.Where(item => !ReferenceEquals(item, waiter)).ToArray();
-            queue.Clear();
-            foreach (var item in remaining)
-            {
-                queue.Enqueue(item);
-            }
+        var remaining = queue.Where(item => !ReferenceEquals(item, waiter)).ToArray();
+        queue.Clear();
+        foreach (var item in remaining)
+        {
+            queue.Enqueue(item);
+        }
 
-            if (exclusive)
-            {
-                _exclusivePending = queue.Count > 0;
-            }
+        if (exclusive)
+        {
+            _exclusivePending = queue.Count > 0;
         }
     }
 

@@ -11,13 +11,13 @@ namespace Furion.Tests;
 /// 插件前端静态资源暴露面的测试集合
 /// </summary>
 /// <remarks>
-/// 前端目录匿名可读，但构建残留与部署配置一律不外发。
+/// 前端目录匿名可读，但构建残留、部署配置、密钥证书与点开头文件一律不外发。
 /// 插件把编译输出整目录拷进前端目录时，这些文件同样不该被下载。
 /// </remarks>
 public sealed class FurionPluginFrontendAssetSurfaceTests
 {
     /// <summary>
-    /// 验证构建残留、符号、文档与部署配置一律不外发
+    /// 验证构建残留、部署配置、密钥证书与点开头文件一律不外发
     /// </summary>
     /// <param name="assetPath">逻辑资源路径</param>
     [Test]
@@ -31,9 +31,14 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
     [Arguments("MyPlugin.csproj.user")]
     [Arguments(".env")]
     [Arguments(".env.local")]
+    [Arguments(".gitignore")]
     [Arguments("appsettings.json")]
     [Arguments("appsettings.Production.json")]
     [Arguments("MyPlugin.deps.json")]
+    [Arguments("certs/server.pem")]
+    [Arguments("certs/server.key")]
+    [Arguments("certs/site.pfx")]
+    [Arguments("certs/site.p12")]
     public async Task IsDeniedAsset_RejectsBuildResidueAndConfiguration(string assetPath) =>
         await Assert.That(FurionFrontendAssetPolicy.IsDeniedAsset(assetPath)).IsTrue().Because($"'{assetPath}' must not be downloadable anonymously.");
 

@@ -152,7 +152,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
         width="100%"
       />
       <HStack gap={1} vAlign="center" justify="center" width="100%">
-        <Text type="supporting" color="secondary">Powered by</Text>
+        <Text type="supporting" color="secondary">{t('auth.poweredBy')}</Text>
         <Link href="https://baiqian.com" target="_blank" rel="noopener noreferrer" label="baiqian" isStandalone>
           <img src="../../baiqian.svg" alt="" width={51} height={16} draggable={false} decoding="async" />
         </Link>

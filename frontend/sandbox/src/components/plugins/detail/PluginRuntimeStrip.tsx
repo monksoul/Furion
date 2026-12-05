@@ -65,15 +65,21 @@ function RuntimeItem({ label, statusLabel, tone, nextStep, note, action }: Runti
   );
 }
 
-/** 返回残留状态的下一步文案键 */
-function residueNextStepKey(status: string, staleBackup: boolean): string {
-  if (staleBackup) return 'runtimeNextResidueStaleBackup';
+/** 返回残留状态的下一步文案 */
+function residueNextStep(
+  status: string,
+  staleBackup: boolean,
+  t: ReturnType<typeof useTranslations>,
+  attentionT: ReturnType<typeof useTranslations>,
+  rootAttentionT: ReturnType<typeof useTranslations>
+): string {
+  if (staleBackup) return t('runtimeNextResidueStaleBackup');
   switch (status) {
-    case 'restart-pending': return 'runtimeNextResidueRestart';
-    case 'leak-suspected': return 'runtimeNextResidueLeak';
-    case 'clean': return 'runtimeNextResidueClean';
-    case 'no-load-context': return 'runtimeNextResidueNoLoadContext';
-    default: return 'runtimeNextResidueUnknown';
+    case 'restart-pending': return rootAttentionT('nextResidueRestartPending');
+    case 'leak-suspected': return t('runtimeNextResidueLeak');
+    case 'clean': return t('runtimeNextResidueClean');
+    case 'no-load-context': return attentionT('residueMeaningNoLoadContext');
+    default: return t('runtimeNextResidueUnknown');
   }
 }
 
@@ -81,6 +87,7 @@ function residueNextStepKey(status: string, staleBackup: boolean): string {
 export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStripProps) {
   const t = useTranslations('plugins');
   const attentionT = useTranslations('plugins.attention');
+  const rootAttentionT = useTranslations('attention');
   const runtimeT = useTranslations('runtime');
   const healthLabel = useHealthLabel();
   const base = useAdminBase(locale);
@@ -154,7 +161,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 statusLabel={attentionT(restartReasonKey(restart.reason))}
                 tone="warning"
                 note={restart.version}
-                nextStep={t('runtimeNextRestart') + (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))}
+                nextStep={rootAttentionT('nextRestartDisable') + (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))}
               />
             ) : null}
             {cleanupEntry !== null ? (
@@ -170,7 +177,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 label={t('runtimeResidue')}
                 statusLabel={attentionT(residueView.labelKey)}
                 tone={residueView.tone}
-                nextStep={t(residueNextStepKey(residueEntry.status, residueEntry.staleBackup))}
+                nextStep={residueNextStep(residueEntry.status, residueEntry.staleBackup, t, attentionT, rootAttentionT)}
                 action={<Button label={attentionT('viewResidueDiagnostics')} variant="ghost" size="sm" onClick={() => overlays.openResidue(pluginId)} />}
               />
             ) : null}

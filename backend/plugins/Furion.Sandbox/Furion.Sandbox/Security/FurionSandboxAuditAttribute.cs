@@ -48,7 +48,9 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
             ? FurionSandboxAuditStore.FaultedOutcome
             : statusCode < StatusCodes.Status400BadRequest
                 ? FurionSandboxAuditStore.SucceededOutcome
-                : FurionSandboxAuditStore.DeniedOutcome;
+                : statusCode >= StatusCodes.Status500InternalServerError
+                    ? FurionSandboxAuditStore.FaultedOutcome
+                    : FurionSandboxAuditStore.DeniedOutcome;
         Record(context, outcome, statusCode);
     }
 

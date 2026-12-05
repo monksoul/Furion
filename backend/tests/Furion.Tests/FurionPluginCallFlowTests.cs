@@ -79,6 +79,23 @@ public sealed class FurionPluginCallFlowTests
     }
 
     /// <summary>
+    /// 验证命名客户端调用时查询串随路径一起转发
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task EndToEnd_QueryString_PreservedOnNamedClientCall(CancellationToken cancellationToken)
+    {
+        using var app = await BootAsync([("beta", "/query", "PluginCallRouteFixtures:Query", true, null)]);
+        using var named = CreateClient(app, "alpha").GetClient("beta");
+
+        using var response = await named.GetAsync("query?x=1&y=two", cancellationToken);
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(body).IsEqualTo("?x=1&y=two");
+    }
+
+    /// <summary>
     /// 验证调用方清单外的互调被拒并抛远端失败错误码
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -300,4 +317,11 @@ public static class PluginCallRouteFixtures
         var caller = context.Features.Get<IFurionPluginCallerFeature>();
         return caller is null ? "none" : caller.CallerPluginId + "|" + (caller.TenantId ?? "-");
     }
+
+    /// <summary>
+    /// 读取请求查询串
+    /// </summary>
+    /// <param name="context">HTTP 上下文</param>
+    /// <returns>请求查询串</returns>
+    public static string Query(HttpContext context) => context.Request.QueryString.Value ?? string.Empty;
 }
