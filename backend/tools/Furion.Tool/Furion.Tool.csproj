@@ -10,7 +10,7 @@
     <PackageId>Furion.Tool</PackageId>
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Description>Furion 命令行工具：打包插件、导出清单结构、生成工程与诊断卸载残留。</Description>
+    <Description>创建、打包、安装、升级、诊断和重启插件的 Furion 命令行工具。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 

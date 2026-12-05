@@ -183,7 +183,7 @@ test('待处理视图读取真实待重启/待清理/残留台账', async ({ pag
   await openConsole(page, session, 'zh-CN/plugins/?view=attention');
   await expect(page.getByText('待重启', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('待清理', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('清理已放弃的残留').first()).toBeVisible();
+  await expect(page.getByText('放弃清理的残留').first()).toBeVisible();
   await expect(page.getByText('卸载残留', { exact: true }).first()).toBeVisible();
 
   for (const endpoint of ['/plugins/pending-restarts', '/plugins/pending-cleanup', '/plugins/residue']) {

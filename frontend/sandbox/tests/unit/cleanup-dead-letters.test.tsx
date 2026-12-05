@@ -148,7 +148,7 @@ describe('待处理页的死信面板', () => {
     );
 
     await waitFor(() => expect(resolveDeadLetters).toBeDefined());
-    expect(screen.getByRole('heading', { name: '清理已放弃的残留' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '放弃清理的残留' })).toBeInTheDocument();
 
     await act(async () => {
       resolveDeadLetters?.(
@@ -159,7 +159,7 @@ describe('待处理页的死信面板', () => {
       );
     });
 
-    await waitFor(() => expect(screen.queryByRole('heading', { name: '清理已放弃的残留' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: '放弃清理的残留' })).not.toBeInTheDocument());
     expect(screen.queryByText('目标不存在，可能已被卸载或删除。')).not.toBeInTheDocument();
   });
 
@@ -194,6 +194,6 @@ describe('待处理页的死信面板', () => {
     );
 
     await waitFor(() => expect(screen.getByText('缺少执行此操作的权限。')).toBeInTheDocument());
-    expect(screen.getByRole('heading', { name: '清理已放弃的残留' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '放弃清理的残留' })).toBeInTheDocument();
   });
 });

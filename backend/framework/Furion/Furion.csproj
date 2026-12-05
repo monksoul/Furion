@@ -6,7 +6,7 @@
     <AssemblyName>Furion</AssemblyName>
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Description>Furion 运行时：让 ASP.NET Core 应用以插件方式安装、启停、升级与卸载功能。</Description>
+    <Description>ASP.NET Core 运行时插件微内核，让插件在运行中安装、启停、升级和卸载，无需修改宿主代码。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IsAotCompatible>false</IsAotCompatible>
     <IsTrimmable>false</IsTrimmable>

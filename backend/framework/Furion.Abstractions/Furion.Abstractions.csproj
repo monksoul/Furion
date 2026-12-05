@@ -6,7 +6,7 @@
     <AssemblyName>Furion.Abstractions</AssemblyName>
     <IsPackable>true</IsPackable>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Description>Furion 插件开发包：开发插件所需的公开接口与模型。</Description>
+    <Description>插件作者依赖的公开契约包，涵盖接口、模型、选项、清单和错误码。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <DebugType Condition="'$(Configuration)' == 'Release'">embedded</DebugType>
     <IsAotCompatible>false</IsAotCompatible>

@@ -5,7 +5,7 @@
     <PackageId>Furion.Plugin.Template</PackageId>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Title>Furion Plugin Project Template</Title>
-    <Description>Furion 插件模板：用 dotnet new 生成可直接打包与热插拔的插件工程。</Description>
+    <Description>用 dotnet new 快速生成可构建、打包、调试和发布插件工程的 Furion 插件模板。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <TargetFramework>net11.0</TargetFramework>
     <IncludeContentInPack>true</IncludeContentInPack>

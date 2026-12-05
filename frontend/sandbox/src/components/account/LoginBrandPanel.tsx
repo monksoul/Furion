@@ -33,6 +33,9 @@ export function LoginBrandPanel() {
             <Text type="display-3">{t('auth.panelQuoteLine1')}</Text>
             <Text type="display-3">{t('auth.panelQuoteLine2')}</Text>
           </VStack>
+          <Text type="body" color="secondary">
+            {t('auth.panelSummary')}
+          </Text>
         </VStack>
         <Divider />
         <VStack gap={2}>

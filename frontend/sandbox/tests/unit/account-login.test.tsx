@@ -66,7 +66,7 @@ describe('登录页认证方式', () => {
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
-    expect(await screen.findByText('认证方式：Acme SSO')).toBeInTheDocument();
+    expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
     expect(requested.some((url) => url.endsWith('/frontend'))).toBe(false);
     expect(screen.queryByRole('combobox', { name: zhCN.auth.providerLabel })).toBeNull();
     expect(screen.queryByText(zhCN.auth.sessionExpiredTitle)).toBeNull();
@@ -98,7 +98,7 @@ describe('登录页认证方式', () => {
     await act(async () => {
       resolveProviders?.(jsonResponse([PROVIDER]));
     });
-    expect(await screen.findByText('认证方式：Acme SSO')).toBeInTheDocument();
+    expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
   });
 
   it('键盘聚焦登录按钮后回车即可提交', async () => {
@@ -108,7 +108,7 @@ describe('登录页认证方式', () => {
       { path: '/auth/me', body: CURRENT_USER },
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
-    await screen.findByText('认证方式：Acme SSO');
+    await screen.findByText('登录方式：Acme SSO');
     await fillCredentials();
 
     screen.getByRole('button', { name: zhCN.auth.signIn }).focus();
@@ -180,7 +180,7 @@ describe('登录页失败分支', () => {
         { path: '/auth/acme-sso/login', status: scenario.status, body: { code: scenario.code, detail: 'rejected' } },
       ]);
       renderWithIntl(<LoginView locale="zh-CN" />);
-      await screen.findByText('认证方式：Acme SSO');
+      await screen.findByText('登录方式：Acme SSO');
       await fillCredentials();
       await submit();
 
@@ -199,7 +199,7 @@ describe('登录页失败分支', () => {
       }),
     );
     renderWithIntl(<LoginView locale="zh-CN" />);
-    await screen.findByText('认证方式：Acme SSO');
+    await screen.findByText('登录方式：Acme SSO');
     await fillCredentials();
     await submit();
 
