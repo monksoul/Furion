@@ -6,6 +6,7 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { formatDateTime } from '@/lib/format';
+import { pluginDisplayName } from '@/lib/observability';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
 import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
@@ -17,12 +18,19 @@ export interface AuditsMobileListProps {
   entries: AuditEntry[];
   /** 当前语言 */
   locale: string;
+  /** 插件标识到展示名称的映射 */
+  pluginNames?: ReadonlyMap<string, string>;
 }
 
 /** 审计记录窄屏列表 */
-export function AuditsMobileList({ entries, locale }: AuditsMobileListProps) {
+export function AuditsMobileList({ entries, locale, pluginNames }: AuditsMobileListProps) {
   const t = useTranslations('plugins.audits');
+  const common = useTranslations('common');
   const density = useTableDensity();
+  const targetLabel = (action: string, target: string | null): string => {
+    if (target !== null && target.length > 0) return pluginDisplayName(target, pluginNames, common('hostScope'));
+    return action.startsWith('Host.') ? common('hostScope') : '—';
+  };
   return (
     <List hasDividers density={density}>
       {entries.map((entry, index) => (
@@ -42,7 +50,7 @@ export function AuditsMobileList({ entries, locale }: AuditsMobileListProps) {
                 {entry.operator} · {entry.action}
               </Text>
               <Text type="supporting" color="secondary" maxLines={1}>
-                {entry.target ?? '—'} · {t('columnStatusCode')}: {entry.statusCode}
+                {targetLabel(entry.action, entry.target)} · {t('columnStatusCode')}: {entry.statusCode}
               </Text>
               {entry.requestId === null ? null : (
                 <HStack gap={1} vAlign="center">

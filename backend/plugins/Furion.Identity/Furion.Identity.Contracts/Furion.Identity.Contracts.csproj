@@ -5,7 +5,7 @@
     <RootNamespace>Furion.Identity</RootNamespace>
     <AssemblyName>Furion.Identity.Contracts</AssemblyName>
     <IsPackable>false</IsPackable>
-    <Description>Furion 身份域插件的共享契约，提供者与消费方共用同一份用户角色目录类型</Description>
+    <Description>身份域插件的共享契约，定义提供者与消费方共用的用户和角色目录类型。</Description>
   </PropertyGroup>
 
   <ItemGroup>

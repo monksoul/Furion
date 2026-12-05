@@ -14,7 +14,7 @@ namespace Furion.Sandbox.Security;
 /// <param name="TimestampUtc">记录时刻</param>
 /// <param name="Operator">操作者用户名</param>
 /// <param name="Action">动作名</param>
-/// <param name="Target">目标标识，取路由的 id、fingerprint 或 key，缺失时为空</param>
+/// <param name="Target">目标标识，优先取路由参数，其次取响应里的插件标识，没有时为空</param>
 /// <param name="Outcome">结果，取 Succeeded、Denied 或 Faulted</param>
 /// <param name="StatusCode">落盘时的 HTTP 状态码，可能不同于最终响应</param>
 /// <param name="RequestId">请求追踪标识</param>

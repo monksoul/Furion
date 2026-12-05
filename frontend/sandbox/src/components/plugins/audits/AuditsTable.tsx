@@ -5,6 +5,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '@/lib/format';
+import { pluginDisplayName } from '@/lib/observability';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
 import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
@@ -16,11 +17,14 @@ export interface AuditsTableProps {
   entries: AuditEntry[];
   /** 当前语言 */
   locale: string;
+  /** 插件标识到展示名称的映射 */
+  pluginNames?: ReadonlyMap<string, string>;
 }
 
 /** 审计记录表格 */
-export function AuditsTable({ entries, locale }: AuditsTableProps) {
+export function AuditsTable({ entries, locale, pluginNames }: AuditsTableProps) {
   const t = useTranslations('plugins.audits');
+  const common = useTranslations('common');
   const density = useTableDensity();
   const rows = entries.map((entry, index) => ({ ...entry, __rowId: index }));
   return (
@@ -64,17 +68,23 @@ export function AuditsTable({ entries, locale }: AuditsTableProps) {
         {
           key: 'target',
           header: t('columnTarget'),
-          width: proportional(1, { minWidth: 110 }),
-          renderCell: (row) =>
-            typeof row.target !== 'string' || row.target.length === 0 ? (
-              <Text type="supporting" color="secondary">
-                —
+          width: pixel(200),
+          renderCell: (row) => {
+            const action = String(row.action ?? '');
+            const target = typeof row.target === 'string' && row.target.length > 0 ? row.target : null;
+            if (target === null) {
+              return (
+                <Text type="supporting" color="secondary">
+                  {action.startsWith('Host.') ? common('hostScope') : '—'}
+                </Text>
+              );
+            }
+            return (
+              <Text type="body" maxLines={1}>
+                {pluginDisplayName(target, pluginNames, common('hostScope'))}
               </Text>
-            ) : (
-              <Text type="code" maxLines={1}>
-                {row.target}
-              </Text>
-            ),
+            );
+          },
         },
         {
           key: 'outcome',

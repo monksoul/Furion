@@ -6,7 +6,7 @@
     <AssemblyName>Furion.Identity</AssemblyName>
     <IsPackable>false</IsPackable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Description>Furion 身份与访问域插件：用户/角色/登录</Description>
+    <Description>身份与访问域插件，提供用户、角色、登录、令牌与审计能力。</Description>
   </PropertyGroup>
 
   <ItemGroup>

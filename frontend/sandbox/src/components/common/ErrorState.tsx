@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -42,7 +42,7 @@ export function ErrorState({ error, onRetry, isRetrying = false, compact = false
             variant="secondary"
             size="sm"
             isLoading={isRetrying}
-            icon={<Icon icon={AlertTriangle} size="sm" />}
+            icon={<Icon icon={RotateCcw} size="sm" />}
             onClick={onRetry}
           />
         ) : null

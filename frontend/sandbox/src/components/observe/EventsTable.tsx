@@ -22,10 +22,12 @@ export interface EventsTableProps {
   locale: string;
   /** 查看某行负载 */
   onSelect: (event: EventRow | null) => void;
+  /** 插件标识到展示名称的映射 */
+  pluginNames?: ReadonlyMap<string, string>;
 }
 
 /** 事件表格 */
-export function EventsTable({ items, paging, locale, onSelect }: EventsTableProps) {
+export function EventsTable({ items, paging, locale, onSelect, pluginNames }: EventsTableProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
   const levelLabel = useLogLevelLabel();
@@ -62,6 +64,7 @@ export function EventsTable({ items, paging, locale, onSelect }: EventsTableProp
               targetId={typeof row.targetPluginId === 'string' ? row.targetPluginId : null}
               hostLabel={common('hostScope')}
               publisherLabel={t('eventPublisher')}
+              pluginNames={pluginNames}
             />
           ),
         },

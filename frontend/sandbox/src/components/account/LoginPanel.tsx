@@ -38,6 +38,7 @@ export function LoginPanel({ locale, returnTo, flash }: LoginPanelProps) {
           label={t('commandBar.language')}
           tooltip={t('commandBar.language')}
           variant="ghost"
+          size="sm"
           icon={<Icon icon={Languages} size="sm" />}
           onClick={() => switchLocale(locale)}
         />

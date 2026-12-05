@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
 import { ScrollText } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -10,8 +11,9 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { useAudits } from '@/lib/api/hooks';
+import { useAudits, usePlugins } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
+import { pluginNameMap } from '@/lib/observability';
 import { useDesktop } from '@/lib/media';
 import { setQueryValue, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
@@ -58,6 +60,8 @@ export function AuditsView({ locale }: AuditsViewProps) {
   const canView = account?.capabilities.pluginsView === true;
   const limit = readLimit(params);
   const audits = useAudits(limit, canView);
+  const plugins = usePlugins(canView);
+  const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
   const entries = audits.data ?? [];
   const storageUnavailable = isStorageUnavailable(audits.error);
   const endpointMissing = isEndpointMissing(audits.error);
@@ -134,9 +138,9 @@ export function AuditsView({ locale }: AuditsViewProps) {
               }
             >
               {desktop ? (
-                <AuditsTable entries={entries} locale={locale} />
+                <AuditsTable entries={entries} locale={locale} pluginNames={pluginNames} />
               ) : (
-                <AuditsMobileList entries={entries} locale={locale} />
+                <AuditsMobileList entries={entries} locale={locale} pluginNames={pluginNames} />
               )}
             </AsyncSection>
           ) : null}

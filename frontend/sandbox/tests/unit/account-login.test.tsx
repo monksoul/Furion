@@ -79,6 +79,24 @@ describe('登录页认证方式', () => {
     expect(requested.some((url) => url.includes('furion-identity'))).toBe(false);
   });
 
+  it('移动端显示品牌副标题，不暴露未翻译的文案键', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    stubApi([{ path: '/auth/providers', body: [PROVIDER] }]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(screen.getByText(zhCN.app.tagline)).toBeInTheDocument();
+    expect(screen.queryByText('auth.brandSubtitle')).toBeNull();
+  });
+
   it('认证方式加载中显示占位并保留登录标题', async () => {
     let resolveProviders: ((response: Response) => void) | null = null;
     vi.stubGlobal(

@@ -6,7 +6,7 @@
     <AssemblyName>Furion.Sandbox</AssemblyName>
     <IsPackable>false</IsPackable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Description>Furion 管理控制台插件：管理槽前端与管理面端点</Description>
+    <Description>Furion 管理控制台插件，提供插件运维界面与管理面端点。</Description>
   </PropertyGroup>
 
   <ItemGroup>

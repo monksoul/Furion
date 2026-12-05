@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, History, Layers, SearchX } from 'lucide-react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -15,7 +16,7 @@ import { Section } from '@astryxdesign/core/Section';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { useDiscovery, usePlugins } from '@/lib/api/hooks';
 import { formatDateTime, formatNumber } from '@/lib/format';
-import { BRAIN_PUBLISHER_ID } from '@/lib/observability';
+import { pluginDisplayName, pluginNameMap } from '@/lib/observability';
 import { setQueryValue, useQueryParams } from '@/lib/query';
 import { useDesktop } from '@/lib/media';
 import { useTableDensity } from '@/hooks/use-table-density';
@@ -57,11 +58,15 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
   useFocusSearch();
   const records = discovery.data?.items ?? [];
   const summary = discovery.data?.summary;
+  const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
   const pluginOptions = [
     { value: '', label: t('allPlugins') },
-    ...(plugins.data?.items ?? []).map((plugin) => ({ value: plugin.pluginId, label: plugin.name })),
+    ...(plugins.data?.items ?? []).map((plugin) => ({
+      value: plugin.pluginId,
+      label: pluginDisplayName(plugin.pluginId, pluginNames, common('hostScope')),
+    })),
   ];
-  const pluginLabel = (pluginId: string): string => (pluginId === BRAIN_PUBLISHER_ID ? common('hostScope') : pluginId);
+  const pluginLabel = (pluginId: string): string => pluginDisplayName(pluginId, pluginNames, common('hostScope'));
 
   return (
     <Section variant="transparent" padding={4}>

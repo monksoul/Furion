@@ -25,10 +25,12 @@ export interface EventsMobileListProps {
   locale: string;
   /** 查看某行负载 */
   onSelect: (event: EventRow | null) => void;
+  /** 插件标识到展示名称的映射 */
+  pluginNames?: ReadonlyMap<string, string>;
 }
 
 /** 事件窄屏列表 */
-export function EventsMobileList({ items, paging, locale, onSelect }: EventsMobileListProps) {
+export function EventsMobileList({ items, paging, locale, onSelect, pluginNames }: EventsMobileListProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
   const levelLabel = useLogLevelLabel();
@@ -55,6 +57,7 @@ export function EventsMobileList({ items, paging, locale, onSelect }: EventsMobi
                   targetId={item.targetPluginId ?? null}
                   hostLabel={common('hostScope')}
                   publisherLabel={t('eventPublisher')}
+                  pluginNames={pluginNames}
                 />
                 <Text type="code" maxLines={1}>
                   {item.eventType}

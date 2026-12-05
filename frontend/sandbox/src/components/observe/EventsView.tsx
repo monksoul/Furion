@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { EyeOff, Inbox, Search } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -14,9 +14,9 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Icon } from '@astryxdesign/core/Icon';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Section } from '@astryxdesign/core/Section';
-import { useEvents, useEventCaptureEnabled } from '@/lib/api/hooks';
+import { useEvents, useEventCaptureEnabled, usePlugins } from '@/lib/api/hooks';
 import { consoleHref } from '@/lib/api/base';
-import { BRAIN_PUBLISHER_ID, levelFilterOptions } from '@/lib/observability';
+import { levelFilterOptions, pluginDisplayName, pluginNameMap } from '@/lib/observability';
 import { useAdminBase } from '@/lib/location';
 import { useDesktop } from '@/lib/media';
 import {
@@ -65,6 +65,8 @@ export function EventsView({ locale }: EventsViewProps) {
   const desktop = useDesktop();
   const account = useSession((state) => state.account);
   const canSettings = account?.capabilities.settingsView === true;
+  const plugins = usePlugins(account?.capabilities.pluginsView === true);
+  const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
   const base = useAdminBase(locale);
   const events = useEvents(pluginFilter, levelFilter, eventTypeFilter, page, auto && visible ? 5000 : null);
   useFocusSearch(searchRef);
@@ -82,7 +84,7 @@ export function EventsView({ locale }: EventsViewProps) {
     { value: '', label: t('allPlugins') },
     ...(events.data?.plugins ?? []).map((plugin) => ({
       value: plugin,
-      label: plugin === BRAIN_PUBLISHER_ID ? common('hostScope') : plugin,
+      label: pluginDisplayName(plugin, pluginNames, common('hostScope')),
     })),
   ];
   const levelOptions = levelFilterOptions(t('allLevels'), levelLabel);
@@ -191,13 +193,30 @@ export function EventsView({ locale }: EventsViewProps) {
               />
             ) : null}
             {desktop ? (
-              <EventsTable items={items} paging={paging} locale={locale} onSelect={setSelected} />
+              <EventsTable
+                items={items}
+                paging={paging}
+                locale={locale}
+                onSelect={setSelected}
+                pluginNames={pluginNames}
+              />
             ) : (
-              <EventsMobileList items={items} paging={paging} locale={locale} onSelect={setSelected} />
+              <EventsMobileList
+                items={items}
+                paging={paging}
+                locale={locale}
+                onSelect={setSelected}
+                pluginNames={pluginNames}
+              />
             )}
           </VStack>
         </PagedBufferView>
-        <EventPayloadDialog event={selected} locale={locale} onClose={() => setSelected(null)} />
+        <EventPayloadDialog
+          event={selected}
+          locale={locale}
+          onClose={() => setSelected(null)}
+          pluginNames={pluginNames}
+        />
       </VStack>
     </Section>
   );

@@ -24,7 +24,7 @@ export default function LocaleError({ error, reset }: { error: Error & { digest?
           title={<Heading level={1}>{t('message')}</Heading>}
           description={t('next')}
         />
-        <Button label={common('retry')} onClick={reset} />
+        <Button label={common('retry')} variant="primary" onClick={reset} />
       </VStack>
     </Center>
   );

@@ -8,7 +8,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '@/lib/format';
-import { eventPayloadDisplay, eventPluginIdentity } from '@/lib/observability';
+import { eventPayloadDisplay, eventPluginIdentity, pluginDisplayName } from '@/lib/observability';
 import { useLogLevelLabel } from '@/hooks/use-log-level-label';
 import { AppDialog } from '@/components/common/AppDialog';
 import { LogLevelBadge } from '@/components/common/LogLevelBadge';
@@ -22,10 +22,12 @@ export interface EventPayloadDialogProps {
   locale: string;
   /** 关闭回调 */
   onClose: () => void;
+  /** 插件标识到展示名称的映射 */
+  pluginNames?: ReadonlyMap<string, string>;
 }
 
 /** 事件负载对话框 */
-export function EventPayloadDialog({ event, locale, onClose }: EventPayloadDialogProps) {
+export function EventPayloadDialog({ event, locale, onClose, pluginNames }: EventPayloadDialogProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
   const levelLabel = useLogLevelLabel();
@@ -49,10 +51,10 @@ export function EventPayloadDialog({ event, locale, onClose }: EventPayloadDialo
       {event !== null ? (
         <VStack gap={3}>
           <HStack gap={1} vAlign="center" wrap="wrap">
-            <Token size="sm" label={identity.primary ?? common('hostScope')} />
+            <Token size="sm" label={pluginDisplayName(identity.primary, pluginNames, common('hostScope'))} />
             {identity.publisher !== null ? (
               <Text type="supporting" color="secondary">
-                {t('eventPublisher')}: {identity.publisher}
+                {t('eventPublisher')}: {pluginDisplayName(identity.publisher, pluginNames, common('hostScope'))}
               </Text>
             ) : null}
             <LogLevelBadge level={event.level} label={levelLabel(event.level)} />

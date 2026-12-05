@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Sandbox.Controllers;
+using Furion.Sandbox.Models;
 using Furion.Sandbox.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -135,6 +136,70 @@ public sealed class FurionSandboxAuditTests
             await filter.OnActionExecutionAsync(executing, () => Task.FromResult(new ActionExecutedContext(actionContext, [], new object())));
 
             await Assert.That(store.Recent().Count).IsEqualTo(0);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证安装结果记录操作链的最终插件
+    /// </summary>
+    [Test]
+    public async Task PackageOperationResult_RecordsFinalPluginAsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            var actionContext = CreateActionContext(context);
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object())
+            {
+                Result = new OkObjectResult(new FurionSandboxOperationResult(["dependency", "target-plugin"]))
+            };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Action).IsEqualTo("Plugins.Install");
+            await Assert.That(entries[0].Target).IsEqualTo("target-plugin");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证冲突响应中的插件标识写进目标
+    /// </summary>
+    [Test]
+    public async Task TrustDenial_RecordsDeniedPluginAsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            var actionContext = CreateActionContext(context);
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object())
+            {
+                Result = new ConflictObjectResult(
+                    new FurionSandboxTrustDenial("target-plugin", "fingerprint", "signer", "plugin.signature.untrusted", "untrusted"))
+            };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Target).IsEqualTo("target-plugin");
         }
         finally
         {

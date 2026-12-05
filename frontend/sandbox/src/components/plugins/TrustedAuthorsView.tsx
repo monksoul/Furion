@@ -343,7 +343,12 @@ export function TrustedAuthorsView() {
                 onClick={() => void authors.mutate()}
               />
               {canTrust ? (
-                <Button label={t('add')} icon={<Icon icon={Plus} size="sm" />} onClick={() => setAddOpen(true)} />
+                <Button
+                  label={t('add')}
+                  variant="primary"
+                  icon={<Icon icon={Plus} size="sm" />}
+                  onClick={() => setAddOpen(true)}
+                />
               ) : null}
             </HStack>
           </HStack>

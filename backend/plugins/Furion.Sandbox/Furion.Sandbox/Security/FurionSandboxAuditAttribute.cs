@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Sandbox.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -14,7 +15,7 @@ namespace Furion.Sandbox.Security;
 /// </summary>
 /// <remarks>
 /// 只记非 GET 请求，成功、拒绝与失败都落一条记录。
-/// 动作名取控制器与动作，目标取自路由的 id、fingerprint 或 key。
+/// 动作名取控制器与动作，目标优先取路由参数，其次取响应里的插件标识。
 /// 审计写失败不影响操作结果。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
@@ -39,7 +40,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
         }
         catch
         {
-            Record(context, FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status500InternalServerError);
+            Record(context, null, FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status500InternalServerError);
             throw;
         }
 
@@ -51,7 +52,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
                 : statusCode >= StatusCodes.Status500InternalServerError
                     ? FurionSandboxAuditStore.FaultedOutcome
                     : FurionSandboxAuditStore.DeniedOutcome;
-        Record(context, outcome, statusCode);
+        Record(context, executed, outcome, statusCode);
     }
 
     /// <summary>
@@ -70,9 +71,10 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
     /// 落一条审计记录
     /// </summary>
     /// <param name="context">动作执行上下文</param>
+    /// <param name="executed">动作执行结果，异常时为空</param>
     /// <param name="outcome">结果</param>
     /// <param name="statusCode">状态码</param>
-    private static void Record(ActionExecutingContext context, string outcome, int statusCode)
+    private static void Record(ActionExecutingContext context, ActionExecutedContext? executed, string outcome, int statusCode)
     {
         var store = context.HttpContext.RequestServices.GetService<FurionSandboxAuditStore>();
         if (store is null)
@@ -84,16 +86,43 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
         var action = (routeValues.TryGetValue("controller", out var controller) ? controller : "unknown")
             + "."
             + (routeValues.TryGetValue("action", out var name) ? name : "unknown");
-        var target = new[] { "id", "fingerprint", "key" }
-            .Select(key => context.RouteData.Values.TryGetValue(key, out var value) ? value?.ToString() : null)
-            .FirstOrDefault(static value => !string.IsNullOrWhiteSpace(value));
         _ = store.Record(new FurionSandboxAuditEntry(
             DateTimeOffset.UtcNow,
             context.HttpContext.User.Identity?.Name ?? "unknown",
             action,
-            target,
+            ResolveTarget(context, executed),
             outcome,
             statusCode,
             context.HttpContext.TraceIdentifier));
+    }
+
+    /// <summary>
+    /// 取本次操作的目标标识
+    /// </summary>
+    /// <remarks>
+    /// 优先取路由里的 id、fingerprint 或 key。
+    /// 没有路由目标时，取操作链最终插件或冲突响应里的插件标识。
+    /// 都没有时为空。
+    /// </remarks>
+    /// <param name="context">动作执行上下文</param>
+    /// <param name="executed">动作执行结果，异常路径为空</param>
+    /// <returns>目标标识，没有目标时为空</returns>
+    private static string? ResolveTarget(ActionExecutingContext context, ActionExecutedContext? executed)
+    {
+        var routeTarget = new[] { "id", "fingerprint", "key" }
+            .Select(key => context.RouteData.Values.TryGetValue(key, out var value) ? value?.ToString() : null)
+            .FirstOrDefault(static value => !string.IsNullOrWhiteSpace(value));
+        if (!string.IsNullOrWhiteSpace(routeTarget))
+        {
+            return routeTarget;
+        }
+
+        return executed?.Result switch
+        {
+            ConflictObjectResult { Value: FurionSandboxTrustDenial denial } => denial.PluginId,
+            ConflictObjectResult { Value: FurionSandboxIdentityDenial denial } => denial.PluginId,
+            ObjectResult { Value: FurionSandboxOperationResult result } when result.Plugins.Count > 0 => result.Plugins[^1],
+            _ => null
+        };
     }
 }

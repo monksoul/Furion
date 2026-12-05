@@ -22,6 +22,31 @@ export function levelFilterOptions(allLabel: string, labelOf: (level: string) =>
 /** 宿主自身事件的发布者标识 */
 export const BRAIN_PUBLISHER_ID = 'furion';
 
+/** 插件标识到展示名称的来源 */
+export interface PluginNameSource {
+  /** 插件标识 */
+  pluginId: string;
+  /** 插件展示名称 */
+  name: string;
+}
+
+/** 构造插件标识到展示名称的映射 */
+export function pluginNameMap(items: readonly PluginNameSource[] | undefined): ReadonlyMap<string, string> {
+  return new Map((items ?? []).map((item) => [item.pluginId, item.name]));
+}
+
+/** 把插件标识转换为展示名称，未知标识回退为原值 */
+export function pluginDisplayName(
+  pluginId: string | null | undefined,
+  names: ReadonlyMap<string, string> | undefined,
+  hostLabel: string,
+): string {
+  if (pluginId === null || pluginId === undefined || pluginId.length === 0 || pluginId === BRAIN_PUBLISHER_ID) {
+    return hostLabel;
+  }
+  return names?.get(pluginId) ?? pluginId;
+}
+
 /** 事件行插件列的两个标识 */
 export interface EventPluginIdentity {
   /** 行内主标识 */

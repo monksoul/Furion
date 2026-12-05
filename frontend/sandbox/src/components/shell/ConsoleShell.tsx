@@ -117,7 +117,7 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
             endContent={
               <HStack gap={2}>
                 <Button label={t('signIn')} variant="secondary" onClick={() => window.location.assign(loginUrl)} />
-                <Button label={common('retry')} onClick={() => void bootSession(true)} />
+                <Button label={common('retry')} variant="primary" onClick={() => void bootSession(true)} />
               </HStack>
             }
           />

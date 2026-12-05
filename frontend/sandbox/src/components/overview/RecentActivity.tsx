@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useMemo } from 'react';
 import { Activity } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -9,7 +10,9 @@ import { List } from '@astryxdesign/core/List';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
-import { useEvents } from '@/lib/api/hooks';
+import { useEvents, usePlugins } from '@/lib/api/hooks';
+import { pluginNameMap } from '@/lib/observability';
+import { useSession } from '@/stores/session';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { PageSection } from '@/components/common/PageSection';
@@ -26,6 +29,9 @@ export function RecentActivity({ locale }: RecentActivityProps) {
   const t = useTranslations('overview');
   const common = useTranslations('common');
   const events = useEvents(null, null, null, 1, null);
+  const account = useSession((state) => state.account);
+  const plugins = usePlugins(account?.capabilities.pluginsView === true);
+  const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
   const base = useAdminBase(locale);
 
   return (
@@ -65,6 +71,7 @@ export function RecentActivity({ locale }: RecentActivityProps) {
               event={event}
               locale={locale}
               hostLabel={common('hostScope')}
+              pluginNames={pluginNames}
             />
           ))}
         </List>

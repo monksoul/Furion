@@ -88,7 +88,7 @@ export function LoginView({ locale }: LoginViewProps) {
               <Text type="large" weight="bold">
                 {t('app.name')}
               </Text>
-              <Text type="supporting">{t('auth.brandSubtitle')}</Text>
+              <Text type="supporting">{t('app.tagline')}</Text>
             </VStack>
           </VStack>
           <Card width="100%" padding={5} elevation="med">
