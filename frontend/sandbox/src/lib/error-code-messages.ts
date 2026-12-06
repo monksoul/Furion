@@ -1,4 +1,4 @@
-﻿/** 稳定错误码到文案键的映射 */
+/** 稳定错误码到文案键的映射 */
 
 /** 平台错误码的首段 */
 const PLATFORM_CODE_DOMAINS: readonly string[] = [

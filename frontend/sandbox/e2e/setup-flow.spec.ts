@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mockConsole, mockSetup } from './support/fixtures';
 
 test('首次访问总览直接进入初始化页，不先显示登录页', async ({ page }) => {
