@@ -45,7 +45,7 @@ export function AppDialog({
     >
       {isOpen ? (
         <Layout
-          height="auto"
+          height="fill"
           header={<DialogHeader title={title} subtitle={subtitle} onOpenChange={close} />}
           content={
             <LayoutContent isScrollable label={title}>
