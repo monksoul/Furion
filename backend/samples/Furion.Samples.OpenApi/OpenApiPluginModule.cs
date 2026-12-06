@@ -51,6 +51,6 @@ internal sealed class OpenApiPluginModule : IFurionModule
     public void ConfigureApp(FurionModuleAppContext context)
     {
         context.App.MapSwagger();
-        context.App.MapSwaggerUI();
+        context.App.MapSwaggerUI(string.Empty);
     }
 }
