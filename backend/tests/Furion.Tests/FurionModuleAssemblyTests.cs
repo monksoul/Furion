@@ -1425,6 +1425,45 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
+    /// 验证宿主模块按锚点插入平台阶段之间
+    /// </summary>
+    /// <remarks>
+    /// 断言锚点、平台模块与宿主模块的相对顺序。
+    /// </remarks>
+    [Test]
+    public async Task PipelineAnchors_PlaceHostModuleBetweenPlatformStages()
+    {
+        var descriptors = typeof(FurionCoreServicesModule).Assembly.GetTypes()
+            .Where(static type => type.GetCustomAttribute<FurionModuleAttribute>(inherit: false) is not null)
+            .Select(static type => Descriptor(type))
+            .Append(Descriptor(typeof(PipelineProbeModule)))
+            .ToArray();
+        var plan = FurionModulePlanner.Create(descriptors);
+        var order = plan.Steps
+            .Select((step, position) => (step.ModuleTypeName, Position: position))
+            .ToDictionary(static item => item.ModuleTypeName, static item => item.Position);
+
+        await Assert.That(order[typeof(FurionPipelineAnchors.BeforeRouting).FullName!] < order[typeof(FurionRoutingModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.AfterRouting).FullName!] > order[typeof(FurionRoutingModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.BeforeAuthentication).FullName!] < order[typeof(FurionAuthenticationModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.AfterAuthentication).FullName!] > order[typeof(FurionAuthenticationModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.BeforeAuthorization).FullName!] < order[typeof(FurionAuthenticationGateModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.AfterAuthorization).FullName!] > order[typeof(FurionAuthenticationGateModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.AfterPluginScope).FullName!] > order[typeof(FurionPluginServiceScopeModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionPipelineAnchors.AfterEndpoints).FullName!] > order[typeof(FurionEndpointDataSourcesModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(PipelineProbeModule).FullName!] > order[typeof(FurionPipelineAnchors.AfterRouting).FullName!]).IsTrue();
+        await Assert.That(order[typeof(PipelineProbeModule).FullName!] < order[typeof(FurionPipelineAnchors.BeforeAuthentication).FullName!]).IsTrue();
+    }
+
+    /// <summary>
+    /// 锚点插入探针模块
+    /// </summary>
+    [FurionModule(
+        After = [typeof(FurionPipelineAnchors.AfterRouting)],
+        Before = [typeof(FurionPipelineAnchors.BeforeAuthentication)])]
+    private sealed class PipelineProbeModule;
+
+    /// <summary>
     /// 模块装配快照的空假实现
     /// </summary>
     /// <remarks>

@@ -12,3 +12,22 @@ static Furion.FurionApplicationBuilderExtensions.UseFurion(this Microsoft.AspNet
 static Furion.FurionApp.Run() -> void
 static Furion.FurionApp.Run(System.Action<Furion.FurionOptions!>? configure, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 static Furion.FurionApp.Run(Microsoft.AspNetCore.Builder.WebApplicationOptions! options, System.Action<Furion.FurionOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+Furion.Modules.FurionPipelineAnchors
+Furion.Modules.FurionPipelineAnchors.BeforeRouting
+Furion.Modules.FurionPipelineAnchors.BeforeRouting.BeforeRouting() -> void
+Furion.Modules.FurionPipelineAnchors.AfterRouting
+Furion.Modules.FurionPipelineAnchors.AfterRouting.AfterRouting() -> void
+Furion.Modules.FurionPipelineAnchors.BeforeAuthentication
+Furion.Modules.FurionPipelineAnchors.BeforeAuthentication.BeforeAuthentication() -> void
+Furion.Modules.FurionPipelineAnchors.AfterAuthentication
+Furion.Modules.FurionPipelineAnchors.AfterAuthentication.AfterAuthentication() -> void
+Furion.Modules.FurionPipelineAnchors.BeforeAuthorization
+Furion.Modules.FurionPipelineAnchors.BeforeAuthorization.BeforeAuthorization() -> void
+Furion.Modules.FurionPipelineAnchors.AfterAuthorization
+Furion.Modules.FurionPipelineAnchors.AfterAuthorization.AfterAuthorization() -> void
+Furion.Modules.FurionPipelineAnchors.BeforePluginScope
+Furion.Modules.FurionPipelineAnchors.BeforePluginScope.BeforePluginScope() -> void
+Furion.Modules.FurionPipelineAnchors.AfterPluginScope
+Furion.Modules.FurionPipelineAnchors.AfterPluginScope.AfterPluginScope() -> void
+Furion.Modules.FurionPipelineAnchors.AfterEndpoints
+Furion.Modules.FurionPipelineAnchors.AfterEndpoints.AfterEndpoints() -> void
