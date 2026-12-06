@@ -86,7 +86,7 @@ internal sealed class FurionPluginServiceScopeModule : IFurionModule
                 var grantHostPlatformServices = frontendManifest?.MountAt is FurionPluginMountSlot.Root or FurionPluginMountSlot.Admin;
                 var grantPluginAdministration = frontendManifest?.MountAt is FurionPluginMountSlot.Admin;
                 var administrationBoundary = hostServices.GetService<FurionPluginAdministrationBoundary>();
-                httpContext.RequestServices = new FurionPluginServiceScope(pluginId, () => pluginScope.ServiceProvider, hostServices, identityProvider, crossPluginResolver.Resolve, grantHostPlatformServices, grantPluginAdministration, crossPluginCanResolve: crossPluginResolver.CanResolve, isProtectedAdministrationContract: administrationBoundary is null ? null : type => administrationBoundary.IsProtectedFor(pluginId, type));
+                httpContext.RequestServices = new FurionPluginServiceScope(pluginId, () => pluginScope.ServiceProvider, hostServices, identityProvider, crossPluginResolver.Resolve, grantHostPlatformServices, grantPluginAdministration, crossPluginCanResolve: crossPluginResolver.CanResolve, isProtectedAdministrationContract: administrationBoundary is null ? null : type => administrationBoundary.IsProtectedFor(pluginId, type), hostRequestServices: bridgedServices);
                 await FurionAmbientPluginContext.RunAsync(pluginId, () => inner(httpContext)).ConfigureAwait(false);
             }
             finally

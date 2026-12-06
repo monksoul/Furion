@@ -58,7 +58,7 @@ internal sealed class FurionAuthorizationHandler : AuthorizationHandler<FurionAu
             var metadata = http?.GetEndpoint()?.Metadata.GetMetadata<FurionPluginEndpointMetadata>();
             if (metadata is { Permission: { Length: > 0 } permission })
             {
-                var gate = http?.RequestServices.GetService<IFurionAuthenticationGate>();
+                var gate = ResolveGate(http);
                 if (gate is null || http is null)
                 {
                     FurionSecurityAudit.Denied(PermissionDeniedReason, metadata.PluginId, "authentication gate is missing", _logger);
@@ -109,5 +109,34 @@ internal sealed class FurionAuthorizationHandler : AuthorizationHandler<FurionAu
 
             context.Succeed(requirement);
         }
+    }
+
+    /// <summary>
+    /// 解析当前请求的认证守门
+    /// </summary>
+    /// <remarks>
+    /// 按归属插件从宿主请求级提供器解析认证守门。
+    /// </remarks>
+    /// <param name="http">HTTP 上下文</param>
+    /// <returns>认证守门，无法解析时为空</returns>
+    private static IFurionAuthenticationGate? ResolveGate(HttpContext? http)
+    {
+        if (http is null)
+        {
+            return null;
+        }
+
+        if (http.RequestServices is FurionPluginServiceScope pluginScope
+            && pluginScope.HostRequestServices is FurionRequestServiceProvider requestServices)
+        {
+            var registry = requestServices.HostServices.GetService<FurionDynamicServiceRegistry>();
+            var owner = registry?.FindOwner(typeof(IFurionAuthenticationGate));
+            if (owner is not null)
+            {
+                return requestServices.ResolvePluginService(owner, typeof(IFurionAuthenticationGate)) as IFurionAuthenticationGate;
+            }
+        }
+
+        return http.RequestServices.GetService<IFurionAuthenticationGate>();
     }
 }

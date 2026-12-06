@@ -32,6 +32,7 @@ namespace Furion.Plugins.Scope;
 /// <param name="crossPluginCanResolve">判断跨插件是否有提供方的委托，默认空</param>
 /// <param name="crossPluginResolveAll">枚举跨插件全部提供方的委托，默认空</param>
 /// <param name="isProtectedAdministrationContract">判断管理面契约对当前消费者是否受保护，默认空</param>
+/// <param name="hostRequestServices">插件作用域之前的宿主请求服务提供器，默认空</param>
 internal sealed class FurionPluginServiceScope(
     string pluginId,
     Func<IServiceProvider> own,
@@ -44,9 +45,15 @@ internal sealed class FurionPluginServiceScope(
     Func<Type, bool>? isHostScoped = null,
     Func<Type, bool>? crossPluginCanResolve = null,
     Func<Type, string, IEnumerable<object>>? crossPluginResolveAll = null,
-    Func<Type, bool>? isProtectedAdministrationContract = null) : IServiceProvider, IKeyedServiceProvider,
+    Func<Type, bool>? isProtectedAdministrationContract = null,
+    IServiceProvider? hostRequestServices = null) : IServiceProvider, IKeyedServiceProvider,
     IServiceProviderIsService, IServiceProviderIsKeyedService
 {
+    /// <summary>
+    /// 插件作用域之前的宿主请求服务提供器
+    /// </summary>
+    internal IServiceProvider? HostRequestServices => hostRequestServices;
+
     /// <summary>
     /// 创建受限视图的作用域工厂
     /// </summary>
