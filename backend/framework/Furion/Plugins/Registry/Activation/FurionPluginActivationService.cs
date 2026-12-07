@@ -114,7 +114,7 @@ internal sealed class FurionPluginActivationService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            if (ex is FurionSharedContractException { Code: FurionSharedContractException.ChangedCode } contractFailure)
+            if (ex is FurionSharedContractException { Code: FurionDefaults.PluginContractIncompatibleCode } contractFailure)
             {
                 _context.RegisterPendingRestart(record.PluginId, record.Manifest.Version, FurionDefaults.PendingRestartReasonContract);
                 _logger.LogWarning("Plugin {PluginId} ships shared contract {Contract} with a different assembly identity than the copy already loaded; the plugin is marked restart-pending instead of permanently failed.", record.PluginId, contractFailure.Contract);

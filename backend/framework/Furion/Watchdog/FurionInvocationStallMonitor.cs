@@ -38,11 +38,13 @@ internal static class FurionInvocationStallMonitor
     /// <param name="token">进入时登记的令牌</param>
     internal static void Leave(string pluginId, long token)
     {
-        if (s_syncEntries.TryGetValue(pluginId, out var state))
+        if (!s_syncEntries.TryGetValue(pluginId, out var state))
         {
-            state.Retired[token] = 0;
-            _ = state.Entries.TryRemove(token, out _);
+            return;
         }
+
+        state.Retired[token] = 0;
+        _ = state.Entries.TryRemove(token, out _);
     }
 
     /// <summary>

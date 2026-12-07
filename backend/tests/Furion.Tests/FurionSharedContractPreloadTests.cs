@@ -69,7 +69,7 @@ public sealed class FurionSharedContractPreloadTests
             {
                 var exception = (await Assert.That(() => FurionSharedContracts.Preload("contract-missing", directory)).ThrowsExactly<FurionSharedContractException>())!;
 
-                await Assert.That(exception.Code).IsEqualTo("plugin.contract_missing");
+                await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginContractMissingCode);
                 await Assert.That(exception.Contract).IsEqualTo("Furion.Absent.Contracts");
                 await Assert.That(exception.PluginId).IsEqualTo("contract-missing");
                 await Assert.That(FurionSharedContracts.Resolve("Furion.Absent.Contracts", directory)).IsNull();

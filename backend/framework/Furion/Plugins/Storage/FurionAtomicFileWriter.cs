@@ -167,7 +167,7 @@ internal static class FurionAtomicFileWriter
     /// </summary>
     /// <param name="path">目标文件路径</param>
     /// <returns>临时文件路径</returns>
-    public static string BuildTemporaryPath(string path) => path + "." + Guid.NewGuid().ToString("N") + TemporarySuffix;
+    private static string BuildTemporaryPath(string path) => path + "." + Guid.NewGuid().ToString("N") + TemporarySuffix;
 
     /// <summary>
     /// 创建写穿文件流

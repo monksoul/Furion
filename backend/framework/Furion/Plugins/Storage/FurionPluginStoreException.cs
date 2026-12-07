@@ -12,10 +12,4 @@ namespace Furion.Plugins.Storage;
 /// </remarks>
 /// <param name="message">异常消息</param>
 /// <param name="innerException">内部异常</param>
-internal sealed class FurionPluginStoreException(string message, Exception innerException) : Exception(message, innerException)
-{
-    /// <summary>
-    /// 稳定错误码，日志与告警按这个码归因
-    /// </summary>
-    internal const string ErrorCode = "plugin.store_unreadable";
-}
+internal sealed class FurionPluginStoreException(string message, Exception innerException) : Exception(message, innerException);

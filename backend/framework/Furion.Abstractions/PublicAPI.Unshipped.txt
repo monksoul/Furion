@@ -1608,3 +1608,8 @@ Furion.FurionHostLifecycleOptions.ShutdownWaitTimeout.get -> System.TimeSpan
 Furion.FurionHostLifecycleOptions.ShutdownWaitTimeout.set -> void
 Furion.FurionOptions.HostLifecycle.get -> Furion.FurionHostLifecycleOptions!
 Furion.FurionOptions.HostLifecycle.set -> void
+const Furion.FurionDefaults.PluginAdministrationReentrantCode = "plugin.administration_reentrant" -> string!
+const Furion.FurionDefaults.BrainStartupRefusedCode = "brain.startup_refused_unsafe_defaults" -> string!
+const Furion.FurionDefaults.PluginContractIncompatibleCode = "plugin.contract_incompatible" -> string!
+const Furion.FurionDefaults.PluginContractMissingCode = "plugin.contract_missing" -> string!
+const Furion.FurionDefaults.PluginStoreUnreadableCode = "plugin.store_unreadable" -> string!

@@ -60,7 +60,7 @@ internal sealed class FurionAuthenticationEntryModule : IFurionModule
     /// <param name="serviceProvider">当前宿主服务提供程序</param>
     /// <returns>一次性记录存储</returns>
     /// <exception cref="ArgumentNullException">服务提供程序为空时抛出</exception>
-    internal static FurionRequestNonceStore CreateStateNonceStore(IServiceProvider serviceProvider)
+    private static FurionRequestNonceStore CreateStateNonceStore(IServiceProvider serviceProvider)
     {
         ArgumentNullException.ThrowIfNull(serviceProvider);
         return new FurionRequestNonceStore(

@@ -113,7 +113,7 @@ internal static class FurionHostSurfaceBoundary
     /// <summary>
     /// 放行但告警的宿主面服务类型
     /// </summary>
-    internal static readonly Type[] IgnoredRegistrationServiceTypes =
+    private static readonly Type[] s_ignoredRegistrationServiceTypes =
     [
         typeof(ApplicationPartManager),
         typeof(ILoggerProvider),
@@ -145,7 +145,7 @@ internal static class FurionHostSurfaceBoundary
     /// <returns>命中告警清单或选项配置包装时为真</returns>
     internal static bool IsIgnoredServiceType(Type serviceType)
     {
-        if (Array.IndexOf(IgnoredRegistrationServiceTypes, serviceType) >= 0)
+        if (Array.IndexOf(s_ignoredRegistrationServiceTypes, serviceType) >= 0)
         {
             return true;
         }

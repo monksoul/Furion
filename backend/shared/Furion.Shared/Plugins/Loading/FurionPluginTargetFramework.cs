@@ -242,7 +242,7 @@ internal static class FurionPluginTargetFramework
     /// 判断文本是否为版本号
     /// </summary>
     /// <remarks>
-    /// 接受 10、10.0、10.0-windows 等形态。
+    /// 接受 11、11.0、11.0-windows 等形态。
     /// 平台后缀只允许字母、数字与点，且不能为空。
     /// </remarks>
     /// <param name="value">版本号文本</param>

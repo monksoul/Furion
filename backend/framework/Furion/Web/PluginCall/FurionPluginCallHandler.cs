@@ -107,10 +107,10 @@ internal sealed class FurionPluginCallHandler(
     /// <exception cref="ArgumentException">请求地址为空，或不在目标插件前缀内时抛出</exception>
     private string ResolveRelativePath(Uri? requestUri)
     {
-        var uri = requestUri ?? throw new ArgumentException("Invalid relative path.", "path");
+        var uri = requestUri ?? throw new ArgumentException("Invalid relative path.", nameof(requestUri));
         var relative = uri.IsAbsoluteUri ? ResolveFromAbsolute(uri) : uri.OriginalString;
         return string.IsNullOrWhiteSpace(relative)
-            ? throw new ArgumentException("Invalid relative path.", "path")
+            ? throw new ArgumentException("Invalid relative path.", nameof(requestUri))
             : relative;
     }
 
@@ -126,7 +126,7 @@ internal sealed class FurionPluginCallHandler(
         if (!uri.AbsolutePath.Equals(scopePath, StringComparison.Ordinal)
             && !uri.AbsolutePath.StartsWith(scopePath + "/", StringComparison.Ordinal))
         {
-            throw new ArgumentException("Invalid relative path.", "path");
+            throw new ArgumentException("Invalid relative path.", nameof(uri));
         }
 
         return uri.AbsolutePath[scopePath.Length..].TrimStart('/') + uri.Query;

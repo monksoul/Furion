@@ -85,7 +85,7 @@ internal sealed partial class FurionPluginRegistry
                 chain.AddRange(await DisableCoreAsync(id, cancellationToken));
             }
 
-            return (IReadOnlyList<FurionPluginRecord>)chain;
+            return chain;
         }, cancellationToken).ConfigureAwait(false);
     }
 

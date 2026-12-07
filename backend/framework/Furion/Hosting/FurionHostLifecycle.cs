@@ -73,7 +73,7 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     /// <summary>
     /// 旧实例退出探测间隔，50 毫秒
     /// </summary>
-    internal const int RestartParentExitPollMilliseconds = 50;
+    private const int RestartParentExitPollMilliseconds = 50;
 
     /// <summary>
     /// 宿主进程控制

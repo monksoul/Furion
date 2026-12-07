@@ -17,12 +17,12 @@ internal static class FurionFrontendSecurityHeaders
     /// <summary>
     /// 来源策略响应头名
     /// </summary>
-    public const string ReferrerPolicyHeader = "Referrer-Policy";
+    private const string ReferrerPolicyHeader = "Referrer-Policy";
 
     /// <summary>
     /// 权限策略响应头名
     /// </summary>
-    public const string PermissionsPolicyHeader = "Permissions-Policy";
+    private const string PermissionsPolicyHeader = "Permissions-Policy";
 
     /// <summary>
     /// 写入安全响应头

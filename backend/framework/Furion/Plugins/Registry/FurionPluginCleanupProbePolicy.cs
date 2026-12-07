@@ -15,12 +15,12 @@ internal static class FurionPluginCleanupProbePolicy
     /// <summary>
     /// 首次连续失败允许的探测次数
     /// </summary>
-    internal const int InitialProbes = 2;
+    private const int InitialProbes = 2;
 
     /// <summary>
     /// 探测间隔的失败次数
     /// </summary>
-    internal const int ProbeInterval = 4;
+    private const int ProbeInterval = 4;
 
     /// <summary>
     /// 判断本次失败是否触发回收探测

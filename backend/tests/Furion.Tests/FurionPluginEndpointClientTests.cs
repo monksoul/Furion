@@ -309,9 +309,9 @@ public sealed class FurionPluginEndpointClientTests
         var client = CreateClient(new CapturingHandler());
 
         var exception = (await Assert.That(async () => await client.GetAsync<DemoData>("demo", " ", cancellationToken)).ThrowsExactly<ArgumentException>())!;
-        await Assert.That(exception.ParamName).IsEqualTo("path");
+        await Assert.That(exception.ParamName).IsEqualTo("requestUri");
         var exception2 = (await Assert.That(async () => await client.PostAsync<DemoData>("demo", "", cancellationToken: cancellationToken)).ThrowsExactly<ArgumentException>())!;
-        await Assert.That(exception2.ParamName).IsEqualTo("path");
+        await Assert.That(exception2.ParamName).IsEqualTo("requestUri");
     }
 
     /// <summary>

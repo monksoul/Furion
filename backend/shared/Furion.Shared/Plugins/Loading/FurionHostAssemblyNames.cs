@@ -76,14 +76,6 @@ internal static class FurionHostAssemblyNames
         new(CollectTrustedPlatformAssemblies);
 
     /// <summary>
-    /// 共享框架根目录
-    /// </summary>
-    /// <remarks>
-    /// 布局不匹配时为空。
-    /// </remarks>
-    internal static string? SharedFrameworkRoot => s_sharedFrameworkRoot;
-
-    /// <summary>
     /// 当前运行版本两个共享框架的程序集名
     /// </summary>
     internal static FrozenSet<string> SharedFrameworkAssemblies => s_sharedFrameworkAssemblies.Value;
@@ -168,7 +160,7 @@ internal static class FurionHostAssemblyNames
     /// 收集运行时信任平台程序集清单
     /// </summary>
     /// <returns>简单名到路径的映射</returns>
-    internal static FrozenDictionary<string, string> CollectTrustedPlatformAssemblies()
+    private static FrozenDictionary<string, string> CollectTrustedPlatformAssemblies()
     {
         var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") is not string trustedPlatformAssemblies)
@@ -250,7 +242,7 @@ internal static class FurionHostAssemblyNames
     /// <returns>共享框架目录，不存在时为空</returns>
     /// <exception cref="ArgumentNullException">运行时目录为 null 时抛出</exception>
     /// <exception cref="ArgumentException">运行时目录为空或只含空白时抛出</exception>
-    internal static string? ResolveAspNetCoreFrameworkDirectory(string runtimeDirectory)
+    private static string? ResolveAspNetCoreFrameworkDirectory(string runtimeDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runtimeDirectory);
         var frameworkDirectory = new DirectoryInfo(Path.GetFullPath(runtimeDirectory));

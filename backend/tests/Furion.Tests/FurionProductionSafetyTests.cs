@@ -108,7 +108,7 @@ public sealed class FurionProductionSafetyTests
         var exception = (await Assert.That(() => CreateHost(facts, new FurionProductionSafetyOptions(), "Production", logger).StartAsync(CancellationToken.None))
             .ThrowsExactly<FurionStartupRefusedException>())!;
 
-        await Assert.That(FurionStartupRefusedException.Code).IsEqualTo("brain.startup_refused_unsafe_defaults");
+        await Assert.That(FurionDefaults.BrainStartupRefusedCode).IsEqualTo("brain.startup_refused_unsafe_defaults");
         await Assert.That(exception.Reason).Contains("configuration protection key ring");
         await Assert.That(logger.Messages).Contains(message => message.Contains("Refusing to start in environment Production", StringComparison.Ordinal));
     }

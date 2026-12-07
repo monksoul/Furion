@@ -126,8 +126,7 @@ internal sealed class FurionAuthorizationHandler : AuthorizationHandler<FurionAu
             return null;
         }
 
-        if (http.RequestServices is FurionPluginServiceScope pluginScope
-            && pluginScope.HostRequestServices is FurionRequestServiceProvider requestServices)
+        if (http.RequestServices is FurionPluginServiceScope { HostRequestServices: FurionRequestServiceProvider requestServices })
         {
             var registry = requestServices.HostServices.GetService<FurionDynamicServiceRegistry>();
             var owner = registry?.FindOwner(typeof(IFurionAuthenticationGate));

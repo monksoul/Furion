@@ -35,7 +35,7 @@ public sealed class FurionSharedContractVersionTests
 
             var exception = (await Assert.That(() => FurionSharedContracts.Preload(pluginId, nextDirectory)).ThrowsExactly<FurionSharedContractException>())!;
 
-            await Assert.That(exception.Code).IsEqualTo(FurionSharedContractException.ChangedCode);
+            await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginContractIncompatibleCode);
         }
         finally
         {

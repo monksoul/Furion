@@ -51,7 +51,7 @@ internal static class FurionFrontendAssetPolicy
         if (fileName.StartsWith(".env", StringComparison.OrdinalIgnoreCase)
             || fileName.StartsWith("appsettings", StringComparison.OrdinalIgnoreCase)
             || fileName.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase)
-            || fileName.StartsWith(".", StringComparison.Ordinal))
+            || fileName.StartsWith('.'))
         {
             return true;
         }

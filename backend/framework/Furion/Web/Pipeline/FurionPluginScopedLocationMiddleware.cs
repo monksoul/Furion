@@ -225,7 +225,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
     /// <param name="metadata">插件端点归属信息</param>
     /// <param name="pathBase">宿主请求基址，为空时不带基址</param>
     /// <returns>改写后的地址，无需改写时原样返回</returns>
-    internal static string? Scope(string? value, FurionPluginEndpointMetadata metadata, string? pathBase)
+    private static string? Scope(string? value, FurionPluginEndpointMetadata metadata, string? pathBase)
     {
         if (string.IsNullOrEmpty(value))
         {

@@ -9,15 +9,10 @@ namespace Furion.Hosting;
 /// </summary>
 /// <remarks>
 /// 宿主启动时抛出并中止启动。
-/// 错误码为 <see cref="Code" />。
+/// 错误码为 <see cref="FurionDefaults.BrainStartupRefusedCode" />。
 /// </remarks>
 internal sealed class FurionStartupRefusedException : InvalidOperationException
 {
-    /// <summary>
-    /// 错误码
-    /// </summary>
-    public const string Code = "brain.startup_refused_unsafe_defaults";
-
     /// <summary>
     /// 初始化启动拒绝异常
     /// </summary>

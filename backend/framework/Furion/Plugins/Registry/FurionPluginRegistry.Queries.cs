@@ -47,7 +47,7 @@ internal sealed partial class FurionPluginRegistry
     /// <summary>
     /// 活跃管理控制台插件记录
     /// </summary>
-    internal FurionPluginRecord? ActiveAdminMountRecord
+    private FurionPluginRecord? ActiveAdminMountRecord
     {
         get
         {

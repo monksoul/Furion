@@ -175,6 +175,31 @@ public static partial class FurionDefaults
     public const string PluginEnablePendingRestartCode = "plugin.enable_pending_restart";
 
     /// <summary>
+    /// 插件管理变更门控重入错误码
+    /// </summary>
+    public const string PluginAdministrationReentrantCode = "plugin.administration_reentrant";
+
+    /// <summary>
+    /// 共享契约程序集缺失错误码
+    /// </summary>
+    public const string PluginContractMissingCode = "plugin.contract_missing";
+
+    /// <summary>
+    /// 共享契约程序集已变更错误码
+    /// </summary>
+    public const string PluginContractIncompatibleCode = "plugin.contract_incompatible";
+
+    /// <summary>
+    /// 插件记录存储不可读错误码
+    /// </summary>
+    public const string PluginStoreUnreadableCode = "plugin.store_unreadable";
+
+    /// <summary>
+    /// 宿主启动时安全拒绝错误码
+    /// </summary>
+    public const string BrainStartupRefusedCode = "brain.startup_refused_unsafe_defaults";
+
+    /// <summary>
     /// 插件变更门控等待超时错误码
     /// </summary>
     public const string PluginChangeGateBusyCode = "plugin.change_gate_busy";

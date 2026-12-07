@@ -32,7 +32,7 @@ internal static class FurionPluginReleasePath
     /// <returns>取消两个订阅的句柄，可重复释放</returns>
     /// <exception cref="ArgumentNullException">事件总线、归属插件标识或释放动作为空时抛出</exception>
     /// <exception cref="ArgumentException">归属插件标识为空或只含空白时抛出</exception>
-    public static IDisposable Subscribe(IFurionEventBus eventBus, string ownerPluginId, Func<string, CancellationToken, Task> release)
+    private static IDisposable Subscribe(IFurionEventBus eventBus, string ownerPluginId, Func<string, CancellationToken, Task> release)
     {
         ArgumentNullException.ThrowIfNull(eventBus);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerPluginId);

@@ -180,11 +180,11 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
                 try
                 {
                     File.Move(file, invalidPath, overwrite: true);
-                    _logger.LogError(ex, "Plugin record file {File} is unreadable and was moved to {InvalidFile}. ErrorCode={ErrorCode}.", Path.GetFileName(file), Path.GetFileName(invalidPath), FurionPluginStoreException.ErrorCode);
+                    _logger.LogError(ex, "Plugin record file {File} is unreadable and was moved to {InvalidFile}. ErrorCode={ErrorCode}.", Path.GetFileName(file), Path.GetFileName(invalidPath), FurionDefaults.PluginStoreUnreadableCode);
                 }
                 catch (Exception moveException) when (moveException is IOException or UnauthorizedAccessException)
                 {
-                    _logger.LogError(moveException, "Plugin record file {File} is unreadable and could not be quarantined; it is skipped for this load. ErrorCode={ErrorCode}.", Path.GetFileName(file), FurionPluginStoreException.ErrorCode);
+                    _logger.LogError(moveException, "Plugin record file {File} is unreadable and could not be quarantined; it is skipped for this load. ErrorCode={ErrorCode}.", Path.GetFileName(file), FurionDefaults.PluginStoreUnreadableCode);
                 }
             }
         }

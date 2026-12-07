@@ -50,7 +50,7 @@ internal static partial class FurionUnixProcessLifetime
     /// </remarks>
     /// <param name="pid">子进程标识</param>
     /// <returns>成功为真，失败为假</returns>
-    internal static bool PutInOwnProcessGroup(int pid)
+    private static bool PutInOwnProcessGroup(int pid)
     {
         if (!IsSupported)
         {
@@ -210,7 +210,7 @@ internal static partial class FurionUnixProcessLifetime
     /// 父进程异常死亡时内核向子进程发 SIGTERM。
     /// 登记失败不影响子进程启动，已被 init 收养时子进程直接退出。
     /// </remarks>
-    internal static void InstallParentDeathSignal()
+    private static void InstallParentDeathSignal()
     {
         if (!OperatingSystem.IsLinux())
         {

@@ -114,16 +114,18 @@ internal sealed class FurionModuleComposition : IDisposable
     /// </remarks>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            if (_seed is not null)
-            {
-                _seed.Dispose();
-            }
-            else
-            {
-                LoggerFactory?.Dispose();
-            }
+            return;
+        }
+
+        if (_seed is not null)
+        {
+            _seed.Dispose();
+        }
+        else
+        {
+            LoggerFactory?.Dispose();
         }
     }
 }

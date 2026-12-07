@@ -43,13 +43,6 @@ internal sealed class FurionPluginIdentityProvider : IFurionPluginIdentityProvid
     public IFurionPluginIdentity Get(string pluginId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
-        return GetIdentity(pluginId);
+        return new FurionPluginIdentity(pluginId, _services.GetRequiredService<IFurionPluginRegistry>(), _routePrefix);
     }
-
-    /// <summary>
-    /// 获取指定插件的身份实现
-    /// </summary>
-    /// <param name="pluginId">插件标识</param>
-    /// <returns>插件身份实现</returns>
-    internal FurionPluginIdentity GetIdentity(string pluginId) => new(pluginId, _services.GetRequiredService<IFurionPluginRegistry>(), _routePrefix);
 }

@@ -429,7 +429,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// </summary>
     /// <param name="loadContext">插件装载上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    internal static void EvictCompiledExpressionCaches(AssemblyLoadContext loadContext, ILogger? logger)
+    private static void EvictCompiledExpressionCaches(AssemblyLoadContext loadContext, ILogger? logger)
     {
         try
         {

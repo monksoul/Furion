@@ -88,16 +88,14 @@ internal static class FurionPluginPackageReader
         if (entries == ushort.MaxValue)
         {
             var zip64Entries = ReadZip64EntryCount(package, tail, eocd, length);
-            if (zip64Entries is null)
+            switch (zip64Entries)
             {
-                throw FurionPluginPackageException.InvalidPackage(
-                    "The package declares the maximum classic entry count without a zip64 end of central directory record; the archive is rejected before parsing.");
-            }
-
-            if (zip64Entries.Value > MaxEntryCount)
-            {
-                throw FurionPluginPackageException.InvalidPackage(
-                    $"The package contains more than {MaxEntryCount} entries; the archive is rejected before parsing.");
+                case null:
+                    throw FurionPluginPackageException.InvalidPackage(
+                        "The package declares the maximum classic entry count without a zip64 end of central directory record; the archive is rejected before parsing.");
+                case > MaxEntryCount:
+                    throw FurionPluginPackageException.InvalidPackage(
+                        $"The package contains more than {MaxEntryCount} entries; the archive is rejected before parsing.");
             }
         }
         else if ((int)entries > MaxEntryCount)

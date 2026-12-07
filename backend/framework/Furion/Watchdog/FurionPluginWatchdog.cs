@@ -127,7 +127,7 @@ internal static partial class FurionPluginWatchdog
             using (ExecutionContext.SuppressFlow())
             {
                 var invocation = new EventHandlerInvocation(handler, ambientTenant, tenantScope, token);
-                handlerTask = Task.Run(invocation.InvokeAsync);
+                handlerTask = Task.Run(invocation.InvokeAsync, CancellationToken.None);
             }
         }
         catch (Exception)
@@ -276,7 +276,7 @@ internal static partial class FurionPluginWatchdog
             var stallRegistered = FurionInvocationStallMonitor.Enter(pluginId, timeProvider.GetUtcNow());
             var handledStarted = new int[1];
             var handlerState = new HttpHandlerStart(invoke, pluginId, stallRegistered, handledStarted);
-            var handlerTask = Task.Run(handlerState.Start);
+            var handlerTask = Task.Run(handlerState.Start, CancellationToken.None);
 
             if (handlerTask.IsCompleted || await WaitWithinTimeoutAsync(handlerTask, timeout, timeProvider))
             {
@@ -340,7 +340,7 @@ internal static partial class FurionPluginWatchdog
                    && timeProvider.GetElapsedTime(handlerStartDeadline) < s_handlerStartGrace
                    && Stopwatch.GetElapsedTime(handlerStartRealDeadline) < s_handlerStartGrace)
             {
-                await Task.Delay(s_handlerStartPollInterval).ConfigureAwait(false);
+                await Task.Delay(s_handlerStartPollInterval, CancellationToken.None).ConfigureAwait(false);
             }
 
             RestoreResponseBody(httpContext, activity, originalBody);
@@ -612,25 +612,22 @@ internal static partial class FurionPluginWatchdog
         var observedOutcome = "Completed";
         try
         {
-            try
-            {
-                await task;
-            }
-            catch (OperationCanceledException)
-            {
-                observedOutcome = nameof(OperationCanceledException);
-                logger.LogDebug(
-                    "Abandoned plugin {PluginId} {Phase} task observed cancellation after the watchdog timeout.", pluginId,
-                    phase);
-            }
-            catch (Exception ex)
-            {
-                observedOutcome = ex.GetType().Name;
-                var errorCode = ex is FurionException failure ? FurionErrorCodes.Resolve(pluginId, failure) : null;
-                logger.LogError(ex,
-                    "Abandoned plugin {PluginId} {Phase} task failed after the watchdog timeout. ErrorCode={ErrorCode}.",
-                    pluginId, phase, errorCode);
-            }
+            await task;
+        }
+        catch (OperationCanceledException)
+        {
+            observedOutcome = nameof(OperationCanceledException);
+            logger.LogDebug(
+                "Abandoned plugin {PluginId} {Phase} task observed cancellation after the watchdog timeout.", pluginId,
+                phase);
+        }
+        catch (Exception ex)
+        {
+            observedOutcome = ex.GetType().Name;
+            var errorCode = ex is FurionException failure ? FurionErrorCodes.Resolve(pluginId, failure) : null;
+            logger.LogError(ex,
+                "Abandoned plugin {PluginId} {Phase} task failed after the watchdog timeout. ErrorCode={ErrorCode}.",
+                pluginId, phase, errorCode);
         }
         finally
         {

@@ -420,7 +420,7 @@ public sealed class FurionPluginBoundaryTests
 
         var exception = (await Assert.That(async () => await client.GetAsync<object>("demo", path, cancellationToken)).ThrowsExactly<ArgumentException>())!;
 
-        await Assert.That(exception.ParamName).IsEqualTo("path");
+        await Assert.That(exception.ParamName).IsEqualTo("uri");
         await Assert.That(handler.Requests).IsEmpty();
     }
 

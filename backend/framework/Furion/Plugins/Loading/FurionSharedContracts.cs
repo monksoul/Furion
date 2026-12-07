@@ -283,11 +283,13 @@ internal static class FurionSharedContracts
 
         foreach (var assembly in AssemblyLoadContext.Default.Assemblies)
         {
-            if (string.Equals(assembly.GetName().Name, name, StringComparison.Ordinal))
+            if (!string.Equals(assembly.GetName().Name, name, StringComparison.Ordinal))
             {
-                s_loadedCache[name] = assembly;
-                return assembly;
+                continue;
             }
+
+            s_loadedCache[name] = assembly;
+            return assembly;
         }
 
         return null;

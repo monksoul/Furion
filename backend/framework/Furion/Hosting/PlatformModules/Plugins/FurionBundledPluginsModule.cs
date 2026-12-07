@@ -22,13 +22,15 @@ internal sealed class FurionBundledPluginsModule : IFurionModule
     {
         var services = context.Services;
         var options = context.Options;
-        if (options.PluginHost.BundledDirectory is not null)
+        if (options.PluginHost.BundledDirectory is null)
         {
-            services.TryAddSingleton<IFurionPluginCatalog>(serviceProvider => new FurionFileSystemPluginCatalog(options.PluginHost.BundledDirectory, logger: serviceProvider.GetRequiredService<ILogger<FurionFileSystemPluginCatalog>>()));
-            services.AddHostedService(serviceProvider => new FurionBundledPluginInstaller(
-                options.PluginHost.BundledDirectory,
-                serviceProvider.GetRequiredService<IFurionPluginRegistry>(),
-                serviceProvider.GetRequiredService<ILogger<FurionBundledPluginInstaller>>()));
+            return;
         }
+
+        services.TryAddSingleton<IFurionPluginCatalog>(serviceProvider => new FurionFileSystemPluginCatalog(options.PluginHost.BundledDirectory, logger: serviceProvider.GetRequiredService<ILogger<FurionFileSystemPluginCatalog>>()));
+        services.AddHostedService(serviceProvider => new FurionBundledPluginInstaller(
+            options.PluginHost.BundledDirectory,
+            serviceProvider.GetRequiredService<IFurionPluginRegistry>(),
+            serviceProvider.GetRequiredService<ILogger<FurionBundledPluginInstaller>>()));
     }
 }

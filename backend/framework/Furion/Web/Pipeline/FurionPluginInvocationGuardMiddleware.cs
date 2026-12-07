@@ -89,10 +89,10 @@ internal sealed class FurionPluginInvocationGuardMiddleware
             ? candidate
             : _timeout;
         var timeProvider = context.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
-        Func<Task> invoke = () => _next(context);
+        Task Invoke() => _next(context);
         try
         {
-            await FurionPluginWatchdog.GuardHttpRequestAsync(context, invoke, timeout, metadata.PluginId, _logger, timeProvider);
+            await FurionPluginWatchdog.GuardHttpRequestAsync(context, Invoke, timeout, metadata.PluginId, _logger, timeProvider);
         }
         catch (FurionException exception)
         {

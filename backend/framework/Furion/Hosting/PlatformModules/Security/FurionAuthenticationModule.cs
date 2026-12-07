@@ -24,12 +24,10 @@ internal sealed class FurionAuthenticationModule : IFurionModule
         services.AddAuthentication()
             .AddScheme<FurionBearerOptions, FurionBearerAuthenticationHandler>(FurionDefaults.BearerAuthenticationScheme, _ => { })
             .AddScheme<FurionProviderAuthenticationOptions, FurionProviderAuthenticationHandler>(FurionDefaults.ProviderAuthenticationScheme, _ => { });
-        services.AddAuthorization(options =>
-        {
-            options.AddPolicy(FurionDefaults.FurionPolicyName, builder => builder
+        services.AddAuthorizationBuilder()
+            .AddPolicy(FurionDefaults.FurionPolicyName, builder => builder
                 .AddAuthenticationSchemes(FurionDefaults.BearerAuthenticationScheme)
                 .AddRequirements(FurionAuthorizationRequirement.Instance));
-        });
         services.AddSingleton<IAuthorizationHandler, FurionAuthorizationHandler>();
         var hostResultHandler = services.LastOrDefault(static descriptor => descriptor.ServiceType == typeof(IAuthorizationMiddlewareResultHandler));
         if (hostResultHandler is not null)

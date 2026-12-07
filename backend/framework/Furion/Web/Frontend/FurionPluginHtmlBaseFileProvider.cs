@@ -141,11 +141,6 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     }
 
     /// <summary>
-    /// 注入结果缓存的总字节预算
-    /// </summary>
-    internal long MaxCachedHtmlBytes => _maxCachedHtmlBytes;
-
-    /// <summary>
     /// 驱逐归属插件的注入结果缓存
     /// </summary>
     /// <param name="pluginId">归属插件标识</param>

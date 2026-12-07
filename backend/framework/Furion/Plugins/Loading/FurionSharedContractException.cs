@@ -13,21 +13,11 @@ namespace Furion.Plugins.Loading;
 internal sealed class FurionSharedContractException : FurionException
 {
     /// <summary>
-    /// 共享契约缺失错误码
-    /// </summary>
-    internal const string MissingCode = "plugin.contract_missing";
-
-    /// <summary>
-    /// 共享契约已变更错误码
-    /// </summary>
-    internal const string ChangedCode = "plugin.contract_incompatible";
-
-    /// <summary>
     /// 初始化共享契约缺失异常
     /// </summary>
     /// <param name="contract">契约程序集简单名</param>
     /// <param name="pluginId">归属插件标识</param>
-    public FurionSharedContractException(string contract, string pluginId) : base(MissingCode, $"Shared contract assembly '{contract}' declared by plugin '{pluginId}' was not found in the plugin directory or any registered contract directory.")
+    public FurionSharedContractException(string contract, string pluginId) : base(FurionDefaults.PluginContractMissingCode, $"Shared contract assembly '{contract}' declared by plugin '{pluginId}' was not found in the plugin directory or any registered contract directory.")
     {
         Contract = contract;
         PluginId = pluginId;
@@ -41,7 +31,7 @@ internal sealed class FurionSharedContractException : FurionException
     /// </remarks>
     /// <param name="contract">契约程序集简单名</param>
     private FurionSharedContractException(string contract)
-        : base(ChangedCode, $"Shared contract assembly '{contract}' changed on disk after it was loaded into the default context. Restart the host to load the new contract.")
+        : base(FurionDefaults.PluginContractIncompatibleCode, $"Shared contract assembly '{contract}' changed on disk after it was loaded into the default context. Restart the host to load the new contract.")
     {
         Contract = contract;
         PluginId = string.Empty;

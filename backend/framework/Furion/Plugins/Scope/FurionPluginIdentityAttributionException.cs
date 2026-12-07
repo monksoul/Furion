@@ -12,13 +12,8 @@ namespace Furion.Plugins.Scope;
 /// </remarks>
 /// <param name="callerPluginId">调用方插件标识</param>
 /// <param name="requestedPluginId">被点名的插件标识</param>
-internal sealed class FurionPluginIdentityAttributionException(string callerPluginId, string requestedPluginId) : FurionException(AttributionDeniedCode, $"Plugin '{callerPluginId}' requested the identity of plugin '{requestedPluginId}'. A plugin may only resolve its own identity; cross-plugin identity minting is denied.")
+internal sealed class FurionPluginIdentityAttributionException(string callerPluginId, string requestedPluginId) : FurionException(FurionDefaults.PluginIdentityAttributionDeniedCode, $"Plugin '{callerPluginId}' requested the identity of plugin '{requestedPluginId}'. A plugin may only resolve its own identity; cross-plugin identity minting is denied.")
 {
-    /// <summary>
-    /// 稳定错误码
-    /// </summary>
-    internal const string AttributionDeniedCode = FurionDefaults.PluginIdentityAttributionDeniedCode;
-
     /// <summary>
     /// 调用方插件标识
     /// </summary>

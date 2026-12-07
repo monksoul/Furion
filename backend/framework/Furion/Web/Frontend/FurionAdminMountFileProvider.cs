@@ -61,7 +61,7 @@ internal sealed class FurionAdminMountFileProvider : IFileProvider
     /// <param name="pluginId">归属插件标识</param>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-    public void Evict(string pluginId)
+    private void Evict(string pluginId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         lock (_sync)

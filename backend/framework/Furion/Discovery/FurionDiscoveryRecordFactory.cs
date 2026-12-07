@@ -20,9 +20,7 @@ internal static class FurionDiscoveryRecordFactory
     /// <returns>事件处理器接口清单</returns>
     public static IReadOnlyList<Type> GetHandlerInterfaces(Type type) =>
     [
-        .. type.GetInterfaces().Where(static implemented => implemented.IsGenericType &&
-                                                            implemented.GetGenericTypeDefinition() ==
-                                                            typeof(IFurionEventHandler<>))
+        .. type.GetInterfaces().Where(static implemented => implemented.IsGenericType && implemented.GetGenericTypeDefinition() == typeof(IFurionEventHandler<>))
     ];
 
     /// <summary>

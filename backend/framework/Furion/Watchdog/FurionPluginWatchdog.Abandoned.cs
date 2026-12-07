@@ -24,7 +24,7 @@ internal static partial class FurionPluginWatchdog
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="phase">被放弃调用所在的阶段</param>
     /// <param name="logger">日志记录器</param>
-    internal static void RecordAbandonedInFlight(string pluginId, string phase, ILogger logger)
+    private static void RecordAbandonedInFlight(string pluginId, string phase, ILogger logger)
     {
         var abandonedInFlight = FurionAbandonedInvocationCensus.Increment(pluginId);
         if (abandonedInFlight < FurionAbandonedInvocationCensus.Cap

@@ -613,14 +613,11 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         if (level < LogLevel.Warning)
         {
             var sampleRate = _options.CaptureSampleRate;
-            if (sampleRate <= 0)
+            switch (sampleRate)
             {
-                return;
-            }
-
-            if (sampleRate < 1 && ((Interlocked.Increment(ref _captureSequence) - 1) % 1000) >= sampleRate * 1000)
-            {
-                return;
+                case <= 0:
+                case < 1 when ((Interlocked.Increment(ref _captureSequence) - 1) % 1000) >= sampleRate * 1000:
+                    return;
             }
         }
 

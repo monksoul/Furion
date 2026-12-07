@@ -207,7 +207,7 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
             core.Environment,
             core.Logger,
             Find,
-            (operation, cancellationToken) => RunExclusiveAsync(operation, cancellationToken),
+            RunExclusiveAsync,
             () => _gate.IsHeld);
         _pendingUpgrades = new FurionPluginPendingUpgradeApplier(
             core.Storage,

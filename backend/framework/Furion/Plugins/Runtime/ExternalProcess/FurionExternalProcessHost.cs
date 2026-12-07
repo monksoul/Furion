@@ -331,7 +331,7 @@ internal sealed partial class FurionExternalProcessHost(
     /// <param name="payload">事件负载</param>
     /// <param name="tenantId">事件所属租户标识，空表示宿主域</param>
     /// <param name="cancellationToken">取消令牌</param>
-    internal async Task PushEventAsync(FurionExternalProcessEntry entry, string eventName, object payload, string? tenantId, CancellationToken cancellationToken)
+    private async Task PushEventAsync(FurionExternalProcessEntry entry, string eventName, object payload, string? tenantId, CancellationToken cancellationToken)
     {
         try
         {

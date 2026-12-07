@@ -56,7 +56,7 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <remarks>
     /// 契约、宿主侧程序集与大脑本身从默认上下文共享，插件自带的同名程序集不参与装载。
     /// </remarks>
-    internal static readonly FrozenSet<string> SharedAssemblies = FurionHostAssemblyNames.FrameworkAssemblies;
+    private static readonly FrozenSet<string> s_sharedAssemblies = FurionHostAssemblyNames.FrameworkAssemblies;
 
     /// <summary>
     /// 共享框架程序集名集合
@@ -581,7 +581,7 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <returns>共享时返回真</returns>
     private static bool IsShared(AssemblyName name)
     {
-        if (SharedAssemblies.Contains(name.Name!))
+        if (s_sharedAssemblies.Contains(name.Name!))
         {
             return true;
         }
@@ -609,11 +609,13 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
 
         foreach (var assembly in Default.Assemblies)
         {
-            if (string.Equals(assembly.GetName().Name, name, StringComparison.Ordinal))
+            if (!string.Equals(assembly.GetName().Name, name, StringComparison.Ordinal))
             {
-                s_defaultContextCache[name] = assembly;
-                return assembly;
+                continue;
             }
+
+            s_defaultContextCache[name] = assembly;
+            return assembly;
         }
 
         return null;

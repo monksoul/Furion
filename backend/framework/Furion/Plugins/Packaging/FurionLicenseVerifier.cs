@@ -160,8 +160,8 @@ internal sealed class FurionLicenseVerifier(TimeProvider? timeProvider = null)
     /// </summary>
     /// <param name="envelope">许可信封</param>
     /// <returns>规范化载荷</returns>
-    internal static string BuildCanonicalPayload(FurionLicenseEnvelope envelope) => envelope.PluginId + "\n" +
-        envelope.Version + "\n" + envelope.HostFingerprint + "\n" + envelope.IssuedAtUtc + "\n" + envelope.ExpiresAtUtc;
+    private static string BuildCanonicalPayload(FurionLicenseEnvelope envelope) => envelope.PluginId + "\n" +
+                                                                                   envelope.Version + "\n" + envelope.HostFingerprint + "\n" + envelope.IssuedAtUtc + "\n" + envelope.ExpiresAtUtc;
 
     /// <summary>
     /// 许可读取选项

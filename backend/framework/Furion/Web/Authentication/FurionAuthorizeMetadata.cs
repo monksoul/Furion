@@ -27,11 +27,14 @@ internal static class FurionAuthorizeMetadata
     {
         foreach (var authorize in metadata.OfType<AuthorizeAttribute>())
         {
-            if (authorize.Policy is null && authorize.Roles is null && string.IsNullOrEmpty(authorize.AuthenticationSchemes))
+            if (authorize.Policy is not null || authorize.Roles is not null ||
+                !string.IsNullOrEmpty(authorize.AuthenticationSchemes))
             {
-                authorize.AuthenticationSchemes = FurionDefaults.BearerAuthenticationScheme;
-                authorize.Policy = FurionDefaults.FurionPolicyName;
+                continue;
             }
+
+            authorize.AuthenticationSchemes = FurionDefaults.BearerAuthenticationScheme;
+            authorize.Policy = FurionDefaults.FurionPolicyName;
         }
     }
 }

@@ -65,7 +65,7 @@ public sealed class FurionRequestSignatureTests
             NullLoggerFactory.Instance);
 
         var exception = (await Assert.That(() => new FurionRequestSignatureModule().ConfigureBuilder(context)).ThrowsExactly<FurionStartupRefusedException>())!;
-        await Assert.That(FurionStartupRefusedException.Code).IsEqualTo("brain.startup_refused_unsafe_defaults");
+        await Assert.That(FurionDefaults.BrainStartupRefusedCode).IsEqualTo("brain.startup_refused_unsafe_defaults");
         await Assert.That(exception.Reason).Contains("RequireSignature");
         await Assert.That(exception.Message).Contains("RequireSignature");
     }

@@ -95,7 +95,7 @@ internal sealed class FurionRequestSignatureMiddleware
     /// <param name="options">大脑配置</param>
     /// <param name="token">Bearer 令牌，即签名密钥</param>
     /// <returns>协议描述</returns>
-    internal static FurionHmacProtocol CreateProtocol(FurionOptions options, string token) => new()
+    private static FurionHmacProtocol CreateProtocol(FurionOptions options, string token) => new()
     {
         TimestampHeader = FurionDefaults.RequestSignatureTimestampHeader,
         NonceHeader = FurionDefaults.RequestSignatureNonceHeader,

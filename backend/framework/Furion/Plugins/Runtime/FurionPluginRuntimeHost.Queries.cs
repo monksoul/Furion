@@ -33,7 +33,7 @@ internal sealed partial class FurionPluginRuntimeHost
     /// 创建宿主与已启用插件的合并文档快照
     /// </summary>
     /// <returns>包含调用时全部成员的文档快照</returns>
-    internal XPathDocument CreateApplicationDocumentSnapshot()
+    private XPathDocument CreateApplicationDocumentSnapshot()
     {
         var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { AppContext.BaseDirectory };
         CollectRuntimeDirectories(directories);
@@ -48,7 +48,7 @@ internal sealed partial class FurionPluginRuntimeHost
     /// 包含插件全部成员的文档
     /// 插件未运行时为空文档
     /// </returns>
-    internal XPathDocument CreatePluginDocumentSnapshot(string pluginId)
+    private XPathDocument CreatePluginDocumentSnapshot(string pluginId)
     {
         var directories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (_runtimes.TryGetValue(pluginId, out var runtime))

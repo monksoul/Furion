@@ -35,17 +35,6 @@ internal sealed partial class FurionExternalProcessHost
         => TryGetProxyTarget(pluginId, FurionPluginMountSlot.Plugin, out port, out token, out _);
 
     /// <summary>
-    /// 按挂载槽位查询反代目标端口
-    /// </summary>
-    /// <param name="pluginId">插件标识</param>
-    /// <param name="mountAt">挂载槽位</param>
-    /// <param name="port">回环端口，无目标时为 0</param>
-    /// <param name="token">宿主到子进程的通道令牌，无目标时为空</param>
-    /// <returns>是否存在反代目标</returns>
-    public bool TryGetProxyTarget(string pluginId, FurionPluginMountSlot mountAt, out int port, out string? token)
-        => TryGetProxyTarget(pluginId, mountAt, out port, out token, out _);
-
-    /// <summary>
     /// 按挂载槽位查询反代目标与路径保留标记
     /// </summary>
     /// <param name="pluginId">插件标识</param>

@@ -120,7 +120,7 @@ internal static class FurionAuthenticationEntry
     /// <param name="failure">解析失败时的异常，未注册时为空</param>
     /// <returns>是否拿到认证方式</returns>
     /// <exception cref="ArgumentNullException">插件服务提供器为空时抛出</exception>
-    internal static bool TryResolveScheme(IServiceProvider services, out IFurionAuthenticationScheme? scheme, out Exception? failure)
+    private static bool TryResolveScheme(IServiceProvider services, out IFurionAuthenticationScheme? scheme, out Exception? failure)
     {
         ArgumentNullException.ThrowIfNull(services);
 

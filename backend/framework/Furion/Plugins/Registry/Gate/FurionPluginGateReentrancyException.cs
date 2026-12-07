@@ -9,13 +9,7 @@ namespace Furion.Plugins.Registry;
 /// </summary>
 /// <remarks>
 /// 当前流程已持有变更门控或从插件代码调用时抛出。
-/// 错误码固定，见 <see cref="ReentrantCode" />。
+/// 错误码固定，见 <see cref="FurionDefaults.PluginAdministrationReentrantCode" />。
 /// </remarks>
 /// <param name="message">异常描述</param>
-internal sealed class FurionPluginGateReentrancyException(string message) : FurionException(ReentrantCode, message)
-{
-    /// <summary>
-    /// 稳定错误码
-    /// </summary>
-    internal const string ReentrantCode = "plugin.administration_reentrant";
-}
+internal sealed class FurionPluginGateReentrancyException(string message) : FurionException(FurionDefaults.PluginAdministrationReentrantCode, message);

@@ -198,7 +198,7 @@ internal sealed class FurionPluginCallSignatureMiddleware
     /// <param name="code">稳定错误码</param>
     /// <param name="message">错误消息</param>
     /// <param name="statusCode">HTTP 状态码，默认 401</param>
-    internal static Task WriteErrorAsync(HttpContext context, string code, string message, int statusCode = StatusCodes.Status401Unauthorized)
+    private static Task WriteErrorAsync(HttpContext context, string code, string message, int statusCode = StatusCodes.Status401Unauthorized)
     {
         var reason = code switch
         {
