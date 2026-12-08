@@ -4,8 +4,8 @@
 
 using Furion.Diagnostics;
 using Furion.Sandbox.Controllers;
-using Furion.Sandbox.Security;
 using Furion.Sandbox.Models;
+using Furion.Sandbox.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 

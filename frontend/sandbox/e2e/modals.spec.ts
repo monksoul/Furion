@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mockConsole } from './support/fixtures';
 import { openConsole } from './support/wait';
 

@@ -14,13 +14,14 @@ namespace Furion.Web.SignalR;
 /// 校验 hub 调用权限的过滤器
 /// </summary>
 /// <remarks>
-/// 被调方法或 hub 类型声明了权限时，要求已登录并通过认证守门校验完整权限码。
-/// 权限不通过或调用超时只让这次调用失败，连接不断开。
-/// 失败时回给客户端可排查原因的错误。
+/// 方法或 hub 声明权限时，要求已登录并通过认证守门校验。
+/// 开启 <c>Furion:Security:RequirePluginAuthorization</c> 后，未声明权限的方法也要求登录。
+/// 权限失败或调用超时只让本次调用失败，连接不断开。
 /// </remarks>
 /// <param name="pluginId">归属插件标识</param>
 /// <param name="invocationTimeout">插件调用限时，取宿主配置</param>
-internal sealed class FurionHubInvocationAuthorizationFilter(string pluginId, TimeSpan invocationTimeout) : IHubFilter
+/// <param name="requireAuthorization">是否要求未声明权限的 hub 调用已登录，默认否</param>
+internal sealed class FurionHubInvocationAuthorizationFilter(string pluginId, TimeSpan invocationTimeout, bool requireAuthorization = false) : IHubFilter
 {
     /// <summary>
     /// 所需权限解析缓存
@@ -39,6 +40,10 @@ internal sealed class FurionHubInvocationAuthorizationFilter(string pluginId, Ti
         if (permission is not null)
         {
             await CheckPermissionAsync(invocationContext, permission).ConfigureAwait(false);
+        }
+        else if (requireAuthorization && invocationContext.Context.User?.Identity?.IsAuthenticated != true)
+        {
+            throw new HubException("Authentication is required to invoke this hub method.");
         }
 
         return await InvokeWithinTimeoutAsync(invocationContext, next).ConfigureAwait(false);

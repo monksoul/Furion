@@ -41,6 +41,17 @@ public class PluginScopeRegistrationBenchmarks
     public void Setup() => _registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
 
     /// <summary>
+    /// 每次迭代重建注册表，登记数不跨迭代累计
+    /// </summary>
+    [IterationSetup(Target = nameof(RegisterSameServiceType))]
+    public void ResetRegistry()
+    {
+        _registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
+    /// <summary>
     /// 按登记次数重复登记同一服务类型
     /// </summary>
     /// <returns>归属插件数量</returns>

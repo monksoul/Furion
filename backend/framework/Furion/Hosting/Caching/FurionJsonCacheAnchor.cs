@@ -2,11 +2,11 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Plugins.Runtime;
 using Microsoft.Extensions.Options;
 using System.Collections;
 using System.Text.Json.Serialization.Metadata;
-using static Furion.Hosting.Caching.FurionCacheReflection;
 
 namespace Furion.Hosting.Caching;
 

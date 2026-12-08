@@ -552,6 +552,10 @@ internal sealed partial class FurionPluginRegistry
             {
                 _logger.LogWarning(ex, "Draining plugin reclamations during shutdown failed; the host continues to exit.");
             }
+            catch (OperationCanceledException)
+            {
+                _logger.LogWarning("Draining plugin reclamations during shutdown was canceled; external plugin processes are still stopped.");
+            }
 
             if (externalHost is not null)
             {

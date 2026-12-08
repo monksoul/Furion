@@ -297,6 +297,58 @@ internal static class FurionIdentitySigningSecretStore
         }
 
         /// <summary>
+        /// 确保目录存在并收紧访问权限
+        /// </summary>
+        /// <param name="path">目录路径</param>
+        /// <exception cref="ArgumentNullException">目录路径为 null 时抛出</exception>
+        /// <exception cref="ArgumentException">目录路径为空或只含空白时抛出</exception>
+        public static void EnsureRestrictedDirectory(string path)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            if (!Directory.Exists(path))
+            {
+                _ = Directory.CreateDirectory(path);
+            }
+
+            RestrictDirectory(path);
+        }
+
+        /// <summary>
+        /// 收紧目录访问
+        /// </summary>
+        /// <param name="path">目录路径</param>
+        /// <exception cref="InvalidOperationException">Windows 身份无安全标识符时抛出</exception>
+        private static void RestrictDirectory(string path)
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                return;
+            }
+
+            RestrictWindowsDirectoryAccess(path);
+        }
+
+        /// <summary>
+        /// 收紧 Windows 目录 ACL，并让新建子项继承
+        /// </summary>
+        /// <param name="path">目录路径</param>
+        /// <exception cref="InvalidOperationException">Windows 身份无安全标识符时抛出</exception>
+        [SupportedOSPlatform("windows")]
+        private static void RestrictWindowsDirectoryAccess(string path)
+        {
+            var currentUser = WindowsIdentity.GetCurrent().User
+                ?? throw new InvalidOperationException("The current Windows identity has no security identifier, so the sensitive directory cannot be restricted.");
+            var security = new DirectorySecurity();
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            var inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            security.AddAccessRule(new FileSystemAccessRule(currentUser, FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+            new DirectoryInfo(path).SetAccessControl(security);
+        }
+
+        /// <summary>
         /// 收紧 Windows ACL
         /// </summary>
         /// <param name="path">文件路径</param>

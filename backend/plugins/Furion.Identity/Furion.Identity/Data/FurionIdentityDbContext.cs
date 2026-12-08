@@ -159,6 +159,7 @@ public sealed class FurionIdentityDbContext : DbContext
             entity.HasIndex(token => token.UserId);
             entity.Property(token => token.TokenHash).HasMaxLength(128).IsRequired();
             entity.Property(token => token.TenantId).HasMaxLength(128);
+            entity.Property(token => token.ClientFingerprint).HasMaxLength(64);
         });
 
         modelBuilder.Entity<FurionIdentityAuthAudit>(entity =>
@@ -170,6 +171,9 @@ public sealed class FurionIdentityDbContext : DbContext
             entity.Property(entry => entry.Username).HasMaxLength(64).IsRequired();
             entity.Property(entry => entry.TenantId).HasMaxLength(128);
             entity.Property(entry => entry.ClientAddress).HasMaxLength(64);
+            entity.Property(entry => entry.Action).HasMaxLength(128);
+            entity.Property(entry => entry.TargetType).HasMaxLength(64);
+            entity.Property(entry => entry.TargetId).HasMaxLength(128);
         });
 
         modelBuilder.Entity<FurionIdentityUserLogin>(entity =>

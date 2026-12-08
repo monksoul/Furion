@@ -64,11 +64,18 @@ internal static class DiagnoseCommand
         }
         catch (OperationCanceledException) when (!CliAmbient.CancellationToken.IsCancellationRequested)
         {
-            CliOutput.WriteFailure("diagnose", new CliFailure(
-                FurionDiagnoseCodes.ManagementUnreachable,
-                "The management endpoint did not answer within the diagnosis budget.",
-                "Pass --http with a reachable management mount prefix, for example " + FurionManagementDefaults.ExampleBaseUrl + "."));
-            return CliExitCodes.InternalError;
+            if (settings.HttpOnly && settings.ExistingDump is null)
+            {
+                CliOutput.WriteFailure("diagnose", new CliFailure(
+                    FurionDiagnoseCodes.ManagementUnreachable,
+                    "The management endpoint did not answer within the diagnosis budget.",
+                    "Pass --http with a reachable management mount prefix, for example " + FurionManagementDefaults.ExampleBaseUrl + "."));
+                return CliExitCodes.InternalError;
+            }
+
+            Console.Error.WriteLine("warning: the management endpoint did not answer within the diagnosis budget; continuing with the dump-based analysis only.");
+            findings = [];
+            managementReport = null;
         }
 
         if (settings.ExistingDump is { Length: > 0 } existingDump)
@@ -355,6 +362,7 @@ internal static class DiagnoseCommand
             managementReport,
             [.. findings, timeoutFinding]);
         EmitReport(settings, processId, finding);
+        WriteDumpRetained(dumpPath);
         return ResolveExitCode(finding);
     }
 
@@ -395,7 +403,8 @@ internal static class DiagnoseCommand
         {
             File.Delete(dumpPath);
             var directory = Path.GetDirectoryName(dumpPath);
-            if (directory is { Length: > 0 }
+            if (!settings.OutputDirectoryExplicit
+                && directory is { Length: > 0 }
                 && Directory.Exists(directory)
                 && Directory.GetFileSystemEntries(directory).Length == 0)
             {
@@ -665,6 +674,7 @@ internal static class DiagnoseCommand
                     }
 
                     settings.OutputDir = output;
+                    settings.OutputDirectoryExplicit = true;
                     break;
                 case "--keep-dump":
                     settings.KeepDump = true;
@@ -781,6 +791,11 @@ internal static class DiagnoseCommand
         /// 未传 <c>--output</c> 时用系统临时目录下的时间戳子目录。
         /// </remarks>
         public string OutputDir { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 输出目录是否由调用方显式指定，默认假
+        /// </summary>
+        public bool OutputDirectoryExplicit { get; set; }
 
         /// <summary>
         /// 最多定位引用链的装载上下文数量，默认 5

@@ -232,6 +232,7 @@ public sealed class FurionUpgradeResidueTests
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
     [Category(FurionTestCategories.GcTiming)]
     public async Task Upgrade_ActivationFailure_RollsBackToOldVersion_RestoredFilesSurvivePendingDiscard(CancellationToken cancellationToken)
@@ -313,6 +314,7 @@ public sealed class FurionUpgradeResidueTests
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
     [Category(FurionTestCategories.GcTiming)]
     public async Task Upgrade_WithOpenEventStream_UpgradesInPlaceAndDisconnectsTheStream(CancellationToken cancellationToken)

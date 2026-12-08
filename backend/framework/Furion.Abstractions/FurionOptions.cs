@@ -209,6 +209,31 @@ public sealed class FurionOptions
     private FurionModuleOptions _modules = new();
 
     /// <summary>
+    /// 安全选项
+    /// </summary>
+    /// <remarks>
+    /// 控制插件端点与 hub 是否默认要求登录。
+    /// 配置节 <c>Furion:Security</c>。
+    /// </remarks>
+    /// <exception cref="NotSupportedException">选项已冻结后赋值时抛出</exception>
+    /// <exception cref="ArgumentNullException">分组选项为空时抛出</exception>
+    public FurionSecurityOptions Security
+    {
+        get => _security;
+        set
+        {
+            ThrowIfFrozen();
+            ArgumentNullException.ThrowIfNull(value, nameof(Security));
+            _security = value;
+        }
+    }
+
+    /// <summary>
+    /// 安全选项的存储字段
+    /// </summary>
+    private FurionSecurityOptions _security = new();
+
+    /// <summary>
     /// 宿主生命周期选项
     /// </summary>
     /// <remarks>
@@ -251,6 +276,7 @@ public sealed class FurionOptions
         clone._requestSecurity = RequestSecurity.Snapshot();
         clone._pluginCall = PluginCall.Snapshot();
         clone._observability = Observability.Snapshot();
+        clone._security = Security.Snapshot();
         if (Controllers is not null)
         {
             clone._controllers = new FurionControllerOptions();
@@ -299,6 +325,7 @@ public sealed class FurionOptions
         RequestSecurity.Validate();
         PluginCall.Validate();
         Observability.Validate();
+        Security.Validate();
         Controllers.Validate();
         Modules.Validate();
         _frozen = true;

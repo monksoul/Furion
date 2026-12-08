@@ -36,8 +36,8 @@ internal static class FurionScaleCoreRunner
     internal static async Task<TimeSpan> RunOnceAsync(string key, Func<CancellationToken, Task> body, CancellationToken cancellationToken)
     {
         var lazy = s_runs.GetOrAdd(key, _ => new Lazy<Task<TimeSpan>>(
-            () => MeasureAsync(key, body, cancellationToken), LazyThreadSafetyMode.ExecutionAndPublication));
-        return await lazy.Value.ConfigureAwait(false);
+            () => MeasureAsync(key, body, CancellationToken.None), LazyThreadSafetyMode.ExecutionAndPublication));
+        return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

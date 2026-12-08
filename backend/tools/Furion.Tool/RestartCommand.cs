@@ -69,7 +69,7 @@ internal static class RestartCommand
                     CliOutput.WriteFailure("restart", new CliFailure(CliErrorCodes.ManagementRefused, $"The host could not launch a new instance: {body}", "Check that the host process can be started by itself and retry."));
                     return CliExitCodes.InternalError;
                 case 404 or 405:
-                    CliOutput.WriteFailure("restart", new CliFailure(CliErrorCodes.ManagementEndpointMissing, $"The host did not expose the restart management endpoint (HTTP {(int)response.StatusCode}).", "Pass --http <base-url> including the management mount prefix, for example FurionManagementDefaults.ExampleBaseUrl, and check that the host exposes the restart endpoint."));
+                    CliOutput.WriteFailure("restart", new CliFailure(CliErrorCodes.ManagementEndpointMissing, $"The host did not expose the restart management endpoint (HTTP {(int)response.StatusCode}).", "Pass --http <base-url> including the management mount prefix, for example " + FurionManagementDefaults.ExampleBaseUrl + ", and check that the host exposes the restart endpoint."));
                     return CliExitCodes.InternalError;
                 default:
                     CliOutput.WriteFailure("restart", new CliFailure(CliErrorCodes.ManagementRefused, $"The host refused the restart request with HTTP {(int)response.StatusCode}.", "Inspect the host logs for the attributed error code, then retry."));

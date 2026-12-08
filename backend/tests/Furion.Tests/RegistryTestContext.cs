@@ -5,6 +5,7 @@
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
+using Furion.Plugins.Runtime.ExternalProcess;
 using Furion.Plugins.Storage;
 using Furion.Web.Frontend;
 
@@ -33,7 +34,8 @@ internal sealed class RegistryTestContext : IDisposable
     /// <param name="environmentName">宿主环境名，默认 <c>Development</c>，传 <c>Production</c> 可验证生产门禁</param>
     /// <param name="withTrustStore">是否装配受信作者公钥指纹库，默认假</param>
     /// <param name="logger">注册中心日志记录器，空时不记录</param>
-    public RegistryTestContext(FurionOptions? options = null, bool withCatalog = false, IFurionPluginStorage? storage = null, IFurionPluginHost? host = null, string? tempDirectory = null, IFurionPluginStore? store = null, FurionPendingLedger? ledger = null, string environmentName = "Development", bool withTrustStore = false, ILogger<FurionPluginRegistry>? logger = null)
+    /// <param name="externalProcessHost">进程型插件宿主，默认空表示不启用进程型插件</param>
+    public RegistryTestContext(FurionOptions? options = null, bool withCatalog = false, IFurionPluginStorage? storage = null, IFurionPluginHost? host = null, string? tempDirectory = null, IFurionPluginStore? store = null, FurionPendingLedger? ledger = null, string environmentName = "Development", bool withTrustStore = false, ILogger<FurionPluginRegistry>? logger = null, FurionExternalProcessHost? externalProcessHost = null)
     {
         Options = options ?? new FurionOptions
         {
@@ -73,7 +75,7 @@ internal sealed class RegistryTestContext : IDisposable
                 Reclaimer: null),
             new FurionPluginRegistryIntegrations(
                 new FurionPackageSignatureProtocol(),
-                ExternalProcessHost: null,
+                ExternalProcessHost: externalProcessHost,
                 Catalog: withCatalog ? Catalog : null,
                 ResidueDiagnoser: null,
                 TrustStore,

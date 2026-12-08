@@ -26,6 +26,11 @@ internal sealed class CliConnectionOptions
     public const string TokenExposureWarning = "warning: --token exposes the bearer token in the process list and shell history; prefer the FURION_TOKEN environment variable.";
 
     /// <summary>
+    /// 令牌经明文 HTTP 发往非回环主机时的风险提示
+    /// </summary>
+    public const string CleartextTokenWarning = "warning: the bearer token is sent over plaintext HTTP to a non-loopback host; use https or a loopback/tunnel endpoint.";
+
+    /// <summary>
     /// 去掉末尾斜杠的管理面基地址，默认空
     /// </summary>
     public string? HttpBase { get; private set; }
@@ -168,9 +173,22 @@ internal sealed class CliConnectionOptions
     /// </remarks>
     public async Task WarnIfTokenFromCommandLineAsync()
     {
-        if (TokenFromCommandLine && !CliAmbient.Globals.Json)
+        if (CliAmbient.Globals.Json)
+        {
+            return;
+        }
+
+        if (TokenFromCommandLine)
         {
             await Console.Error.WriteLineAsync(TokenExposureWarning);
+        }
+
+        if (!string.IsNullOrEmpty(Token) && HttpBase is { Length: > 0 } baseUrl
+            && Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)
+            && uri.Scheme == Uri.UriSchemeHttp
+            && !uri.IsLoopback)
+        {
+            await Console.Error.WriteLineAsync(CleartextTokenWarning);
         }
     }
 

@@ -150,7 +150,7 @@ public static class PinnedCallbacks
     /// <summary>
     /// 阻塞在放行闸门上的回调
     /// </summary>
-    public static void BlockOnGate() => PinnedPlugin.ThreadGate.Wait();
+    public static void BlockOnGate() => PinnedPlugin.ThreadGate.Wait(); // furion-wait-discipline-ignore: 固定插件刻意阻塞 | 为何有界: 由调用方 Release 释放，测试带超时
 
     /// <summary>
     /// 控制台取消键处理器

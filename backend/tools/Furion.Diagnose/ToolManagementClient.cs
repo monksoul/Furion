@@ -220,6 +220,63 @@ internal sealed class ToolManagementClient : IDisposable
     }
 
     /// <summary>
+    /// 宿主错误响应里的结构化细节
+    /// </summary>
+    /// <param name="Detail">稳定英文原因</param>
+    /// <param name="TraceId">宿主追踪标识</param>
+    /// <param name="State">宿主返回的状态片段</param>
+    /// <param name="Details">宿主返回的扩展细节</param>
+    internal sealed record HostErrorDetails(string? Detail, string? TraceId, string? State, JsonElement? Details);
+
+    /// <summary>
+    /// 读取宿主错误响应里的结构化细节
+    /// </summary>
+    /// <param name="body">响应正文</param>
+    /// <returns>读到的细节，取不到时为空记录</returns>
+    public static HostErrorDetails ReadHostErrorDetails(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return new HostErrorDetails(null, null, null, null);
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return new HostErrorDetails(null, null, null, null);
+            }
+
+            var root = document.RootElement;
+            var detail = ReadString(root, "detail");
+            var traceId = ReadString(root, "traceId");
+            var state = ReadString(root, "state");
+            JsonElement? details = null;
+            if (root.TryGetProperty("details", out var detailsValue) && detailsValue.ValueKind != JsonValueKind.Null)
+            {
+                details = detailsValue.Clone();
+            }
+            return new HostErrorDetails(detail, traceId, state, details);
+        }
+        catch (JsonException)
+        {
+            return new HostErrorDetails(null, null, null, null);
+        }
+    }
+
+    /// <summary>
+    /// 读取字符串字段
+    /// </summary>
+    /// <param name="root">响应根节点</param>
+    /// <param name="property">字段名</param>
+    /// <returns>非空字符串，缺省或类型不符时为空</returns>
+    private static string? ReadString(JsonElement root, string property)
+        => root.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } text
+            ? text
+            : null;
+
+    /// <summary>
     /// 读取宿主错误响应里的稳定错误码
     /// </summary>
     /// <remarks>

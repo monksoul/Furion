@@ -154,6 +154,106 @@ public sealed class FurionIdentityConcurrencyTests
     }
 
     /// <summary>
+    /// 验证停用账号时令牌吊销失败会回滚停用状态
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task UpdateAsync_DisableWhenTokenRevocationFails_RollsBackDisable(CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "furion-identity-disable-rollback-" + Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(directory);
+        var databasePath = Path.Combine(directory, "identity.db");
+        try
+        {
+            int userId;
+            await using (var db = CreateContext(databasePath))
+            {
+                var accounts = CreateAccountService(db);
+                userId = await accounts.CreateAsync("disable-rollback", "Disable Rollback", null, "Passw0rd!", null, cancellationToken);
+                _ = await accounts.CreateAsync("disable-rollback-2", "Disable Rollback 2", null, "Passw0rd!", null, cancellationToken);
+                var failing = CreateAccountService(db, new ThrowingRevoker());
+                _ = (await Assert.That(() => failing.UpdateAsync(userId, null, "Disable Rollback", null, false, cancellationToken)).ThrowsExactly<InvalidOperationException>())!;
+            }
+
+            await using var verify = CreateContext(databasePath);
+            var stored = await verify.Users.SingleAsync(user => user.Id == userId, cancellationToken);
+            await Assert.That(stored.IsEnabled).IsTrue()
+                .Because("a failed token revocation must roll back the disable write.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证替换角色时令牌吊销失败会回滚角色关联
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ReplaceUserRoles_WhenTokenRevocationFails_RollsBackRoleLinks(CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "furion-identity-role-rollback-" + Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(directory);
+        var databasePath = Path.Combine(directory, "identity.db");
+        try
+        {
+            int userId;
+            int firstRoleId;
+            int secondRoleId;
+            await using (var db = CreateContext(databasePath))
+            {
+                userId = await CreateAccountService(db).CreateAsync("role-rollback", "Role Rollback", null, "Passw0rd!", null, cancellationToken);
+                var first = new FurionIdentityRole { Name = "rollback-a", CreatedAt = DateTime.UtcNow };
+                var second = new FurionIdentityRole { Name = "rollback-b", CreatedAt = DateTime.UtcNow };
+                db.Roles.AddRange(first, second);
+                await db.SaveChangesAsync(cancellationToken);
+                firstRoleId = first.Id;
+                secondRoleId = second.Id;
+
+                await FurionIdentityUserRoleWriter.ReplaceAsync(db, userId, null, [firstRoleId], TimeProvider.System, audit: null, cancellationToken);
+                db.ChangeTracker.Clear();
+                _ = await db.Database.ExecuteSqlRawAsync(
+                    "CREATE TRIGGER block_token_version BEFORE UPDATE OF TokenVersion ON Users BEGIN SELECT RAISE(ABORT, 'revocation blocked'); END;",
+                    cancellationToken);
+
+                _ = (await Assert.That(() => FurionIdentityUserRoleWriter.ReplaceAsync(db, userId, null, [secondRoleId], TimeProvider.System, audit: null, cancellationToken)).Throws<SqliteException>())!;
+            }
+
+            await using var verify = CreateContext(databasePath);
+            var links = await verify.UserRoles.Where(link => link.UserId == userId).ToListAsync(cancellationToken);
+            await Assert.That(links.Count).IsEqualTo(1);
+            await Assert.That(links[0].RoleId).IsEqualTo(firstRoleId)
+                .Because("a failed token revocation must roll back the role replacement.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 删除临时目录，失败时忽略
+    /// </summary>
+    /// <param name="directory">目录路径</param>
+    private static void TryDeleteDirectory(string directory)
+    {
+        try
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _ = exception;
+        }
+    }
+
+    /// <summary>
     /// 用原生用户管理器组装账号服务
     /// </summary>
     /// <param name="db">数据库上下文</param>

@@ -101,6 +101,27 @@ public sealed class FurionPluginHtmlBoundaryRewriterTests
     }
 
     /// <summary>
+    /// 验证 imagesrcset 被改写，内联事件与模板/预格式化区不被改写
+    /// </summary>
+    [Test]
+    public async Task Rewrite_ImageSrcSetAndInlineHandlers_AreHandled()
+    {
+        var html = Rewrite(
+            "<img imagesrcset=\"/a-1x.png 1x, /a-2x.png 2x\">" +
+            "<button onclick=\"location.href='/inline'\">go</button>" +
+            "<pre><a href=\"/pre\">p</a></pre>" +
+            "<template><a href=\"/template\">t</a></template>" +
+            "<a href=\"/real\">r</a>");
+
+        await Assert.That(html).Contains("imagesrcset=\"/furion/views-plugin/a-1x.png 1x, /furion/views-plugin/a-2x.png 2x\"");
+        await Assert.That(html).Contains("onclick=\"location.href='/inline'\"")
+            .Because("inline event handler text is not an address attribute.");
+        await Assert.That(html).Contains("<pre><a href=\"/pre\">p</a></pre>");
+        await Assert.That(html).Contains("<template><a href=\"/template\">t</a></template>");
+        await Assert.That(html).Contains("href=\"/furion/views-plugin/real\"");
+    }
+
+    /// <summary>
     /// 验证脚本与注释里的同形文本不被改写
     /// </summary>
     [Test]

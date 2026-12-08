@@ -22,9 +22,11 @@ public sealed record FurionLogRecord
     /// <param name="category">来源分类，来源类名或插件标识</param>
     /// <param name="exceptionText">异常文本，没有异常时为空</param>
     /// <param name="pluginId">归属插件标识，默认空表示大脑自身日志</param>
+    /// <param name="properties">结构化属性，默认空表示没有属性</param>
     /// <exception cref="ArgumentNullException">消息或来源分类为 null 时抛出</exception>
     /// <exception cref="ArgumentException">消息或来源分类为空或只含空白时抛出</exception>
-    public FurionLogRecord(Guid logId, DateTimeOffset timestampUtc, LogLevel level, string message, string category, string? exceptionText, string? pluginId = null)
+    public FurionLogRecord(Guid logId, DateTimeOffset timestampUtc, LogLevel level, string message, string category, string? exceptionText, string? pluginId = null,
+        IReadOnlyDictionary<string, string?>? properties = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         ArgumentException.ThrowIfNullOrWhiteSpace(category);
@@ -35,6 +37,7 @@ public sealed record FurionLogRecord
         Category = category;
         ExceptionText = exceptionText;
         PluginId = pluginId;
+        Properties = properties;
     }
 
     /// <summary>
@@ -71,4 +74,13 @@ public sealed record FurionLogRecord
     /// 归属插件标识，大脑自身日志为空
     /// </summary>
     public string? PluginId { get; }
+
+    /// <summary>
+    /// 结构化属性
+    /// </summary>
+    /// <remarks>
+    /// 键来自日志状态与作用域，敏感键的值以 <c>***</c> 掩码。
+    /// 没有属性时为空。
+    /// </remarks>
+    public IReadOnlyDictionary<string, string?>? Properties { get; }
 }

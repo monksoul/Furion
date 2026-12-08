@@ -19,12 +19,12 @@ public static class FurionLinkBoundary
     /// <summary>
     /// 宿主根地址标记前缀
     /// </summary>
-    public const string HostRootScheme = "furion-host:";
+    internal const string HostRootScheme = "furion-host:";
 
     /// <summary>
     /// 跨插件地址标记前缀
     /// </summary>
-    public const string PluginScheme = "furion-plugin:";
+    internal const string PluginScheme = "furion-plugin:";
 
     /// <summary>
     /// 构造宿主根地址，忽略当前插件前缀

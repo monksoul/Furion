@@ -250,7 +250,10 @@ internal sealed partial class FurionPluginRegistry
                 .Select(static entry => entry.PluginId)
                 .Concat(_ledger.GetRestarts().Select(static restart => restart.PluginId))
                 .ToFrozenSet(StringComparer.Ordinal);
-            knownInstalls = knownInstalls.Union(retainedInstalls, StringComparer.Ordinal).ToFrozenSet(StringComparer.Ordinal);
+            knownInstalls = knownInstalls
+                .Union(retainedInstalls, StringComparer.Ordinal)
+                .Union(_store.QuarantinedPluginIds, StringComparer.Ordinal)
+                .ToFrozenSet(StringComparer.Ordinal);
             try
             {
                 var orphans = _storage.SweepOrphanInstalls(knownInstalls);

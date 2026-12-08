@@ -47,11 +47,11 @@ internal sealed class FurionPluginCallSignatureMiddleware
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="key">插件调用密钥</param>
-    /// <param name="nonces">随机串重放记录</param>
+    /// <param name="nonces">插件互调专用的随机串重放记录</param>
     /// <param name="depth">调用链深度</param>
     /// <param name="options">大脑配置</param>
     /// <exception cref="ArgumentNullException">上下文、密钥、随机串、深度或配置为空时抛出</exception>
-    public async Task InvokeAsync(HttpContext context, FurionPluginCallKey key, FurionRequestNonceStore nonces, FurionPluginCallDepth depth, FurionOptions options)
+    public async Task InvokeAsync(HttpContext context, FurionPluginCallKey key, FurionPluginCallNonceStore nonces, FurionPluginCallDepth depth, FurionOptions options)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(key);

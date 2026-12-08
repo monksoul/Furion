@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System.Security.Claims;
 
 namespace Furion.Sandbox.Tests;
@@ -25,7 +26,60 @@ namespace Furion.Sandbox.Tests;
 public sealed class FurionSandboxAuditTests
 {
     /// <summary>
-    /// 验证审计记录按从新到旧读取
+    /// 验证审计文件不可写时记录失败返回假并写日志
+    /// </summary>
+    [Test]
+    public async Task AuditStore_UnwritablePath_SurfacesFailure()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            _ = Directory.CreateDirectory(Path.Combine(directory, FurionSandboxAuditStore.FileName));
+            var logger = new CapturingLogger();
+            var store = new FurionSandboxAuditStore(directory, logger);
+
+            await Assert.That(store.Record(NewEntry("Plugins.Install", "demo"))).IsFalse()
+                .Because("a failed audit write must be reported to the caller.");
+            await Assert.That(logger.Messages).IsNotEmpty()
+                .Because("a failed audit write must be logged on the host.");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证审计文件不可读时查询端点返回 503
+    /// </summary>
+    [Test]
+    public async Task Audits_UnreadableStore_Returns503()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            _ = Directory.CreateDirectory(Path.Combine(directory, FurionSandboxAuditStore.FileName));
+            var store = new FurionSandboxAuditStore(directory);
+            var controller = new PluginsController(
+                new StubPluginAdministration { RunningRecords = [], InstalledRecords = [] },
+                new StubManifestLocalizer(),
+                new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
+                auditStore: store);
+
+            var result = controller.Audits();
+
+            var unavailable = await Assert.That(result).IsTypeOf<StatusCodeResult>();
+            await Assert.That(((StatusCodeResult)unavailable!).StatusCode).IsEqualTo(StatusCodes.Status503ServiceUnavailable)
+                .Because("an unreadable audit store must not look like an empty audit log.");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 审计记录按从新到旧读取
     /// </summary>
     [Test]
     public async Task AuditStore_RecordAndRecent_ReturnsNewestFirst()
@@ -176,6 +230,69 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
+    /// 验证路由目标里的控制字符落盘前被净化
+    /// </summary>
+    [Test]
+    public async Task Audit_ControlCharactersInRouteTarget_ArePersistedSanitized()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            var actionContext = CreateActionContext(context);
+            actionContext.RouteData.Values["id"] = "target\nid";
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object()) { Result = new NoContentResult() };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Target).IsEqualTo("targetid")
+                .Because("control characters in client-controlled targets must not be persisted.");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证批准受信作者时把指纹记进目标
+    /// </summary>
+    [Test]
+    public async Task ApproveTrustedAuthor_PersistsFingerprintAsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            var actionContext = CreateActionContext(context);
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var fingerprint = new string('A', 64);
+            var executed = new ActionExecutedContext(actionContext, [], new object())
+            {
+                Result = new OkObjectResult(new FurionSandboxTrustedAuthorRow(fingerprint, "signer", "admin", "operator-1"))
+            };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Target).IsEqualTo(fingerprint)
+                .Because("the approved author fingerprint must be recorded as the audit target.");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 验证冲突响应中的插件标识写进目标
     /// </summary>
     [Test]
@@ -289,6 +406,32 @@ public sealed class FurionSandboxAuditTests
         var directory = Path.Combine(Path.GetTempPath(), "furion-sandbox-audit-" + Guid.NewGuid().ToString("N"));
         _ = Directory.CreateDirectory(directory);
         return directory;
+    }
+
+    /// <summary>
+    /// 记录错误日志的日志器
+    /// </summary>
+    private sealed class CapturingLogger : ILogger<FurionSandboxAuditStore>
+    {
+        /// <summary>
+        /// 错误日志消息
+        /// </summary>
+        public List<string> Messages { get; } = [];
+
+        /// <inheritdoc />
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        /// <inheritdoc />
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        /// <inheritdoc />
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error)
+            {
+                Messages.Add(formatter(state, exception));
+            }
+        }
     }
 
     /// <summary>

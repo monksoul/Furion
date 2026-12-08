@@ -482,6 +482,7 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
         }
 
         var operations = _ledger.GetOperations();
+        await ReconcileInterruptedUpgradesAsync(operations, cancellationToken).ConfigureAwait(false);
         if (operations.Count > 0)
         {
             foreach (var operation in operations)
@@ -506,6 +507,94 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
         lock (_sync)
         {
             _loaded = true;
+        }
+    }
+
+    /// <summary>
+    /// 对账中断升级的安装目录与记录
+    /// </summary>
+    /// <remarks>
+    /// 安装目录版本与记录不同且校验通过时按目录清单更新记录。
+    /// 校验失败且有备份时恢复备份。
+    /// </remarks>
+    /// <param name="operations">中断的安装操作</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    private async Task ReconcileInterruptedUpgradesAsync(
+        IReadOnlyList<(string PluginId, string Operation, string TargetVersion, string? BackupId)> operations,
+        CancellationToken cancellationToken)
+    {
+        KeyValuePair<string, FurionPluginRecord>[] snapshot;
+        lock (_sync)
+        {
+            snapshot = _records.ToArray();
+        }
+
+        foreach (var (pluginId, record) in snapshot)
+        {
+            var manifestPath = Path.Combine(record.InstallPath, FurionDefaults.ManifestFileName);
+            if (!File.Exists(manifestPath))
+            {
+                continue;
+            }
+
+            FurionPluginManifest installed;
+            try
+            {
+                installed = FurionPluginManifestParser.Parse(await File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FurionSerializationException)
+            {
+                _logger.LogWarning(exception, "The installed manifest of plugin {PluginId} could not be read while reconciling an interrupted upgrade; the record is left unchanged.", pluginId);
+                continue;
+            }
+
+            if (string.Equals(installed.Version, record.Manifest.Version, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var table = FurionPackageIntegrity.Load(_options, _environment, pluginId);
+            var verified = table is not null && FurionPackageIntegrity.Verify(record.InstallPath, installed.Entry, table, out _);
+            if (verified)
+            {
+                var reconciled = record with
+                {
+                    Manifest = installed,
+                    Entry = installed.Entry,
+                    InstallPath = record.InstallPath
+                };
+                await _store.SaveAsync(reconciled, cancellationToken).ConfigureAwait(false);
+                lock (_sync)
+                {
+                    _records[pluginId] = reconciled;
+                }
+
+                _ledger.RegisterRestart(pluginId, installed.Version, FurionDefaults.PendingRestartReasonUpgrade);
+                _logger.LogWarning(
+                    "Reconciled plugin {PluginId} to installed version {Version} after an interrupted upgrade; a pending restart entry is kept.",
+                    pluginId,
+                    installed.Version);
+                continue;
+            }
+
+            var backupId = operations.FirstOrDefault(operation =>
+                string.Equals(operation.PluginId, pluginId, StringComparison.Ordinal) &&
+                string.Equals(operation.Operation, "upgrade", StringComparison.Ordinal)).BackupId;
+            if (backupId is not null)
+            {
+                _storage.RestoreBackup(pluginId, backupId);
+                _logger.LogWarning(
+                    "Restored the previous copy of plugin {PluginId} because the installed version {Version} failed integrity verification after an interrupted upgrade.",
+                    pluginId,
+                    installed.Version);
+                continue;
+            }
+
+            _logger.LogWarning(
+                "Plugin {PluginId} has installed version {Version} but record version {RecordVersion}, and its integrity could not be verified; manual inspection is required.",
+                pluginId,
+                installed.Version,
+                record.Manifest.Version);
         }
     }
 

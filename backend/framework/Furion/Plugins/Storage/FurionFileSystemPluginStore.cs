@@ -40,6 +40,11 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
     private readonly ILogger _logger;
 
     /// <summary>
+    /// 最近一次加载时被隔离的记录对应插件标识
+    /// </summary>
+    private IReadOnlySet<string> _quarantinedPluginIds = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
     /// JSON 序列化选项
     /// </summary>
     /// <remarks>
@@ -148,6 +153,11 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
     }
 
     /// <summary>
+    /// 最近一次加载时被隔离的记录对应插件标识
+    /// </summary>
+    public IReadOnlySet<string> QuarantinedPluginIds => _quarantinedPluginIds;
+
+    /// <summary>
     /// 装载全部记录
     /// </summary>
     /// <remarks>
@@ -165,6 +175,7 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
         }
 
         var records = new List<FurionPluginRecord>();
+        var quarantined = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in Directory.EnumerateFiles(_directory, "*.json"))
         {
             try
@@ -176,6 +187,12 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
             }
             catch (FurionPluginStoreException ex)
             {
+                var pluginId = Path.GetFileNameWithoutExtension(file);
+                if (FurionPluginIds.IsValid(pluginId))
+                {
+                    quarantined.Add(pluginId);
+                }
+
                 var invalidPath = file + ".invalid";
                 try
                 {
@@ -189,6 +206,7 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
             }
         }
 
+        _quarantinedPluginIds = quarantined.ToFrozenSet(StringComparer.Ordinal);
         return records;
     }
 

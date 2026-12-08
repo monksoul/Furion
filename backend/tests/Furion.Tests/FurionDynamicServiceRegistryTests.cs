@@ -117,6 +117,47 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
+    /// 验证请求路径解析多归属服务时与单例路径同样报歧义
+    /// </summary>
+    [Test]
+    public async Task RequestResolution_MultipleOwners_ThrowsLikeSingletonPath()
+    {
+        var root = new ServiceCollection().BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        registry.Register("owner-a", ServiceDescriptor.Singleton<ISharedRequestProbe, SharedRequestProbe>());
+        registry.Register("owner-b", ServiceDescriptor.Singleton<ISharedRequestProbe, SharedRequestProbe>());
+        using var scope = registry.CreateScope();
+
+        var requestException = (await Assert.That(() => scope.ServiceProvider.GetService(typeof(ISharedRequestProbe)))
+            .ThrowsExactly<FurionPluginOperationException>())!;
+        var singletonException = (await Assert.That(() => registry.GetService(typeof(ISharedRequestProbe)))
+            .ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(requestException.Code).IsEqualTo(singletonException.Code)
+            .Because("the request bridge must surface ambiguity with the same error code as the singleton bridge.");
+        await Assert.That(requestException.Code).IsEqualTo(FurionDefaults.PluginCrossPluginAmbiguousCode);
+    }
+
+    /// <summary>
+    /// 验证请求路径键控解析的 null key 回退到非键控服务
+    /// </summary>
+    [Test]
+    public async Task ResolveRequestKeyedService_NullKey_FallsBackToUnkeyed()
+    {
+        var root = new ServiceCollection().BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        registry.Register("owner-a", ServiceDescriptor.Scoped<IUnkeyedRequestProbe, UnkeyedRequestProbe>());
+        using var scope = registry.CreateScope();
+        var keyed = (IKeyedServiceProvider)scope.ServiceProvider;
+
+        var resolved = keyed.GetKeyedService(typeof(IUnkeyedRequestProbe), null);
+        var required = keyed.GetRequiredKeyedService(typeof(IUnkeyedRequestProbe), null);
+
+        await Assert.That(resolved).IsTypeOf<UnkeyedRequestProbe>();
+        await Assert.That(required).IsSameReferenceAs(resolved);
+    }
+
+    /// <summary>
     /// 验证请求作用域释放后句柄不再持有宿主服务提供器
     /// </summary>
     /// <remarks>
@@ -368,6 +409,51 @@ public sealed class FurionDynamicServiceRegistryTests
         /// 宿主作用域依赖
         /// </summary>
         public HostScopedDependency Dependency { get; } = dependency;
+    }
+
+    /// <summary>
+    /// 验证实现类型按原生 DI 规则选择构造器
+    /// </summary>
+    /// <remarks>
+    /// 原生容器忽略 <c>ActivatorUtilitiesConstructor</c>，选择参数最多的可解析构造器。
+    /// </remarks>
+    [Test]
+    public async Task NativeConstructorSelection_MatchesServiceProvider()
+    {
+        var hostServices = new ServiceCollection().AddSingleton<ConstructorDependency>();
+        var root = hostServices.BuildServiceProvider();
+        var native = hostServices.AddSingleton<IAttributeConstructorProbe, AttributeConstructorProbe>().BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        registry.Register("demo", ServiceDescriptor.Singleton<IAttributeConstructorProbe, AttributeConstructorProbe>());
+
+        var fromNative = native.GetRequiredService<IAttributeConstructorProbe>();
+        var fromPlugin = registry.GetPluginProvider("demo").GetRequiredService<IAttributeConstructorProbe>();
+
+        await Assert.That(fromPlugin.Selected).IsEqualTo(fromNative.Selected)
+            .Because("plugin implementation types must use the same constructor selection as the native service provider.");
+        await Assert.That(fromPlugin.Selected).IsEqualTo("longest");
+    }
+
+    /// <summary>
+    /// 验证开放泛型与闭合泛型受同一宿主作用域限制
+    /// </summary>
+    [Test]
+    public async Task OpenGenericService_IsGuardedLikeClosedService()
+    {
+        var hostServices = new ServiceCollection().AddScoped<HostScopedProbe>();
+        var root = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        registry.Register("demo", ServiceDescriptor.Singleton<IClosedProbe, ClosedProbe>());
+        registry.Register("demo", ServiceDescriptor.Singleton(typeof(IGenericProbe<>), typeof(GenericProbe<>)));
+
+        var closedException = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<IClosedProbe>())
+            .ThrowsExactly<FurionPluginOperationException>())!;
+        var openException = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<IGenericProbe<int>>())
+            .ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(openException.Code).IsEqualTo(closedException.Code)
+            .Because("open generic registrations must be restricted by the same host-scoped fallback rules as closed registrations.");
+        await Assert.That(openException.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
     }
 
     /// <summary>
@@ -1047,8 +1133,9 @@ public sealed class FurionDynamicServiceRegistryTests
     /// 验证一万个插件各注册同名接口实现时解析互不串
     /// </summary>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
-    public async Task TenThousandPlugins_BridgeResolutionAndRemovalStayCorrect()
+    public async Task TenThousandPlugins_BridgeResolutionAndRemovalStayCorrect(CancellationToken cancellationToken)
     {
         var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
         const int pluginCount = 10_000;
@@ -1218,11 +1305,10 @@ public sealed class FurionDynamicServiceRegistryTests
         registry.Register("demo", ServiceDescriptor.Singleton<ICycleAlpha, CycleAlpha>());
         registry.Register("demo", ServiceDescriptor.Singleton<ICycleBeta, CycleBeta>());
 
-        var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<ICycleAlpha>()).ThrowsExactly<FurionPluginOperationException>())!;
+        var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<ICycleAlpha>()).ThrowsExactly<InvalidOperationException>())!;
 
-        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
-        var inner = (await Assert.That(exception.InnerException).IsTypeOf<InvalidOperationException>())!;
-        await Assert.That(inner.Message).Contains("circular dependency").WithComparison(StringComparison.OrdinalIgnoreCase);
+        await Assert.That(exception.Message).Contains("circular dependency").WithComparison(StringComparison.OrdinalIgnoreCase)
+            .Because("constructor cycles are detected by the native DI container after the implementation types keep their native descriptors.");
     }
 
     /// <summary>
@@ -1684,5 +1770,103 @@ public sealed class FurionDynamicServiceRegistryTests
         /// 构造发生的托管线程标识
         /// </summary>
         public int CreatedOnThreadId { get; }
+    }
+
+    /// <summary>
+    /// 供多归属请求解析测试使用的共享契约
+    /// </summary>
+    private interface ISharedRequestProbe;
+
+    /// <summary>
+    /// 共享契约实现
+    /// </summary>
+    private sealed class SharedRequestProbe : ISharedRequestProbe;
+
+    /// <summary>
+    /// 供 null key 回退测试使用的非键控契约
+    /// </summary>
+    private interface IUnkeyedRequestProbe;
+
+    /// <summary>
+    /// 非键控契约实现
+    /// </summary>
+    private sealed class UnkeyedRequestProbe : IUnkeyedRequestProbe;
+
+    /// <summary>
+    /// 构造器依赖
+    /// </summary>
+    public sealed class ConstructorDependency;
+
+    /// <summary>
+    /// 构造器选择探针契约
+    /// </summary>
+    public interface IAttributeConstructorProbe
+    {
+        /// <summary>
+        /// 实际选中的构造器标记
+        /// </summary>
+        string Selected { get; }
+    }
+
+    /// <summary>
+    /// 带构造器标记的探针实现
+    /// </summary>
+    public sealed class AttributeConstructorProbe : IAttributeConstructorProbe
+    {
+        /// <summary>
+        /// 标记构造器
+        /// </summary>
+        [ActivatorUtilitiesConstructor]
+        public AttributeConstructorProbe() => Selected = "attribute";
+
+        /// <summary>
+        /// 参数最多的构造器
+        /// </summary>
+        /// <param name="dependency">构造器依赖</param>
+        public AttributeConstructorProbe(ConstructorDependency dependency) => Selected = "longest";
+
+        /// <inheritdoc />
+        public string Selected { get; }
+    }
+
+    /// <summary>
+    /// 宿主作用域探针
+    /// </summary>
+    public sealed class HostScopedProbe;
+
+    /// <summary>
+    /// 闭合泛型探针契约
+    /// </summary>
+    public interface IClosedProbe;
+
+    /// <summary>
+    /// 闭合泛型探针实现
+    /// </summary>
+    /// <param name="dependency">宿主作用域依赖</param>
+    public sealed class ClosedProbe(HostScopedProbe dependency) : IClosedProbe
+    {
+        /// <summary>
+        /// 宿主作用域依赖
+        /// </summary>
+        public HostScopedProbe Dependency { get; } = dependency;
+    }
+
+    /// <summary>
+    /// 开放泛型探针契约
+    /// </summary>
+    /// <typeparam name="T">类型参数</typeparam>
+    public interface IGenericProbe<T>;
+
+    /// <summary>
+    /// 开放泛型探针实现
+    /// </summary>
+    /// <typeparam name="T">类型参数</typeparam>
+    /// <param name="dependency">宿主作用域依赖</param>
+    public sealed class GenericProbe<T>(HostScopedProbe dependency) : IGenericProbe<T>
+    {
+        /// <summary>
+        /// 宿主作用域依赖
+        /// </summary>
+        public HostScopedProbe Dependency { get; } = dependency;
     }
 }

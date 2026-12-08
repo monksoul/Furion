@@ -15,9 +15,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Globalization;
+using System.Security.Claims;
 using System.Text;
 
 namespace Furion.Identity.Tests;
@@ -140,6 +140,7 @@ public sealed class UserAdministrationNativeTests
     {
         await using var fixture = await NativeFixture.CreateAsync(cancellationToken);
         var id = await fixture.CreateUserAsync("delete-user", "Passw0rd!", cancellationToken);
+        _ = await fixture.CreateUserAsync("delete-keeper", "Passw0rd!", cancellationToken);
         await using (var seed = await fixture.Factory.CreateDbContextAsync(cancellationToken))
         {
             var role = new FurionIdentityRole { Name = "cleanup-role" };

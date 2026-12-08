@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Furion.Sandbox.Security;
 
@@ -86,14 +87,21 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
         var action = (routeValues.TryGetValue("controller", out var controller) ? controller : "unknown")
             + "."
             + (routeValues.TryGetValue("action", out var name) ? name : "unknown");
-        _ = store.Record(new FurionSandboxAuditEntry(
+        var target = ResolveTarget(context, executed);
+        var recorded = store.Record(new FurionSandboxAuditEntry(
             DateTimeOffset.UtcNow,
-            context.HttpContext.User.Identity?.Name ?? "unknown",
-            action,
-            ResolveTarget(context, executed),
+            FurionSandboxAuditStore.SanitizeText(context.HttpContext.User.Identity?.Name ?? "unknown"),
+            FurionSandboxAuditStore.SanitizeText(action),
+            target is null ? null : FurionSandboxAuditStore.SanitizeText(target),
             outcome,
             statusCode,
-            context.HttpContext.TraceIdentifier));
+            FurionSandboxAuditStore.SanitizeText(context.HttpContext.TraceIdentifier)));
+        if (!recorded)
+        {
+            context.HttpContext.RequestServices.GetService<ILoggerFactory>()?
+                .CreateLogger(typeof(FurionSandboxAuditAttribute))
+                .LogError("The sandbox management audit for {Action} with {Outcome} could not be persisted; the operation result must be treated as not audited. Trace id: {TraceId}.", action, outcome, context.HttpContext.TraceIdentifier);
+        }
     }
 
     /// <summary>
@@ -101,7 +109,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
     /// </summary>
     /// <remarks>
     /// 优先取路由里的 id、fingerprint 或 key。
-    /// 没有路由目标时，取操作链最终插件或冲突响应里的插件标识。
+    /// 没有路由目标时，取操作链最终插件、信任批准行或冲突响应里的标识。
     /// 都没有时为空。
     /// </remarks>
     /// <param name="context">动作执行上下文</param>
@@ -121,6 +129,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
         {
             ConflictObjectResult { Value: FurionSandboxTrustDenial denial } => denial.PluginId,
             ConflictObjectResult { Value: FurionSandboxIdentityDenial denial } => denial.PluginId,
+            ObjectResult { Value: FurionSandboxTrustedAuthorRow row } => row.Fingerprint,
             ObjectResult { Value: FurionSandboxOperationResult result } when result.Plugins.Count > 0 => result.Plugins[^1],
             _ => null
         };

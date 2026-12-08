@@ -2,18 +2,19 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using DiagnosticProcess = System.Diagnostics.Process;
 using Furion.Plugins.ExternalProcess;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime.ExternalProcess;
+using static Furion.TestSupport.TestWait;
 using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.TestHost;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
-using static Furion.TestSupport.TestWait;
-using DiagnosticProcess = System.Diagnostics.Process;
 
 namespace Furion.Tests;
 
@@ -256,6 +257,7 @@ public sealed class FurionExternalProcessHostTests
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
     public async Task Deactivate_WhenTerminationGateStaysBusy_RetainsEntryUntilProcessExit(CancellationToken cancellationToken)
     {
@@ -995,15 +997,11 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
-    /// 验证 Linux 下子进程环境登记运行时启动钩子
+    /// 验证子进程环境不再注入运行时启动钩子
     /// </summary>
-    /// <remarks>
-    /// 钩子路径必须指向随测试一起分发的 <c>Furion.dll</c>，供运行时在插件 <c>Main</c> 前登记父死信号。
-    /// </remarks>
     [Test]
-    public async Task BuildEnvironment_OnLinux_InjectsParentDeathStartupHook()
+    public async Task BuildEnvironment_DoesNotInjectParentDeathStartupHook()
     {
-        Skip.Unless(OperatingSystem.IsLinux(), "The parent-death startup hook is installed only on Linux.");
         var host = CreateHost();
         var process = Process(initialDelay: 0);
         var record = Record("hook", process);
@@ -1011,10 +1009,28 @@ public sealed class FurionExternalProcessHostTests
 
         var environment = (Dictionary<string, string>)method.Invoke(host, [process, record, new Dictionary<string, int>(), "channel-token"])!;
 
-        var foundStartupHook = environment.TryGetValue("DOTNET_STARTUP_HOOKS", out var hookPath);
-        await Assert.That(foundStartupHook).IsTrue();
-        await Assert.That(hookPath).EndsWith("Furion.dll");
-        await Assert.That(File.Exists(hookPath)).IsTrue();
+        await Assert.That(environment.ContainsKey("DOTNET_STARTUP_HOOKS")).IsFalse()
+            .Because("parent death is handled by the operating-system process flag, not by injecting the host assembly as a startup hook.");
+    }
+
+    /// <summary>
+    /// 验证所有支持平台都启用父进程退出时终止子进程
+    /// </summary>
+    [Test]
+    public async Task CreateStartInfo_SetsKillOnParentExitOnEveryPlatform()
+    {
+        var host = CreateHost();
+        var process = Process(initialDelay: 0);
+        var record = Record("kill-exit", process);
+        var method = typeof(FurionExternalProcessHost).GetMethod("CreateStartInfo", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        var startInfo = (ProcessStartInfo)method.Invoke(host, [record, process, new Dictionary<string, string>()])!;
+
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsLinux() || OperatingSystem.IsWindows())
+        {
+            await Assert.That(startInfo.KillOnParentExit).IsTrue()
+                .Because("every .NET 11 platform that supports the parent-exit flag must use it instead of a host startup hook.");
+        }
     }
 
     /// <summary>
@@ -1072,32 +1088,6 @@ public sealed class FurionExternalProcessHostTests
         {
             Environment.SetEnvironmentVariable("ASPNETCORE_HOSTINGSTARTUPASSEMBLIES", null);
         }
-    }
-
-    /// <summary>
-    /// 验证 Windows 在创建进程时挂接父进程退出终止
-    /// </summary>
-    /// <remarks>
-    /// 父进程退出终止在创建进程时挂接。
-    /// </remarks>
-    [Test]
-    public async Task CreateStartInfo_SetsKillOnParentExit()
-    {
-        Skip.Unless(OperatingSystem.IsWindows(), "KillOnParentExit is a Windows-only start option.");
-
-        var host = CreateHost();
-        var process = Process(initialDelay: 0);
-        var record = Record("kill-on-exit", process);
-        var method = typeof(FurionExternalProcessHost).GetMethod("CreateStartInfo", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        var startInfo = (ProcessStartInfo)method.Invoke(host, [record, process, new Dictionary<string, string>(StringComparer.Ordinal)])!;
-
-        await Assert.That(startInfo.KillOnParentExit).IsTrue()
-            .Because("parent-exit termination must be attached while the process is created, without a post-start window.");
     }
 
     /// <summary>
@@ -1164,20 +1154,18 @@ public sealed class FurionExternalProcessHostTests
     /// 验证 Linux 下宿主被强杀后子进程退出并释放端口
     /// </summary>
     /// <remarks>
-    /// 宿主是 bash 外壳，子进程带启动钩子的演示程序。
-    /// 宿主被强杀后子进程被内核的父死信号带走，监听端口随即释放。
+    /// 外壳是带 <c>KillOnParentExit</c> 的文件式 C# 宿主，由它启动演示子进程。
+    /// 外壳被强杀后系统按父进程退出终止子进程，监听端口随即释放。
     /// 等待有界，轮询外部进程退出，不用固定睡眠代替同步。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task UnexpectedParentDeath_OnLinux_ChildExitsAndReleasesPort(CancellationToken cancellationToken)
     {
-        Skip.Unless(OperatingSystem.IsLinux(), "Parent-death reaping relies on Linux prctl(PR_SET_PDEATHSIG).");
+        Skip.Unless(OperatingSystem.IsLinux(), "Parent-death reaping relies on the KillOnParentExit flag supported on Linux.");
 
-        var furionDll = Path.Combine(AppContext.BaseDirectory, "Furion.dll");
         var demoDir = Path.Combine(AppContext.BaseDirectory, "external-demo");
         var demoDll = Path.Combine(demoDir, "Furion.ExternalProcessDemo.dll");
-        await Assert.That(File.Exists(furionDll)).IsTrue();
         await Assert.That(File.Exists(demoDll)).IsTrue();
 
         var probe = new TcpListener(IPAddress.Loopback, 0);
@@ -1185,78 +1173,104 @@ public sealed class FurionExternalProcessHostTests
         var port = ((IPEndPoint)probe.LocalEndpoint).Port;
         probe.Stop();
 
-        var pidFile = Path.Combine(Path.GetTempPath(), $"furion-pdeath-{Guid.NewGuid():N}.pid");
-        var script =
-            $"export DOTNET_STARTUP_HOOKS='{furionDll}';" +
-            $"export MAIN_PORT='{port}';" +
-            $"cd '{demoDir}';" +
-            "dotnet Furion.ExternalProcessDemo.dll &" +
-            $"echo $! > '{pidFile}';" +
-            "wait";
+        var directory = TestHelpers.CreateTempDirectory();
+        var workerPath = Path.Combine(directory, "parent.cs");
+        var pidFile = Path.Combine(directory, "child.pid");
+        var selfPidFile = Path.Combine(directory, "worker.pid");
+        await File.WriteAllTextAsync(workerPath, """
+            using System.Diagnostics;
 
-        var bash = DiagnosticProcess.Start(new ProcessStartInfo
+            var demoDir = Environment.GetEnvironmentVariable("FURION_DEMO_DIR")!;
+            var pidFile = Environment.GetEnvironmentVariable("FURION_PID_FILE")!;
+            var port = Environment.GetEnvironmentVariable("MAIN_PORT")!;
+            var selfPidFile = Environment.GetEnvironmentVariable("FURION_WORKER_PID_FILE")!;
+            var startInfo = new ProcessStartInfo("dotnet")
+            {
+                WorkingDirectory = demoDir,
+                UseShellExecute = false,
+                KillOnParentExit = true,
+                CreateNoWindow = true
+            };
+            startInfo.ArgumentList.Add("Furion.ExternalProcessDemo.dll");
+            startInfo.Environment["MAIN_PORT"] = port;
+            var child = Process.Start(startInfo) ?? throw new InvalidOperationException("Failed to start the demo child.");
+            File.WriteAllText(pidFile, child.Id.ToString());
+            File.WriteAllText(selfPidFile, Environment.ProcessId.ToString());
+            Thread.Sleep(Timeout.Infinite);
+            """, cancellationToken);
+
+        var workerInfo = new ProcessStartInfo
         {
-            FileName = "bash",
-            ArgumentList = { "-c", script },
+            FileName = "dotnet",
+            WorkingDirectory = directory,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
-        }) ?? throw new InvalidOperationException("Failed to start the bash wrapper.");
+        };
+        workerInfo.ArgumentList.Add("run");
+        workerInfo.ArgumentList.Add(workerPath);
+        workerInfo.Environment["FURION_DEMO_DIR"] = demoDir;
+        workerInfo.Environment["FURION_PID_FILE"] = pidFile;
+        workerInfo.Environment["FURION_WORKER_PID_FILE"] = selfPidFile;
+        workerInfo.Environment["MAIN_PORT"] = port.ToString(CultureInfo.InvariantCulture);
+        var worker = DiagnosticProcess.Start(workerInfo) ?? throw new InvalidOperationException("Failed to start the parent-death worker.");
 
         try
         {
-            await WaitUntilAsync(() => File.Exists(pidFile) && CanConnect(port), TimeSpan.FromSeconds(30), cancellationToken);
+            await WaitUntilAsync(() => File.Exists(pidFile) && CanConnect(port), TimeSpan.FromSeconds(90), cancellationToken);
             var childPid = int.Parse((await File.ReadAllTextAsync(pidFile, cancellationToken)).Trim());
 
-            bash.Kill();
-            await bash.WaitForExitAsync(cancellationToken);
+            var workerPid = int.Parse((await File.ReadAllTextAsync(selfPidFile, cancellationToken)).Trim());
+            using (var workerApp = DiagnosticProcess.GetProcessById(workerPid))
+            {
+                workerApp.Kill();
+            }
 
-            await WaitUntilAsync(() => !ProcessIsRunning(childPid), TimeSpan.FromSeconds(15), cancellationToken);
+            worker.Kill();
+            await worker.WaitForExitAsync(cancellationToken);
+
+            await WaitUntilAsync(() => !ProcessIsRunning(childPid), TimeSpan.FromSeconds(30), cancellationToken);
 
             AssertLoopbackPortHasNoListener(port);
         }
         finally
         {
-            if (!bash.HasExited)
+            if (!worker.HasExited)
             {
-                bash.Kill();
+                worker.Kill();
             }
 
-            bash.Dispose();
-            if (File.Exists(pidFile))
-            {
-                File.Delete(pidFile);
-            }
+            worker.Dispose();
+            TestHelpers.TryDeleteDirectory(directory);
         }
     }
 
     /// <summary>
-    /// 验证 Linux 下子进程按启动钩子进入自己的进程组
+    /// 验证 Linux 下子进程经会话启动器进入自己的进程组
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Child_BelongsToOwnProcessGroup_OnLinux(CancellationToken cancellationToken)
     {
-        Skip.Unless(OperatingSystem.IsLinux(), "The child-side startup hook creates the process group only on Linux.");
+        Skip.Unless(OperatingSystem.IsLinux(), "The session leader creates the process group only on Linux.");
 
-        var furionDll = Path.Combine(AppContext.BaseDirectory, "Furion.dll");
         var demoDir = Path.Combine(AppContext.BaseDirectory, "external-demo");
-        await Assert.That(File.Exists(furionDll)).IsTrue();
         await Assert.That(File.Exists(Path.Combine(demoDir, "Furion.ExternalProcessDemo.dll"))).IsTrue();
 
         var startInfo = new ProcessStartInfo
         {
-            FileName = "dotnet",
+            FileName = "setsid",
             WorkingDirectory = demoDir,
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        startInfo.ArgumentList.Add("--wait");
+        startInfo.ArgumentList.Add("dotnet");
         startInfo.ArgumentList.Add("Furion.ExternalProcessDemo.dll");
         startInfo.ArgumentList.Add("--sleep");
-        startInfo.Environment["DOTNET_STARTUP_HOOKS"] = furionDll;
 
-        var child = DiagnosticProcess.Start(startInfo) ?? throw new InvalidOperationException("Failed to start the startup-hook child process.");
+        var child = DiagnosticProcess.Start(startInfo) ?? throw new InvalidOperationException("Failed to start the session-leader child process.");
         try
         {
             await WaitUntilAsync(() => TryReadProcessGroupId(child.Id, out var processGroupId) && processGroupId == child.Id, TimeSpan.FromSeconds(30), cancellationToken);
@@ -1310,7 +1324,7 @@ public sealed class FurionExternalProcessHostTests
         var entry = new FurionExternalProcessEntry("process-group", child, 1, NullLogger.Instance, NullLoggerFactory.Instance, TimeProvider.System, "test-token");
         try
         {
-            FurionProcessTree.AssignChild(child, entry);
+            await FurionProcessTree.AssignChildAsync(child, entry);
             await Assert.That(entry.UnixProcessGroupId).IsEqualTo(child.Id);
 
             await WaitUntilAsync(() => File.Exists(pidFile), TimeSpan.FromSeconds(30), cancellationToken);
@@ -1379,7 +1393,7 @@ public sealed class FurionExternalProcessHostTests
         var entry = new FurionExternalProcessEntry("node-group", child, 1, NullLogger.Instance, NullLoggerFactory.Instance, TimeProvider.System, "test-token");
         try
         {
-            FurionProcessTree.AssignChild(child, entry);
+            await FurionProcessTree.AssignChildAsync(child, entry);
 
             await Assert.That(entry.UnixProcessGroupId).IsEqualTo(child.Id)
                 .Because("a non-.NET child started through the session leader must own its process group.");

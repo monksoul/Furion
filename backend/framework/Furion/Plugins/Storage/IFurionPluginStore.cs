@@ -19,6 +19,15 @@ internal interface IFurionPluginStore
     Task<IReadOnlyList<FurionPluginRecord>> LoadAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// 最近一次加载时被隔离的记录对应插件标识
+    /// </summary>
+    /// <remarks>
+    /// 没有隔离记录时为空集合。
+    /// 孤儿安装目录清扫据此保留隔离记录对应的安装目录。
+    /// </remarks>
+    IReadOnlySet<string> QuarantinedPluginIds => new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
     /// 保存插件记录
     /// </summary>
     /// <param name="record">插件记录</param>

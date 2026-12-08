@@ -110,11 +110,11 @@ public sealed class FurionPluginEndpointAuthorizationNormalizeTests
                 await Assert.That(string.IsNullOrEmpty(explicitScheme.Policy)).IsTrue();
                 break;
             case AuthorizationNormalizeCase.Permission:
-                var permissionData = (await Assert.That(metadata.OfType<IAuthorizeData>()).HasSingleItem())!;
+                var permissionData = (await Assert.That(metadata.OfType<AuthorizeAttribute>()).HasSingleItem())!;
                 await Assert.That(permissionData.Policy).IsEqualTo(FurionDefaults.FurionPolicyName);
                 break;
             case AuthorizationNormalizeCase.PermissionWithEmptyAuthorize:
-                var authorizeData = (await Assert.That(metadata.OfType<IAuthorizeData>()).HasSingleItem())!;
+                var authorizeData = (await Assert.That(metadata.OfType<AuthorizeAttribute>()).HasSingleItem())!;
                 await Assert.That(authorizeData.Policy).IsEqualTo(FurionDefaults.FurionPolicyName);
                 break;
             case AuthorizationNormalizeCase.AllowAnonymous:

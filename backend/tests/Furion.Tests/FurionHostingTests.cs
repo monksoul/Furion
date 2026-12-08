@@ -113,7 +113,7 @@ public sealed class FurionHostingTests
         builder.AddFurion(options => options.PluginHost.InstallDirectory = "second");
 
         await Assert.That(builder.Services).HasSingleItem(descriptor => descriptor.ServiceType == typeof(FurionOptions));
-        await Assert.That(builder.Services.Count(descriptor => descriptor.ServiceType == typeof(IHostedService))).IsEqualTo(13);
+        await Assert.That(builder.Services.Count(descriptor => descriptor.ServiceType == typeof(IHostedService))).IsEqualTo(14);
 
         await Assert.That(builder.Services).Contains(descriptor => descriptor.ServiceType == typeof(IHostedService) && descriptor.ImplementationType?.Name == "FurionPluginHealthMonitorWorker");
         await Assert.That(builder.Services).Contains(descriptor => descriptor.ServiceType == typeof(IHostedService) && descriptor.ImplementationType?.Name == "DataProtectionHostedService");
@@ -136,7 +136,7 @@ public sealed class FurionHostingTests
         var builder = WebApplication.CreateBuilder();
         builder.AddFurion(options => options.PluginHost.BundledDirectory = null);
 
-        await Assert.That(builder.Services.Count(descriptor => descriptor.ServiceType == typeof(IHostedService))).IsEqualTo(12);
+        await Assert.That(builder.Services.Count(descriptor => descriptor.ServiceType == typeof(IHostedService))).IsEqualTo(13);
     }
 
     /// <summary>

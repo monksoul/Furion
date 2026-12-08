@@ -152,6 +152,9 @@ public sealed class FurionIdentityDataTests
             seed.Users.Add(new FurionIdentityUser { Username = "furion", DisplayName = "Admin", Email = "a@x.io", IsEnabled = true });
             seed.Roles.Add(new FurionIdentityRole { Name = "admin", Description = "Built-in" });
             seed.Roles.Add(new FurionIdentityRole { Name = "ops", Description = "Ops" });
+            seed.Users.Add(new FurionIdentityUser { Username = "keeper", DisplayName = "Keeper", Email = "k@x.io", IsEnabled = true });
+            await seed.SaveChangesAsync(cancellationToken);
+            seed.UserRoles.Add(new FurionIdentityUserRole { UserId = 2, RoleId = 1, TenantId = string.Empty });
             await seed.SaveChangesAsync(cancellationToken);
         }
 
@@ -185,6 +188,9 @@ public sealed class FurionIdentityDataTests
             seed.Users.Add(new FurionIdentityUser { Username = "furion", DisplayName = "Admin", IsEnabled = true });
             seed.Roles.Add(new FurionIdentityRole { Name = "admin" });
             seed.Roles.Add(new FurionIdentityRole { Name = "ops" });
+            seed.Users.Add(new FurionIdentityUser { Username = "keeper", DisplayName = "Keeper", IsEnabled = true });
+            await seed.SaveChangesAsync(cancellationToken);
+            seed.UserRoles.Add(new FurionIdentityUserRole { UserId = 2, RoleId = 1, TenantId = string.Empty });
             await seed.SaveChangesAsync(cancellationToken);
         }
 

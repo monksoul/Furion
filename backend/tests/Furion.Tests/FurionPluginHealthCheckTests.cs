@@ -1447,6 +1447,51 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
+    /// 验证未登记检查项的释放不阻塞登记调用方
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task DisposeUnregisteredCheck_DoesNotBlockCaller(CancellationToken cancellationToken)
+    {
+        var registry = new FurionPluginHealthCheckRegistry(options: new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions { ShutdownTimeout = TimeSpan.FromSeconds(10) }
+        });
+        var check = new SlowDisposeHealthCheck();
+        var method = typeof(FurionPluginHealthCheckRegistry).GetMethod("DisposeUnregisteredCheck", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        var started = Stopwatch.GetTimestamp();
+        _ = method.Invoke(registry, [check, "slow-dispose-plugin"]);
+        var elapsed = Stopwatch.GetElapsedTime(started);
+
+        await Assert.That(elapsed < TimeSpan.FromSeconds(1)).IsTrue()
+            .Because($"disposing an unregistered health check must not block the caller, but took {elapsed}.");
+        await check.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+    }
+
+    /// <summary>
+    /// 释放会短暂阻塞的健康检查项
+    /// </summary>
+    private sealed class SlowDisposeHealthCheck : IHealthCheck, IDisposable
+    {
+        /// <summary>
+        /// 释放完成信号
+        /// </summary>
+        public TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <inheritdoc />
+        public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default) =>
+            Task.FromResult(HealthCheckResult.Healthy());
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            Thread.Sleep(2000); // furion-wait-discipline-ignore: 模拟挂死释放的下界等待 | 为何有界: 固定 2 秒后必放行，测试用超时兜底
+            Disposed.TrySetResult();
+        }
+    }
+
+    /// <summary>
     /// 测试用可回收程序集加载上下文
     /// </summary>
     /// <remarks>

@@ -2,8 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using Furion.Plugins.Storage;
 using Assembly = System.Reflection.Assembly;
+using Furion.Plugins.Storage;
 using RuntimeEnvironment = System.Runtime.InteropServices.RuntimeEnvironment;
 
 namespace Furion.Plugins.Loading;

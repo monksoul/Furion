@@ -135,4 +135,40 @@ public sealed partial class ToolCommandTests
             outputDirectory.Delete(recursive: true);
         }
     }
+
+    /// <summary>
+    /// 验证 JSON 信封是单行，失败码位于 error 字段
+    /// </summary>
+    [Test]
+    public async Task JsonEnvelope_IsSingleLine()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        using var writer = new StringWriter();
+        Console.SetOut(writer);
+        Console.SetError(writer);
+        try
+        {
+            CliOutput.WriteSuccess("probe", new { value = 1 });
+            CliOutput.WriteFailure("probe", new CliFailure("cli.usage", "bad arguments", "retry"));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+
+        var lines = writer.ToString().ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        await Assert.That(lines.Length).IsEqualTo(2);
+        foreach (var line in lines)
+        {
+            await Assert.That(line).DoesNotContain("\n");
+            await Assert.That(line).StartsWith("{");
+            await Assert.That(line).EndsWith("}");
+        }
+
+        await Assert.That(lines[0]).Contains("\"ok\":true");
+        await Assert.That(lines[1]).Contains("\"error\"");
+    }
 }

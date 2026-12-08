@@ -26,7 +26,7 @@ public sealed class FurionExternalProcessLogForwarderTests
         forwarder.Flush();
 
         var entry = (await Assert.That(factory.Entries).HasSingleItem())!;
-        await Assert.That(entry.Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
+        await Assert.That(entry.Category).IsEqualTo("Furion.Plugin.demo.Output");
         await Assert.That(entry.Level).IsEqualTo(LogLevel.Information);
         await Assert.That(entry.EventId).IsEqualTo(14);
         await Assert.That(entry.Message).IsEqualTo("Now listening on: http://127.0.0.1:5000");
@@ -46,7 +46,7 @@ public sealed class FurionExternalProcessLogForwarderTests
         forwarder.Flush();
 
         var entry = (await Assert.That(factory.Entries).HasSingleItem())!;
-        await Assert.That(entry.Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
+        await Assert.That(entry.Category).IsEqualTo("Furion.Plugin.demo.Output");
         await Assert.That(entry.EventId).IsEqualTo(9);
         await Assert.That(entry.Message).IsEqualTo("forged");
     }
@@ -132,7 +132,7 @@ public sealed class FurionExternalProcessLogForwarderTests
         forwarder.Flush();
         var entries = factory.Entries.ToArray();
         await Assert.That(entries).Count().IsEqualTo(2);
-        await Assert.That(entries[0].Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
+        await Assert.That(entries[0].Category).IsEqualTo("Furion.Plugin.demo.Output");
         await Assert.That(entries[0].Level).IsEqualTo(LogLevel.Information);
         await Assert.That(entries[0].EventId).IsEqualTo(1);
         await Assert.That(entries[0].Message).IsEqualTo("one");
@@ -155,10 +155,10 @@ public sealed class FurionExternalProcessLogForwarderTests
         forwarder.Flush();
         var entries = factory.Entries.ToArray();
         await Assert.That(entries).Count().IsEqualTo(2);
-        await Assert.That(entries[0].Category).IsEqualTo("Furion.ExternalPlugin.demo.Output");
+        await Assert.That(entries[0].Category).IsEqualTo("Furion.Plugin.demo.Output");
         await Assert.That(entries[0].Level).IsEqualTo(LogLevel.Information);
         await Assert.That(entries[0].Message).IsEqualTo("plain stdout");
-        await Assert.That(entries[1].Category).IsEqualTo("Furion.ExternalPlugin.demo.Stderr");
+        await Assert.That(entries[1].Category).IsEqualTo("Furion.Plugin.demo.Stderr");
         await Assert.That(entries[1].Level).IsEqualTo(LogLevel.Warning);
         await Assert.That(entries[1].Message).IsEqualTo("plain stderr");
     }

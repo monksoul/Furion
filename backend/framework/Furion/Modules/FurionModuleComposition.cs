@@ -93,6 +93,12 @@ internal sealed class FurionModuleComposition : IDisposable
     public FurionModuleSnapshot Snapshot { get; }
 
     /// <summary>
+    /// 宿主应用构建后换用宿主日志工厂
+    /// </summary>
+    /// <param name="factory">宿主日志工厂</param>
+    internal void AttachHostLoggers(ILoggerFactory factory) => _seed?.AttachHostLoggers(factory);
+
+    /// <summary>
     /// 释放模块实例与构造缓存
     /// </summary>
     /// <remarks>

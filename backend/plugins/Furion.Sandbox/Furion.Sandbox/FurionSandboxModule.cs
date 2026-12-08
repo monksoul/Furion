@@ -7,6 +7,7 @@ using Furion.Plugins.Scope;
 using Furion.Sandbox.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Furion.Sandbox;
 
@@ -14,7 +15,7 @@ namespace Furion.Sandbox;
 /// 管理控制台插件模块
 /// </summary>
 /// <remarks>
-/// 登记管理操作审计存储，数据写入插件数据目录。
+/// 登记管理操作审计存储，审计写在宿主数据目录，卸载插件不删除。
 /// </remarks>
 public sealed class FurionSandboxModule : IFurionModule
 {
@@ -23,7 +24,11 @@ public sealed class FurionSandboxModule : IFurionModule
     public void ConfigureBuilder(FurionModuleBuilderContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        context.Services.TryAddSingleton(provider => new FurionSandboxAuditStore(
-            provider.GetRequiredService<IFurionPluginEnvironment>().DataPath));
+        context.Services.TryAddSingleton(provider =>
+        {
+            var pluginDataPath = provider.GetRequiredService<IFurionPluginEnvironment>().DataPath;
+            var auditDirectory = Path.Combine(Path.GetDirectoryName(pluginDataPath) ?? pluginDataPath, "management-audit");
+            return new FurionSandboxAuditStore(auditDirectory, provider.GetService<ILogger<FurionSandboxAuditStore>>());
+        });
     }
 }

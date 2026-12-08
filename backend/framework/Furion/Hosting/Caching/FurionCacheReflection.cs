@@ -594,17 +594,32 @@ internal static class FurionCacheReflection
     }
 
     /// <summary>
-    /// 清空对象继承链上的并发字典字段
+    /// 剔除宿主并发字典中归属插件的条目
     /// </summary>
-    /// <param name="host">缓存宿主</param>
-    /// <param name="fieldCache">按类型缓存的字段数组</param>
-    /// <returns>清空的字典数量</returns>
-    public static int ClearConcurrentDictionaries(object host, ConcurrentDictionary<Type, FieldInfo[]> fieldCache)
+    /// <remarks>
+    /// 提供装载上下文时只移除键引用该上下文的条目。
+    /// 不提供时清空整表。
+    /// </remarks>
+    /// <param name="host">缓存宿主对象</param>
+    /// <param name="fieldCache">宿主类型到字典字段的缓存</param>
+    /// <param name="context">插件装载上下文，默认空表示整表清空</param>
+    /// <returns>移除条目数或清空的表数</returns>
+    /// <exception cref="ArgumentNullException">宿主对象或字段缓存为空时抛出</exception>
+    public static int ClearConcurrentDictionaries(object host, ConcurrentDictionary<Type, FieldInfo[]> fieldCache, AssemblyLoadContext? context = null)
     {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(fieldCache);
         var count = 0;
         foreach (var field in fieldCache.GetOrAdd(host.GetType(), GatherDictionaryFields))
         {
-            if (!TryClearDictionary(field.GetValue(host)))
+            var value = field.GetValue(host);
+            if (context is not null && value is IDictionary dictionary && IsConcurrentDictionary(dictionary))
+            {
+                count += RemoveContextKeys(dictionary, context);
+                continue;
+            }
+
+            if (!TryClearDictionary(value))
             {
                 continue;
             }
@@ -613,6 +628,38 @@ internal static class FurionCacheReflection
         }
 
         return count;
+    }
+
+    /// <summary>
+    /// 移除并发字典中键引用指定装载上下文的条目
+    /// </summary>
+    /// <param name="dictionary">并发字典</param>
+    /// <param name="context">插件装载上下文</param>
+    /// <returns>移除条目数</returns>
+    private static int RemoveContextKeys(IDictionary dictionary, AssemblyLoadContext context)
+    {
+        var removed = 0;
+        foreach (var key in dictionary.Keys.Cast<object>().ToArray())
+        {
+            if (KeyReferencesContext(key, context) && dictionary.Contains(key))
+            {
+                dictionary.Remove(key);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// 判断字典是否为并发字典
+    /// </summary>
+    /// <param name="dictionary">字典对象</param>
+    /// <returns>并发字典返回真</returns>
+    private static bool IsConcurrentDictionary(IDictionary dictionary)
+    {
+        var type = dictionary.GetType();
+        return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ConcurrentDictionary<,>);
     }
 
     /// <summary>

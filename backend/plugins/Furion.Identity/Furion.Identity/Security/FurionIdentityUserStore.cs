@@ -48,11 +48,21 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
     /// <inheritdoc />
     /// <remarks>
     /// 删除用户时一并清理角色关联、刷新令牌与外部身份。
+    /// 删除同一租户范围最后一个启用用户时返回失败结果，错误码为 <c>user.last_enabled_guard</c>。
     /// </remarks>
     /// <exception cref="ArgumentNullException">用户为空时抛出</exception>
     public async Task<IdentityResult> DeleteAsync(FurionIdentityUser user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
+        if (user.IsEnabled && await _db.Users.CountAsync(candidate => candidate.TenantId == user.TenantId && candidate.IsEnabled, cancellationToken).ConfigureAwait(false) <= 1)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Code = "user.last_enabled_guard",
+                Description = "At least one enabled user must remain."
+            });
+        }
+
         var userRoles = await _db.UserRoles.Where(link => link.UserId == user.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var refreshTokens = await _db.RefreshTokens.Where(token => token.UserId == user.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var userLogins = await _db.UserLogins.Where(login => login.UserId == user.Id).ToListAsync(cancellationToken).ConfigureAwait(false);

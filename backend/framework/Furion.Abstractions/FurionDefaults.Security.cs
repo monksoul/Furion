@@ -34,6 +34,22 @@ public static partial class FurionDefaults
     internal static readonly FrozenSet<string> ProtectedConfigurationKeyMarkers = FrozenSet.ToFrozenSet(["tokensigningsecret", "trustedauthors", "trustpolicy"]);
 
     /// <summary>
+    /// 受保护的配置节与键前缀
+    /// </summary>
+    /// <remarks>
+    /// 命中前缀的整节都不允许在运行时改写。
+    /// 请求安全、插件授权默认极性、包完整性与信任策略只能在配置文件里设置并重启生效。
+    /// </remarks>
+    internal static readonly FrozenSet<string> ProtectedConfigurationKeyPrefixes = FrozenSet.ToFrozenSet(
+    [
+        "Furion:RequestSecurity",
+        "Furion:Security",
+        "Furion:Tenant",
+        "Furion:PluginHost:RequirePackageIntegrity",
+        "Furion:PluginHost:PackageTrustPolicy"
+    ]);
+
+    /// <summary>
     /// 租户解析配置节名
     /// </summary>
     public const string TenancyConfigurationSectionName = "Furion:Tenant";

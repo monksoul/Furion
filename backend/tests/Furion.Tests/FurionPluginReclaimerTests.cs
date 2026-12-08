@@ -149,6 +149,35 @@ public sealed class FurionPluginReclaimerTests
     }
 
     /// <summary>
+    /// 验证全局探测节流窗口内的回收探测不会误报未回收
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Reclaim_GlobalProbeThrottleWindow_DoesNotReportFalseNotReclaimed(CancellationToken cancellationToken)
+    {
+        var harness = await Harness.CreateAsync(callDelete: false);
+        try
+        {
+            await FurionPluginUnloadCollection.CollectForProbeAsync(TimeSpan.FromSeconds(5), cancellationToken: cancellationToken);
+            var context = new AssemblyLoadContext("reclaim-throttle-window", isCollectible: true);
+            var reference = new WeakReference<AssemblyLoadContext>(context);
+            context = null!;
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            var task = harness.Reclaimer.ReclaimAsync(harness.PluginId, reference, eraseInstall: false, eraseData: false, cancellationToken);
+            await harness.PumpUntilCompletedAsync(task);
+
+            await Assert.That(await task).IsEqualTo(FurionReclamationOutcome.NothingToRemove)
+                .Because("a folded probe inside the global throttle window must re-run an unthrottled collection instead of reporting the context as alive.");
+        }
+        finally
+        {
+            harness.Dispose();
+        }
+    }
+
+    /// <summary>
     /// 验证文件持续锁定到上限时返回超时
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

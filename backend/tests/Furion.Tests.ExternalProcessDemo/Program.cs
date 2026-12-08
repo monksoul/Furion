@@ -58,7 +58,7 @@ app.MapGet("/", async () =>
 {
     if (slowRoot)
     {
-        await Task.Delay(5000);
+        await Task.Delay(5000); // furion-wait-discipline-ignore: 外部进程演示载荷故意等待 | 为何有界: 固定 5 秒后继续，演示进程由测试限时终止
     }
 
     if (streamRoot)
@@ -82,7 +82,7 @@ app.MapGet("/stall", () => Results.Stream(async stream =>
 {
     await stream.WriteAsync("first;"u8.ToArray());
     await stream.FlushAsync();
-    await Task.Delay(5000);
+    await Task.Delay(5000); // furion-wait-discipline-ignore: 外部进程演示载荷故意等待 | 为何有界: 固定 5 秒后继续，演示进程由测试限时终止
 }));
 // 健康回执必须用通道令牌对本次挑战计算 HMAC，端口上的占位进程答不出这个回执
 app.MapGet("/furion/-/{id}/{**path}", (string id, string? path) => Results.Text($"fixed:{path ?? string.Empty}"));
@@ -150,10 +150,10 @@ if (spew)
     _ = Task.Run(async () =>
     {
         var line = new string('x', 200);
-        while (true)
+        while (true) // furion-wait-discipline-ignore: 外部进程演示载荷常驻 | 为何有界: 由测试发停止信号或进程终止，不自行退出
         {
             Console.WriteLine(line);
-            await Task.Delay(10);
+            await Task.Delay(10); // furion-wait-discipline-ignore: 外部进程演示轮询间隔 | 为何有界: 10 毫秒退避，循环由停止信号终止
         }
     });
 }

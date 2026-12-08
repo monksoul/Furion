@@ -2,13 +2,22 @@
 const Furion.Identity.FurionIdentityProviders.Local = "local" -> string!
 const Furion.Identity.FurionIdentityOptions.PasswordMaximumLength = 128 -> int
 Furion.Identity.FurionAuthAuditEntry
+Furion.Identity.FurionAuthAuditEntry.Action.get -> string?
+Furion.Identity.FurionAuthAuditEntry.Action.init -> void
+Furion.Identity.FurionAuthAuditEntry.ActorUserId.get -> int?
+Furion.Identity.FurionAuthAuditEntry.ActorUserId.init -> void
 Furion.Identity.FurionAuthAuditEntry.ClientAddress.get -> string?
 Furion.Identity.FurionAuthAuditEntry.ClientAddress.init -> void
 Furion.Identity.FurionAuthAuditEntry.FurionAuthAuditEntry(System.DateTimeOffset timestampUtc, string! providerId, string! username, int? userId, string? tenantId, Furion.Identity.FurionAuthAuditOutcome outcome, string? clientAddress) -> void
+Furion.Identity.FurionAuthAuditEntry.FurionAuthAuditEntry(System.DateTimeOffset timestampUtc, string! providerId, string! username, int? userId, string? tenantId, Furion.Identity.FurionAuthAuditOutcome outcome, string? clientAddress, int? actorUserId, string? action, string? targetType, string? targetId) -> void
 Furion.Identity.FurionAuthAuditEntry.Outcome.get -> Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditEntry.Outcome.init -> void
 Furion.Identity.FurionAuthAuditEntry.ProviderId.get -> string!
 Furion.Identity.FurionAuthAuditEntry.ProviderId.init -> void
+Furion.Identity.FurionAuthAuditEntry.TargetId.get -> string?
+Furion.Identity.FurionAuthAuditEntry.TargetId.init -> void
+Furion.Identity.FurionAuthAuditEntry.TargetType.get -> string?
+Furion.Identity.FurionAuthAuditEntry.TargetType.init -> void
 Furion.Identity.FurionAuthAuditEntry.TenantId.get -> string?
 Furion.Identity.FurionAuthAuditEntry.TenantId.init -> void
 Furion.Identity.FurionAuthAuditEntry.TimestampUtc.get -> System.DateTimeOffset
@@ -21,6 +30,7 @@ Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditOutcome.Failed = 2 -> Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditOutcome.LockedOut = 3 -> Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditOutcome.RefreshTokenReuse = 5 -> Furion.Identity.FurionAuthAuditOutcome
+Furion.Identity.FurionAuthAuditOutcome.RefreshTokenReuseFromOtherClient = 6 -> Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditOutcome.Revoked = 4 -> Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditOutcome.Succeeded = 1 -> Furion.Identity.FurionAuthAuditOutcome
 Furion.Identity.FurionAuthAuditOutcome.Unknown = 0 -> Furion.Identity.FurionAuthAuditOutcome

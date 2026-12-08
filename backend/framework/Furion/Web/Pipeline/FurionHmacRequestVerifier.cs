@@ -172,7 +172,7 @@ internal static class FurionHmacRequestVerifier
     /// <returns>验签结论</returns>
     /// <exception cref="ArgumentNullException">上下文、协议描述、随机串记录或时钟为空时抛出</exception>
     public static async Task<FurionHmacVerification> VerifyAsync(HttpContext context, FurionHmacProtocol protocol,
-        FurionRequestNonceStore nonces, TimeProvider timeProvider, CancellationToken cancellationToken = default)
+        IFurionNonceStore nonces, TimeProvider timeProvider, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(protocol);

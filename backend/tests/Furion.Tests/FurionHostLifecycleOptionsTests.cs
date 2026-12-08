@@ -94,4 +94,19 @@ public sealed class FurionHostLifecycleOptionsTests
 
         await Assert.That(exception.ParamName).IsEqualTo(nameof(FurionHostLifecycleOptions.ReadinessTimeout));
     }
+
+    /// <summary>
+    /// 验证校验通过后配置冻结，写入被拒绝
+    /// </summary>
+    [Test]
+    public async Task HostLifecycle_AfterValidation_RejectsMutation()
+    {
+        var options = new FurionHostLifecycleOptions();
+        options.Validate();
+
+        await Assert.That(() => options.LaunchTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => options.PreparedTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => options.ReadinessTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => options.ShutdownWaitTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
+    }
 }

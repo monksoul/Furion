@@ -33,6 +33,7 @@ namespace Furion.Plugins.Scope;
 /// <param name="crossPluginResolveAll">枚举跨插件全部提供方的委托，默认空</param>
 /// <param name="isProtectedAdministrationContract">判断管理面契约对当前消费者是否受保护，默认空</param>
 /// <param name="hostRequestServices">插件作用域之前的宿主请求服务提供器，默认空</param>
+/// <param name="isPluginOwned">判断服务类型是否由本插件登记，默认空</param>
 internal sealed class FurionPluginServiceScope(
     string pluginId,
     Func<IServiceProvider> own,
@@ -46,9 +47,15 @@ internal sealed class FurionPluginServiceScope(
     Func<Type, bool>? crossPluginCanResolve = null,
     Func<Type, string, IEnumerable<object>>? crossPluginResolveAll = null,
     Func<Type, bool>? isProtectedAdministrationContract = null,
-    IServiceProvider? hostRequestServices = null) : IServiceProvider, IKeyedServiceProvider,
+    IServiceProvider? hostRequestServices = null,
+    Func<Type, bool>? isPluginOwned = null) : IServiceProvider, IKeyedServiceProvider,
     IServiceProviderIsService, IServiceProviderIsKeyedService
 {
+    /// <summary>
+    /// 随请求生效的宿主环境契约类型
+    /// </summary>
+    internal static IReadOnlyList<Type> AmbientHostServiceTypes => s_ambientHostServices;
+
     /// <summary>
     /// 插件作用域之前的宿主请求服务提供器
     /// </summary>
@@ -60,7 +67,7 @@ internal sealed class FurionPluginServiceScope(
     private readonly IServiceScopeFactory _scopeFactory = new FurionPluginScopeFactory(pluginId, own, host,
         identityProvider, crossPluginResolver, grantHostPlatformServices, grantPluginAdministration,
         blockHostScopedFallback, isHostScoped, crossPluginCanResolve, crossPluginResolveAll,
-        isProtectedAdministrationContract);
+        isProtectedAdministrationContract, isPluginOwned);
 
     /// <summary>
     /// 判断服务类型是否为受保护的管理面契约
@@ -102,6 +109,11 @@ internal sealed class FurionPluginServiceScope(
     {
         ArgumentNullException.ThrowIfNull(serviceType);
         if (IsProtectedServiceType(serviceType, includeEnumerableItems: false))
+        {
+            return null;
+        }
+
+        if (isPluginOwned is not null && !isPluginOwned(serviceType) && IsBlockedHostScoped(serviceType))
         {
             return null;
         }
@@ -582,6 +594,13 @@ internal sealed class FurionPluginServiceScope(
         blockHostScopedFallback && (isHostScoped?.Invoke(serviceType) ?? false);
 
     /// <summary>
+    /// 判断是否随请求生效的环境契约
+    /// </summary>
+    /// <param name="serviceType">服务类型</param>
+    /// <returns>环境契约返回真</returns>
+    internal static bool IsAmbientHostService(Type serviceType) => s_ambientHostServices.Contains(serviceType);
+
+    /// <summary>
     /// 按宿主纪律判断能否回退
     /// </summary>
     /// <remarks>
@@ -752,6 +771,7 @@ internal sealed class FurionPluginServiceScope(
     /// <param name="crossPluginCanResolve">判断跨插件是否有提供方，可为空</param>
     /// <param name="crossPluginResolveAll">枚举跨插件动态注册全部提供方，可为空</param>
     /// <param name="isProtectedAdministrationContract">判断管理面契约对当前消费者是否受保护，可为空</param>
+    /// <param name="isPluginOwned">判断服务类型是否由本插件登记，默认空</param>
     private sealed class FurionPluginScopeFactory(
         string pluginId,
         Func<IServiceProvider> own,
@@ -764,7 +784,8 @@ internal sealed class FurionPluginServiceScope(
         Func<Type, bool>? isHostScoped,
         Func<Type, bool>? crossPluginCanResolve,
         Func<Type, string, IEnumerable<object>>? crossPluginResolveAll,
-        Func<Type, bool>? isProtectedAdministrationContract) : IServiceScopeFactory
+        Func<Type, bool>? isProtectedAdministrationContract,
+        Func<Type, bool>? isPluginOwned = null) : IServiceScopeFactory
     {
         /// <inheritdoc />
         public IServiceScope CreateScope()
@@ -773,7 +794,7 @@ internal sealed class FurionPluginServiceScope(
             return new FurionPluginScope(
                 new FurionPluginServiceScope(pluginId, () => inner.ServiceProvider, host, identityProvider,
                     crossPluginResolver, grantHostPlatformServices, grantPluginAdministration, blockHostScopedFallback,
-                    isHostScoped, crossPluginCanResolve, crossPluginResolveAll, isProtectedAdministrationContract),
+                    isHostScoped, crossPluginCanResolve, crossPluginResolveAll, isProtectedAdministrationContract, isPluginOwned: isPluginOwned),
                 inner);
         }
     }

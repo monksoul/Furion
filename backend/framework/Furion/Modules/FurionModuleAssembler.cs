@@ -52,46 +52,58 @@ internal static class FurionModuleAssembler
         var ranges = new List<FurionModuleRegistrationRange>();
         var buildTimeProvider = ResolveServicePhaseTimeProvider(services);
         var moduleTimeout = options.PluginHost.StartupTimeout;
-        var servicePhaseStart = buildTimeProvider.GetTimestamp();
+        var moduleStart = buildTimeProvider.GetTimestamp();
 
         TimeSpan RemainingBudget(string moduleName, string stage)
         {
-            var remaining = moduleTimeout - buildTimeProvider.GetElapsedTime(servicePhaseStart);
+            var remaining = moduleTimeout - buildTimeProvider.GetElapsedTime(moduleStart);
             return remaining > TimeSpan.Zero
                 ? remaining
                 : throw FurionModuleException.TimedOut(moduleName, stage, moduleTimeout);
         }
 
-        foreach (var descriptor in plan.Descriptors)
+        IFurionModule? pendingModule = null;
+        try
         {
-            var delta = new FurionModuleDeltaServiceCollection(services);
-            IFurionModule? instance = null;
-            GuardModule(descriptor.PluginId, descriptor.ModuleTypeName, "construction", RemainingBudget(descriptor.ModuleTypeName, "construction"), logger, buildTimeProvider, () => instance = constructorCache.Create(descriptor.ModuleType));
-            var builder = seed!.Builder;
-            var context = new FurionModuleBuilderContext(
-                null,
-                delta,
-                builder.Environment,
-                new FurionLoggingBuilder(delta),
-                builder.Configuration,
-                options,
-                loggerFactory);
-            try
+            foreach (var descriptor in plan.Descriptors)
             {
-                GuardModule(descriptor.PluginId, descriptor.ModuleTypeName, nameof(IFurionModule.ConfigureBuilder), RemainingBudget(descriptor.ModuleTypeName, nameof(IFurionModule.ConfigureBuilder)), logger, buildTimeProvider, () => instance!.ConfigureBuilder(context));
-                delta.Commit();
-            }
-            catch
-            {
-                delta.Detach();
-                throw;
-            }
+                moduleStart = buildTimeProvider.GetTimestamp();
+                var delta = new FurionModuleDeltaServiceCollection(services);
+                IFurionModule? instance = null;
+                GuardModule(descriptor.PluginId, descriptor.ModuleTypeName, "construction", RemainingBudget(descriptor.ModuleTypeName, "construction"), logger, buildTimeProvider, () => instance = constructorCache.Create(descriptor.ModuleType));
+                pendingModule = instance;
+                var builder = seed!.Builder;
+                var context = new FurionModuleBuilderContext(
+                    null,
+                    delta,
+                    builder.Environment,
+                    new FurionLoggingBuilder(delta),
+                    builder.Configuration,
+                    options,
+                    loggerFactory);
+                try
+                {
+                    GuardModule(descriptor.PluginId, descriptor.ModuleTypeName, nameof(IFurionModule.ConfigureBuilder), RemainingBudget(descriptor.ModuleTypeName, nameof(IFurionModule.ConfigureBuilder)), logger, buildTimeProvider, () => instance!.ConfigureBuilder(context));
+                    delta.Commit();
+                }
+                catch
+                {
+                    delta.Detach();
+                    throw;
+                }
 
-            plan.AddExecutor(new FurionModuleExecution(instance!, descriptor));
-            if (delta.Committed.Count > 0)
-            {
-                ranges.Add(new FurionModuleRegistrationRange(delta.Committed, descriptor.Source));
+                plan.AddExecutor(new FurionModuleExecution(instance!, descriptor));
+                pendingModule = null;
+                if (delta.Committed.Count > 0)
+                {
+                    ranges.Add(new FurionModuleRegistrationRange(delta.Committed, descriptor.Source));
+                }
             }
+        }
+        catch
+        {
+            ReleaseServicePhaseModules(pendingModule, plan);
+            throw;
         }
 
         ObserveHostServiceLifetimes(services);
@@ -99,6 +111,47 @@ internal static class FurionModuleAssembler
         services.TryAddSingleton<IFurionModuleSnapshot>(assembly.Snapshot);
         services.TryAddSingleton(assembly);
         return assembly;
+    }
+
+    /// <summary>
+    /// 释放服务期已构造但未提交的模块实例
+    /// </summary>
+    /// <remarks>
+    /// 释放异常不覆盖原始装配失败。
+    /// </remarks>
+    /// <param name="pending">当前失败模块实例，空表示没有</param>
+    /// <param name="plan">装配计划</param>
+    private static void ReleaseServicePhaseModules(IFurionModule? pending, FurionModulePlan plan)
+    {
+        if (pending is IDisposable pendingDisposable)
+        {
+            TryDispose(pendingDisposable);
+        }
+
+        for (var index = plan.Executors.Count - 1; index >= 0; index--)
+        {
+            if (plan.Executors[index].Instance is IDisposable disposable)
+            {
+                TryDispose(disposable);
+            }
+        }
+
+        plan.Release();
+    }
+
+    /// <summary>
+    /// 释放单个模块实例
+    /// </summary>
+    /// <param name="disposable">待释放实例</param>
+    private static void TryDispose(IDisposable disposable)
+    {
+        try
+        {
+            disposable.Dispose();
+        }
+        catch
+        {
+        }
     }
 
     /// <summary>
@@ -135,6 +188,7 @@ internal static class FurionModuleAssembler
 
         var assembly = app.Services.GetRequiredService<FurionModuleComposition>();
         var hostLoggerFactory = app.Services.GetRequiredService<ILoggerFactory>();
+        assembly.AttachHostLoggers(hostLoggerFactory);
         var moduleLogger = hostLoggerFactory.CreateLogger(FurionLogCategories.Modules);
         var moduleTimeProvider = app.Services.GetService<TimeProvider>() ?? TimeProvider.System;
         var moduleTimeout = assembly.Options.PluginHost.StartupTimeout;

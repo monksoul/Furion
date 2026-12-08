@@ -2,9 +2,9 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Web.Authentication;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
-using Furion.Web.Authentication;
 
 namespace Furion.Tests;
 

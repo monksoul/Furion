@@ -27,6 +27,7 @@ public sealed class FurionPluginPendingUpgradeTrustTests
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
     [Category(FurionTestCategories.GcTiming)]
     public async Task StrictOneTimeAllowUnsignedDeferredUpgrade_IsNotSilentlyDropped(CancellationToken cancellationToken)

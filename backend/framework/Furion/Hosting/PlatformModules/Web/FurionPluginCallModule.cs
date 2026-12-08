@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Web.Pipeline;
+
 namespace Furion.Hosting.PlatformModules;
 
 /// <summary>
@@ -17,6 +19,8 @@ internal sealed class FurionPluginCallModule : IFurionModule
     public void ConfigureBuilder(FurionModuleBuilderContext context)
     {
         context.Services.TryAddSingleton<FurionPluginEndpointClientFactory>();
+        context.Services.TryAddSingleton(static serviceProvider => new FurionPluginCallNonceStore(
+            new FurionRequestNonceStore(serviceProvider.GetService<TimeProvider>(), serviceProvider.GetService<FurionOptions>())));
     }
 
     /// <inheritdoc />

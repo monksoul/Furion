@@ -5,10 +5,10 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Net.Sockets;
 
 namespace Furion.Tool.Tests;
 
@@ -72,6 +72,54 @@ public sealed partial class ToolCommandTests
         var allowedArgs = CliArgs(host, packageV1.Path).Concat(["--allow-downgrade"]).ToArray();
         await Assert.That(await PluginCommand.RunUpgradeAsync(allowedArgs)).IsEqualTo(CliExitCodes.Success);
         await WaitPluginVersionAsync(host, "live-downgrade", "1.0.0");
+    }
+
+    /// <summary>
+    /// 验证安装进程内插件后激活、路由可访问，卸载后路由消失
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    [Timeout(FurionTestTimeouts.Extended)]
+    public async Task LiveHost_InstallInProcessPlugin_ActivatesAndUnloads(CancellationToken cancellationToken)
+    {
+        var repositoryRoot = RealToolHost.FindRepositoryRoot();
+        var pluginOutput = Path.Combine(repositoryRoot, "backend", "tests", "Furion.Tests.HotInstallPlugin", "bin",
+            RealToolHost.ResolveConfiguration(), "net11.0");
+        if (!Directory.Exists(pluginOutput))
+        {
+            throw new InvalidOperationException("The in-process test plugin was not built at '" + pluginOutput + "'.");
+        }
+
+        var staging = Directory.CreateTempSubdirectory("furion-live-inprocess-");
+        foreach (var file in Directory.EnumerateFiles(pluginOutput, "*", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(pluginOutput, file);
+            var destination = Path.Combine(staging.FullName, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file, destination);
+        }
+
+        var packagePath = Path.Combine(staging.FullName, "hot-demo.fpkg");
+        var packExit = await PackCommand.RunAsync(["--source", staging.FullName, "--output", packagePath]).WaitAsync(cancellationToken);
+        if (packExit != CliExitCodes.Success)
+        {
+            throw new InvalidOperationException("Packing the in-process probe package failed with exit code " + packExit + ".");
+        }
+
+        await using var host = await RealToolHost.StartAsync(cancellationToken);
+        CliAmbient.Globals = new CliGlobals(false, CliVerbosity.Quiet, false);
+        await Assert.That(await PluginCommand.RunInstallAsync(CliArgs(host, packagePath))).IsEqualTo(CliExitCodes.Success);
+        await WaitPluginVersionAsync(host, "hot-demo", "1.0.0");
+
+        using var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl), Timeout = TimeSpan.FromSeconds(10) };
+        var declared = await client.GetAsync("/furion/hot-demo/declared", cancellationToken);
+        await Assert.That((int)declared.StatusCode).IsEqualTo(200);
+        await Assert.That(await declared.Content.ReadAsStringAsync(cancellationToken)).Contains("declared-text");
+
+        await Assert.That(await PluginCommand.RunUninstallAsync(CliArgs(host, "hot-demo"))).IsEqualTo(CliExitCodes.Success);
+        await WaitPluginAbsentAsync(host, "hot-demo");
+        var removed = await client.GetAsync("/furion/hot-demo/declared", cancellationToken);
+        await Assert.That((int)removed.StatusCode).IsEqualTo(404);
     }
 
     /// <summary>
@@ -435,10 +483,12 @@ public sealed partial class ToolCommandTests
             startInfo.Environment["Furion__PluginHost__PackageTrustPolicy"] = "Warn";
             startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
             var process = Process.Start(startInfo)!;
+            var stdoutTask = process.StandardOutput.ReadToEndAsync();
+            var stderrTask = process.StandardError.ReadToEndAsync();
             try
             {
                 var client = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(10) };
-                await WaitReadyAsync(client, process, cancellationToken);
+                await WaitReadyAsync(client, process, stdoutTask, stderrTask, cancellationToken);
                 var credentials = await WaitInitialAdminAsync(dataDirectory, cancellationToken);
                 var token = await LoginAsync(client, credentials, cancellationToken);
                 token = await ChangeInitialPasswordAsync(client, token, credentials, cancellationToken);
@@ -448,7 +498,7 @@ public sealed partial class ToolCommandTests
                     DataDirectory = dataDirectory
                 };
             }
-            catch
+            catch (Exception exception)
             {
                 try
                 {
@@ -458,7 +508,9 @@ public sealed partial class ToolCommandTests
                 {
                 }
 
-                throw;
+                var standardOutput = await ReadTailAsync(stdoutTask);
+                var standardError = await ReadTailAsync(stderrTask);
+                throw new InvalidOperationException(exception.Message + " stdout: " + standardOutput + " stderr: " + standardError, exception);
             }
         }
 
@@ -517,12 +569,22 @@ public sealed partial class ToolCommandTests
             }
 
             _process.Dispose();
-            try
+            for (var attempt = 0; attempt < 20; attempt++)
             {
-                Directory.Delete(_root, recursive: true);
-            }
-            catch (IOException)
-            {
+                try
+                {
+                    Directory.Delete(_root, recursive: true);
+                    break;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    if (attempt == 19)
+                    {
+                        break;
+                    }
+
+                    await Task.Delay(100).ConfigureAwait(false);
+                }
             }
         }
 
@@ -530,7 +592,7 @@ public sealed partial class ToolCommandTests
         /// 定位仓库根目录
         /// </summary>
         /// <returns>仓库根目录</returns>
-        private static string FindRepositoryRoot()
+        internal static string FindRepositoryRoot()
         {
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
             {
@@ -547,7 +609,7 @@ public sealed partial class ToolCommandTests
         /// 解析当前测试程序的构建配置
         /// </summary>
         /// <returns>构建配置名</returns>
-        private static string ResolveConfiguration()
+        internal static string ResolveConfiguration()
         {
             var targetFramework = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
             return targetFramework.Parent?.Name ?? "Debug";
@@ -565,6 +627,23 @@ public sealed partial class ToolCommandTests
         }
 
         /// <summary>
+        /// 读取子进程输出尾部
+        /// </summary>
+        /// <param name="task">读取任务</param>
+        /// <returns>最多三万二千字符的首尾输出</returns>
+        private static async Task<string> ReadTailAsync(Task<string> task)
+        {
+            _ = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(2)));
+            if (!task.IsCompletedSuccessfully)
+            {
+                return "<unavailable>";
+            }
+
+            var text = task.Result;
+            return text.Length <= 64000 ? text : text[..32000] + "\n...<omitted>...\n" + text[^32000..];
+        }
+
+        /// <summary>
         /// 等待宿主开始响应
         /// </summary>
         /// <remarks>
@@ -573,18 +652,22 @@ public sealed partial class ToolCommandTests
         /// </remarks>
         /// <param name="client">HTTP 客户端</param>
         /// <param name="process">宿主进程</param>
+        /// <param name="stdoutTask">标准输出读取任务</param>
+        /// <param name="stderrTask">标准错误读取任务</param>
         /// <param name="cancellationToken">取消令牌</param>
         /// <exception cref="InvalidOperationException">宿主进程退出或管理面返回 5xx 时抛出</exception>
         /// <exception cref="TimeoutException">120 秒内没有收到响应时抛出</exception>
         /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
-        private static async Task WaitReadyAsync(HttpClient client, Process process, CancellationToken cancellationToken)
+        private static async Task WaitReadyAsync(HttpClient client, Process process, Task<string> stdoutTask, Task<string> stderrTask, CancellationToken cancellationToken)
         {
             var deadline = DateTime.UtcNow.AddSeconds(120);
             while (DateTime.UtcNow < deadline)
             {
                 if (process.HasExited)
                 {
-                    throw new InvalidOperationException("The sample host exited before its management surface became ready (exit code " + process.ExitCode + ").");
+                    var standardOutput = await ReadTailAsync(stdoutTask);
+                    var standardError = await ReadTailAsync(stderrTask);
+                    throw new InvalidOperationException("The sample host exited before its management surface became ready (exit code " + process.ExitCode + "). stdout: " + standardOutput + " stderr: " + standardError);
                 }
 
                 try

@@ -4,6 +4,7 @@
 
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Globalization;
 using System.Security;
 using System.Security.Cryptography;
 
@@ -177,11 +178,37 @@ internal class FurionFileSystemConfigurationStore : IFurionConfigurationStore, I
 
                 return entries;
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or JsonException or FurionSerializationException)
+            catch (Exception ex) when (ex is JsonException or FurionSerializationException)
+            {
+                QuarantineCorruptFile(ex);
+                return [];
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
             {
                 _logger.LogWarning(ex, "Stored configuration at {Path} could not be read and was ignored.", _path);
                 return [];
             }
+        }
+    }
+
+    /// <summary>
+    /// 把损坏的落盘文件改名隔离
+    /// </summary>
+    /// <remarks>
+    /// 隔离后下一次保存从空快照重建，坏文件保留供排查。
+    /// </remarks>
+    /// <param name="exception">读取失败的原因</param>
+    private void QuarantineCorruptFile(Exception exception)
+    {
+        var quarantinePath = _path + ".corrupt-" + _timeProvider.GetUtcNow().ToString("yyyyMMddHHmmssfff", CultureInfo.InvariantCulture);
+        try
+        {
+            File.Move(_path, quarantinePath, overwrite: true);
+            _logger.LogWarning(exception, "Stored configuration at {Path} is corrupt and was moved to {QuarantinePath}; a new file is written on the next save.", _path, quarantinePath);
+        }
+        catch (Exception moveException) when (moveException is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            _logger.LogWarning(moveException, "Stored configuration at {Path} is corrupt and could not be quarantined; it is ignored until a save replaces it.", _path);
         }
     }
 

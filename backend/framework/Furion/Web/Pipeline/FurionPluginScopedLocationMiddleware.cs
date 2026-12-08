@@ -54,7 +54,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
             FurionPluginPipelineMatcher.TryResolve(context, _table, out var entry) &&
             entry.PluginId.Length > 0)
         {
-            metadata = new FurionPluginEndpointMetadata(entry.PluginId, PrefixBody: entry.Prefix.TrimStart('/'));
+            metadata = CreateMetadata(entry);
         }
 
         if (metadata is null || string.IsNullOrEmpty(metadata.PluginId))
@@ -72,6 +72,14 @@ internal sealed class FurionPluginScopedLocationMiddleware
 
         return _next(context);
     }
+
+    /// <summary>
+    /// 按插件中间件登记项构造端点归属信息
+    /// </summary>
+    /// <param name="entry">插件中间件登记项</param>
+    /// <returns>端点归属信息</returns>
+    internal static FurionPluginEndpointMetadata CreateMetadata(FurionPluginPipelineTable.Entry entry) =>
+        new(entry.PluginId, RoutePrefix: entry.RoutePrefix, PrefixBody: entry.Prefix.TrimStart('/'));
 
     /// <summary>
     /// 改写响应里全部位置头
@@ -239,8 +247,10 @@ internal sealed class FurionPluginScopedLocationMiddleware
                 return (pathBase ?? string.Empty) + boundaryPath;
             }
 
-            var routePrefix = metadata.RoutePrefix.TrimEnd('/');
-            return (pathBase ?? string.Empty) + routePrefix + "/" + targetPluginId + boundaryPath;
+            var routePrefix = metadata.RoutePrefix.Trim('/');
+            return (pathBase ?? string.Empty) +
+                (routePrefix.Length == 0 ? string.Empty : "/" + routePrefix) +
+                "/" + targetPluginId + boundaryPath;
         }
 
         if (value.StartsWith("//", StringComparison.Ordinal))

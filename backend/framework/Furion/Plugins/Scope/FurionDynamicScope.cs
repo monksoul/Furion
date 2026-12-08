@@ -151,7 +151,7 @@ internal sealed class FurionDynamicScope : IServiceScope, IAsyncDisposable
         {
             if (serviceKey is null)
             {
-                return null;
+                return GetService(serviceType);
             }
 
             if (serviceType.IsGenericType && serviceType.GetGenericTypeDefinition() == typeof(IEnumerable<>))

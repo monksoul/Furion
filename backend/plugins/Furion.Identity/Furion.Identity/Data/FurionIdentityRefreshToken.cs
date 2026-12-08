@@ -57,4 +57,12 @@ internal sealed class FurionIdentityRefreshToken
     /// 已消耗的令牌再次提交时写入，同一令牌只写入一次。
     /// </remarks>
     public DateTime? ReuseReportedAt { get; set; }
+
+    /// <summary>
+    /// 签发时客户端指纹，取不到请求时为空
+    /// </summary>
+    /// <remarks>
+    /// 宽限期内重提时比对，跨客户端按重放处置。
+    /// </remarks>
+    public string? ClientFingerprint { get; set; }
 }

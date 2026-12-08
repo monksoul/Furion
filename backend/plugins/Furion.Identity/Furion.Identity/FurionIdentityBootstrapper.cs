@@ -140,7 +140,7 @@ internal sealed class FurionIdentityBootstrapper(
     /// 获取首次引导的数据目录互斥锁
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>释放时关闭并删除锁文件的句柄</returns>
+    /// <returns>释放时关闭锁文件的句柄</returns>
     /// <exception cref="InvalidOperationException">等待超时仍拿不到锁时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌已触发时抛出</exception>
     private async Task<BootstrapLock> AcquireBootstrapLockAsync(CancellationToken cancellationToken)
@@ -159,17 +159,16 @@ internal sealed class FurionIdentityBootstrapper(
                     Access = FileAccess.ReadWrite,
                     Share = FileShare.None
                 });
-                return new BootstrapLock(stream, path);
+                return new BootstrapLock(stream);
             }
-            catch (IOException exception) when (_timeProvider.GetUtcNow() < deadline)
+            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && _timeProvider.GetUtcNow() < deadline)
             {
                 _ = exception;
                 await Task.Delay(s_bootstrapLockRetryInterval, _timeProvider, cancellationToken).ConfigureAwait(false);
             }
-            catch (IOException exception)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException(
-                    $"Another process is still bootstrapping the identity database; the exclusive bootstrap lock at {path} was not released within {s_bootstrapLockTimeout.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)} seconds.",
+                throw new InvalidOperationException($"Another process is still bootstrapping the identity database; the exclusive bootstrap lock at {path} was not released within {s_bootstrapLockTimeout.TotalSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)} seconds.",
                     exception);
             }
         }
@@ -598,6 +597,7 @@ internal sealed class FurionIdentityBootstrapper(
 
         if (!_options.AutoMigrate)
         {
+            RestrictDatabaseFiles();
             return;
         }
 
@@ -617,31 +617,34 @@ internal sealed class FurionIdentityBootstrapper(
             logger.LogError(error, "Identity database migration failed and the plugin will enter the Failed state. The database file was most likely created by a different build or migration set. Back up and delete the database file so migrations can rebuild it, or point ConnectionString at a fresh database.");
             throw;
         }
+
+        RestrictDatabaseFiles();
+    }
+
+    /// <summary>
+    /// 收紧数据库文件与旁路文件访问
+    /// </summary>
+    private void RestrictDatabaseFiles()
+    {
+        if (db.Database.GetConnectionString() is { } connectionString && !string.IsNullOrWhiteSpace(connectionString))
+        {
+            FurionIdentitySqliteDatabase.RestrictDatabaseFiles(connectionString);
+        }
     }
 
     /// <summary>
     /// 引导期数据目录互斥锁句柄
     /// </summary>
     /// <remarks>
-    /// 释放时关闭并删除锁文件，删除失败时忽略。
+    /// 释放时关闭锁文件，文件保留在数据目录。
     /// </remarks>
     /// <param name="stream">独占打开的锁文件</param>
-    /// <param name="path">锁文件路径</param>
-    private sealed class BootstrapLock(FileStream stream, string path) : IAsyncDisposable
+    private sealed class BootstrapLock(FileStream stream) : IAsyncDisposable
     {
         /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
             stream.Dispose();
-            try
-            {
-                File.Delete(path);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                _ = exception;
-            }
-
             return ValueTask.CompletedTask;
         }
     }

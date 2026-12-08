@@ -11,7 +11,7 @@
   "name": "Furion Plugin",
   "shortName": "furion-plugin",
   "sourceName": "Furion.Plugin1",
-  "defaultName": "Furion.MyPlugin",
+  "defaultName": "MyPlugin",
   "preferNameDirectory": true,
   "tags": {
     "language": "C#",
@@ -31,7 +31,11 @@
             "common-plugin/**",
             "process/**",
             "frontend/**",
-            "root-frontend/**"
+            "root-frontend/**",
+            "Furion.Plugin1/Furion.Plugin1.csproj",
+            "csproj-plain/**",
+            "csproj-razor/**",
+            "licenses/**"
           ]
         },
         {
@@ -142,6 +146,31 @@
           ]
         }
       ]
+    },
+    {
+      "source": "./licenses/MIT",
+      "target": "./Furion.Plugin1",
+      "condition": "(License == 'MIT')"
+    },
+    {
+      "source": "./licenses/Apache-2.0",
+      "target": "./Furion.Plugin1",
+      "condition": "(License == 'Apache-2.0')"
+    },
+    {
+      "source": "./licenses/Other",
+      "target": "./Furion.Plugin1",
+      "condition": "(License != 'MIT' && License != 'Apache-2.0')"
+    },
+    {
+      "source": "./csproj-plain",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'in-process' && Views == 'None')"
+    },
+    {
+      "source": "./csproj-razor",
+      "target": "./Furion.Plugin1",
+      "condition": "(Shape == 'in-process' && Views != 'None')"
     }
   ],
   "symbols": {
@@ -288,7 +317,7 @@
     "FrameworkVersion": {
       "type": "parameter",
       "description": "Furion framework package version shared by Furion and Furion.Abstractions (both packages use the same version number).",
-      "defaultValue": "6.0.0-preview.9",
+      "defaultValue": "6.0.0-preview.10",
       "replaces": "Furion.Abstractions.Version"
     },
     "TUnitVersion": {
@@ -296,48 +325,6 @@
       "description": "TUnit package version used by the bundled test project",
       "defaultValue": "1.90.6",
       "replaces": "TUnitVersion"
-    },
-    "SdkRazor": {
-      "type": "parameter",
-      "description": "Razor SDK name",
-      "defaultValue": "Microsoft.NET.Sdk.Razor",
-      "replaces": "SdkToken",
-      "isEnabled": "(Views != 'None')"
-    },
-    "SdkPlain": {
-      "type": "parameter",
-      "description": "Plain SDK name",
-      "defaultValue": "Microsoft.NET.Sdk",
-      "replaces": "SdkToken",
-      "isEnabled": "(Views == 'None')"
-    },
-    "RazorPropsOn": {
-      "type": "parameter",
-      "description": "Razor MVC properties",
-      "defaultValue": "\n    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>",
-      "replaces": "RazorPropsToken",
-      "isEnabled": "(Views != 'None')"
-    },
-    "RazorPropsOff": {
-      "type": "parameter",
-      "description": "No Razor MVC properties",
-      "defaultValue": "",
-      "replaces": "RazorPropsToken",
-      "isEnabled": "(Views == 'None')"
-    },
-    "WwwrootItemOn": {
-      "type": "parameter",
-      "description": "Wwwroot content item",
-      "defaultValue": "\n    <Content Update=\"wwwroot\\**\\*\" CopyToOutputDirectory=\"PreserveNewest\" />",
-      "replaces": "WwwrootItemToken",
-      "isEnabled": "(Views != 'None')"
-    },
-    "WwwrootItemOff": {
-      "type": "parameter",
-      "description": "No wwwroot content item",
-      "defaultValue": "",
-      "replaces": "WwwrootItemToken",
-      "isEnabled": "(Views == 'None')"
     }
   }
 }

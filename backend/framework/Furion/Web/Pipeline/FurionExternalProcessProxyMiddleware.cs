@@ -43,15 +43,27 @@ internal sealed class FurionExternalProcessProxyMiddleware(
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 代理前缀
+    /// 统一路由前缀，无尾斜杠
     /// </summary>
-    private readonly string _proxyPrefix = (options?.RoutePrefix ?? FurionDefaults.RoutePrefix).TrimEnd('/') + "/";
+    private readonly string _routePrefix = ResolveRoutePrefix(options);
+
+    /// <summary>
+    /// 统一路由前缀，带尾斜杠
+    /// </summary>
+    private readonly string _proxyPrefix = ResolveRoutePrefix(options) + "/";
 
     /// <summary>
     /// 固定进程代理前缀
     /// </summary>
-    private readonly string _fixedPrefix =
-        (options?.RoutePrefix ?? FurionDefaults.RoutePrefix).TrimEnd('/') + "/" + FurionDefaults.FixedProcessMountSegment;
+    private readonly string _fixedPrefix = ResolveRoutePrefix(options) + "/" + FurionDefaults.FixedProcessMountSegment;
+
+    /// <summary>
+    /// 解析统一路由前缀
+    /// </summary>
+    /// <param name="options">大脑配置，空时使用默认配置</param>
+    /// <returns>无尾斜杠的统一路由前缀</returns>
+    private static string ResolveRoutePrefix(FurionOptions? options) =>
+        (options?.RoutePrefix ?? FurionDefaults.RoutePrefix).TrimEnd('/');
 
     /// <summary>
     /// 转发超时
@@ -141,8 +153,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
     /// <param name="path">请求路径</param>
     /// <returns>保留给宿主时返回真</returns>
     private bool IsRootReservedPath(string path)
-        => path.Equals(_proxyPrefix.TrimEnd('/'), StringComparison.Ordinal)
-           || path.StartsWith(_proxyPrefix, StringComparison.Ordinal);
+        => FurionReservedPathPolicy.IsPlatformPath(path, _routePrefix);
 
     /// <summary>
     /// 判断请求是否为 WebSocket 升级

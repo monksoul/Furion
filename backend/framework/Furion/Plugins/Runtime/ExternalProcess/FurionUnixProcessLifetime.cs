@@ -30,14 +30,6 @@ internal static partial class FurionUnixProcessLifetime
     private const int SigKill = 9;
 
     /// <summary>
-    /// 登记父死信号的 prctl 选项
-    /// </summary>
-    /// <remarks>
-    /// Linux 专属，值为 1，macOS 不支持。
-    /// </remarks>
-    private const int PrSetPdeathsig = 1;
-
-    /// <summary>
     /// 是否为支持进程组原语的 Unix 平台
     /// </summary>
     private static bool IsSupported => OperatingSystem.IsLinux() || OperatingSystem.IsMacOS();
@@ -116,28 +108,34 @@ internal static partial class FurionUnixProcessLifetime
     /// </summary>
     /// <remarks>
     /// 到上限仍不成立时返回假，调用方退回托管整树终止。
+    /// 等待期间让出调用线程。
     /// </remarks>
     /// <param name="pid">子进程标识</param>
     /// <param name="attempts">确认次数上限</param>
     /// <param name="delay">每次确认之间的间隔</param>
+    /// <param name="tryPut">尝试把进程放进独立组的回调，空时用平台原语</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>确认成功返回真</returns>
-    internal static bool ConfirmOwnProcessGroup(int pid, int attempts, TimeSpan delay)
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
+    internal static async Task<bool> ConfirmOwnProcessGroupAsync(int pid, int attempts, TimeSpan delay, Func<int, bool>? tryPut = null,
+        CancellationToken cancellationToken = default)
     {
-        if (!IsSupported || attempts <= 0)
+        if ((!IsSupported && tryPut is null) || attempts <= 0)
         {
             return false;
         }
 
+        tryPut ??= PutInOwnProcessGroup;
         for (var attempt = 0; attempt < attempts; attempt++)
         {
-            if (PutInOwnProcessGroup(pid))
+            if (tryPut(pid))
             {
                 return true;
             }
 
             if (attempt + 1 < attempts)
             {
-                Thread.Sleep(delay);
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -181,56 +179,6 @@ internal static partial class FurionUnixProcessLifetime
     }
 
     /// <summary>
-    /// 子进程侧初始化进程组与父死信号
-    /// </summary>
-    /// <remarks>
-    /// 各步失败都不影响子进程启动。
-    /// </remarks>
-    internal static void InitializeChildProcess()
-    {
-        if (IsSupported)
-        {
-            try
-            {
-                _ = OperatingSystem.IsLinux() ? SetPgidLinux(0, 0) : SetPgidMacos(0, 0);
-            }
-            catch
-            {
-            }
-        }
-
-        InstallParentDeathSignal();
-    }
-
-    /// <summary>
-    /// 子进程侧登记父死信号
-    /// </summary>
-    /// <remarks>
-    /// 仅 Linux 生效，macOS 调用为空操作。
-    /// 父进程异常死亡时内核向子进程发 SIGTERM。
-    /// 登记失败不影响子进程启动，已被 init 收养时子进程直接退出。
-    /// </remarks>
-    private static void InstallParentDeathSignal()
-    {
-        if (!OperatingSystem.IsLinux())
-        {
-            return;
-        }
-
-        try
-        {
-            _ = PrctlLinux(PrSetPdeathsig, SigTerm, 0, 0, 0);
-            if (GetParentProcessIdLinux() <= 1)
-            {
-                Environment.Exit(0);
-            }
-        }
-        catch
-        {
-        }
-    }
-
-    /// <summary>
     /// 把子进程归入独立进程组
     /// </summary>
     /// <param name="pid">目标进程标识</param>
@@ -255,25 +203,6 @@ internal static partial class FurionUnixProcessLifetime
     /// <returns>进程组标识，失败返回 -1</returns>
     [DllImport("libc", EntryPoint = "getpgid", SetLastError = true)]
     private static extern int GetPgidLinux(int pid);
-
-    /// <summary>
-    /// 读取父进程标识
-    /// </summary>
-    /// <returns>父进程标识</returns>
-    [DllImport("libc", EntryPoint = "getppid")]
-    private static extern int GetParentProcessIdLinux();
-
-    /// <summary>
-    /// 设置父死信号
-    /// </summary>
-    /// <param name="option">prctl 选项</param>
-    /// <param name="arg2">信号编号</param>
-    /// <param name="arg3">保留</param>
-    /// <param name="arg4">保留</param>
-    /// <param name="arg5">保留</param>
-    /// <returns>成功为 0，失败为 -1</returns>
-    [DllImport("libc", EntryPoint = "prctl", SetLastError = true)]
-    private static extern int PrctlLinux(int option, ulong arg2, ulong arg3, ulong arg4, ulong arg5);
 
     /// <summary>
     /// 把子进程归入独立进程组，macOS 版

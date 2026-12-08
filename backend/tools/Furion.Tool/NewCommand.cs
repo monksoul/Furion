@@ -4,6 +4,7 @@
 
 using Furion.Plugins.Storage;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 
 namespace Furion.Tool;
 
@@ -13,7 +14,7 @@ namespace Furion.Tool;
 /// <remarks>
 /// 生成新插件项目骨架。
 /// </remarks>
-internal static class NewCommand
+internal static partial class NewCommand
 {
     /// <summary>
     /// dotnet new 模板短名
@@ -113,7 +114,8 @@ internal static class NewCommand
             dotnetArgs.Add(settings.Views);
         }
 
-        var exitCode = await RunDotnetAsync(dotnetArgs, capture: false).ConfigureAwait(false);
+        var capture = CliAmbient.Globals.Json;
+        var exitCode = await RunDotnetAsync(dotnetArgs, capture).ConfigureAwait(false);
         if (exitCode < 0)
         {
             CliOutput.WriteFailure("new", new CliFailure(
@@ -123,7 +125,24 @@ internal static class NewCommand
             return CliExitCodes.InternalError;
         }
 
-        return MapDotnetNewExitCode(exitCode);
+        var mapped = MapDotnetNewExitCode(exitCode);
+        if (mapped != CliExitCodes.Success)
+        {
+            var detail = string.IsNullOrWhiteSpace(LastCapturedOutput) ? null : LastCapturedOutput.ReplaceLineEndings(" ");
+            CliOutput.WriteFailure("new", new CliFailure(
+                CliErrorCodes.DotnetFailed,
+                $"dotnet new failed with exit code {exitCode}.",
+                "Check the template version and the project arguments, then retry.",
+                Detail: detail));
+            return mapped;
+        }
+
+        if (capture)
+        {
+            CliOutput.WriteSuccess("new", new { name = settings.Name, output = settings.Output, shape = settings.Shape });
+        }
+
+        return mapped;
     }
 
     /// <summary>
@@ -151,6 +170,7 @@ internal static class NewCommand
         var listExit = await RunDotnetAsync(["new", "list", TemplateShortName], capture: true).ConfigureAwait(false);
         if (listExit == 0 && IsTemplateListed(LastCapturedOutput))
         {
+            await WarnIfTemplateOutdatedAsync().ConfigureAwait(false);
             return true;
         }
 
@@ -193,6 +213,45 @@ internal static class NewCommand
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 已安装模板低于本地包时打印警告
+    /// </summary>
+    private static async Task WarnIfTemplateOutdatedAsync()
+    {
+        if (await RunDotnetAsync(["new", "details", TemplateShortName], capture: true).ConfigureAwait(false) != 0)
+        {
+            return;
+        }
+
+        var match = TemplateVersionPattern().Match(LastCapturedOutput);
+        var installed = match.Success ? match.Groups[1].Value : null;
+        var local = FindLocalTemplatePackage();
+        var localVersion = local is null ? null : ParseTemplateVersion(local).ToString();
+        if (IsTemplateVersionOlder(installed, localVersion))
+        {
+            Console.Error.WriteLine("warning: the installed 'furion-plugin' template is older than the local package; reinstall it with 'dotnet new install <nupkg> --force'.");
+        }
+    }
+
+    /// <summary>
+    /// 模板详情里的版本行
+    /// </summary>
+    [GeneratedRegex(@"Version:\s*([0-9]+(?:\.[0-9]+){1,3})")]
+    private static partial Regex TemplateVersionPattern();
+
+    /// <summary>
+    /// 比较已安装模板版本是否低于本地包
+    /// </summary>
+    /// <param name="installedVersion">已安装版本</param>
+    /// <param name="localVersion">本地包版本</param>
+    /// <returns>已安装更旧时返回真</returns>
+    internal static bool IsTemplateVersionOlder(string? installedVersion, string? localVersion)
+    {
+        return Version.TryParse(installedVersion, out var installed)
+               && Version.TryParse(localVersion, out var local)
+               && installed < local;
     }
 
     /// <summary>
@@ -391,10 +450,15 @@ internal static class NewCommand
             }
         }
 
+        if (settings.Shape is "process" && !string.Equals(settings.Views, "None", StringComparison.Ordinal))
+        {
+            error = "The 'process' shape does not render server views; pass --views None or choose the in-process shape.";
+            return false;
+        }
         if (settings.Shape is "frontend" or "root-frontend"
             && !string.Equals(settings.Views, "None", StringComparison.Ordinal))
         {
-            error = $"The '{settings.Shape}' shape does not render server views; pass --views None or choose the in-process/process shape.";
+            error = $"The '{settings.Shape}' shape does not render server views; pass --views None or choose the in-process shape.";
             return false;
         }
         if (positional.Count == 0)

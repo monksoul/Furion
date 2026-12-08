@@ -12,6 +12,7 @@ using Furion.Web.Responses;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Security.Claims;
@@ -226,7 +227,8 @@ public sealed class SelfServicePasswordTests
         /// <param name="revoker">令牌吊销记录</param>
         /// <param name="throttle">登录失败限流，未启用时为空</param>
         /// <param name="audit">登录审计存储，未启用时为空</param>
-        private Fixture(ServiceProvider provider, ProfileController controller, UserManager<FurionIdentityUser> userManager, FurionIdentityUser user, CountingRevoker revoker, FurionIdentityLoginThrottle? throttle, InMemoryAuthAuditStore? audit)
+        /// <param name="db">事务用身份域数据库上下文</param>
+        private Fixture(ServiceProvider provider, ProfileController controller, UserManager<FurionIdentityUser> userManager, FurionIdentityUser user, CountingRevoker revoker, FurionIdentityLoginThrottle? throttle, InMemoryAuthAuditStore? audit, FurionIdentityDbContext db)
         {
             _provider = provider;
             Controller = controller;
@@ -235,6 +237,7 @@ public sealed class SelfServicePasswordTests
             Revoker = revoker;
             Throttle = throttle;
             Audit = audit;
+            Db = db;
         }
 
         /// <summary>
@@ -304,19 +307,32 @@ public sealed class SelfServicePasswordTests
             var revoker = new CountingRevoker();
             var throttle = withSecurityTrail ? new FurionIdentityLoginThrottle() : null;
             var audit = withSecurityTrail ? new InMemoryAuthAuditStore() : null;
+            var db = new FurionIdentityDbContext(new DbContextOptionsBuilder<FurionIdentityDbContext>()
+                .UseSqlite("Data Source=:memory:")
+                .Options);
 
             var controller = new ProfileController(
                 userManager,
                 revoker,
                 accessor,
+                db,
                 throttle,
                 audit);
 
-            return Task.FromResult(new Fixture(provider, controller, userManager, user, revoker, throttle, audit));
+            return Task.FromResult(new Fixture(provider, controller, userManager, user, revoker, throttle, audit, db));
         }
 
+        /// <summary>
+        /// 事务用身份域数据库上下文
+        /// </summary>
+        public FurionIdentityDbContext Db { get; }
+
         /// <inheritdoc />
-        public void Dispose() => _provider.Dispose();
+        public void Dispose()
+        {
+            _provider.Dispose();
+            Db.Dispose();
+        }
     }
 
     /// <summary>

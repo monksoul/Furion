@@ -2,18 +2,18 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Microsoft.AspNetCore.Authorization;
+
 namespace Furion.Web.Authentication;
 
 /// <summary>
-/// 端点所需权限声明
+/// 端点权限声明与授权元数据
 /// </summary>
 /// <remarks>
-/// 贴到控制器类或动作上，最小 API 用 <c>RequireFurionPermission</c>。
-/// 权限写业务短码，大脑按归属插件标识拼成完整码，已带本插件前缀时不重复拼接。
-/// 显式 <c>AllowAnonymous</c> 优先，未声明的端点是否要求登录由宿主原生授权配置决定。
+/// 控制器或动作上标注，最小 API 用 <c>RequireFurionPermission</c>。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = true)]
-public sealed class FurionPermissionAttribute : Attribute
+public sealed class FurionPermissionAttribute : Attribute, IAuthorizeData
 {
     /// <summary>
     /// 初始化端点权限声明
@@ -42,4 +42,25 @@ public sealed class FurionPermissionAttribute : Attribute
     /// 更详细的权限说明，缺省时不展示
     /// </summary>
     public string? Description { get; init; }
+
+    /// <inheritdoc />
+    string? IAuthorizeData.Policy
+    {
+        get => null;
+        set { }
+    }
+
+    /// <inheritdoc />
+    string? IAuthorizeData.Roles
+    {
+        get => null;
+        set { }
+    }
+
+    /// <inheritdoc />
+    string? IAuthorizeData.AuthenticationSchemes
+    {
+        get => null;
+        set { }
+    }
 }

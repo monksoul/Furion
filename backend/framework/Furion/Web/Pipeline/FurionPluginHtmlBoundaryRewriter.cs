@@ -17,27 +17,27 @@ namespace Furion.Web.Pipeline;
 internal static partial class FurionPluginHtmlBoundaryRewriter
 {
     /// <summary>
-    /// 不参与改写的脚本内容与注释区
+    /// 不参与改写的脚本、模板、预格式化内容与注释区
     /// </summary>
-    [GeneratedRegex("(?s)(?<open><script\\b[^>]*>)(?<body>.*?)(?<close></script>)|(?<comment><!--.*?-->)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("(?s)(?<open><script\\b[^>]*>)(?<body>.*?)(?<close></script>)|(?<open><template\\b[^>]*>)(?<body>.*?)(?<close></template>)|(?<open><pre\\b[^>]*>)(?<body>.*?)(?<close></pre>)|(?<comment><!--.*?-->)", RegexOptions.IgnoreCase)]
     private static partial Regex ProtectedRegionRegex();
 
     /// <summary>
     /// 带引号的根视角地址属性匹配
     /// </summary>
-    [GeneratedRegex("(?<prefix>\\b(?:href|src|action|formaction|poster)\\s*=\\s*)(?<quote>\"|')(?<value>[^\"']*)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("(?<=\\s)(?<prefix>(?:href|src|action|formaction|poster)\\s*=\\s*)(?<quote>\"|')(?<value>[^\"']*)", RegexOptions.IgnoreCase)]
     private static partial Regex QuotedAttributeRegex();
 
     /// <summary>
     /// 无引号的根视角地址属性匹配
     /// </summary>
-    [GeneratedRegex("(?<prefix>\\b(?:href|src|action|formaction|poster)\\s*=\\s*)(?<value>[^\\s\"'>]+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("(?<=\\s)(?<prefix>(?:href|src|action|formaction|poster)\\s*=\\s*)(?<value>[^\\s\"'>]+)", RegexOptions.IgnoreCase)]
     private static partial Regex UnquotedAttributeRegex();
 
     /// <summary>
     /// srcset 候选清单匹配
     /// </summary>
-    [GeneratedRegex("(?<prefix>\\bsrcset\\s*=\\s*)(?<quote>[\"']?)(?<value>[^\"']*?)\\k<quote>(?=\\s|/?>|$)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("(?<=\\s)(?<prefix>(?:srcset|imagesrcset)\\s*=\\s*)(?<quote>[\"']?)(?<value>[^\"']*?)\\k<quote>(?=\\s|/?>|$)", RegexOptions.IgnoreCase)]
     private static partial Regex SrcSetAttributeRegex();
 
     /// <summary>

@@ -14,9 +14,9 @@ using Furion.Web.Endpoints;
 using Furion.Web.Pipeline;
 using Furion.Web.SignalR;
 using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.Extensions.Options;
 
 namespace Furion.Plugins.Runtime;
 
@@ -253,7 +253,7 @@ internal sealed partial class FurionPluginRuntimeHost
                     SafelyRetire(() => runtime.EventBus.Dispose(), rollbackLogger, pluginId, "dispose plugin event subscriptions");
                 }
 
-                SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly), rollbackLogger, pluginId, "remove application parts");
+                SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly, pluginId), rollbackLogger, pluginId, "remove application parts");
                 SafelyRetire(() => _services.GetService<FurionPluginEndpointDataSource>()?.RemovePlugin(pluginId), rollbackLogger, pluginId, "remove endpoints");
                 SafelyRetire(() => _services.GetService<FurionProviderLoginRegistry>()?.Remove(pluginId), rollbackLogger, pluginId, "remove provider login registration");
                 if (unloadDeferred)

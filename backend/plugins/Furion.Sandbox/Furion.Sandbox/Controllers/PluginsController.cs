@@ -10,7 +10,6 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Manifest.Localization;
 using Furion.Plugins.Packaging;
 using Furion.Plugins.Registry;
-using Furion.Plugins.Residue;
 using Furion.Plugins.Scope;
 using Furion.Sandbox.Localization;
 using Furion.Sandbox.Models;
@@ -46,7 +45,7 @@ namespace Furion.Sandbox.Controllers;
 [FurionSandboxAudit]
 [Route("plugins")]
 [FurionPermission(FurionSandboxPermissions.ViewPlugins, "View plugins")]
-public sealed class PluginsController(IFurionPluginAdministration administration, IFurionManifestLocalizer manifestLocalizer, IHttpContextAccessor httpContextAccessor, FurionOptions? options = null, ILoggerFactory? loggerFactory = null, IFurionPluginIdentity? identity = null, FurionSandboxAuditStore? auditStore = null)
+public sealed partial class PluginsController(IFurionPluginAdministration administration, IFurionManifestLocalizer manifestLocalizer, IHttpContextAccessor httpContextAccessor, FurionOptions? options = null, ILoggerFactory? loggerFactory = null, IFurionPluginIdentity? identity = null, FurionSandboxAuditStore? auditStore = null)
 {
     /// <summary>
     /// 管理审计日志
@@ -69,17 +68,36 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     /// <summary>
     /// 记录一次管理变更的操作者
     /// </summary>
+    /// <remarks>
+    /// 动作、目标与操作者写日志前清洗控制字符并限长。
+    /// </remarks>
     /// <param name="action">动作名</param>
     /// <param name="target">目标插件标识、作者指纹或动作参数，默认空</param>
     private void Audit(string action, string? target = null)
-        => _audit?.LogInformation("Plugin administration {Action} on {Target} by operator {Operator}.", action, target ?? "request", OperatorName ?? "unknown");
+        => _audit?.LogInformation(
+            "Plugin administration {Action} on {Target} by operator {Operator}.",
+            SanitizeAuditText(action),
+            SanitizeAuditText(target ?? "request"),
+            SanitizeAuditText(OperatorName ?? "unknown"));
+
+    /// <summary>
+    /// 清洗审计文本里的控制字符并限长
+    /// </summary>
+    /// <remarks>
+    /// 日志只写清洗后的客户端可控文本。
+    /// </remarks>
+    /// <param name="value">原始文本</param>
+    /// <returns>去掉控制字符并截断后的文本</returns>
+    private static string SanitizeAuditText(string? value)
+        => FurionSandboxAuditStore.SanitizeText(string.IsNullOrEmpty(value) ? "unknown" : value);
 
     /// <summary>
     /// 判断当前用户是否有批准受信作者的权限
     /// </summary>
     /// <remarks>
     /// 批准作者需要独立的信任权限，安装权限不包含信任权限。
-    /// 持有 <c>plugins.trust</c>、<c>plugins.manage</c> 或通配 <c>*</c> 才算有信任权限。
+    /// 持有 <c>plugins.trust</c>、<c>plugins.manage</c>、任一层父级 <c>manage</c> 或通配 <c>*</c> 才算有信任权限。
+    /// 匹配规则与身份域权限匹配器一致。
     /// </remarks>
     /// <param name="user">当前用户</param>
     /// <param name="pluginId">管理控制台插件标识</param>
@@ -91,9 +109,55 @@ public sealed class PluginsController(IFurionPluginAdministration administration
             return false;
         }
 
-        return user.HasClaim(FurionDefaults.PermissionClaimType, FurionPluginNamespaces.Prefix(pluginId, FurionSandboxPermissions.TrustAuthors))
-            || user.HasClaim(FurionDefaults.PermissionClaimType, FurionPluginNamespaces.Prefix(pluginId, FurionSandboxPermissions.ManagePlugins))
-            || user.HasClaim(FurionDefaults.PermissionClaimType, FurionDefaults.WildcardPermission);
+        return HasPermission(user, FurionPluginNamespaces.Prefix(pluginId, FurionSandboxPermissions.TrustAuthors))
+            || HasPermission(user, FurionPluginNamespaces.Prefix(pluginId, FurionSandboxPermissions.ManagePlugins));
+    }
+
+    /// <summary>
+    /// 判断主体是否持有目标权限
+    /// </summary>
+    /// <remarks>
+    /// 与身份域权限匹配规则一致，精确匹配、通配或任一层父级 <c>manage</c>。
+    /// </remarks>
+    /// <param name="user">当前用户</param>
+    /// <param name="requiredPermission">目标权限完整码</param>
+    /// <returns>持有目标权限返回真</returns>
+    private static bool HasPermission(ClaimsPrincipal user, string requiredPermission)
+    {
+        var granted = user.FindAll(FurionDefaults.PermissionClaimType).Select(static claim => claim.Value).ToArray();
+        if (granted.Contains(FurionDefaults.WildcardPermission) || granted.Contains(requiredPermission))
+        {
+            return true;
+        }
+
+        for (var index = requiredPermission.LastIndexOf('.'); index > 0; index = requiredPermission.LastIndexOf('.', index - 1))
+        {
+            if (granted.Contains(string.Concat(requiredPermission.AsSpan(0, index), ".manage")))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 单独记录一条内联批准受信作者审计
+    /// </summary>
+    /// <remarks>
+    /// 安装/升级上传里的内联批准会再补一条独立审计，便于按指纹追溯。
+    /// </remarks>
+    /// <param name="fingerprint">作者公钥指纹</param>
+    private void RecordTrustApprovalAudit(string fingerprint)
+    {
+        _ = auditStore?.Record(new FurionSandboxAuditEntry(
+            DateTimeOffset.UtcNow,
+            OperatorName ?? "unknown",
+            "Plugins.ApproveTrustedAuthor",
+            fingerprint,
+            FurionSandboxAuditStore.SucceededOutcome,
+            StatusCodes.Status200OK,
+            httpContextAccessor.HttpContext?.TraceIdentifier));
     }
 
     /// <summary>
@@ -321,15 +385,22 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     /// </summary>
     /// <remarks>
     /// 从新到旧返回，最多 500 条。
-    /// 审计存储不可用时返回 503。
+    /// 审计存储不可用或读取失败时返回 503。
     /// </remarks>
     /// <param name="limit">最多返回条数，默认 100，上限 500</param>
     /// <returns>管理操作审计记录</returns>
     [HttpGet("audits")]
     public IActionResult Audits([FromQuery] int limit = 100)
-        => auditStore is null
-            ? new StatusCodeResult(StatusCodes.Status503ServiceUnavailable)
-            : new OkObjectResult(auditStore.Recent(limit));
+    {
+        if (auditStore is null)
+        {
+            return new StatusCodeResult(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        return auditStore.TryRecent(limit, out var entries)
+            ? new OkObjectResult(entries)
+            : new StatusCodeResult(StatusCodes.Status503ServiceUnavailable);
+    }
 
     /// <summary>
     /// 列出插件残留诊断
@@ -534,6 +605,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
 
                 approved = true;
                 await administration.ApproveAuthorAsync(denial.Fingerprint, denial.Signer, OperatorName, cancellationToken).ConfigureAwait(false);
+                RecordTrustApprovalAudit(denial.Fingerprint);
             }
             catch (FurionPluginOperationException exception) when (exception.Details is FurionReservedIdentityDenial identityDenial)
             {
@@ -638,10 +710,27 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     [FurionPermission(FurionSandboxPermissions.TrustAuthors, "Manage trusted authors")]
     public async Task<IActionResult> RevokeTrustedAuthor(string fingerprint, CancellationToken cancellationToken)
     {
+        if (!IsValidFingerprint(fingerprint))
+        {
+            var errors = new Dictionary<string, string[]>(StringComparer.Ordinal)
+            {
+                [nameof(fingerprint)] = ["Fingerprint must contain exactly 64 hexadecimal characters."]
+            };
+            return new BadRequestObjectResult(new ValidationProblemDetails(errors) { Status = StatusCodes.Status400BadRequest });
+        }
+
         Audit("revoke-trust-author", fingerprint);
         await administration.RevokeAuthorAsync(fingerprint, cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }
+
+    /// <summary>
+    /// 判断指纹是否为 64 字符十六进制
+    /// </summary>
+    /// <param name="fingerprint">作者公钥指纹</param>
+    /// <returns>格式合法返回真</returns>
+    private static bool IsValidFingerprint(string? fingerprint) =>
+        fingerprint is { Length: 64 } && fingerprint.All(static character => char.IsAsciiHexDigit(character));
 
     /// <summary>
     /// 上传插件包升级已安装插件
@@ -756,12 +845,14 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     /// </remarks>
     /// <param name="id">插件标识</param>
     /// <param name="confirmSystem">是否允许卸载系统级插件</param>
-    /// <param name="cancellationToken">取消令牌</param>
     /// <param name="removeData">是否一并删除插件数据目录，默认假</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <returns>本次卸载链，依赖者在前</returns>
+    /// <exception cref="FurionPluginOperationException">插件不存在、依赖未卸载或改动系统级插件未获授权时抛出</exception>
+    /// <exception cref="OperationCanceledException">取消令牌已触发时抛出</exception>
     [HttpDelete("{id}")]
     [FurionPermission(FurionSandboxPermissions.UninstallPlugins, "Uninstall plugins")]
-    public async Task<IActionResult> Uninstall(string id, [FromQuery] bool confirmSystem, CancellationToken cancellationToken, [FromQuery] bool removeData = false)
+    public async Task<IActionResult> Uninstall(string id, [FromQuery] bool confirmSystem, [FromQuery] bool removeData = false, CancellationToken cancellationToken = default)
     {
         if (confirmSystem && !CanUsePrivilegedOverrides(allowUnsigned: false, overrideReservedIdentity: false, confirmSystem: confirmSystem))
         {
@@ -776,19 +867,26 @@ public sealed class PluginsController(IFurionPluginAdministration administration
     /// <summary>
     /// 把插件记录映射为列表行
     /// </summary>
+    /// <remarks>
+    /// 只有已启用的插件返回公开地址与图标地址，未启用、禁用或失败时这两项为空。
+    /// </remarks>
     /// <param name="record">插件记录</param>
     /// <param name="manifest">本地化后的清单</param>
     /// <param name="installed">是否来自安装账本</param>
     /// <returns>列表行</returns>
     private FurionSandboxPluginRow ToRow(FurionPluginRecord record, FurionPluginManifest manifest, bool installed)
     {
+        var enabled = record.State == FurionPluginState.Enabled;
         string? publicPath = null;
-        try
+        if (enabled)
         {
-            publicPath = administration.GetPublicPrefix(record.PluginId);
-        }
-        catch (FurionPluginNotFoundException)
-        {
+            try
+            {
+                publicPath = administration.GetPublicPrefix(record.PluginId);
+            }
+            catch (FurionPluginNotFoundException)
+            {
+            }
         }
 
         return new(
@@ -799,7 +897,7 @@ public sealed class PluginsController(IFurionPluginAdministration administration
             installed ? "installed" : "developer",
             manifest.MountAt.ToString().ToLowerInvariant(),
             manifest.IsSystem,
-            BuildIconUrl(record.PluginId, manifest),
+            enabled ? BuildIconUrl(record.PluginId, manifest) : null,
             publicPath);
     }
 
@@ -888,96 +986,4 @@ public sealed class PluginsController(IFurionPluginAdministration administration
         return new FurionSandboxPluginDetail(pluginIdentity, about, deployment, dependencies, manifest.NuGetPackages, endpoints, signature, licensing, ReadRootDocuments(record.InstallPath));
     }
 
-    /// <summary>
-    /// 读取插件根目录的说明文档
-    /// </summary>
-    /// <remarks>
-    /// 识别 <c>README</c>、<c>LICENSE</c>、<c>CHANGELOG</c>，<c>README</c> 也接受 <c>readme.txt</c>。
-    /// </remarks>
-    /// <param name="installPath">插件安装目录</param>
-    /// <returns>文档，目录不存在或全部缺失时为空</returns>
-    private static FurionSandboxPluginDocuments? ReadRootDocuments(string? installPath)
-    {
-        if (string.IsNullOrWhiteSpace(installPath) || !Directory.Exists(installPath))
-        {
-            return null;
-        }
-
-        var readme = ReadDocument(installPath, "README.md") ?? ReadDocument(installPath, "readme.txt");
-        var license = ReadDocument(installPath, "LICENSE") ?? ReadDocument(installPath, "LICENSE.md");
-        var changelog = ReadDocument(installPath, "CHANGELOG.md");
-        return readme is null && license is null && changelog is null
-            ? null
-            : new FurionSandboxPluginDocuments(readme, license, changelog);
-    }
-
-    /// <summary>
-    /// 读取单个根文档，超过 256 KB 为空
-    /// </summary>
-    /// <param name="root">插件根目录</param>
-    /// <param name="name">文件名</param>
-    /// <returns>文档文本，缺失、超限或不可读时为空</returns>
-    private static string? ReadDocument(string root, string name)
-    {
-        const int maxDocumentBytes = 256 * 1024;
-        var path = Path.Combine(root, name);
-        if (!File.Exists(path) || new FileInfo(path).Length > maxDocumentBytes)
-        {
-            return null;
-        }
-
-        try
-        {
-            return File.ReadAllText(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// 取插件形状的稳定标识
-    /// </summary>
-    /// <param name="shape">插件形状</param>
-    /// <returns>形状标识</returns>
-    private static string ShapeText(FurionPluginShape shape) => shape switch
-    {
-        FurionPluginShape.Process => "process",
-        FurionPluginShape.Frontend => "frontend",
-        _ => "inProcess"
-    };
-
-    /// <summary>
-    /// 取运行状态的小写标识
-    /// </summary>
-    /// <param name="record">插件记录</param>
-    /// <returns>状态小写标识</returns>
-    private static string StateText(FurionPluginRecord record) => record.State.ToString().ToLowerInvariant();
-
-    /// <summary>
-    /// 取残留探针结果的稳定标识
-    /// </summary>
-    /// <param name="status">探针结果</param>
-    /// <returns>探针结果标识</returns>
-    private static string ResidueProbeStatusText(FurionPluginResidueProbeStatus status) => status switch
-    {
-        FurionPluginResidueProbeStatus.Clean => "clean",
-        FurionPluginResidueProbeStatus.Leak => "leak",
-        FurionPluginResidueProbeStatus.Failed => "failed",
-        _ => "unknown"
-    };
-
-    /// <summary>
-    /// 取残留状态的稳定标识
-    /// </summary>
-    /// <param name="status">残留状态</param>
-    /// <returns>残留状态标识</returns>
-    private static string ResidueStatusText(FurionPluginResidueStatus status) => status switch
-    {
-        FurionPluginResidueStatus.RestartPending => "restart-pending",
-        FurionPluginResidueStatus.LeakSuspected => "leak-suspected",
-        FurionPluginResidueStatus.NoLoadContext => "no-load-context",
-        _ => "clean"
-    };
 }

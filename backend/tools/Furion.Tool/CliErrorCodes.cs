@@ -83,6 +83,11 @@ internal static class CliErrorCodes
     public const string DotnetTimeout = "cli.dotnet_timeout";
 
     /// <summary>
+    /// dotnet 子进程失败
+    /// </summary>
+    public const string DotnetFailed = "cli.dotnet_failed";
+
+    /// <summary>
     /// 未预期的内部失败
     /// </summary>
     public const string InternalFailure = "cli.internal_failure";

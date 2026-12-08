@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Registry;
 using Microsoft.Extensions.Options;
 
 namespace Furion.Hosting.PlatformModules;
@@ -57,6 +58,10 @@ internal sealed class FurionObservabilityModule : IFurionModule
         var app = context.App;
         var dynamicServices = app.ApplicationServices.GetRequiredService<FurionDynamicServiceRegistry>();
         var eventBus = app.ApplicationServices.GetRequiredService<FurionEventBus>();
+
+        app.ApplicationServices.GetService<FurionPluginAdministrationBoundary>()?.Register(
+            FurionDefaults.BrainId,
+            [typeof(IFurionEventBuffer).FullName!, typeof(IFurionLogBuffer).FullName!]);
 
         var tenant = app.ApplicationServices.GetService<IFurionTenant>();
         var securityLogger = app.ApplicationServices.GetService<ILoggerFactory>()?.CreateLogger(FurionLogCategories.Security);

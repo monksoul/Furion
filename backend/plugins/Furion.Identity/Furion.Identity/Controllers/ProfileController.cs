@@ -28,6 +28,7 @@ namespace Furion.Identity.Controllers;
 /// <param name="userManager">用户管理器</param>
 /// <param name="tokenRevoker">令牌吊销服务</param>
 /// <param name="httpContextAccessor">HTTP 上下文访问器</param>
+/// <param name="db">身份域数据库上下文</param>
 /// <param name="throttle">登录失败限流，默认空表示不限流</param>
 /// <param name="audit">登录审计存储，默认空表示不落审计</param>
 /// <param name="timeProvider">时钟，默认空表示用系统时钟</param>
@@ -39,6 +40,7 @@ public sealed class ProfileController(
     UserManager<FurionIdentityUser> userManager,
     IFurionTokenRevoker tokenRevoker,
     IHttpContextAccessor httpContextAccessor,
+    FurionIdentityDbContext db,
     IFurionIdentityLoginThrottle? throttle = null,
     IFurionAuthAuditStore? audit = null,
     TimeProvider? timeProvider = null,
@@ -83,6 +85,7 @@ public sealed class ProfileController(
             user.MustChangePassword = false;
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var updated = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword).ConfigureAwait(false);
         if (!updated.Succeeded)
         {
@@ -106,12 +109,13 @@ public sealed class ProfileController(
             throw FurionIdentityException.PasswordPolicyViolated(string.Join("; ", updated.Errors.Select(static error => error.Description)));
         }
 
+        await tokenRevoker.RevokeAllAsync(user.Id.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         if (throttle is not null)
         {
             await throttle.ResetAsync(user.Username, cancellationToken).ConfigureAwait(false);
         }
 
-        await tokenRevoker.RevokeAllAsync(user.Id.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
         await RecordAuditAsync(user, FurionAuthAuditOutcome.Succeeded, clientAddress, cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }

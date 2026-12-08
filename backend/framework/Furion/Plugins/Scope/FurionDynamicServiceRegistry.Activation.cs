@@ -2,8 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using System.Collections.Immutable;
 using Furion.Plugins.Registry;
+using System.Collections.Immutable;
 
 namespace Furion.Plugins.Scope;
 
@@ -64,23 +64,6 @@ internal sealed partial class FurionDynamicServiceRegistry
             }
 
             return null;
-        }
-
-        /// <summary>
-        /// 判断服务类型是否为框架标记类型
-        /// </summary>
-        /// <remarks>
-        /// 框架与基础库类型不判冲突。
-        /// </remarks>
-        /// <param name="serviceType">服务类型</param>
-        /// <returns>框架标记类型返回真</returns>
-        private static bool IsFrameworkMarkerType(Type serviceType)
-        {
-            var assembly = serviceType.Assembly;
-            var name = assembly.GetName().Name;
-            return !assembly.IsCollectible
-                && name is not null
-                && (name.StartsWith("System", StringComparison.Ordinal) || name.StartsWith("Microsoft", StringComparison.Ordinal));
         }
 
         /// <summary>
@@ -158,24 +141,57 @@ internal sealed partial class FurionDynamicServiceRegistry
     private IServiceProvider BuildPlugin(string pluginId, List<ServiceDescriptor> descriptors)
     {
         var services = new ServiceCollection();
+        foreach (var fallback in EnumerateHostFallbacks())
+        {
+            var serviceType = fallback.ServiceType;
+            services.Add(ServiceDescriptor.Transient(serviceType,
+                current => ResolveHostFallback(pluginId, current, serviceType, fallback.Lifetime)!));
+        }
+
+        foreach (var ambientServiceType in FurionPluginServiceScope.AmbientHostServiceTypes)
+        {
+            services.Add(ServiceDescriptor.Transient(ambientServiceType,
+                current => ResolveHostFallback(pluginId, current, ambientServiceType, ServiceLifetime.Scoped)!));
+        }
+
+        if (_hostLifetimes?.IsScoped(typeof(ILoggerFactory)) == true)
+        {
+            services.Add(ServiceDescriptor.Transient(typeof(ILoggerFactory),
+                current => ResolveHostFallback(pluginId, current, typeof(ILoggerFactory), ServiceLifetime.Scoped)!));
+        }
+        else if (_root.GetService<ILoggerFactory>() is { } hostLoggerFactory)
+        {
+            services.AddSingleton(hostLoggerFactory);
+        }
+
+        services.AddTransient(typeof(ILogger<>), typeof(Logger<>));
+
         foreach (var descriptor in descriptors)
         {
+            if (descriptor.ServiceType.ContainsGenericParameters)
+            {
+                services.Add(descriptor);
+                continue;
+            }
+
             if (descriptor.IsKeyedService)
             {
                 AddKeyed(services, pluginId, descriptor);
             }
             else if (descriptor.ImplementationType is { } implementationType)
             {
-                if (implementationType.IsGenericTypeDefinition || descriptor.ServiceType.IsGenericTypeDefinition)
+                if (RequiresActivationView(implementationType))
                 {
-                    services.Add(descriptor);
+                    var viewSubject = implementationType.FullName ?? descriptor.ServiceType.Name;
+                    services.Add(ServiceDescriptor.Describe(descriptor.ServiceType,
+                        current => FurionPluginWatchdog.GuardActivation(
+                            () => ActivatorUtilities.CreateInstance(ActivationView(pluginId, current, descriptor.Lifetime), implementationType),
+                            pluginId, FurionDefaults.WatchdogActivationPhase, viewSubject, Logger),
+                        descriptor.Lifetime));
                 }
                 else
                 {
-                    var subject = implementationType.FullName ?? descriptor.ServiceType.Name;
-                    services.Add(ServiceDescriptor.Describe(descriptor.ServiceType,
-                        current => GuardImplementationActivation(() => ActivateInstance(pluginId, descriptor.ServiceType, implementationType, current, descriptor.Lifetime), pluginId, FurionDefaults.WatchdogActivationPhase, subject),
-                        descriptor.Lifetime));
+                    services.Add(descriptor);
                 }
             }
             else if (descriptor.ImplementationFactory is { } implementationFactory)
@@ -193,106 +209,187 @@ internal sealed partial class FurionDynamicServiceRegistry
             }
         }
 
+        for (var index = services.Count - 1; index >= 0; index--)
+        {
+            var descriptor = services[index];
+            if (descriptor.ServiceType.ContainsGenericParameters && !descriptor.IsKeyedService && descriptor.ImplementationFactory is not null)
+            {
+                services.RemoveAt(index);
+            }
+        }
+
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = true });
+    }
+
+    /// <summary>
+    /// 判断实现类型是否需要受限激活视图
+    /// </summary>
+    /// <remarks>
+    /// 构造函数注入 <see cref="IServiceProvider" /> 时
+    /// 使用插件受限视图。
+    /// </remarks>
+    /// <param name="implementationType">实现类型</param>
+    /// <returns>需要受限视图时为真</returns>
+    private static bool RequiresActivationView(Type implementationType)
+    {
+        foreach (var constructor in implementationType.GetConstructors())
+        {
+            foreach (var parameter in constructor.GetParameters())
+            {
+                if (parameter.ParameterType == typeof(IServiceProvider))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 枚举要回退到宿主的服务登记
+    /// </summary>
+    /// <remarks>
+    /// 同类服务取宿主最后一次登记，开放泛型与键控登记不在此列。
+    /// </remarks>
+    /// <returns>宿主服务登记</returns>
+    private IEnumerable<ServiceDescriptor> EnumerateHostFallbacks()
+    {
+        if (_hostLifetimes is not { } lifetimes)
+        {
+            yield break;
+        }
+
+        var seen = new Dictionary<Type, ServiceDescriptor>();
+        foreach (var descriptor in lifetimes.SnapshotDescriptors())
+        {
+            var serviceType = descriptor.ServiceType;
+            if (descriptor.IsKeyedService
+                || serviceType.ContainsGenericParameters
+                || serviceType == typeof(IServiceProvider)
+                || serviceType == typeof(IServiceScopeFactory)
+                || serviceType == typeof(IServiceProviderIsService)
+                || serviceType == typeof(IServiceProviderIsKeyedService)
+                || serviceType == typeof(IHostedService)
+                || serviceType == typeof(IHostedLifecycleService)
+                || serviceType == typeof(ILoggerFactory)
+                || serviceType == typeof(ILoggerProvider)
+                || serviceType == typeof(ILogger)
+                || (serviceType.IsGenericType && serviceType.GetGenericTypeDefinition() == typeof(ILogger<>))
+                || (serviceType.IsGenericType && serviceType.GetGenericTypeDefinition() == typeof(IEnumerable<>)))
+            {
+                continue;
+            }
+
+            seen[serviceType] = descriptor;
+        }
+
+        foreach (var descriptor in seen.Values)
+        {
+            yield return descriptor;
+        }
+    }
+
+    /// <summary>
+    /// 从宿主回退服务，保持宿主作用域与受限视图规则
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="current">DI 引擎按当前解析作用域传入的服务提供者</param>
+    /// <param name="serviceType">服务类型</param>
+    /// <param name="lifetime">宿主登记的生存期</param>
+    /// <returns>宿主服务实例</returns>
+    /// <exception cref="FurionPluginOperationException">宿主作用域服务在不允许的作用域被解析时抛出</exception>
+    private object? ResolveHostFallback(string pluginId, IServiceProvider current, Type serviceType, ServiceLifetime lifetime)
+    {
+        var view = CreateHostFallbackView(pluginId, current, lifetime);
+        var resolved = view.GetService(serviceType);
+        if (resolved is null && IsHostScopedBlocked(current, lifetime, serviceType))
+        {
+            if (FurionPluginServiceScope.IsAmbientHostService(serviceType))
+            {
+                return null;
+            }
+
+            throw FurionPluginOperationException.ActivationFailed(
+                pluginId,
+                FurionDefaults.WatchdogActivationPhase,
+                serviceType.FullName ?? serviceType.Name,
+                new InvalidOperationException($"Host scoped service '{serviceType}' cannot be resolved in this plugin scope."));
+        }
+
+        return resolved;
+    }
+
+    /// <summary>
+    /// 判断宿主作用域服务在当前插件作用域是否被拦截
+    /// </summary>
+    /// <param name="current">DI 引擎按当前解析作用域传入的服务提供者</param>
+    /// <param name="lifetime">宿主登记的生存期</param>
+    /// <param name="serviceType">服务类型</param>
+    /// <returns>被拦截时为真</returns>
+    private bool IsHostScopedBlocked(IServiceProvider current, ServiceLifetime lifetime, Type serviceType)
+    {
+        if (_hostLifetimes is null || !_hostLifetimes.IsScoped(serviceType))
+        {
+            return false;
+        }
+
+        var rootActivation = current is not IServiceScope;
+        var isSingleton = lifetime == ServiceLifetime.Singleton;
+        var hasRequestHostScope = !rootActivation && !isSingleton && _requestHostServices.Value?.Services is not null;
+        return rootActivation || isSingleton || !hasRequestHostScope;
+    }
+
+    /// <summary>
+    /// 创建只回退宿主的插件视图
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="current">DI 引擎按当前解析作用域传入的服务提供者</param>
+    /// <param name="lifetime">宿主登记的生存期</param>
+    /// <returns>插件宿主回退视图</returns>
+    private IServiceProvider CreateHostFallbackView(string pluginId, IServiceProvider current, ServiceLifetime lifetime)
+    {
+        var resolver = _root.GetService<FurionCrossPluginResolver>();
+        var rootActivation = current is not IServiceScope;
+        var isSingleton = lifetime == ServiceLifetime.Singleton;
+        var requestHostServices = rootActivation || isSingleton ? null : _requestHostServices.Value?.Services;
+        var host = requestHostServices ?? _root;
+        var blockHostScoped = (rootActivation || isSingleton || requestHostServices is null) && _hostLifetimes is not null;
+        var administrationBoundary = _root.GetService<FurionPluginAdministrationBoundary>();
+        return new FurionPluginServiceScope(
+            pluginId,
+            static () => EmptyServiceProvider.Instance,
+            host,
+            identityProvider: _root.GetService<IFurionPluginIdentityProvider>(),
+            crossPluginResolver: resolver is null ? null : resolver.Resolve,
+            grantHostPlatformServices: _hostPlatformGrants.ContainsKey(pluginId),
+            grantPluginAdministration: _pluginAdministrationGrants.ContainsKey(pluginId),
+            blockHostScopedFallback: blockHostScoped,
+            isHostScoped: _hostLifetimes is null ? null : _hostLifetimes.IsScoped,
+            crossPluginCanResolve: resolver is null ? null : resolver.CanResolve,
+            crossPluginResolveAll: resolver is null ? null : resolver.ResolveAll,
+            isProtectedAdministrationContract: administrationBoundary is null ? null : type => administrationBoundary.IsProtectedFor(pluginId, type),
+            isPluginOwned: type => _registrationsByType.ContainsKey(type));
+    }
+
+    /// <summary>
+    /// 空服务提供器
+    /// </summary>
+    private sealed class EmptyServiceProvider : IServiceProvider
+    {
+        /// <summary>
+        /// 单例
+        /// </summary>
+        public static readonly EmptyServiceProvider Instance = new();
+
+        /// <inheritdoc />
+        public object? GetService(Type serviceType) => null;
     }
 
     /// <summary>
     /// 当前异步流的插件服务激活栈
     /// </summary>
     private static readonly AsyncLocal<List<ActivationFrame>?> s_activationFrames = new();
-
-    /// <summary>
-    /// 创建插件实现类型实例
-    /// </summary>
-    /// <param name="pluginId">归属插件标识</param>
-    /// <param name="serviceType">服务类型</param>
-    /// <param name="implementationType">实现类型</param>
-    /// <param name="current">当前解析作用域的服务提供者</param>
-    /// <param name="lifetime">服务生存期</param>
-    /// <returns>服务实例</returns>
-    /// <exception cref="InvalidOperationException">同一服务在自身构造链里再次被解析时抛出</exception>
-    private object ActivateInstance(string pluginId, Type serviceType, Type implementationType, IServiceProvider current, ServiceLifetime lifetime)
-    {
-        EnsureNoConstructorCycle(pluginId, serviceType);
-        var frames = EnterActivation(pluginId, serviceType);
-        try
-        {
-            return ActivatorUtilities.CreateInstance(ActivationView(pluginId, current, lifetime), implementationType);
-        }
-        finally
-        {
-            ExitActivation(frames);
-        }
-    }
-
-    /// <summary>
-    /// 在插件边界限时构造一次服务实例
-    /// </summary>
-    /// <typeparam name="T">构造出的实例类型</typeparam>
-    /// <param name="activate">构造回调</param>
-    /// <param name="pluginId">归属插件标识</param>
-    /// <param name="phase">激活阶段</param>
-    /// <param name="subject">被激活的服务契约名</param>
-    /// <returns>构造出的实例</returns>
-    private T GuardImplementationActivation<T>(Func<T> activate, string pluginId, string phase, string subject)
-        => FurionPluginWatchdog.GuardActivation(activate, pluginId, phase, subject, Logger);
-
-    /// <summary>
-    /// 检查实现类型构造链的循环依赖
-    /// </summary>
-    /// <remarks>
-    /// 只查非泛型服务类型的实现类型注册，工厂注册跳过。
-    /// </remarks>
-    /// <param name="pluginId">插件标识</param>
-    /// <param name="serviceType">入口服务类型</param>
-    /// <exception cref="InvalidOperationException">实现类型构造链存在循环依赖时抛出</exception>
-    private void EnsureNoConstructorCycle(string pluginId, Type serviceType)
-    {
-        if (serviceType.IsGenericType || !_registrationsByPlugin.TryGetValue(pluginId, out var descriptors))
-        {
-            return;
-        }
-
-        var visiting = new HashSet<Type>();
-        Visit(serviceType);
-
-        void Visit(Type current)
-        {
-            if (!visiting.Add(current))
-            {
-                throw new InvalidOperationException($"A circular dependency was detected for service type '{current.FullName ?? current.Name}' of plugin '{pluginId}'. Break the constructor or factory cycle before activation.");
-            }
-
-            try
-            {
-                var descriptor = descriptors.LastOrDefault(item => !item.IsKeyedService && item.ServiceType == current);
-                if (descriptor?.ImplementationType is not { IsGenericTypeDefinition: false } implementationType)
-                {
-                    return;
-                }
-
-                var constructor = implementationType.GetConstructors()
-                    .OrderByDescending(static candidate => candidate.GetParameters().Length)
-                    .FirstOrDefault();
-                if (constructor is null)
-                {
-                    return;
-                }
-
-                foreach (var parameter in constructor.GetParameters())
-                {
-                    if (descriptors.Any(item => !item.IsKeyedService && item.ServiceType == parameter.ParameterType))
-                    {
-                        Visit(parameter.ParameterType);
-                    }
-                }
-            }
-            finally
-            {
-                visiting.Remove(current);
-            }
-        }
-    }
 
     /// <summary>
     /// 调用插件服务工厂
@@ -372,17 +469,7 @@ internal sealed partial class FurionDynamicServiceRegistry
         }
         else if (descriptor.KeyedImplementationType is { } keyedType)
         {
-            if (keyedType.IsGenericTypeDefinition || descriptor.ServiceType.IsGenericTypeDefinition)
-            {
-                services.Add(descriptor);
-            }
-            else
-            {
-                var subject = keyedType.FullName ?? descriptor.ServiceType.Name;
-                services.Add(ServiceDescriptor.DescribeKeyed(descriptor.ServiceType, descriptor.ServiceKey,
-                    (current, _) => GuardImplementationActivation(() => ActivateInstance(pluginId, descriptor.ServiceType, keyedType, current, descriptor.Lifetime), pluginId, FurionDefaults.WatchdogActivationPhase, subject),
-                    descriptor.Lifetime));
-            }
+            services.Add(descriptor);
         }
         else
         {
@@ -456,7 +543,8 @@ internal sealed partial class FurionDynamicServiceRegistry
             isHostScoped: _hostLifetimes is null ? null : _hostLifetimes.IsScoped,
             crossPluginCanResolve: resolver is null ? null : resolver.CanResolve,
             crossPluginResolveAll: resolver is null ? null : resolver.ResolveAll,
-            isProtectedAdministrationContract: administrationBoundary is null ? null : type => administrationBoundary.IsProtectedFor(pluginId, type));
+            isProtectedAdministrationContract: administrationBoundary is null ? null : type => administrationBoundary.IsProtectedFor(pluginId, type),
+            isPluginOwned: type => _registrationsByType.ContainsKey(type));
     }
 
     /// <summary>

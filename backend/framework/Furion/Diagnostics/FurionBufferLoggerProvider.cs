@@ -67,6 +67,11 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
     private readonly IReadOnlyList<string>? _categoryPrefixes;
 
     /// <summary>
+    /// 当前异步流的结构化作用域栈
+    /// </summary>
+    private readonly AsyncLocal<ScopeFrame?> _scope = new();
+
+    /// <summary>
     /// 初始化日志提供者
     /// </summary>
     /// <param name="buffer">日志缓冲</param>
@@ -256,7 +261,28 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
         }
 
         /// <inheritdoc />
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+        {
+            if (state is not IEnumerable<KeyValuePair<string, object?>> values)
+            {
+                return NullScope.Instance;
+            }
+
+            var properties = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var pair in values)
+            {
+                if (string.Equals(pair.Key, "{OriginalFormat}", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                properties[pair.Key] = pair.Value?.ToString();
+            }
+
+            var frame = new ScopeFrame(_provider, _provider._scope.Value, properties);
+            _provider._scope.Value = frame;
+            return frame;
+        }
 
         /// <inheritdoc />
         public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
@@ -283,6 +309,15 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
             var exceptionText = FurionLogBuffer.TruncateException(exception?.ToString());
             var category = string.IsNullOrWhiteSpace(_category) ? "(unknown category)" : _category;
             var pluginId = FurionAmbientPluginContext.GetPluginId() ?? ResolvePluginIdFromCategory(category);
+            var properties = CaptureProperties(state, out var secretValues);
+            foreach (var secretValue in secretValues)
+            {
+                if (!string.IsNullOrEmpty(secretValue))
+                {
+                    message = message.Replace(secretValue, "***", StringComparison.Ordinal);
+                }
+            }
+
             _provider.Enqueue(new FurionLogRecord(
                 Guid.NewGuid(),
                 _provider._timeProvider.GetUtcNow(),
@@ -290,8 +325,112 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
                 message,
                 category,
                 exceptionText,
-                pluginId));
+                pluginId,
+                properties));
         }
+
+        /// <summary>
+        /// 汇总作用域与状态里的结构化属性，敏感键值打码
+        /// </summary>
+        /// <param name="state">日志状态</param>
+        /// <param name="secretValues">收集到的敏感原文，供调用方从消息里抹除</param>
+        /// <returns>结构化属性，没有属性时为空</returns>
+        private IReadOnlyDictionary<string, string?>? CaptureProperties<TState>(TState state, out List<string> secretValues)
+        {
+            secretValues = [];
+            Dictionary<string, string?>? properties = null;
+            var frames = new List<ScopeFrame>();
+            for (var frame = _provider._scope.Value; frame is not null; frame = frame.Parent)
+            {
+                frames.Add(frame);
+            }
+
+            for (var index = frames.Count - 1; index >= 0; index--)
+            {
+                foreach (var pair in frames[index].Properties)
+                {
+                    properties ??= new Dictionary<string, string?>(StringComparer.Ordinal);
+                    AddProperty(properties, pair.Key, pair.Value, secretValues);
+                }
+            }
+
+            if (state is IEnumerable<KeyValuePair<string, object?>> values)
+            {
+                foreach (var pair in values)
+                {
+                    if (string.Equals(pair.Key, "{OriginalFormat}", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    properties ??= new Dictionary<string, string?>(StringComparer.Ordinal);
+                    AddProperty(properties, pair.Key, pair.Value?.ToString(), secretValues);
+                }
+            }
+
+            return properties;
+        }
+
+        /// <summary>
+        /// 写入一个结构化属性，敏感键按掩码保存
+        /// </summary>
+        /// <param name="properties">属性集合</param>
+        /// <param name="key">键</param>
+        /// <param name="value">值</param>
+        /// <param name="secretValues">收集到的敏感原文</param>
+        private static void AddProperty(Dictionary<string, string?> properties, string key, string? value, List<string> secretValues)
+        {
+            var name = key.Trim('{', '}');
+            if (FurionSecretKeyMatcher.IsSecret(name))
+            {
+                if (!string.IsNullOrEmpty(value))
+                {
+                    secretValues.Add(value);
+                }
+
+                properties[name] = "***";
+                return;
+            }
+
+            properties[name] = value;
+        }
+    }
+
+    /// <summary>
+    /// 一句日志的结构化作用域帧
+    /// </summary>
+    private sealed class ScopeFrame : IDisposable
+    {
+        /// <summary>
+        /// 所属日志提供者
+        /// </summary>
+        private readonly FurionBufferLoggerProvider _provider;
+
+        /// <summary>
+        /// 初始化作用域帧
+        /// </summary>
+        /// <param name="provider">所属日志提供者</param>
+        /// <param name="parent">外层作用域，没有时为空</param>
+        /// <param name="properties">作用域属性</param>
+        public ScopeFrame(FurionBufferLoggerProvider provider, ScopeFrame? parent, IReadOnlyDictionary<string, string?> properties)
+        {
+            _provider = provider;
+            Parent = parent;
+            Properties = properties;
+        }
+
+        /// <summary>
+        /// 外层作用域
+        /// </summary>
+        public ScopeFrame? Parent { get; }
+
+        /// <summary>
+        /// 作用域属性
+        /// </summary>
+        public IReadOnlyDictionary<string, string?> Properties { get; }
+
+        /// <inheritdoc />
+        public void Dispose() => _provider._scope.Value = Parent;
     }
 
     /// <summary>

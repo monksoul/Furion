@@ -48,6 +48,12 @@ internal sealed class FurionHostServiceLifetimes
     }
 
     /// <summary>
+    /// 取当前宿主服务登记的快照
+    /// </summary>
+    /// <returns>服务登记快照</returns>
+    internal IReadOnlyList<ServiceDescriptor> SnapshotDescriptors() => [.. _services];
+
+    /// <summary>
     /// 已观察次数
     /// </summary>
     internal int ObservationCount { get; private set; }

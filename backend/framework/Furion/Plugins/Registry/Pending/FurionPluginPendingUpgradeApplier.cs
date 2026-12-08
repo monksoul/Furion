@@ -230,11 +230,13 @@ internal sealed class FurionPluginPendingUpgradeApplier
         string? backupId = null;
         byte[]? previousIntegrity = null;
         var succeeded = false;
+        var appliedPendingUpgrade = false;
         try
         {
             var integrityPath = FurionPackageIntegrity.GetFilePath(_options, _environment, pluginId);
             previousIntegrity = File.Exists(integrityPath) ? await File.ReadAllBytesAsync(integrityPath, cancellationToken).ConfigureAwait(false) : null;
             backupId = _storage.ApplyPendingUpgrade(pluginId);
+            appliedPendingUpgrade = backupId is not null;
             var installPath = _storage.GetInstallPath(pluginId);
             var manifestPath = Path.Combine(installPath, FurionDefaults.ManifestFileName);
             FurionPluginManifest? manifest = null;
@@ -328,7 +330,22 @@ internal sealed class FurionPluginPendingUpgradeApplier
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogError(ex, "Failed to apply the staged upgrade for plugin {PluginId}; keeping the previous version, the staged copy and the pending-restart entry for the next startup.", pluginId);
+            _logger.LogError(ex, "Failed to apply the staged upgrade for plugin {PluginId}; the previous version is kept and the staged copy is restored to the pending directory for the next startup.", pluginId);
+            if (appliedPendingUpgrade)
+            {
+                try
+                {
+                    _storage.HoldInstalledForPendingUpgrade(pluginId);
+                }
+                catch (Exception preserveException) when (preserveException is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogError(preserveException, "The staged copy of plugin {PluginId} could not be moved back to the pending directory; the pending-restart entry is removed and the package must be uploaded again.", pluginId);
+                    _storage.DiscardPendingUpgrade(pluginId);
+                    FurionPackageIntegrity.RemoveStaged(_options, _environment, pluginId);
+                    _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonUpgrade);
+                }
+            }
+
             if (backupId is not null)
             {
                 try

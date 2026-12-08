@@ -59,6 +59,9 @@ public sealed class FurionIdentityAccountService(
     /// <summary>
     /// 更新用户资料与启停状态
     /// </summary>
+    /// <remarks>
+    /// 停用账号与令牌吊销在同一个事务里，任一步失败都回滚。
+    /// </remarks>
     /// <param name="userId">用户标识</param>
     /// <param name="tenantId">租户标识，空表示不按租户过滤</param>
     /// <param name="displayName">显示名</param>
@@ -79,6 +82,8 @@ public sealed class FurionIdentityAccountService(
         user.DisplayName = displayName;
         user.Email = email;
         user.IsEnabled = isEnabled;
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        await using var transaction = ownsTransaction ? await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
         var result = await userManager.UpdateAsync(user).ConfigureAwait(false);
         if (!result.Succeeded)
         {
@@ -88,6 +93,11 @@ public sealed class FurionIdentityAccountService(
         if (wasEnabled && !isEnabled)
         {
             await tokenRevoker.RevokeAllAsync(userId.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (ownsTransaction)
+        {
+            await transaction!.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return true;
@@ -211,6 +221,11 @@ public sealed class FurionIdentityAccountService(
         if (codes.Contains("user.last_enabled_guard", StringComparer.Ordinal))
         {
             return FurionIdentityException.LastEnabledGuard();
+        }
+
+        if (codes.Contains("user.last_admin_guard", StringComparer.Ordinal))
+        {
+            return FurionIdentityException.LastAdminGuard();
         }
 
         if (codes.Contains("user.concurrent_update", StringComparer.Ordinal))

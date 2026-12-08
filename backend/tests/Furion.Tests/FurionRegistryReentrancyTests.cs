@@ -28,7 +28,7 @@ public sealed class FurionRegistryReentrancyTests
         using var testContext = new RegistryTestContext(store: store);
         store.Registry = testContext.Registry;
 
-        var exception = (await Assert.That(() => testContext.Registry.InitializeAsync(cancellationToken)).ThrowsExactly<FurionPluginGateReentrancyException>())!;
+        var exception = (await Assert.That(() => testContext.Registry.InitializeAsync(cancellationToken)).ThrowsExactly<FurionPluginOperationException>())!;
 
         await Assert.That(exception.Code).IsEqualTo("plugin.administration_reentrant");
         await Assert.That(exception.Message).Contains("startup pipeline");
@@ -45,7 +45,7 @@ public sealed class FurionRegistryReentrancyTests
         using var testContext = new RegistryTestContext(store: store);
         store.Registry = testContext.Registry;
 
-        await Assert.That(() => testContext.Registry.InitializeAsync(cancellationToken)).ThrowsExactly<FurionPluginGateReentrancyException>();
+        await Assert.That(() => testContext.Registry.InitializeAsync(cancellationToken)).ThrowsExactly<FurionPluginOperationException>();
         await testContext.Registry.InitializeAsync(cancellationToken);
         await testContext.Registry.ShutdownAsync(cancellationToken);
     }
@@ -71,7 +71,7 @@ public sealed class FurionRegistryReentrancyTests
 
             await Assert.That(store.Child).IsNotNull();
             var exception = (await Assert.That(async () => await store.Child!.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken))
-                .ThrowsExactly<FurionPluginGateReentrancyException>())!;
+                .ThrowsExactly<FurionPluginOperationException>())!;
             await Assert.That(exception.Message).Contains("already held");
         }
         finally

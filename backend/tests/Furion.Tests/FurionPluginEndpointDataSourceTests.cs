@@ -51,6 +51,35 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
+    /// 验证根槽端点占用平台保留前缀时登记失败
+    /// </summary>
+    [Test]
+    public async Task RootSlot_EndpointUnderReservedPrefix_IsRejected()
+    {
+        using var source = new FurionPluginEndpointDataSource();
+
+        await Assert.That(() => source.Add(Endpoint("/furion/health", "GET", FurionPluginMountSlot.Root, "site-a")))
+            .ThrowsExactly<FurionPluginRouteMappingException>();
+        await Assert.That(() => source.Add(Endpoint("/api/status", "GET", FurionPluginMountSlot.Root, "site-a")))
+            .ThrowsExactly<FurionPluginRouteMappingException>();
+    }
+
+    /// <summary>
+    /// 验证接口前缀在根槽端点与根进程代理之间口径一致
+    /// </summary>
+    [Test]
+    public async Task RootSlot_ApiPath_MatchesInProcessRootBehavior()
+    {
+        using var source = new FurionPluginEndpointDataSource();
+
+        await Assert.That(FurionReservedPathPolicy.IsPlatformPath("/api/status", FurionDefaults.RoutePrefix)).IsTrue();
+        await Assert.That(() => source.Add(Endpoint("/api/status", "GET", FurionPluginMountSlot.Root, "site-a")))
+            .ThrowsExactly<FurionPluginRouteMappingException>();
+        await Assert.That(() => source.Add(Endpoint("/status", "GET", FurionPluginMountSlot.Root, "site-a")))
+            .IsNull();
+    }
+
+    /// <summary>
     /// 验证根槽唯一性按规范化模板判定
     /// </summary>
     /// <remarks>
@@ -103,14 +132,15 @@ public sealed class FurionPluginEndpointDataSourceTests
     /// 验证插件端点携带原生请求限时元数据
     /// </summary>
     [Test]
-    public async Task Add_WithBrainOptions_AddsNativeTimeoutMetadata()
+    public async Task Add_WithBrainOptions_DisablesNativeTimeout()
     {
         using var source = new FurionPluginEndpointDataSource(options: Options.Create(new FurionOptions()));
 
         source.Add(Endpoint("/timed", "GET", FurionPluginMountSlot.Plugin, "acme"));
 
         var endpoint = (await Assert.That(source.Endpoints).HasSingleItem())!;
-        await Assert.That(endpoint.Metadata.GetMetadata<RequestTimeoutPolicy>()).IsNotNull();
+        await Assert.That(endpoint.Metadata.GetMetadata<RequestTimeoutPolicy>()).IsNull();
+        await Assert.That(endpoint.Metadata.GetMetadata<DisableRequestTimeoutAttribute>()).IsNotNull();
     }
 
     /// <summary>
@@ -178,7 +208,7 @@ public sealed class FurionPluginEndpointDataSourceTests
     /// 验证上限内的单次限时放宽照常登记
     /// </summary>
     [Test]
-    public async Task Timeout_WithinUpperBound_IsAppliedToEndpoint()
+    public async Task Timeout_WithinUpperBound_IsAcceptedWithoutNativePolicy()
     {
         var options = new FurionOptions();
         using var source = new FurionPluginEndpointDataSource(options: Options.Create(options));
@@ -187,9 +217,9 @@ public sealed class FurionPluginEndpointDataSourceTests
         source.Add(Endpoint("/timed", "GET", FurionPluginMountSlot.Plugin, "acme", new FurionPluginInvocationMetadataAttribute { Timeout = declared }));
 
         var endpoint = (await Assert.That(source.Endpoints).HasSingleItem())!;
-        var policy = endpoint.Metadata.GetMetadata<RequestTimeoutPolicy>();
-        await Assert.That(policy).IsNotNull();
-        await Assert.That(policy!.Timeout).IsEqualTo(declared);
+        await Assert.That(endpoint.Metadata.GetMetadata<RequestTimeoutPolicy>()).IsNull();
+        await Assert.That(endpoint.Metadata.GetMetadata<DisableRequestTimeoutAttribute>()).IsNotNull();
+        await Assert.That(endpoint.Metadata.GetMetadata<FurionPluginInvocationMetadataAttribute>()!.Timeout).IsEqualTo(declared);
     }
 
     /// <summary>

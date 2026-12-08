@@ -70,7 +70,7 @@ public sealed class PluginsControllerAdministrationTests
             accessor,
             loggerFactory: new RecordingLoggerFactory(logger));
 
-        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, cancellationToken);
+        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, cancellationToken: cancellationToken);
 
         await Assert.That(logger.Messages).Contains(message => message.Contains("uninstall", StringComparison.Ordinal)
             && message.Contains("demo-plugin", StringComparison.Ordinal)
@@ -89,7 +89,7 @@ public sealed class PluginsControllerAdministrationTests
             ["enable"] = controller => controller.Enable("demo-plugin", cancellationToken),
             ["disable"] = controller => controller.Disable("demo-plugin", confirmSystem: false, cancellationToken),
             ["reload"] = controller => controller.Reload("demo-plugin", confirmSystem: false, cancellationToken),
-            ["uninstall"] = controller => controller.Uninstall("demo-plugin", confirmSystem: false, cancellationToken)
+            ["uninstall"] = controller => controller.Uninstall("demo-plugin", confirmSystem: false, cancellationToken: cancellationToken)
         };
 
         foreach (var (action, invoke) in actions)
@@ -109,6 +109,29 @@ public sealed class PluginsControllerAdministrationTests
                 && message.Contains("demo-plugin", StringComparison.Ordinal)
                 && message.Contains("alice", StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>
+    /// 验证卸载日志净化插件标识里的控制字符
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Uninstall_ControlCharactersInPluginId_AreSanitizedInAuditLog(CancellationToken cancellationToken)
+    {
+        var logger = new RecordingLogger();
+        var accessor = new StubHttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        accessor.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "alice")], "test"));
+        var controller = new PluginsController(
+            new StubPluginAdministration { RunningRecords = [] },
+            new StubManifestLocalizer(),
+            accessor,
+            loggerFactory: new RecordingLoggerFactory(logger));
+
+        _ = await controller.Uninstall("bad\nplugin", confirmSystem: false, cancellationToken: cancellationToken);
+
+        await Assert.That(logger.Messages.Any(message => message.Contains("badplugin", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(logger.Messages.Any(static message => message.Contains('\n') || message.Contains('\r'))).IsFalse()
+            .Because("client-controlled identifiers must not forge audit log lines.");
     }
 
     /// <summary>
@@ -135,6 +158,42 @@ public sealed class PluginsControllerAdministrationTests
 
         var missing = ValidateWithMvc(new FurionSandboxApproveAuthorRequest(null!, null));
         await Assert.That(missing.ErrorCount).IsGreaterThan(0);
+    }
+
+    /// <summary>
+    /// 验证撤销受信作者时非法指纹返回 400
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RevokeTrustedAuthor_InvalidFingerprint_Returns400(CancellationToken cancellationToken)
+    {
+        var controller = CreateController("furion-sandbox.plugins.trust");
+
+        var result = await controller.RevokeTrustedAuthor("not-a-fingerprint", cancellationToken);
+
+        var badRequest = (await Assert.That(result).IsTypeOf<BadRequestObjectResult>())!;
+        await Assert.That(badRequest.StatusCode).IsEqualTo(StatusCodes.Status400BadRequest)
+            .Because("an invalid fingerprint must be a validation error, not an unhandled exception.");
+    }
+
+    /// <summary>
+    /// 验证持有总管理权限时允许未签名安装
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Install_AllowUnsigned_TopLevelManagePermission_IsAllowed(CancellationToken cancellationToken)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FurionDefaults.PermissionClaimType, "furion-sandbox.manage")],
+            "test"));
+        var installer = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FurionDefaults.PermissionClaimType, "furion-sandbox.plugins.install")],
+            "test"));
+
+        await Assert.That(PluginsController.HasTrustPermission(user, "furion-sandbox")).IsTrue()
+            .Because("the top-level plugins.manage permission must grant every plugin-management permission below it, including untrusted-author approval.");
+        await Assert.That(PluginsController.HasTrustPermission(installer, "furion-sandbox")).IsFalse()
+            .Because("an install permission must not be treated as trust or manage.");
     }
 
     /// <summary>

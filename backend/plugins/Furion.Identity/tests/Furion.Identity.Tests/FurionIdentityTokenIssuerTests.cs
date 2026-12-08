@@ -9,10 +9,12 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Scope;
 using Furion.Tenancy;
 using Furion.Web.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -476,6 +478,44 @@ public sealed class FurionIdentityTokenIssuerTests
     }
 
     /// <summary>
+    /// 验证宽限期内另一个客户端重提已消耗令牌会吊销整族
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RefreshAsync_GraceReplayFromDifferentClient_RevokesFamily(CancellationToken cancellationToken)
+    {
+        var clock = new FakeTimeProvider(s_start);
+        using var db = CreateContext(5);
+        var audit = new InMemoryAuthAuditStore();
+        var issuer = CreateIssuer(db, clock, audit, CreateClientAccessor("10.0.0.1", "client-a"));
+        var first = await issuer.IssueAsync("5", null, cancellationToken);
+        var rotated = await issuer.RefreshAsync(first!.RefreshToken, cancellationToken);
+        await Assert.That(rotated).IsNotNull();
+
+        var otherClientIssuer = CreateIssuer(db, clock, audit, CreateClientAccessor("10.0.0.2", "client-b"));
+        await Assert.That(await otherClientIssuer.RefreshAsync(first.RefreshToken, cancellationToken)).IsNull();
+
+        await Assert.That(await db.RefreshTokens.AsNoTracking().CountAsync(token => token.ReuseReportedAt != null, cancellationToken)).IsEqualTo(1);
+        await Assert.That(await audit.GetRecentAsync(10, cancellationToken)).Contains(entry => entry.Outcome == FurionAuthAuditOutcome.RefreshTokenReuseFromOtherClient);
+        await Assert.That(await otherClientIssuer.RefreshAsync(rotated!.RefreshToken, cancellationToken)).IsNull()
+            .Because("a grace replay from another client must revoke the whole token family.");
+    }
+
+    /// <summary>
+    /// 创建带客户端地址与用户代理的请求上下文访问器
+    /// </summary>
+    /// <param name="address">客户端地址</param>
+    /// <param name="userAgent">用户代理</param>
+    /// <returns>HTTP 上下文访问器</returns>
+    private static IHttpContextAccessor CreateClientAccessor(string address, string userAgent)
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse(address);
+        context.Request.Headers.UserAgent = userAgent;
+        return new HttpContextAccessor { HttpContext = context };
+    }
+
+    /// <summary>
     /// 验证角色声明使用短名而不是长 URI
     /// </summary>
     /// <remarks>
@@ -532,9 +572,10 @@ public sealed class FurionIdentityTokenIssuerTests
     /// <param name="db">身份域数据库上下文</param>
     /// <param name="clock">测试时钟</param>
     /// <param name="audit">登录审计存储</param>
+    /// <param name="httpContextAccessor">HTTP 上下文访问器，默认空表示携带的客户端指纹为空</param>
     /// <returns>令牌签发器</returns>
-    private static FurionIdentityTokenIssuer CreateIssuer(FurionIdentityDbContext db, TimeProvider clock, IFurionAuthAuditStore audit)
-        => new(db, CreateTokens(clock), new FurionIdentitySettings(new FurionIdentityOptions()), clock, audit, null, new StubPluginIdentity("furion-identity"), requireAuthenticationGrant: false);
+    private static FurionIdentityTokenIssuer CreateIssuer(FurionIdentityDbContext db, TimeProvider clock, IFurionAuthAuditStore audit, IHttpContextAccessor? httpContextAccessor = null)
+        => new(db, CreateTokens(clock), new FurionIdentitySettings(new FurionIdentityOptions()), clock, audit, httpContextAccessor, new StubPluginIdentity("furion-identity"), requireAuthenticationGrant: false);
 
     /// <summary>
     /// 创建令牌服务

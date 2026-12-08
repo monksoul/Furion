@@ -9,6 +9,7 @@ using Furion.Web.Frontend;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.Primitives;
+using System.Text;
 using System.Text.Json;
 
 namespace Furion.Tests;
@@ -78,6 +79,38 @@ public sealed class FurionRootMountTests
         await Assert.That(provider.GetDirectoryContents("furion").Exists).IsFalse();
         await Assert.That(provider.GetDirectoryContents("").Exists).IsTrue();
         await Assert.That(provider.GetDirectoryContents("assets").Exists).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证根槽入口深链回退注入绝对 base，相对资源可解析
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RootEntry_RelativeAssets_ResolveAfterDeepLink(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site"));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        Directory.CreateDirectory(frontendDirectory);
+        await File.WriteAllTextAsync(Path.Combine(frontendDirectory, "index.html"),
+            "<html><head><title>site</title></head><body><img src=\"assets/logo.png\"></body></html>", cancellationToken);
+
+        var provider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: testContext.Options);
+        var fallback = new FurionRootMountFallback(provider, testContext.Options);
+        fallback.Synchronize();
+        var context = new DefaultHttpContext
+        {
+            Request = { Method = HttpMethods.Get, Path = "/deep/link" },
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Headers.Accept = "text/html";
+
+        await fallback.InvokeAsync(context, _ => throw new InvalidOperationException("The fallback must serve the entry page."));
+
+        var html = Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
+        await Assert.That(html).Contains("<base href=\"/\">")
+            .Because("the root entry needs an absolute base so relative assets resolve from the host root after a deep link.");
+        await Assert.That(html).Contains("assets/logo.png");
     }
 
     /// <summary>

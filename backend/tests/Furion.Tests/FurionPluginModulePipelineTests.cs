@@ -8,11 +8,11 @@ using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
+using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Routing;
 using System.Net;
-using Furion.Web.Pipeline;
 
 namespace Furion.Tests;
 

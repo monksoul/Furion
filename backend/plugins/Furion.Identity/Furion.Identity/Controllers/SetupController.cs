@@ -6,6 +6,7 @@ using Furion.Identity.Security;
 using Furion.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Furion.Identity.Controllers;
 
@@ -21,12 +22,18 @@ namespace Furion.Identity.Controllers;
 public sealed class SetupController(FurionIdentitySetupService setup) : ControllerBase
 {
     /// <summary>
+    /// 客户端 IP 固定窗口限流策略名，与宿主认证入口共用
+    /// </summary>
+    private const string IpRateLimitPolicy = "furion-ip-fixed";
+
+    /// <summary>
     /// 读取初始化状态
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>初始化状态</returns>
     [HttpGet("status")]
     [AllowAnonymous]
+    [EnableRateLimiting(IpRateLimitPolicy)]
     public async Task<IActionResult> Status(CancellationToken cancellationToken)
     {
         var status = await setup.GetStatusAsync(cancellationToken).ConfigureAwait(false);
@@ -42,6 +49,7 @@ public sealed class SetupController(FurionIdentitySetupService setup) : Controll
     /// <exception cref="FurionIdentityException">初始化被占用、令牌无效、已有用户或输入校验失败时抛出</exception>
     [HttpPost("initialize")]
     [AllowAnonymous]
+    [EnableRateLimiting(IpRateLimitPolicy)]
     [Consumes("application/json")]
     public async Task<IActionResult> Initialize([FromBody] SetupInitializeRequest request, CancellationToken cancellationToken)
     {

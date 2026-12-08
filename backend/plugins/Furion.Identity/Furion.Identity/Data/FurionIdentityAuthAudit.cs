@@ -52,4 +52,24 @@ internal sealed class FurionIdentityAuthAudit
     /// 客户端地址，取不到时为空
     /// </summary>
     public string? ClientAddress { get; set; }
+
+    /// <summary>
+    /// 操作者用户标识，非管理动作时为空
+    /// </summary>
+    public int? ActorUserId { get; set; }
+
+    /// <summary>
+    /// 管理动作名，非管理动作时为空
+    /// </summary>
+    public string? Action { get; set; }
+
+    /// <summary>
+    /// 操作目标类型，非管理动作时为空
+    /// </summary>
+    public string? TargetType { get; set; }
+
+    /// <summary>
+    /// 操作目标标识，非管理动作时为空
+    /// </summary>
+    public string? TargetId { get; set; }
 }

@@ -2,16 +2,20 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using System.Net;
+using Furion.Web.Endpoints;
+using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.Extensions.Time.Testing;
+using System.Net;
 
 namespace Furion.Tests;
 
 /// <summary>
-/// 原生请求限时的端到端测试
+/// 插件端点限时的端到端测试
 /// </summary>
 /// <remarks>
-/// 插件端点的限时由端点自带的 <c>RequestTimeoutPolicy</c> 元数据执行。
+/// 插件端点只由看门狗限时，原生请求总时限只管宿主端点。
 /// 宿主端点不受插件调用限时约束。
 /// </remarks>
 public sealed class FurionPluginEndpointTimeoutTests
@@ -72,6 +76,58 @@ public sealed class FurionPluginEndpointTimeoutTests
         await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status504GatewayTimeout);
         await Assert.That(context.RequestAborted).IsEqualTo(originalAborted);
         release.Set();
+    }
+
+    /// <summary>
+    /// 验证插件流式最小 API 端点不被宿主原生总时限截断
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task StreamingMinimalApiEndpoint_OutlivesTotalTimeoutWhileWriting(CancellationToken cancellationToken)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.AddFurion(options => options.PluginCall.InvocationTimeout = TimeSpan.FromMilliseconds(100));
+        builder.Services.AddRequestTimeouts(options => options.DefaultPolicy = new RequestTimeoutPolicy
+        {
+            Timeout = TimeSpan.FromMilliseconds(200)
+        });
+        await using var app = builder.Build();
+        app.UseFurion();
+        var pattern = RoutePatternFactory.Parse("/furion/stream-demo/stream");
+        var endpoint = new RouteEndpoint(
+            async context =>
+            {
+                context.Response.ContentType = "text/plain";
+                for (var index = 0; index < 16; index++)
+                {
+                    await context.Response.WriteAsync("chunk-" + index, context.RequestAborted);
+                    await context.Response.Body.FlushAsync(context.RequestAborted);
+                    await Task.Delay(50, context.RequestAborted);
+                }
+            },
+            pattern,
+            order: 0,
+            new EndpointMetadataCollection(new FurionPluginEndpointMetadata("stream-demo", Anonymous: true)),
+            "stream-demo");
+        app.Services.GetRequiredService<FurionPluginEndpointDataSource>().Add(endpoint);
+        app.Urls.Add("http://127.0.0.1:0");
+        await app.StartAsync(cancellationToken);
+
+        try
+        {
+            var address = app.Urls.First(static url => url.StartsWith("http://", StringComparison.Ordinal));
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            using var response = await client.GetAsync(address + "/furion/stream-demo/stream", cancellationToken);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+
+            await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK)
+                .Because("the plugin endpoint timeout is owned by the watchdog, not by the host request total timeout.");
+            await Assert.That(body).Contains("chunk-15");
+        }
+        finally
+        {
+            await app.StopAsync(cancellationToken);
+        }
     }
 
     /// <summary>

@@ -27,6 +27,7 @@
     <ProjectReference Include="..\Furion.Tests.FaultInjection.InfiniteLoop\Furion.Tests.FaultInjection.InfiniteLoop.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.FaultInjection.UninstallException\Furion.Tests.FaultInjection.UninstallException.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.TestPlugin\Furion.TestPlugin.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\Furion.Tests.HotInstallPlugin\Furion.Tests.HotInstallPlugin.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.TestPlugin.Dependency\Furion.TestPlugin.Dependency.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.ExternalProcessDemo\Furion.Tests.ExternalProcessDemo.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Furion.Tests.StartupFixtures\Furion.Tests.StartupFixtures.csproj" />
@@ -132,6 +133,8 @@
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.UninstallException\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.UninstallException.*" />
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.StartupFixtures\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.StartupFixtures.*" />
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.TestPlugin\bin\$(Configuration)\$(TargetFramework)\Furion.TestPlugin.*" />
+    <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.HotInstallPlugin\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.HotInstallPlugin.*" />
+    <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.HotInstallPlugin\bin\$(Configuration)\$(TargetFramework)\furion-plugin.json" />
     <_ExternalDemoStaging Include="$(MSBuildProjectDirectory)\..\Furion.Tests.ExternalProcessDemo\bin\$(Configuration)\$(TargetFramework)\Furion.ExternalProcessDemo*" />
     <_ExternalDemoStaging Include="$(MSBuildProjectDirectory)\..\Furion.Tests.ExternalProcessDemo\bin\$(Configuration)\$(TargetFramework)\furion-plugin.json" />
   </ItemGroup>

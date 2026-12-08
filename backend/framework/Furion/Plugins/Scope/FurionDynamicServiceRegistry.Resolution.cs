@@ -157,6 +157,11 @@ internal sealed partial class FurionDynamicServiceRegistry
     internal object? ResolveRequestKeyedService(Type serviceType, object? serviceKey, ConcurrentDictionary<string, Lazy<IServiceScope>> requestScopes)
     {
         EnsureBuilt();
+        if (serviceKey is null)
+        {
+            return ResolveRequestService(serviceType, requestScopes);
+        }
+
         var owners = GetOwners(serviceType);
         if (owners is null || owners.Length == 0)
         {
@@ -191,6 +196,7 @@ internal sealed partial class FurionDynamicServiceRegistry
             return null;
         }
 
+        ThrowIfAmbiguous(serviceType, owners);
         for (var index = owners.Length - 1; index >= 0; index--)
         {
             var pluginId = owners[index];
@@ -202,6 +208,38 @@ internal sealed partial class FurionDynamicServiceRegistry
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 判断服务由多个插件提供时是否必须报歧义
+    /// </summary>
+    /// <param name="serviceType">服务类型</param>
+    /// <param name="owners">登记的归属插件标识</param>
+    /// <exception cref="FurionPluginOperationException">多个归属且不是框架标记类型时抛出</exception>
+    private static void ThrowIfAmbiguous(Type serviceType, string[] owners)
+    {
+        var distinctOwners = owners.Distinct(StringComparer.Ordinal).ToArray();
+        if (distinctOwners.Length > 1 && !IsFrameworkMarkerType(serviceType))
+        {
+            throw FurionPluginOperationException.CrossPluginAmbiguous(serviceType, distinctOwners);
+        }
+    }
+
+    /// <summary>
+    /// 判断服务类型是否为框架标记类型
+    /// </summary>
+    /// <remarks>
+    /// 框架与基础库类型不判冲突。
+    /// </remarks>
+    /// <param name="serviceType">服务类型</param>
+    /// <returns>框架标记类型返回真</returns>
+    private static bool IsFrameworkMarkerType(Type serviceType)
+    {
+        var assembly = serviceType.Assembly;
+        var name = assembly.GetName().Name;
+        return !assembly.IsCollectible
+            && name is not null
+            && (name.StartsWith("System", StringComparison.Ordinal) || name.StartsWith("Microsoft", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -311,6 +349,46 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// <param name="serviceType">服务类型</param>
     /// <returns>有插件登记时为真</returns>
     internal bool HasDynamicRegistration(Type serviceType) => _registrationsByType.ContainsKey(serviceType);
+
+    /// <summary>
+    /// 查找捕获宿主作用域服务的插件单例归属
+    /// </summary>
+    /// <param name="serviceType">服务类型</param>
+    /// <returns>归属插件标识，未命中返回空</returns>
+    internal string? FindSingletonHostScopedOwner(Type serviceType)
+    {
+        if (_hostLifetimes is null || !_registrationsByType.TryGetValue(serviceType, out var registrations)
+            || registrations.Lifetime != ServiceLifetime.Singleton)
+        {
+            return null;
+        }
+
+        foreach (var owner in registrations.Owners)
+        {
+            if (!_registrationsByPlugin.TryGetValue(owner, out var descriptors))
+            {
+                continue;
+            }
+
+            foreach (var descriptor in descriptors)
+            {
+                if (descriptor.ServiceType != serviceType || descriptor.ImplementationType is not { } implementationType)
+                {
+                    continue;
+                }
+
+                foreach (var constructor in implementationType.GetConstructors())
+                {
+                    if (constructor.GetParameters().Any(parameter => _hostLifetimes.IsScoped(parameter.ParameterType)))
+                    {
+                        return owner;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// 记入一个服务类型的动态登记

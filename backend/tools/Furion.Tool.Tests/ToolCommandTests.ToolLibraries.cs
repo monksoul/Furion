@@ -2,8 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using System.Reflection;
 using ReflectionAssembly = System.Reflection.Assembly;
+using System.Reflection;
 
 namespace Furion.Tool.Tests;
 

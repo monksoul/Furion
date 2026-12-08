@@ -5,6 +5,7 @@
 using Furion.Plugins.Development;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
+using Furion.Web.Endpoints;
 
 namespace Furion.Hosting.PlatformModules;
 
@@ -22,6 +23,7 @@ internal sealed class FurionStartupModule : IFurionModule
         services.TryAddSingleton<FurionStartupNoticeCollector>();
         services.AddHostedService<FurionDeveloperPluginResolutionHost>();
         services.AddHostedService<FurionPluginStartupHost>();
+        services.AddHostedService<FurionPluginAuthorizationAuditHost>();
         services.AddHostedService<FurionPendingCleanupSweeper>();
     }
 }

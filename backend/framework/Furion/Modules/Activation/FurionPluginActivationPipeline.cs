@@ -198,7 +198,8 @@ internal sealed class FurionPluginActivationPipeline : IFurionModulePipeline
             builder.Metadata.Add(metadata);
         }
 
-        var (permission, anonymous) = FurionPluginEndpointAuthorization.Normalize(builder.Metadata, _pluginId);
+        var requireAuthorization = _pluginServices.GetService<FurionOptions>()?.Security.RequirePluginAuthorization ?? false;
+        var (permission, anonymous) = FurionPluginEndpointAuthorization.Normalize(builder.Metadata, _pluginId, requireAuthorization);
         builder.Metadata.Add(new FurionPluginEndpointMetadata(_pluginId, permission, anonymous, Mount: _mount, RoutePrefix: _routePrefix));
         _endpointSource.Add((RouteEndpoint)builder.Build());
     }

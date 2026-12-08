@@ -153,25 +153,29 @@ public sealed class FurionIdentitySetupService(
     /// <summary>
     /// 确保初始化令牌存在
     /// </summary>
+    /// <remarks>
+    /// 令牌生成在初始化锁内执行，并发读状态只写一枚令牌。
+    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>可用的初始化令牌，写入失败时为空</returns>
     private async Task<string?> EnsureTokenAsync(CancellationToken cancellationToken)
     {
-        var stored = await ReadTokenAsync(cancellationToken).ConfigureAwait(false);
-        if (stored is not null && !IsExpired(stored))
-        {
-            return stored.Token;
-        }
-
-        var token = GenerateToken();
-        var document = new SetupTokenDocument(token, (timeProvider ?? TimeProvider.System).GetUtcNow());
         try
         {
+            await using var lease = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
+            var stored = await ReadTokenAsync(cancellationToken).ConfigureAwait(false);
+            if (stored is not null && !IsExpired(stored))
+            {
+                return stored.Token;
+            }
+
+            var token = GenerateToken();
+            var document = new SetupTokenDocument(token, (timeProvider ?? TimeProvider.System).GetUtcNow());
             WriteTokenFile(document);
             logger.LogWarning("Interactive identity setup is available; read the token from {Path} on the host.", TokenPath());
             return token;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or FurionIdentityException)
         {
             logger.LogWarning(exception, "The interactive identity setup token could not be written to {Path}.", TokenPath());
             return null;
@@ -294,14 +298,16 @@ public sealed class FurionIdentitySetupService(
             try
             {
                 var stream = new FileStream(path, new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None });
-                return new SetupLock(stream, path);
+                return new SetupLock(stream);
             }
-            catch (IOException) when (DateTimeOffset.UtcNow < deadline)
+            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) && DateTimeOffset.UtcNow < deadline)
             {
+                _ = exception;
                 await Task.Delay(s_setupLockRetryInterval, cancellationToken).ConfigureAwait(false);
             }
-            catch (IOException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
+                _ = exception;
                 throw FurionIdentityException.SetupConcurrent();
             }
         }
@@ -361,17 +367,15 @@ public sealed class FurionIdentitySetupService(
     /// 初始化锁句柄
     /// </summary>
     /// <remarks>
-    /// 释放时关闭并删除锁文件。
+    /// 释放时关闭锁文件，文件保留在数据目录。
     /// </remarks>
     /// <param name="stream">锁文件流</param>
-    /// <param name="path">锁文件路径</param>
-    private sealed class SetupLock(FileStream stream, string path) : IAsyncDisposable
+    private sealed class SetupLock(FileStream stream) : IAsyncDisposable
     {
         /// <inheritdoc />
         public ValueTask DisposeAsync()
         {
             stream.Dispose();
-            TryDelete(path);
             return ValueTask.CompletedTask;
         }
     }
@@ -391,4 +395,3 @@ internal sealed record FurionIdentitySetupStatusResult(bool Initialized, bool Se
 /// <param name="UserId">管理员标识</param>
 /// <param name="Username">管理员用户名</param>
 internal sealed record FurionIdentitySetupResult(int UserId, string Username);
-

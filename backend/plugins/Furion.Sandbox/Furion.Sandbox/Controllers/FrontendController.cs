@@ -6,8 +6,8 @@ using Furion.Mvc;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Sandbox.Models;
-using Microsoft.AspNetCore.Authorization;
 using Furion.Web.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
 

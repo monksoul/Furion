@@ -139,6 +139,11 @@ internal sealed class FurionIpRateLimiter : RateLimiter
     internal int TrackedClientCount => _counters.Count;
 
     /// <summary>
+    /// 当前跟踪的客户端地址
+    /// </summary>
+    internal IReadOnlyCollection<IPAddress> TrackedClients => [.. _counters.Keys];
+
+    /// <summary>
     /// 已执行的清理次数
     /// </summary>
     internal int SweepCount => Volatile.Read(ref _sweepCount);
@@ -277,8 +282,6 @@ internal sealed class FurionIpRateLimiter : RateLimiter
             Interlocked.Increment(ref _sweepCount);
             var expiryTicks = nowTicks - (_windowTicks * 2);
             var evictableTicks = nowTicks - _windowTicks;
-            var needed = Math.Max(0, _counters.Count - targetCount);
-            var candidateLimit = Math.Min(needed, _sweepBudget);
             var expired = new List<IPAddress>();
             var candidates = new PriorityQueue<IPAddress, long>();
             foreach (var pair in _counters)
@@ -290,20 +293,12 @@ internal sealed class FurionIpRateLimiter : RateLimiter
                     continue;
                 }
 
-                if (candidateLimit == 0 || seenTicks > evictableTicks)
+                if (seenTicks > evictableTicks)
                 {
                     continue;
                 }
 
-                if (candidates.Count < candidateLimit)
-                {
-                    candidates.Enqueue(pair.Key, -seenTicks);
-                }
-                else if (candidates.TryPeek(out _, out var newestKeptTicks) && -seenTicks > newestKeptTicks)
-                {
-                    candidates.Dequeue();
-                    candidates.Enqueue(pair.Key, -seenTicks);
-                }
+                candidates.Enqueue(pair.Key, seenTicks);
             }
 
             var removed = 0;

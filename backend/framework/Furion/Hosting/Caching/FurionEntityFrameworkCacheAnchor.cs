@@ -2,8 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using Furion.Plugins.Runtime;
 using static Furion.Hosting.Caching.FurionCacheReflection;
+using Furion.Plugins.Runtime;
 
 namespace Furion.Hosting.Caching;
 

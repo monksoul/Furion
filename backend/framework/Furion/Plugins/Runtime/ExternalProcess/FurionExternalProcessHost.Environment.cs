@@ -2,11 +2,11 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using System.Globalization;
 using Furion.Plugins.ExternalProcess;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Storage;
 using System.Collections;
+using System.Globalization;
 
 namespace Furion.Plugins.Runtime.ExternalProcess;
 
@@ -135,28 +135,7 @@ internal sealed partial class FurionExternalProcessHost
             }
         }
 
-        if (OperatingSystem.IsLinux())
-        {
-            ConfigureParentDeathHook(childEnvironment);
-        }
-
         return childEnvironment;
-    }
-
-    /// <summary>
-    /// 把大脑程序集设为子进程启动钩子
-    /// </summary>
-    /// <remarks>
-    /// 宿主崩溃时子进程一起退出。
-    /// </remarks>
-    /// <param name="childEnvironment">待传入子进程的环境变量表</param>
-    private static void ConfigureParentDeathHook(IDictionary<string, string> childEnvironment)
-    {
-        var hookPath = Path.Combine(AppContext.BaseDirectory, "Furion.dll");
-        if (File.Exists(hookPath))
-        {
-            childEnvironment["DOTNET_STARTUP_HOOKS"] = hookPath;
-        }
     }
 
     /// <summary>
@@ -247,7 +226,9 @@ internal sealed partial class FurionExternalProcessHost
             StandardErrorEncoding = Encoding.UTF8,
             CreateNoWindow = true
         };
-        if (OperatingSystem.IsWindows())
+        startInfo.InheritedHandles = [];
+
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsAndroid())
         {
             startInfo.KillOnParentExit = true;
         }

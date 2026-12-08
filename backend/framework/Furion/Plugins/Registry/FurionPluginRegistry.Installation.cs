@@ -460,28 +460,19 @@ internal sealed partial class FurionPluginRegistry
             return false;
         }
 
-        var probeDeadline = TimeProvider.System.GetTimestamp() + (long)(Stopwatch.Frequency * 1.2);
-        for (var probeAttempt = 0; probeAttempt < 8; probeAttempt++)
+        EvaluateStagedUpgradeTrustOrThrow(manifest);
+        var probeDeadline = _timeProvider.GetTimestamp() + (long)(Stopwatch.Frequency * 1.2);
+        while (_timeProvider.GetTimestamp() < probeDeadline)
         {
-            GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: false);
-            if (probeAttempt == 0)
+            var collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
+            if (!collected)
             {
-                GC.WaitForPendingFinalizers();
+                break;
             }
 
             if (!FurionPluginLoadContextProbe.IsAlive(unloadedContext))
             {
                 return false;
-            }
-
-            if (probeAttempt == 0)
-            {
-                EvaluateStagedUpgradeTrustOrThrow(manifest);
-            }
-
-            if (TimeProvider.System.GetTimestamp() >= probeDeadline)
-            {
-                break;
             }
 
             await Task.Delay(s_replacedCopyReclaimPollInterval, cancellationToken).ConfigureAwait(false);

@@ -27,11 +27,11 @@ namespace Furion.Benchmarks.Plugins;
 /// </summary>
 /// <remarks>
 /// 生命周期指插件从安装到卸载的各个阶段。
-/// 注册中心用内存存储，不含程序集装载，装载另有基准。
+/// 注册中心用内存存储，不含程序集装载与磁盘安装，仅覆盖注册中心簿记成本。
 /// 只在跑基准时使用，不参与产品运行。
 /// </remarks>
 [MemoryDiagnoser]
-public class PluginLifecycleBenchmarks
+public class PluginLifecycleBookkeepingBenchmarks
 {
     /// <summary>
     /// 打好的插件包字节

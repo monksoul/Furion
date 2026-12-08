@@ -24,11 +24,12 @@ namespace Furion.Sandbox.Controllers;
 /// <param name="lifecycle">宿主受管生命周期</param>
 /// <param name="httpContextAccessor">HTTP 上下文访问器</param>
 /// <param name="loggerFactory">日志工厂，默认空时不写管理审计</param>
+/// <param name="auditStore">管理操作审计存储，默认空时不落盘</param>
 [FurionController]
 [FurionSandboxAudit]
 [Route("host")]
 [FurionPermission(FurionSandboxPermissions.RestartHost, "Restart host")]
-public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextAccessor httpContextAccessor, ILoggerFactory? loggerFactory = null)
+public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextAccessor httpContextAccessor, ILoggerFactory? loggerFactory = null, FurionSandboxAuditStore? auditStore = null)
 {
     /// <summary>
     /// 管理审计日志
@@ -66,6 +67,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
             catch (Exception exception)
             {
                 _audit?.LogError(exception, "Host administration restart failed for operator {Operator}.", operatorName);
+                RecordRestartAudit(FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status500InternalServerError);
                 return new ObjectResult(new FurionSandboxHostRestartResult(false, exception.Message)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
             }
 
@@ -74,6 +76,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
                 "restart",
                 operatorName,
                 result.Restarted ? "restarted" : "failed");
+            RecordRestartAudit(result.Restarted ? FurionSandboxAuditStore.SucceededOutcome : FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status202Accepted);
             return result.Restarted
                 ? new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted }
                 : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
@@ -84,6 +87,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
             "restart",
             operatorName,
             "accepted");
+        RecordRestartAudit("Accepted", StatusCodes.Status202Accepted);
         _ = ObserveRestartAsync(restartTask, operatorName);
         return new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted };
     }
@@ -103,10 +107,32 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
                 "restart",
                 operatorName,
                 result.Restarted ? "restarted" : "failed");
+            RecordRestartAudit(result.Restarted ? FurionSandboxAuditStore.SucceededOutcome : FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status202Accepted);
         }
         catch (Exception exception)
         {
             _audit?.LogError(exception, "Host administration restart failed in the background for operator {Operator}.", operatorName);
+            RecordRestartAudit(FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status500InternalServerError);
         }
+    }
+
+    /// <summary>
+    /// 落一条重启管理审计
+    /// </summary>
+    /// <remarks>
+    /// 202 之后的最终结果也落盘，不依赖易失日志。
+    /// </remarks>
+    /// <param name="outcome">结果</param>
+    /// <param name="statusCode">状态码</param>
+    private void RecordRestartAudit(string outcome, int statusCode)
+    {
+        _ = auditStore?.Record(new FurionSandboxAuditEntry(
+            DateTimeOffset.UtcNow,
+            OperatorName ?? "unknown",
+            "Host.Restart",
+            "host",
+            outcome,
+            statusCode,
+            httpContextAccessor.HttpContext?.TraceIdentifier));
     }
 }

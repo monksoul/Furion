@@ -18,11 +18,6 @@ namespace Furion.Web.Frontend;
 internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
 {
     /// <summary>
-    /// 允许注入的最大 HTML 字节数
-    /// </summary>
-    private const long MaxHtmlBytes = 4 * 1024 * 1024;
-
-    /// <summary>
     /// 内层插件前端文件提供器
     /// </summary>
     private readonly IFileProvider _inner;
@@ -247,7 +242,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     {
         ArgumentNullException.ThrowIfNull(subpath);
         var file = _inner.GetFileInfo(subpath);
-        if (!file.Exists || file.IsDirectory || !IsHtml(subpath) || file.Length is <= 0 or > MaxHtmlBytes)
+        if (!file.Exists || file.IsDirectory || (!IsHtml(subpath) && !IsHtml(file.Name)) || file.Length is <= 0 or > FurionHtmlBaseInjector.MaxHtmlBytes)
         {
             return file;
         }
@@ -277,12 +272,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
             using var memory = new MemoryStream();
             stream.CopyTo(memory);
             var html = Encoding.UTF8.GetString(memory.ToArray());
-            if (html.Contains("<base", StringComparison.OrdinalIgnoreCase))
-            {
-                return file;
-            }
-
-            var injected = InjectBase(html, baseHref);
+            var injected = FurionHtmlBaseInjector.Inject(html, baseHref);
             if (ReferenceEquals(injected, html))
             {
                 return file;
@@ -343,40 +333,6 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
         }
 
         return builder.ToString();
-    }
-
-    /// <summary>
-    /// 在 HTML 中插入 base 标签
-    /// </summary>
-    /// <param name="html">原 HTML</param>
-    /// <param name="baseHref">基地址</param>
-    /// <returns>注入后的 HTML</returns>
-    private static string InjectBase(string html, string baseHref)
-    {
-        var tag = "<base href=\"" + HtmlEncoder.Default.Encode(baseHref) + "\">";
-        var headIndex = html.IndexOf("<head", StringComparison.OrdinalIgnoreCase);
-        if (headIndex >= 0)
-        {
-            var headEnd = html.IndexOf('>', headIndex + 1);
-            if (headEnd >= 0)
-            {
-                return html.Insert(headEnd + 1, tag);
-            }
-        }
-
-        var htmlIndex = html.IndexOf("<html", StringComparison.OrdinalIgnoreCase);
-        if (htmlIndex < 0)
-        {
-            return tag + html;
-        }
-
-        var htmlEnd = html.IndexOf('>', htmlIndex + 1);
-        if (htmlEnd >= 0)
-        {
-            return html.Insert(htmlEnd + 1, tag);
-        }
-
-        return tag + html;
     }
 
     /// <summary>

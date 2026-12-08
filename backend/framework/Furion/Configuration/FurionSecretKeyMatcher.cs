@@ -16,14 +16,20 @@ internal static class FurionSecretKeyMatcher
     /// <summary>
     /// 按键名判断是否为受保护键
     /// </summary>
+    /// <remarks>
+    /// 命中受保护标记词，或落在受保护的配置节/键前缀下，都视为受保护键。
+    /// </remarks>
     /// <param name="key">配置键全路径</param>
-    /// <returns>键名命中受保护标记词返回真</returns>
+    /// <returns>键名命中受保护标记词或前缀返回真</returns>
     /// <exception cref="ArgumentNullException">键为空时抛出</exception>
     public static bool IsProtected(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
         return FurionDefaults.ProtectedConfigurationKeyMarkers
-            .Any(marker => key.Contains(marker, StringComparison.OrdinalIgnoreCase));
+            .Any(marker => key.Contains(marker, StringComparison.OrdinalIgnoreCase))
+            || FurionDefaults.ProtectedConfigurationKeyPrefixes
+                .Any(prefix => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                    && (key.Length == prefix.Length || key[prefix.Length] == ':'));
     }
 
     /// <summary>

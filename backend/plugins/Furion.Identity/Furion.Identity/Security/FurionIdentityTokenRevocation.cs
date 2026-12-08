@@ -135,7 +135,7 @@ internal static class FurionIdentityTokenRevocation
     /// <param name="userIds">已自增令牌版本的用户标识清单</param>
     private static void SynchronizeTrackedTokenVersions(FurionIdentityDbContext db, IReadOnlyList<int> userIds)
     {
-        foreach (var entry in db.ChangeTracker.Entries<FurionIdentityUser>())
+        foreach (var entry in db.ChangeTracker.Entries<FurionIdentityUser>().ToArray())
         {
             if (!userIds.Contains(entry.Entity.Id))
             {
@@ -146,6 +146,7 @@ internal static class FurionIdentityTokenRevocation
             var next = property.CurrentValue + 1;
             property.CurrentValue = next;
             property.OriginalValue = next;
+            property.IsModified = false;
         }
     }
 }

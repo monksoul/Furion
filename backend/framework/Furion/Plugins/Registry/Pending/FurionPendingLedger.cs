@@ -538,7 +538,7 @@ internal sealed class FurionPendingLedger
         {
             var json = File.ReadAllText(_filePath);
             _readUnavailable = false;
-            return _document = FurionJsonSerializer.Deserialize<FurionPendingLedgerDocument>(json, s_jsonOptions) ?? new FurionPendingLedgerDocument();
+            return _document = Normalize(FurionJsonSerializer.Deserialize<FurionPendingLedgerDocument>(json, s_jsonOptions) ?? new FurionPendingLedgerDocument());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -550,6 +550,19 @@ internal sealed class FurionPendingLedger
         {
             return QuarantineCorruptFile(ex) ? _document = new FurionPendingLedgerDocument() : null;
         }
+    }
+
+    /// <summary>
+    /// 把文档里的显式 null 集合归位为空清单
+    /// </summary>
+    /// <param name="document">清单文档</param>
+    /// <returns>集合均非空的清单文档</returns>
+    private static FurionPendingLedgerDocument Normalize(FurionPendingLedgerDocument document)
+    {
+        document.Restarts ??= [];
+        document.Cleanups ??= [];
+        document.Operations ??= [];
+        return document;
     }
 
     /// <summary>

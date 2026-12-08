@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Microsoft.Extensions.Logging;
 using System.Text;
 using System.Text.Json;
 
@@ -11,9 +12,9 @@ namespace Furion.Sandbox.Security;
 /// 管理操作审计的落盘存储
 /// </summary>
 /// <remarks>
-/// 记录以 JSON 行追加到插件数据目录的 <c>management-audit.jsonl</c>。
-/// 文件超过字节上限时只保留最近 2000 条。
-/// 读取从新到旧返回，损坏行跳过。
+/// 记录以 JSON 行追加到 <c>management-audit/management-audit.jsonl</c>。
+/// 文件超过上限时只保留最近 2000 条。
+/// 读取按新到旧，损坏行跳过，插件数据目录删除不影响审计。
 /// </remarks>
 public sealed class FurionSandboxAuditStore
 {
@@ -68,15 +69,22 @@ public sealed class FurionSandboxAuditStore
     private readonly string _path;
 
     /// <summary>
+    /// 日志记录器
+    /// </summary>
+    private readonly ILogger<FurionSandboxAuditStore>? _logger;
+
+    /// <summary>
     /// 初始化审计存储
     /// </summary>
-    /// <param name="dataPath">插件数据目录</param>
-    /// <exception cref="ArgumentNullException">数据目录为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">数据目录为空或只含空白时抛出</exception>
-    public FurionSandboxAuditStore(string dataPath)
+    /// <param name="dataPath">审计文件所在目录</param>
+    /// <param name="logger">日志记录器，默认空时不记录写入失败</param>
+    /// <exception cref="ArgumentNullException">目录为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">目录为空或只含空白时抛出</exception>
+    public FurionSandboxAuditStore(string dataPath, ILogger<FurionSandboxAuditStore>? logger = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataPath);
         _path = Path.Combine(dataPath, FileName);
+        _logger = logger;
     }
 
     /// <summary>
@@ -108,6 +116,7 @@ public sealed class FurionSandboxAuditStore
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
+                _logger?.LogError(exception, "The sandbox management audit could not be written to {AuditPath}; the operation result must be treated as not audited.", _path);
                 return false;
             }
         }
@@ -122,13 +131,54 @@ public sealed class FurionSandboxAuditStore
     /// <param name="limit">最多返回条数，默认 100，上限 500</param>
     /// <returns>审计记录</returns>
     public IReadOnlyList<FurionSandboxAuditEntry> Recent(int limit = 100)
+        => TryRecent(limit, out var entries) ? entries : [];
+
+    /// <summary>
+    /// 清洗审计文本里的控制字符并限长
+    /// </summary>
+    /// <remarks>
+    /// 客户端可控文本写入日志或审计前统一清洗。
+    /// </remarks>
+    /// <param name="value">原始文本</param>
+    /// <returns>去掉控制字符并截断后的文本</returns>
+    internal static string SanitizeText(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var builder = new StringBuilder(Math.Min(value.Length, 256));
+        foreach (var character in value)
+        {
+            if (builder.Length == 256)
+            {
+                break;
+            }
+
+            if (!char.IsControl(character))
+            {
+                builder.Append(character);
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// 尝试读取最近的审计记录
+    /// </summary>
+    /// <remarks>
+    /// 文件不存在返回空列表与真，文件存在但不可读返回假。
+    /// </remarks>
+    /// <param name="limit">最多返回条数，默认 100，上限 500</param>
+    /// <param name="entries">读取到的审计记录，读不到时为空列表</param>
+    /// <returns>读取成功返回真，文件不可读返回假</returns>
+    public bool TryRecent(int limit, out IReadOnlyList<FurionSandboxAuditEntry> entries)
     {
         var take = Math.Clamp(limit, 1, MaxQueryEntries);
+        entries = [];
         lock (_sync)
         {
             if (!File.Exists(_path))
             {
-                return [];
+                return !Directory.Exists(_path);
             }
 
             string[] lines;
@@ -138,11 +188,12 @@ public sealed class FurionSandboxAuditStore
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                return [];
+                _logger?.LogError(exception, "The sandbox management audit at {AuditPath} could not be read.", _path);
+                return false;
             }
 
-            var entries = new List<FurionSandboxAuditEntry>(take);
-            for (var index = lines.Length - 1; index >= 0 && entries.Count < take; index--)
+            var found = new List<FurionSandboxAuditEntry>(take);
+            for (var index = lines.Length - 1; index >= 0 && found.Count < take; index--)
             {
                 if (string.IsNullOrWhiteSpace(lines[index]))
                 {
@@ -153,7 +204,7 @@ public sealed class FurionSandboxAuditStore
                 {
                     if (JsonSerializer.Deserialize<FurionSandboxAuditEntry>(lines[index], s_jsonOptions) is { } entry)
                     {
-                        entries.Add(entry);
+                        found.Add(entry);
                     }
                 }
                 catch (JsonException)
@@ -162,19 +213,25 @@ public sealed class FurionSandboxAuditStore
                 }
             }
 
-            return entries;
+            entries = found;
+            return true;
         }
     }
 
     /// <summary>
     /// 把文件收缩到最近一段记录
     /// </summary>
+    /// <remarks>
+    /// 先写临时文件再替换原文件，写入中途失败不会留下半截审计。
+    /// </remarks>
     private void Trim()
     {
         var lines = File.ReadAllLines(_path, Encoding.UTF8)
             .Where(static line => !string.IsNullOrWhiteSpace(line))
             .TakeLast(RetainedEntries)
             .ToArray();
-        File.WriteAllLines(_path, lines, Encoding.UTF8);
+        var temporary = _path + ".tmp";
+        File.WriteAllLines(temporary, lines, Encoding.UTF8);
+        File.Move(temporary, _path, overwrite: true);
     }
 }

@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Storage;
+
 namespace Furion.Tests;
 
 /// <summary>
@@ -29,6 +31,44 @@ public sealed class FurionPluginOrphanInstallTests
 
         await Assert.That(Directory.Exists(installPath)).IsFalse()
             .Because("a plugin directory without an install record is a crash-window orphan and must be removed at startup");
+    }
+
+    /// <summary>
+    /// 验证隔离记录对应的安装目录不被孤儿清扫删除
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Sweep_QuarantinedRecord_KeepsInstallDirectory(CancellationToken cancellationToken)
+    {
+        var tempDirectory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var options = new FurionOptions
+            {
+                PluginHost = new FurionPluginHostOptions { PackageTrustPolicy = FurionPackageTrustPolicy.Warn }
+            };
+            var environment = new TestHelpers.FakeEnvironment(tempDirectory);
+            var store = new FurionFileSystemPluginStore(options, environment);
+            using var context = new RegistryTestContext(options: options, tempDirectory: tempDirectory, store: store);
+            var installPath = context.Storage.GetInstallPath("quarantined-plugin");
+            Directory.CreateDirectory(installPath);
+            File.WriteAllText(Path.Combine(installPath, FurionDefaults.ManifestFileName), "{}");
+            var recordsDirectory = Path.Combine(tempDirectory, options.PluginHost.DataDirectory, "records");
+            Directory.CreateDirectory(recordsDirectory);
+            File.WriteAllText(Path.Combine(recordsDirectory, "quarantined-plugin.json"), "{ not-json");
+
+            await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+            await Assert.That(store.QuarantinedPluginIds).Contains("quarantined-plugin");
+            await Assert.That(Directory.Exists(installPath)).IsTrue()
+                .Because("a quarantined install record still backs its install directory; sweeping it would lose the plugin files.");
+            await Assert.That(File.Exists(Path.Combine(recordsDirectory, "quarantined-plugin.json.invalid"))).IsTrue()
+                .Because("the unreadable record is preserved under the quarantine name.");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(tempDirectory);
+        }
     }
 
     /// <summary>

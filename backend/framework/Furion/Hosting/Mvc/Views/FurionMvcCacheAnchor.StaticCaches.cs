@@ -3,9 +3,9 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Hosting.Caching;
+using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Plugins.Runtime;
 using System.Collections;
-using static Furion.Hosting.Caching.FurionCacheReflection;
 
 namespace Furion.Hosting.Mvc.Views;
 
@@ -53,6 +53,14 @@ internal sealed partial class FurionMvcCacheAnchor
 
                 if (!IsSafeForConcurrentMutation(dictionary))
                 {
+                    var dictionaryType = dictionary.GetType();
+                    if (!dictionaryType.IsGenericType ||
+                        dictionaryType.GetGenericTypeDefinition() != typeof(Dictionary<,>))
+                    {
+                        logger?.LogDebug("A custom static dictionary is treated as unknown and is not mutated.");
+                        continue;
+                    }
+
                     if (DictionaryReferencesContext(dictionary, loadContext))
                     {
                         context.ReportFailure($"static dictionary {field.DeclaringType?.FullName}.{field.Name} is not thread-safe");

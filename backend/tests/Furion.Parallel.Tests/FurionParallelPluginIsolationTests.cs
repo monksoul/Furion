@@ -154,7 +154,7 @@ public sealed class FurionParallelPluginIsolationTests
     public async Task ParallelUnload_WeakReferences_AreReleased(CancellationToken cancellationToken)
     {
         var entry = FixtureEntryPath();
-        var weak = LoadAndUnloadConcurrently(entry, cancellationToken);
+        var weak = await LoadAndUnloadConcurrentlyAsync(entry, cancellationToken);
         await ConfirmCollectedAsync(weak, cancellationToken);
     }
 
@@ -165,11 +165,11 @@ public sealed class FurionParallelPluginIsolationTests
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>上下文弱引用集合</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static List<WeakReference> LoadAndUnloadConcurrently(string entry, CancellationToken cancellationToken)
+    private static async Task<List<WeakReference>> LoadAndUnloadConcurrentlyAsync(string entry, CancellationToken cancellationToken)
     {
         var contexts = new List<FurionPluginLoadContext>();
         var gate = new Lock();
-        Task.WaitAll([.. Enumerable.Range(0, 4).Select(index => Task.Run(() =>
+        await Task.WhenAll([.. Enumerable.Range(0, 4).Select(index => Task.Run(() =>
         {
             var context = new FurionPluginLoadContext("parallel-release-" + index, entry);
             _ = context.LoadFromAssemblyPath(entry);

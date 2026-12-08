@@ -46,9 +46,9 @@ internal sealed class FurionRequestSignatureMiddleware
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="options">大脑配置</param>
-    /// <param name="nonces">随机串重放记录</param>
+    /// <param name="nonces">请求签名专用的随机串重放记录</param>
     /// <exception cref="ArgumentNullException">上下文、配置或随机串记录为空时抛出</exception>
-    public async Task InvokeAsync(HttpContext context, FurionOptions options, FurionRequestNonceStore nonces)
+    public async Task InvokeAsync(HttpContext context, FurionOptions options, FurionRequestSignatureNonceStore nonces)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(options);

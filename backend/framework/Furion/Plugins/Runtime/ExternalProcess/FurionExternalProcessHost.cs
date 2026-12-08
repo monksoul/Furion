@@ -81,6 +81,16 @@ internal sealed partial class FurionExternalProcessHost(
     private readonly Lock _entriesSync = new();
 
     /// <summary>
+    /// 停止全部进程型插件的调用次数
+    /// </summary>
+    private int _stopAllCalls;
+
+    /// <summary>
+    /// 停止全部进程型插件的调用次数
+    /// </summary>
+    internal int StopAllCallCount => Volatile.Read(ref _stopAllCalls);
+
+    /// <summary>
     /// 管理槽与根槽的进程条目索引
     /// </summary>
     private readonly Dictionary<FurionPluginMountSlot, FurionExternalProcessEntry> _slotEntries = [];
@@ -150,7 +160,7 @@ internal sealed partial class FurionExternalProcessHost(
         var committed = false;
         try
         {
-            FurionProcessTree.AssignChild(child, entry, logger);
+            await FurionProcessTree.AssignChildAsync(child, entry, logger, cancellationToken).ConfigureAwait(false);
 
             lock (_entriesSync)
             {
@@ -494,6 +504,7 @@ internal sealed partial class FurionExternalProcessHost(
     /// <param name="cancellationToken">取消令牌</param>
     public async Task StopAllAsync(CancellationToken cancellationToken)
     {
+        _ = Interlocked.Increment(ref _stopAllCalls);
         string[] pluginIds;
         lock (_entriesSync)
         {

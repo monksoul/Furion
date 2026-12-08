@@ -1,4 +1,10 @@
 #nullable enable
+Furion.FurionSecurityOptions
+Furion.FurionSecurityOptions.FurionSecurityOptions() -> void
+Furion.FurionSecurityOptions.RequirePluginAuthorization.get -> bool
+Furion.FurionSecurityOptions.RequirePluginAuthorization.set -> void
+Furion.FurionOptions.Security.get -> Furion.FurionSecurityOptions!
+Furion.FurionOptions.Security.set -> void
 Furion.Configuration.FurionConfigurationEntry.<Clone>$() -> Furion.Configuration.FurionConfigurationEntry!
 Furion.Configuration.FurionConfigurationEntry.Deconstruct(out string! Key, out string? Value, out bool IsSecret, out bool IsConfigured, out bool IsOverridden, out string! Provider, out string! Origin) -> void
 Furion.Configuration.FurionConfigurationEntry.Equals(Furion.Configuration.FurionConfigurationEntry? other) -> bool
@@ -352,7 +358,7 @@ Furion.Diagnostics.FurionLogRecord.<Clone>$() -> Furion.Diagnostics.FurionLogRec
 Furion.Diagnostics.FurionLogRecord.Category.get -> string!
 Furion.Diagnostics.FurionLogRecord.Equals(Furion.Diagnostics.FurionLogRecord? other) -> bool
 Furion.Diagnostics.FurionLogRecord.ExceptionText.get -> string?
-Furion.Diagnostics.FurionLogRecord.FurionLogRecord(System.Guid logId, System.DateTimeOffset timestampUtc, Microsoft.Extensions.Logging.LogLevel level, string! message, string! category, string? exceptionText, string? pluginId = null) -> void
+Furion.Diagnostics.FurionLogRecord.FurionLogRecord(System.Guid logId, System.DateTimeOffset timestampUtc, Microsoft.Extensions.Logging.LogLevel level, string! message, string! category, string? exceptionText, string? pluginId = null, System.Collections.Generic.IReadOnlyDictionary<string!, string?>? properties = null) -> void
 Furion.Diagnostics.FurionLogRecord.Level.get -> Microsoft.Extensions.Logging.LogLevel
 Furion.Diagnostics.FurionLogRecord.LogId.get -> System.Guid
 Furion.Diagnostics.FurionLogRecord.Message.get -> string!
@@ -1375,9 +1381,7 @@ Furion.Web.PluginCall.IFurionPluginEndpointClient
 Furion.Web.PluginCall.IFurionPluginEndpointClient.GetClient(string! targetPluginId) -> System.Net.Http.HttpClient!
 Furion.Web.FurionLinkBoundary
 static Furion.Web.FurionLinkBoundary.HostRoot(string! path) -> string!
-const Furion.Web.FurionLinkBoundary.HostRootScheme = "furion-host:" -> string!
 static Furion.Web.FurionLinkBoundary.Plugin(string! pluginId, string! path) -> string!
-const Furion.Web.FurionLinkBoundary.PluginScheme = "furion-plugin:" -> string!
 Furion.Web.Responses.FurionResourceDenial
 Furion.Web.Responses.FurionResourceDenial.<Clone>$() -> Furion.Web.Responses.FurionResourceDenial!
 Furion.Web.Responses.FurionResourceDenial.Equals(Furion.Web.Responses.FurionResourceDenial? other) -> bool
@@ -1495,6 +1499,7 @@ static Furion.Plugins.Registry.FurionPluginOperationException.ActivationQuaranti
 static Furion.Plugins.Registry.FurionPluginOperationException.AdminMountOccupied(string! pluginId) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.AssemblyLoadFailed(string! pluginId, string! fileName) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.BrainNotRemovable() -> Furion.Plugins.Registry.FurionPluginOperationException!
+static Furion.Plugins.Registry.FurionPluginOperationException.AdministrationReentrant() -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.ChangeGateBusy(System.TimeSpan timeout) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.ControllerAuthorizationPolicyMissing(string! pluginId, string! controllerName, string! actionName, string! policy) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.CrossPluginAmbiguous(System.Type! serviceType, string![]! providerPluginIds) -> Furion.Plugins.Registry.FurionPluginOperationException!
@@ -1613,3 +1618,4 @@ const Furion.FurionDefaults.BrainStartupRefusedCode = "brain.startup_refused_uns
 const Furion.FurionDefaults.PluginContractIncompatibleCode = "plugin.contract_incompatible" -> string!
 const Furion.FurionDefaults.PluginContractMissingCode = "plugin.contract_missing" -> string!
 const Furion.FurionDefaults.PluginStoreUnreadableCode = "plugin.store_unreadable" -> string!
+Furion.Diagnostics.FurionLogRecord.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>?

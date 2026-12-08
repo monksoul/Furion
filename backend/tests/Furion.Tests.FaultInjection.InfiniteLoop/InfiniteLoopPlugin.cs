@@ -19,7 +19,7 @@ public sealed class InfiniteLoopPlugin : IFurionPlugin
     /// <inheritdoc />
     public Task StartAsync(IFurionPluginContext context, CancellationToken cancellationToken = default)
     {
-        while (true)
+        while (true) // furion-wait-discipline-ignore: 故障注入载荷刻意死循环 | 为何有界: 由测试限时取消与进程终止兜底
         {
             Thread.SpinWait(100000);
         }

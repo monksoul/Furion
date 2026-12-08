@@ -43,5 +43,13 @@ public enum FurionAuthAuditOutcome
     /// <remarks>
     /// 重放后用户全部刷新令牌吊销。
     /// </remarks>
-    RefreshTokenReuse = 5
+    RefreshTokenReuse = 5,
+
+    /// <summary>
+    /// 已消耗的刷新令牌在宽限期内被另一个客户端重放
+    /// </summary>
+    /// <remarks>
+    /// 宽限期内的跨客户端重放同样吊销用户全部刷新令牌。
+    /// </remarks>
+    RefreshTokenReuseFromOtherClient = 6
 }

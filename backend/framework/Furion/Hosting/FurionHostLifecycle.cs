@@ -111,11 +111,6 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     private int _stopping;
 
     /// <summary>
-    /// 退出回调是否已登记
-    /// </summary>
-    private int _exitRegistered;
-
-    /// <summary>
     /// 初始化宿主受管生命周期实现
     /// </summary>
     /// <param name="lifetime">宿主应用生命周期</param>
@@ -200,11 +195,6 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
         if (_processControl.StopDelay > TimeSpan.Zero)
         {
             await Task.Delay(_processControl.StopDelay, _timeProvider).ConfigureAwait(false);
-        }
-
-        if (Interlocked.Exchange(ref _exitRegistered, 1) == 0)
-        {
-            _lifetime.ApplicationStopped.Register(() => _processControl.Exit(0));
         }
 
         _lifetime.StopApplication();

@@ -76,7 +76,7 @@ public sealed class FurionPluginGateCoordinatorTests
             return 1;
         }, cancellationToken);
 
-        await Assert.That(captured).IsTypeOf<FurionPluginGateReentrancyException>();
+        await Assert.That(captured).IsTypeOf<FurionPluginOperationException>();
         await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue()
             .Because($"Nested management calls inside an HTTP request must fail fast but took {elapsed}.");
     }
@@ -135,7 +135,7 @@ public sealed class FurionPluginGateCoordinatorTests
         try
         {
             await Assert.That(() => gate.RunExclusiveAsync(() => Task.FromResult(2), cancellationToken))
-                .ThrowsExactly<FurionPluginGateReentrancyException>();
+                .ThrowsExactly<FurionPluginOperationException>();
 
             await Assert.That(gate.IsHeld).IsTrue()
                 .Because("a rejected reentrant call must not clear the outer held flag.");
@@ -143,6 +143,51 @@ public sealed class FurionPluginGateCoordinatorTests
         finally
         {
             heldFlag.Value = false;
+        }
+    }
+
+    /// <summary>
+    /// 验证暂停恢复重新取得变更锁时的等待有上限
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Pause_ResumeWaitsBounded(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance, changeGateWaitTimeout: TimeSpan.FromMilliseconds(300));
+        var heldField = (AsyncLocal<bool>)typeof(FurionPluginGateCoordinator)
+            .GetField("_gateHeld", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(gate)!;
+        var semaphore = (SemaphoreSlim)typeof(FurionPluginGateCoordinator)
+            .GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(gate)!;
+        heldField.Value = true;
+        try
+        {
+            await semaphore.WaitAsync(cancellationToken);
+            var pause = await gate.PauseAsync(cancellationToken);
+            await semaphore.WaitAsync(cancellationToken);
+            try
+            {
+                var started = Stopwatch.GetTimestamp();
+                var exception = (await Assert.That(async () => await pause.DisposeAsync())
+                    .ThrowsExactly<FurionPluginOperationException>())!;
+                var elapsed = Stopwatch.GetElapsedTime(started);
+
+                await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginChangeGateBusyCode);
+                await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue()
+                    .Because($"resuming a paused gate must not wait forever, but took {elapsed}.");
+            }
+            finally
+            {
+                _ = semaphore.Release();
+            }
+
+            heldField.Value = false;
+            await gate.RunExclusiveAsync(() => Task.FromResult(1), cancellationToken);
+        }
+        finally
+        {
+            heldField.Value = false;
         }
     }
 
@@ -169,7 +214,7 @@ public sealed class FurionPluginGateCoordinatorTests
 
         await Assert.That(() => gate.RunExclusiveAsync(
             () => gate.RunExclusiveAsync(() => Task.FromResult(1), cancellationToken),
-            cancellationToken)).ThrowsExactly<FurionPluginGateReentrancyException>();
+            cancellationToken)).ThrowsExactly<FurionPluginOperationException>();
     }
 
     /// <summary>
@@ -197,7 +242,7 @@ public sealed class FurionPluginGateCoordinatorTests
             TimeProvider.System,
             cancellationToken);
 
-        await Assert.That(captured).IsTypeOf<FurionPluginGateReentrancyException>();
+        await Assert.That(captured).IsTypeOf<FurionPluginOperationException>();
         await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue().Because($"Reentrancy must fail fast but took {elapsed}.");
     }
 

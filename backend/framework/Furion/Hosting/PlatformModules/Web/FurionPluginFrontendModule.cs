@@ -4,8 +4,8 @@
 
 using Furion.Plugins.Registry;
 using Furion.Web.Frontend;
-using System.Net.Http.Headers;
 using HeaderNames = Microsoft.Net.Http.Headers.HeaderNames;
+using System.Net.Http.Headers;
 
 namespace Furion.Hosting.PlatformModules;
 

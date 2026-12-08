@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Registry;
+
 namespace Furion.Plugins.Scope;
 
 /// <summary>
@@ -10,12 +12,13 @@ namespace Furion.Plugins.Scope;
 /// <remarks>
 /// 复数服务返回宿主实例在前、插件实例在后的合并数组。
 /// 插件服务随请求结束释放。
-/// 插件代码解析单个宿主控制面服务得到空，宿主自身解析不受影响。
+/// 插件代码解析单个宿主控制面服务或别的插件的管理面契约得到空，宿主自身解析不受影响。
 /// </remarks>
 /// <param name="host">本次请求的宿主作用域服务提供器</param>
 /// <param name="registry">动态服务注册表</param>
 /// <param name="scopeFactory">桥接作用域工厂，默认空，为空时按注册表创建</param>
-internal sealed class FurionRequestServiceProvider(IServiceProvider host, FurionDynamicServiceRegistry registry, Func<IServiceProvider, IServiceScope>? scopeFactory = null) : IServiceProvider, IKeyedServiceProvider, IServiceProviderIsService, IServiceProviderIsKeyedService, IDisposable, IAsyncDisposable
+/// <param name="isProtectedAdministrationContract">判断管理面契约对消费者是否受保护，默认空时不做这项检查</param>
+internal sealed class FurionRequestServiceProvider(IServiceProvider host, FurionDynamicServiceRegistry registry, Func<IServiceProvider, IServiceScope>? scopeFactory = null, Func<string?, Type, bool>? isProtectedAdministrationContract = null) : IServiceProvider, IKeyedServiceProvider, IServiceProviderIsService, IServiceProviderIsKeyedService, IDisposable, IAsyncDisposable
 {
     /// <summary>
     /// 纯宿主请求作用域
@@ -81,7 +84,21 @@ internal sealed class FurionRequestServiceProvider(IServiceProvider host, Furion
             return resolved;
         }
 
-        return HasPluginRegistration(serviceType) ? AcquireScope().ServiceProvider.GetService(serviceType) : null;
+        if (!HasPluginRegistration(serviceType))
+        {
+            return null;
+        }
+
+        if (registry.FindSingletonHostScopedOwner(serviceType) is { } owner)
+        {
+            throw FurionPluginOperationException.ActivationFailed(
+                owner,
+                FurionDefaults.WatchdogActivationPhase,
+                serviceType.FullName ?? serviceType.Name,
+                new InvalidOperationException("A plugin singleton cannot capture a host scoped service."));
+        }
+
+        return AcquireScope().ServiceProvider.GetService(serviceType);
     }
 
     /// <summary>
@@ -312,13 +329,32 @@ internal sealed class FurionRequestServiceProvider(IServiceProvider host, Furion
     /// 判断是否在插件代码执行期拒绝解析
     /// </summary>
     /// <remarks>
-    /// 只在插件代码执行期拒绝宿主控制面服务，宿主自身解析照常。
+    /// 只在插件代码执行期拒绝宿主控制面服务与别的插件的管理面契约，宿主自身解析照常。
     /// </remarks>
     /// <param name="serviceType">服务类型</param>
     /// <returns>拒绝解析时为真</returns>
-    private static bool IsDeniedInPluginCode(Type serviceType) =>
-        FurionPluginCallbackContext.IsActive
-        && FurionHostSurfaceBoundary.ControlSurfaceServiceTypes.Contains(serviceType);
+    private bool IsDeniedInPluginCode(Type serviceType)
+    {
+        if (!FurionPluginCallbackContext.IsActive)
+        {
+            return false;
+        }
+
+        if (FurionHostSurfaceBoundary.ControlSurfaceServiceTypes.Contains(serviceType))
+        {
+            return true;
+        }
+
+        if (isProtectedAdministrationContract is null)
+        {
+            return false;
+        }
+
+        var itemType = serviceType.IsGenericType && serviceType.GetGenericTypeDefinition() == typeof(IEnumerable<>)
+            ? serviceType.GetGenericArguments()[0]
+            : serviceType;
+        return isProtectedAdministrationContract(FurionAmbientPluginContext.GetPluginId(), itemType);
+    }
 
     /// <summary>
     /// 同步释放作用域

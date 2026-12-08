@@ -107,6 +107,33 @@ internal sealed class FurionRootMountFallback
 
         FurionFrontendSecurityHeaders.Apply(context.Response);
         context.Response.ContentType = "text/html; charset=utf-8";
+        var baseHref = (context.Request.PathBase.Value ?? string.Empty).TrimEnd('/') + "/";
+        try
+        {
+            using var stream = entry.CreateReadStream();
+            using var memory = new MemoryStream();
+            stream.CopyTo(memory);
+            if (memory.Length is > 0 and <= FurionHtmlBaseInjector.MaxHtmlBytes)
+            {
+                var html = Encoding.UTF8.GetString(memory.GetBuffer(), 0, (int)memory.Length);
+                var injected = FurionHtmlBaseInjector.Inject(html, baseHref);
+                if (!ReferenceEquals(injected, html))
+                {
+                    var bytes = Encoding.UTF8.GetBytes(injected);
+                    context.Response.ContentLength = bytes.Length;
+                    if (context.Request.Method != HttpMethods.Head)
+                    {
+                        await context.Response.Body.WriteAsync(bytes, context.RequestAborted).ConfigureAwait(false);
+                    }
+
+                    return;
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+
         await context.Response.SendFileAsync(entry, context.RequestAborted).ConfigureAwait(false);
     }
 }

@@ -96,6 +96,35 @@ public sealed class PluginsControllerTests
     }
 
     /// <summary>
+    /// 验证禁用插件不返回公开地址与图标地址
+    /// </summary>
+    [Test]
+    public async Task AdminSurface_DisabledPlugin_PublicPathIsNull()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "disabled-demo",
+            Name = "Disabled Demo",
+            Version = "1.0.0",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" }
+        };
+        var record = MakeRecord("disabled-demo", manifest, FurionPluginState.Disabled);
+        var controller = new PluginsController(
+            new StubPluginAdministration { RunningRecords = [record] },
+            new StubManifestLocalizer(),
+            new StubHttpContextAccessor { HttpContext = new DefaultHttpContext() });
+
+        var result = controller.List();
+
+        var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginListResult>())!;
+        await Assert.That(body.Items).HasSingleItem();
+        await Assert.That(body.Items[0].PublicPath).IsNull()
+            .Because("a disabled plugin has no public mount address.");
+        await Assert.That(body.Items[0].IconUrl).IsNull()
+            .Because("a disabled plugin's frontend assets are not served.");
+    }
+
+    /// <summary>
     /// 验证列表按 <c>Accept-Language</c> 解析本地化清单
     /// </summary>
     [Test]
@@ -512,7 +541,7 @@ public sealed class PluginsControllerTests
         var administration = new StubPluginAdministration { RunningRecords = [record], UninstallRecords = [record] };
         var controller = new PluginsController(administration, new StubManifestLocalizer(), new StubHttpContextAccessor());
 
-        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, cancellationToken, removeData: false);
+        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, removeData: false, cancellationToken);
 
         await Assert.That(administration.LastUninstallOptions).IsNotNull();
         await Assert.That(administration.LastUninstallOptions!.RemoveData).IsFalse();
@@ -547,7 +576,7 @@ public sealed class PluginsControllerTests
             new StubManifestLocalizer(),
             new StubHttpContextAccessor());
 
-        var result = await controller.Uninstall("demo-plugin", false, cancellationToken);
+        var result = await controller.Uninstall("demo-plugin", false, cancellationToken: cancellationToken);
 
         var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxOperationResult>())!;
         await Assert.That(body.State).IsEqualTo("uninstalling");

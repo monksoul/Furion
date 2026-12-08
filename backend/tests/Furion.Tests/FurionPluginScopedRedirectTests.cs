@@ -3,11 +3,11 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Loading;
+using Furion.Plugins.Registry;
+using Furion.Plugins.Runtime;
 using Furion.Web;
 using Furion.Web.Endpoints;
 using Furion.Web.Pipeline;
-using Furion.Plugins.Registry;
-using Furion.Plugins.Runtime;
 using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Runtime.Loader;

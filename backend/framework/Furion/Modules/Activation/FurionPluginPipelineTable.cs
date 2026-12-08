@@ -36,7 +36,7 @@ internal sealed class FurionPluginPipelineTable
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentNullException.ThrowIfNull(components);
         var prefix = BuildPrefix(mount, pluginId, routePrefix);
-        _entries[prefix] = new Entry(pluginId, prefix, components);
+        _entries[prefix] = new Entry(pluginId, prefix, routePrefix, components);
     }
 
     /// <summary>
@@ -106,8 +106,9 @@ internal sealed class FurionPluginPipelineTable
     /// </summary>
     /// <param name="pluginId">插件标识</param>
     /// <param name="prefix">插件公开前缀，根前端槽为空串</param>
+    /// <param name="routePrefix">统一路由前缀</param>
     /// <param name="components">中间件组件</param>
-    internal sealed class Entry(string pluginId, string prefix, IReadOnlyList<Func<RequestDelegate, RequestDelegate>> components)
+    internal sealed class Entry(string pluginId, string prefix, string routePrefix, IReadOnlyList<Func<RequestDelegate, RequestDelegate>> components)
     {
         /// <summary>
         /// 编译后的插件请求分支
@@ -126,6 +127,14 @@ internal sealed class FurionPluginPipelineTable
         /// 带前导斜杠，根前端槽为空串。
         /// </remarks>
         public string Prefix { get; } = prefix;
+
+        /// <summary>
+        /// 统一路由前缀
+        /// </summary>
+        /// <remarks>
+        /// 自定义前缀时跨插件链接按本值拼接。
+        /// </remarks>
+        public string RoutePrefix { get; } = routePrefix;
 
         /// <summary>
         /// 取编译后的插件请求分支

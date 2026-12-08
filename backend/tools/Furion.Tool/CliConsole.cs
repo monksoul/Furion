@@ -85,8 +85,13 @@ internal static class CliAmbient
 /// <param name="Remediation">修复建议，为空时人类输出不打印</param>
 /// <param name="RemediationCommand">修复命令建议，默认空</param>
 /// <param name="RemediationSnippet">修复片段建议，默认空</param>
+/// <param name="Detail">宿主返回的稳定英文原因，默认空</param>
+/// <param name="TraceId">宿主返回的追踪标识，默认空</param>
+/// <param name="State">宿主返回的状态片段，默认空</param>
+/// <param name="Details">宿主返回的扩展细节，默认空</param>
 internal sealed record CliFailure(string Code, string Message, string? Remediation,
-    string? RemediationCommand = null, string? RemediationSnippet = null);
+    string? RemediationCommand = null, string? RemediationSnippet = null,
+    string? Detail = null, string? TraceId = null, string? State = null, JsonElement? Details = null);
 
 /// <summary>
 /// 人类可读和机器可读输出的出口
@@ -101,7 +106,7 @@ internal static class CliOutput
     /// </remarks>
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
-        WriteIndented = true,
+        WriteIndented = false,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
@@ -277,7 +282,11 @@ internal static class CliOutput
                     failure.Message,
                     failure.Remediation,
                     failure.RemediationCommand,
-                    failure.RemediationSnippet
+                    failure.RemediationSnippet,
+                    failure.Detail,
+                    failure.TraceId,
+                    failure.State,
+                    failure.Details
                 }
             };
             Console.Error.WriteLine(JsonSerializer.Serialize(payload, JsonOptions));

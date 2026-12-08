@@ -79,6 +79,13 @@ internal sealed class FurionIdentityException : FurionException
         new("user.last_enabled_guard", "At least one enabled user must remain.", FurionResourceDenial.Forbidden("isEnabled"));
 
     /// <summary>
+    /// 创建「必须保留至少一个管理员」业务异常
+    /// </summary>
+    /// <returns>身份域业务异常</returns>
+    public static FurionIdentityException LastAdminGuard() =>
+        new("user.last_admin_guard", "At least one enabled administrator must remain.", FurionResourceDenial.Forbidden("roleIds"));
+
+    /// <summary>
     /// 不能删除自身
     /// </summary>
     /// <returns>身份域业务异常</returns>

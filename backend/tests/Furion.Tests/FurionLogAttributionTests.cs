@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime.ExternalProcess;
+
 namespace Furion.Tests;
 
 /// <summary>
@@ -66,6 +68,26 @@ public sealed class FurionLogAttributionTests
 
         var record = await WaitForRecordAsync(buffer, "background log");
         await Assert.That(record.PluginId).IsEqualTo("background-plugin");
+    }
+
+    /// <summary>
+    /// 验证进程插件转发的日志归属到这个插件
+    /// </summary>
+    [Test]
+    public async Task ExternalProcessForwardedLog_IsAttributedToPlugin()
+    {
+        var buffer = new FurionLogBuffer(16);
+        using var provider = new FurionBufferLoggerProvider(buffer);
+        using var factory = LoggerFactory.Create(builder => builder.AddProvider(provider));
+        using var forwarder = new FurionExternalProcessLogForwarder("demo", factory, TimeProvider.System);
+
+        forwarder.Write("plain stdout", isError: false);
+        forwarder.Flush();
+
+        var record = await WaitForRecordAsync(buffer, "plain stdout");
+        await Assert.That(record.PluginId).IsEqualTo("demo")
+            .Because("a forwarded external-process log must be attributed to its plugin through the shared category prefix.");
+        await Assert.That(record.Category).IsEqualTo("Furion.Plugin.demo.Output");
     }
 
     /// <summary>

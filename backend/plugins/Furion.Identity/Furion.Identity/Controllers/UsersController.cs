@@ -9,6 +9,8 @@ using Furion.Tenancy;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Security.Claims;
 
 namespace Furion.Identity.Controllers;
@@ -27,6 +29,9 @@ namespace Furion.Identity.Controllers;
 /// <param name="administration">用户角色分配写面</param>
 /// <param name="roles">角色存储</param>
 /// <param name="tenant">当前租户</param>
+/// <param name="audit">登录审计存储，默认空时不写管理审计</param>
+/// <param name="timeProvider">时钟，默认空时用系统时钟</param>
+/// <param name="logger">日志记录器，默认空时不记录审计失败</param>
 [FurionController]
 [Route("users")]
 [FurionPermission(FurionIdentityPermissions.ViewUsers, "View users")]
@@ -37,7 +42,10 @@ public sealed class UsersController(
     IFurionUserDirectory directory,
     IFurionUserDirectoryAdministration administration,
     IFurionRoleStore roles,
-    IFurionTenant tenant)
+    IFurionTenant tenant,
+    IFurionAuthAuditStore? audit = null,
+    TimeProvider? timeProvider = null,
+    ILogger<UsersController>? logger = null)
 {
     /// <summary>
     /// 单页最大行数
@@ -84,6 +92,7 @@ public sealed class UsersController(
             request.Password,
             TenantScope,
             cancellationToken).ConfigureAwait(false);
+        await RecordAuditAsync("user.create", id, cancellationToken).ConfigureAwait(false);
         return new OkObjectResult(id);
     }
 
@@ -138,6 +147,7 @@ public sealed class UsersController(
             return new NotFoundResult();
         }
 
+        await RecordAuditAsync("user.update", id, cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }
 
@@ -158,9 +168,13 @@ public sealed class UsersController(
             throw FurionIdentityException.CannotDeleteSelf();
         }
 
-        return await accounts.DeleteAsync(id, TenantScope, cancellationToken).ConfigureAwait(false)
-            ? new NoContentResult()
-            : new NotFoundResult();
+        if (!await accounts.DeleteAsync(id, TenantScope, cancellationToken).ConfigureAwait(false))
+        {
+            return new NotFoundResult();
+        }
+
+        await RecordAuditAsync("user.delete", id, cancellationToken).ConfigureAwait(false);
+        return new NoContentResult();
     }
 
     /// <summary>
@@ -207,8 +221,32 @@ public sealed class UsersController(
         await EnsureTargetWithinCallerAsync(id, cancellationToken).ConfigureAwait(false);
         await EnsureRoleAssignmentAllowedAsync(roleIds, cancellationToken).ConfigureAwait(false);
         var assigned = await administration.AssignUserRolesAsync(id, tenant.TenantId, roleIds, cancellationToken).ConfigureAwait(false);
-        return assigned ? new NoContentResult() : new NotFoundResult();
+        if (!assigned)
+        {
+            return new NotFoundResult();
+        }
+
+        await RecordAuditAsync("user.assign-roles", id, cancellationToken).ConfigureAwait(false);
+        return new NoContentResult();
     }
+
+    /// <summary>
+    /// 记录一条用户管理写操作审计
+    /// </summary>
+    /// <param name="action">动作名</param>
+    /// <param name="targetUserId">目标用户标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    private Task RecordAuditAsync(string action, int targetUserId, CancellationToken cancellationToken) =>
+        FurionIdentityAdministrationAudit.RecordAsync(
+            audit,
+            httpContextAccessor.HttpContext,
+            tenant,
+            timeProvider,
+            logger,
+            action,
+            "user",
+            targetUserId.ToString(CultureInfo.InvariantCulture),
+            cancellationToken);
 
     /// <summary>
     /// 管理员重置用户口令
@@ -226,9 +264,13 @@ public sealed class UsersController(
     public async Task<IActionResult> ResetPassword(int id, [FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
     {
         await EnsureTargetWithinCallerAsync(id, cancellationToken).ConfigureAwait(false);
-        return await accounts.ResetPasswordAsync(id, TenantScope, request.NewPassword, cancellationToken).ConfigureAwait(false)
-            ? new NoContentResult()
-            : new NotFoundResult();
+        if (!await accounts.ResetPasswordAsync(id, TenantScope, request.NewPassword, cancellationToken).ConfigureAwait(false))
+        {
+            return new NotFoundResult();
+        }
+
+        await RecordAuditAsync("user.reset-password", id, cancellationToken).ConfigureAwait(false);
+        return new NoContentResult();
     }
 
     /// <summary>

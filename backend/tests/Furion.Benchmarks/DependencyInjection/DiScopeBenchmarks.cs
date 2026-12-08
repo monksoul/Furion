@@ -3,6 +3,8 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using BenchmarkDotNet.Attributes;
+using Furion.Benchmarks.Runtime;
+using Furion.Plugins.Scope;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Furion.Benchmarks.DependencyInjection;
@@ -24,7 +26,12 @@ public class DiScopeBenchmarks
     private IServiceProvider _root = default!;
 
     /// <summary>
-    /// 建立含单例、作用域与瞬态服务的容器
+    /// 插件动态服务注册表
+    /// </summary>
+    private FurionDynamicServiceRegistry _furion = default!;
+
+    /// <summary>
+    /// 建立含单例、作用域与瞬态服务的容器，同时准备 Furion 插件容器
     /// </summary>
     [GlobalSetup]
     public void Setup()
@@ -35,6 +42,10 @@ public class DiScopeBenchmarks
         services.AddScoped<ScopedGreeter>();
         services.AddTransient<TransientSuffix>();
         _root = services.BuildServiceProvider();
+
+        _furion = new FurionDynamicServiceRegistry(_root);
+        _furion.Register("bench-plugin", ServiceDescriptor.Singleton<IBenchScopeMarker, BenchScopeMarker>());
+        _ = _furion.GetPluginProvider("bench-plugin");
     }
 
     /// <summary>
@@ -57,10 +68,21 @@ public class DiScopeBenchmarks
     public string ResolveSingletonOnly() => _root.GetRequiredService<SingletonGreeter>().Greet();
 
     /// <summary>
+    /// 从 Furion 插件容器解析已登记服务
+    /// </summary>
+    /// <returns>服务实例</returns>
+    [Benchmark]
+    public object? ResolveFurionPluginService() => _furion.GetPluginService("bench-plugin", typeof(IBenchScopeMarker));
+
+    /// <summary>
     /// 基准结束后释放根容器
     /// </summary>
     [GlobalCleanup]
-    public void Cleanup() => (_root as IDisposable)?.Dispose();
+    public void Cleanup()
+    {
+        _furion.RemovePlugin("bench-plugin");
+        (_root as IDisposable)?.Dispose();
+    }
 
     /// <summary>
     /// 单例假问候服务，每次返回固定问候语

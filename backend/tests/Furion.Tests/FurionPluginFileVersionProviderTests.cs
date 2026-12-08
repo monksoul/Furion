@@ -18,6 +18,33 @@ namespace Furion.Tests;
 public sealed class FurionPluginFileVersionProviderTests
 {
     /// <summary>
+    /// 验证宿主以实例登记原生文件版本提供器时启动仍成功
+    /// </summary>
+    [Test]
+    public async Task InstanceRegisteredFileVersionProvider_IsWrappedOnStartup()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddSingleton<IFileVersionProvider>(new FixedFileVersionProvider());
+        builder.AddFurion();
+        await using var app = builder.Build();
+
+        var provider = app.Services.GetRequiredService<IFileVersionProvider>();
+
+        await Assert.That(provider).IsTypeOf<FurionPluginFileVersionProvider>();
+        await Assert.That(provider.AddFileVersionToPath(default, "/native.txt")).IsEqualTo("native.txt")
+            .Because("the plugin wrapper must delegate host paths to the instance-registered native provider.");
+    }
+
+    /// <summary>
+    /// 固定返回原路径的原生文件版本提供器
+    /// </summary>
+    private sealed class FixedFileVersionProvider : IFileVersionProvider
+    {
+        /// <inheritdoc />
+        public string AddFileVersionToPath(PathString requestPathBase, string path) => path.TrimStart('/');
+    }
+
+    /// <summary>
     /// 验证插件前缀内存在的资产补内容版本
     /// </summary>
     [Test]

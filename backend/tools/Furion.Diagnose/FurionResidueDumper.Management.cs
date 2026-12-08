@@ -44,12 +44,24 @@ internal static partial class FurionResidueDumper
 
         var residueRead = await client.TryReadJsonAsync(ResidueEndpoint, cancellationToken: cancellationToken, handle: document =>
         {
-            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                AddResidueCategory(findings, root, "leaks", FurionDiagnoseCodes.ResidueLeakSuspected, FurionDiagnosticSeverity.Error,
+                    "still has a live load context", "Restart the host to release its load contexts, then rerun diagnosis; keep the dump to inspect the GC root chains.");
+                AddResidueCategory(findings, root, "unknown", FurionDiagnoseCodes.Inconclusive, FurionDiagnosticSeverity.Info,
+                    "has a load context with an unknown owner", "Rerun with --plugin-id <id> when the owning plugin is known; inspect the dump if the residue persists.");
+                AddResidueCategory(findings, root, "staleBackup", FurionDiagnoseCodes.PendingRestart, FurionDiagnosticSeverity.Warning,
+                    "left a stale backup after upgrade", "Restart the host to flush the backup, then rerun diagnosis.");
+                return;
+            }
+
+            if (root.ValueKind != JsonValueKind.Array)
             {
                 return;
             }
 
-            foreach (var row in document.RootElement.EnumerateArray())
+            foreach (var row in root.EnumerateArray())
             {
                 var target = row.TryGetProperty("pluginId", out var pluginIdNode) ? pluginIdNode.GetString() ?? string.Empty : string.Empty;
                 var status = row.TryGetProperty("status", out var statusNode) ? statusNode.GetString() : null;
@@ -78,12 +90,24 @@ internal static partial class FurionResidueDumper
 
         var pendingRead = await client.TryReadJsonAsync(PendingRestartsEndpoint, cancellationToken: cancellationToken, handle: document =>
         {
-            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                AddResidueCategory(findings, root, "leaks", FurionDiagnoseCodes.ResidueLeakSuspected, FurionDiagnosticSeverity.Error,
+                    "still has a live load context", "Restart the host to release its load contexts, then rerun diagnosis; keep the dump to inspect the GC root chains.");
+                AddResidueCategory(findings, root, "unknown", FurionDiagnoseCodes.Inconclusive, FurionDiagnosticSeverity.Info,
+                    "has a load context with an unknown owner", "Rerun with --plugin-id <id> when the owning plugin is known; inspect the dump if the residue persists.");
+                AddResidueCategory(findings, root, "staleBackup", FurionDiagnoseCodes.PendingRestart, FurionDiagnosticSeverity.Warning,
+                    "left a stale backup after upgrade", "Restart the host to flush the backup, then rerun diagnosis.");
+                return;
+            }
+
+            if (root.ValueKind != JsonValueKind.Array)
             {
                 return;
             }
 
-            foreach (var row in document.RootElement.EnumerateArray())
+            foreach (var row in root.EnumerateArray())
             {
                 var target = row.TryGetProperty("pluginId", out var pluginIdNode) ? pluginIdNode.GetString() ?? string.Empty : string.Empty;
                 var reason = row.TryGetProperty("reason", out var reasonNode) ? reasonNode.GetString() : null;
@@ -179,6 +203,34 @@ internal static partial class FurionResidueDumper
         }
 
         return findings;
+    }
+
+    /// <summary>
+    /// 登记管理面残留分类发现
+    /// </summary>
+    /// <param name="findings">诊断发现集合</param>
+    /// <param name="root">残留报告根对象</param>
+    /// <param name="property">分类字段名</param>
+    /// <param name="code">发现码</param>
+    /// <param name="severity">严重级</param>
+    /// <param name="summary">命中原因短语</param>
+    /// <param name="remediation">修复建议</param>
+    private static void AddResidueCategory(List<FurionDiagnosticFinding> findings, JsonElement root, string property, string code,
+        FurionDiagnosticSeverity severity, string summary, string remediation)
+    {
+        if (!root.TryGetProperty(property, out var list) || list.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach (var row in list.EnumerateArray())
+        {
+            var target = row.ValueKind == JsonValueKind.String
+                ? row.GetString() ?? string.Empty
+                : row.TryGetProperty("pluginId", out var pluginIdNode) ? pluginIdNode.GetString() ?? string.Empty : string.Empty;
+            findings.Add(new FurionDiagnosticFinding(code, severity, target,
+                "Plugin " + target + " " + summary + ".", remediation));
+        }
     }
 
     /// <summary>

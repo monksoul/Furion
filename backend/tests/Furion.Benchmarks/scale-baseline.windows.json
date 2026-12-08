@@ -1,32 +1,32 @@
 {
-  "CapturedAt": "2026-11-21",
-  "Source": "Windows 10.0.26300 X64, AMD Ryzen 7 7840U, .NET 11.0.100, 运行时 11.0.0, Release；2026-11-21 重新采集",
+  "CapturedAt": "2026-12-07",
+  "Source": "Microsoft Windows 10.0.26300 X64/X64, .NET 11.0.0, 16 CPU",
   "ToleranceFactor": 3,
   "Scenarios": {
     "event-bus": {
-      "ElapsedSeconds": 1.0186658,
-      "OperationsPerSecond": 29450.286835977022,
-      "AllocatedBytes": 468309688,
-      "ResidentBytes": 3242952,
-      "Gen2": 1
+      "ElapsedSeconds": 1.3205724,
+      "OperationsPerSecond": 22717.42162716713,
+      "AllocatedBytes": 67376912,
+      "ResidentBytes": 3248432,
+      "Gen2": 0
     },
     "request-tracker": {
-      "ElapsedSeconds": 0.0827211,
-      "OperationsPerSecond": 1208881.409942566,
-      "AllocatedBytes": 25322872,
+      "ElapsedSeconds": 0.1115383,
+      "OperationsPerSecond": 896553.0225940327,
+      "AllocatedBytes": 25323896,
       "ResidentBytes": 280,
       "Gen2": 0
     },
     "event-concurrency-latency": {
-      "ElapsedSeconds": 0.2427125,
-      "OperationsPerSecond": 82402.01884946182,
-      "AllocatedBytes": 296359384,
-      "ResidentBytes": 3881984,
+      "ElapsedSeconds": 0.3466348,
+      "OperationsPerSecond": 57697.61143428184,
+      "AllocatedBytes": 295394400,
+      "ResidentBytes": 3884032,
       "Gen2": 3,
-      "P99Ms": 1.6285
+      "P99Ms": 1.998
     },
     "idle-cpu": {
-      "ElapsedSeconds": 1.1154703,
+      "ElapsedSeconds": 1.1199016,
       "OperationsPerSecond": 0,
       "AllocatedBytes": 4376,
       "ResidentBytes": 320,
@@ -34,19 +34,19 @@
       "CpuPercent": 0
     },
     "alc-recycling": {
-      "ElapsedSeconds": 0.8510496,
-      "OperationsPerSecond": 11.750196463284867,
-      "AllocatedBytes": 127416,
+      "ElapsedSeconds": 0.3093134,
+      "OperationsPerSecond": 32.329669519652235,
+      "AllocatedBytes": 64920,
       "ResidentBytes": 0,
       "Gen2": 50
     },
     "fault-injection-tail": {
-      "ElapsedSeconds": 10.4494654,
-      "OperationsPerSecond": 313694.4211519185,
-      "AllocatedBytes": 25046537648,
-      "ResidentBytes": 26312784,
-      "Gen2": 1,
-      "P99Ms": 0.0202
+      "ElapsedSeconds": 10.454161,
+      "OperationsPerSecond": 331461.60653160024,
+      "AllocatedBytes": 26246016360,
+      "ResidentBytes": 27813736,
+      "Gen2": 2,
+      "P99Ms": 0.0212
     }
   }
 }

@@ -145,7 +145,8 @@ public sealed class FurionIdentityManagementTests
     /// <param name="db">数据库上下文</param>
     /// <param name="tenant">租户</param>
     /// <param name="httpContextAccessor">HTTP 上下文访问器，默认空</param>
-    private static RolesController CreateRolesController(FurionIdentityDbContext db, IFurionTenant tenant, IHttpContextAccessor? httpContextAccessor = null)
+    /// <param name="revoker">令牌吊销器，默认空表示不吊销</param>
+    private static RolesController CreateRolesController(FurionIdentityDbContext db, IFurionTenant tenant, IHttpContextAccessor? httpContextAccessor = null, IFurionTokenRevoker? revoker = null)
         => new(
             new RoleManager<FurionIdentityRole>(
                 new FurionIdentityRoleStore(db),
@@ -156,9 +157,22 @@ public sealed class FurionIdentityManagementTests
             new FurionIdentityRolePermissionService(db),
             new FurionIdentityRoleReader(db),
             new FakeScanner(),
-            new NoopRevoker(),
+            revoker ?? new NoopRevoker(),
             tenant,
-            httpContextAccessor ?? new MutableHttpContextAccessor());
+            httpContextAccessor ?? new MutableHttpContextAccessor(),
+            db);
+
+    /// <summary>
+    /// 总是失败的令牌吊销器
+    /// </summary>
+    private sealed class ThrowingRevoker : IFurionTokenRevoker
+    {
+        /// <inheritdoc />
+        public Task RevokeAllAsync(string userId, CancellationToken cancellationToken = default) => throw new InvalidOperationException("token revoke failed");
+
+        /// <inheritdoc />
+        public Task RevokeManyAsync(IReadOnlyCollection<string> userIds, CancellationToken cancellationToken = default) => throw new InvalidOperationException("token revoke failed");
+    }
 
     /// <summary>
     /// 不执行吊销的令牌吊销器
@@ -605,6 +619,123 @@ public sealed class FurionIdentityManagementTests
 
         await Assert.That(error.Code).IsEqualTo("role.assignment_escalation");
         await Assert.That(await db.UserRoles.AnyAsync(link => link.UserId == target.Id, cancellationToken)).IsTrue().Because("the higher-privileged target must keep its roles.");
+    }
+
+    /// <summary>
+    /// 验证删除角色后令牌吊销失败会回滚删除
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Delete_WhenTokenRevocationFails_KeepsRole(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var user = new FurionIdentityUser { Username = "role-member", DisplayName = "Role Member", PasswordHash = "x" };
+        var role = new FurionIdentityRole { Name = "rollback-role" };
+        db.Users.Add(user);
+        db.Roles.Add(role);
+        await db.SaveChangesAsync(cancellationToken);
+        db.UserRoles.Add(new FurionIdentityUserRole { UserId = user.Id, RoleId = role.Id, TenantId = string.Empty });
+        await db.SaveChangesAsync(cancellationToken);
+
+        var controller = CreateRolesController(db, new HostDomainTenant(), revoker: new ThrowingRevoker());
+        _ = (await Assert.That(() => controller.Delete(role.Id, cancellationToken)).ThrowsExactly<InvalidOperationException>())!;
+
+        db.ChangeTracker.Clear();
+        await Assert.That(await db.Roles.AsNoTracking().AnyAsync(candidate => candidate.Id == role.Id, cancellationToken)).IsTrue()
+            .Because("a failed token revocation must roll back the role deletion.");
+    }
+
+    /// <summary>
+    /// 验证删除最后一个启用用户被拒绝
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Delete_LastEnabledUser_IsRejected(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var user = new FurionIdentityUser { Username = "only-enabled", DisplayName = "Only Enabled", IsEnabled = true, PasswordHash = "x" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var controller = CreateUsersController(
+            db,
+            new FurionUserDirectory(new TestDbContextFactory(database.Options)),
+            new HostDomainTenant(),
+            new MutableHttpContextAccessor
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [
+                            new Claim(ClaimTypes.NameIdentifier, "7"),
+                            new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, "identity.users.manage")
+                        ],
+                        "test"))
+                }
+            });
+
+        var error = (await Assert.That(() => controller.Delete(user.Id, cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(error.Code).IsEqualTo("user.last_enabled_guard");
+        db.ChangeTracker.Clear();
+        await Assert.That(await db.Users.AsNoTracking().AnyAsync(candidate => candidate.Id == user.Id, cancellationToken)).IsTrue()
+            .Because("the last enabled user must not be deleted.");
+    }
+
+    /// <summary>
+    /// 验证移除最后一个管理员角色被拒绝
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task AssignRoles_RemovingLastAdministrator_IsRejected(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var user = new FurionIdentityUser { Username = "last-admin", DisplayName = "Last Admin", IsEnabled = true, PasswordHash = "x" };
+        var administrator = new FurionIdentityRole { Name = FurionIdentityBootstrapper.BuiltInAdminRoleName };
+        db.Users.Add(user);
+        db.Roles.Add(administrator);
+        await db.SaveChangesAsync(cancellationToken);
+        db.UserRoles.Add(new FurionIdentityUserRole { UserId = user.Id, RoleId = administrator.Id, TenantId = string.Empty });
+        await db.SaveChangesAsync(cancellationToken);
+
+        var directory = new FurionUserDirectory(new TestDbContextFactory(database.Options));
+        var error = (await Assert.That(() => directory.AssignUserRolesAsync(user.Id, null, [], cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(error.Code).IsEqualTo("user.last_admin_guard");
+    }
+
+    /// <summary>
+    /// 验证不能删除权限高于调用者的角色
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Delete_RoleWithHigherPermission_IsRejected(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateMemoryDatabaseAsync(cancellationToken);
+        await using var db = new FurionIdentityDbContext(database.Options);
+        var role = new FurionIdentityRole { Name = "settings-role" };
+        db.Roles.Add(role);
+        await db.SaveChangesAsync(cancellationToken);
+        db.RolePermissions.Add(new FurionIdentityRolePermission { RoleId = role.Id, Permission = "settings.manage" });
+        await db.SaveChangesAsync(cancellationToken);
+
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, "identity.users.manage")],
+                "test"))
+        };
+        var controller = CreateRolesController(db, new HostDomainTenant(), new MutableHttpContextAccessor { HttpContext = httpContext });
+
+        var error = (await Assert.That(() => controller.Delete(role.Id, cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(error.Code).IsEqualTo("role.assignment_escalation");
+        db.ChangeTracker.Clear();
+        await Assert.That(await db.Roles.AsNoTracking().AnyAsync(candidate => candidate.Id == role.Id, cancellationToken)).IsTrue()
+            .Because("a role with permissions above the caller must not be deleted.");
     }
 
     /// <summary>

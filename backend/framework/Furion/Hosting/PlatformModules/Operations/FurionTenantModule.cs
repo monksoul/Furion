@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Microsoft.Extensions.Options;
+
 namespace Furion.Hosting.PlatformModules;
 
 /// <summary>
@@ -28,6 +30,7 @@ internal sealed class FurionTenantModule : IFurionModule
     /// <exception cref="InvalidOperationException">注册的租户不是内置实现时抛出</exception>
     public void ConfigureApp(FurionModuleAppContext context)
     {
+        _ = context.App.ApplicationServices.GetRequiredService<IOptions<FurionTenantOptions>>().Value;
         var tenant = context.App.ApplicationServices.GetRequiredService<IFurionTenant>();
         if (tenant is not IFurionTenantScope)
         {

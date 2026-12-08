@@ -70,7 +70,7 @@ internal sealed class FurionLogBuffer : IFurionLogBuffer
         {
             record = new FurionLogRecord(record.LogId, record.TimestampUtc, record.Level,
                 TruncateMessage(record.Message), record.Category, TruncateException(record.ExceptionText),
-                record.PluginId);
+                record.PluginId, record.Properties);
         }
 
         _ring.Add(new Entry(Interlocked.Increment(ref _sequence), record));

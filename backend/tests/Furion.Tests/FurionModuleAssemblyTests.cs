@@ -124,7 +124,8 @@ public sealed class FurionModuleAssemblyTests
         typeof(IFurionWatchdogMonitorStore),
         typeof(IFurionPluginCatalog),
         typeof(FurionPluginEndpointDataSource),
-        typeof(FurionRequestNonceStore),
+        typeof(FurionRequestSignatureNonceStore),
+        typeof(FurionPluginCallNonceStore),
         typeof(FurionActionDescriptorChangeProvider),
         typeof(FurionDiscoveryStore),
         typeof(FurionWatchdogMonitorStore),
@@ -485,6 +486,28 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
+    /// 验证后继模块失败时释放已构造的前序模块实例
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SecondModuleFails_ReleasesFirstModuleInstance(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        ModuleFixtureReleaseProbe.Reset();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = ["--" + ModuleFixtureKeys.FailModule + "=" + nameof(FailingSecondModule)]
+        });
+
+        var exception = (await Assert.That(() => builder.AddFurion(options => options.Modules.Assemblies = [s_fixtureAssembly]))
+            .ThrowsExactly<FurionModuleException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo("module.failed");
+        await Assert.That(ModuleFixtureReleaseProbe.DisposeCount).IsEqualTo(1)
+            .Because("the modules constructed before the failing module must be released when assembly fails.");
+    }
+
+    /// <summary>
     /// 验证模块应用期异常即启动失败且带模块名与内层原因
     /// </summary>
     [Test]
@@ -711,18 +734,17 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证多个模块的构建期步骤共用同一份装配预算
+    /// 验证构建期每个模块各拿一份完整装配预算
     /// </summary>
     /// <remarks>
-    /// 两个慢速模块各自等待接近预算的时长。
-    /// 第二个模块只拿到剩余预算，装配按时超时。
-    /// 服务期总耗时不超过一份预算的两倍。
+    /// 两个慢速模块各自等待接近预算一半的时长。
+    /// 每个模块都从自己的预算起点计时，两个模块都能完成。
     /// </remarks>
     [Test]
-    public async Task Engine_ModuleBudget_SharedAcrossStages()
+    public async Task Engine_ModuleBudget_IsPerModule()
     {
-        var budget = TimeSpan.FromMilliseconds(2000);
-        var builder = WebApplication.CreateBuilder(["--" + ModuleFixtureKeys.SlowBuilderMilliseconds + "=1400"]);
+        var budget = TimeSpan.FromMilliseconds(1000);
+        var builder = WebApplication.CreateBuilder(["--" + ModuleFixtureKeys.SlowBuilderMilliseconds + "=600"]);
         var options = new FurionOptions
         {
             PluginHost = new FurionPluginHostOptions { StartupTimeout = budget },
@@ -730,17 +752,43 @@ public sealed class FurionModuleAssemblyTests
         };
 
         var stopwatch = Stopwatch.StartNew();
+        using var assembly = FurionModuleAssembler.RunServicePhase(
+            builder.Services,
+            options,
+            new FurionModuleSeed(builder),
+            [Descriptor(typeof(SlowPhasedAlphaModule)), Descriptor(typeof(SlowPhasedBetaModule))]);
+        stopwatch.Stop();
+
+        await Assert.That(stopwatch.Elapsed).IsGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(1000))
+            .Because($"Both modules must receive a fresh budget; actual elapsed {stopwatch.Elapsed.TotalSeconds:0.##}s");
+    }
+
+    /// <summary>
+    /// 验证单个构建期模块超出自身预算时装配失败
+    /// </summary>
+    /// <remarks>
+    /// 慢速模块等待时长超过预算，装配按模块名超时。
+    /// </remarks>
+    [Test]
+    public async Task Engine_ModuleBudget_SingleModuleOverBudget_TimesOut()
+    {
+        var budget = TimeSpan.FromMilliseconds(500);
+        var builder = WebApplication.CreateBuilder(["--" + ModuleFixtureKeys.SlowBuilderMilliseconds + "=1500"]);
+        var options = new FurionOptions
+        {
+            PluginHost = new FurionPluginHostOptions { StartupTimeout = budget },
+            Modules = new FurionModuleOptions { LogOrder = false }
+        };
+
         var exception = (await Assert.That(() => FurionModuleAssembler.RunServicePhase(
             builder.Services,
             options,
             new FurionModuleSeed(builder),
-            [Descriptor(typeof(SlowPhasedAlphaModule)), Descriptor(typeof(SlowPhasedBetaModule))])).ThrowsExactly<FurionModuleException>())!;
-        stopwatch.Stop();
+            [Descriptor(typeof(SlowPhasedAlphaModule))])).ThrowsExactly<FurionModuleException>())!;
 
         await Assert.That(exception.Code).IsEqualTo("module.failed");
         await Assert.That(exception.Message).Contains("did not complete");
-        await Assert.That(exception.Message).Contains(nameof(SlowPhasedBetaModule));
-        await Assert.That(stopwatch.Elapsed < budget * 2).IsTrue().Because($"The whole service phase must stay inside the shared budget; actual elapsed {stopwatch.Elapsed.TotalSeconds:0.##}s");
+        await Assert.That(exception.Message).Contains(nameof(SlowPhasedAlphaModule));
     }
 
     /// <summary>
@@ -854,8 +902,9 @@ public sealed class FurionModuleAssemblyTests
     /// 验证百万级服务注册账按需扫描在 30 秒内完成
     /// </summary>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
-    public async Task Engine_MillionRegistrations_ScanLinearlyOnDemand()
+    public async Task Engine_MillionRegistrations_ScanLinearlyOnDemand(CancellationToken cancellationToken)
     {
         const int registrations = 1_000_000;
         var builder = WebApplication.CreateBuilder(["--" + ModuleFixtureKeys.BulkRegistrations + "=" + registrations]);
@@ -921,6 +970,7 @@ public sealed class FurionModuleAssemblyTests
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
     public async Task Engine_TenThousandModules_AssembleInRealHost(CancellationToken cancellationToken)
     {
@@ -952,8 +1002,9 @@ public sealed class FurionModuleAssemblyTests
     /// 验证模块发现与排序的每模块均摊成本随规模线性
     /// </summary>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
-    public async Task Engine_AmortizedCost_StaysLinearBetweenTwoAndFourThousandModules()
+    public async Task Engine_AmortizedCost_StaysLinearBetweenTwoAndFourThousandModules(CancellationToken cancellationToken)
     {
         if (TestHelpers.IsDebugBuild())
         {

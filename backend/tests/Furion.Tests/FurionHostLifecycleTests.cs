@@ -157,27 +157,54 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
-    /// 验证拉起成功后停机并退出进程
+    /// 验证拉起成功后请求停机且不强制退出进程
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task RestartAsync_Success_StopsAndExits(CancellationToken cancellationToken)
+    public async Task RestartAsync_Success_StopsWithoutHardExit(CancellationToken cancellationToken)
     {
-        var exitCode = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exitCalls = 0;
         var control = new FakeProcessControl
         {
             Start = _ => true,
             StopDelay = TimeSpan.Zero,
-            ExitAction = code => exitCode.TrySetResult(code)
+            ExitAction = _ => Interlocked.Increment(ref exitCalls)
         };
         var lifetime = new FakeHostApplicationLifetime();
         var restarter = new FurionHostLifecycle(lifetime, new FurionEventBus(NullLogger<FurionEventBus>.Instance), NullLogger<FurionHostLifecycle>.Instance, null, control);
         var result = await restarter.RestartAsync(cancellationToken);
         await Assert.That(result.Restarted).IsTrue();
         await Assert.That(result.FailureReason).IsNull();
-        var code = await exitCode.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-        await Assert.That(code).IsEqualTo(0);
         await Assert.That(lifetime.StopCalls).IsEqualTo(1);
+        await Assert.That(exitCalls).IsEqualTo(0)
+            .Because("restart must let every ApplicationStopped callback run instead of hard-exiting the process.");
+    }
+
+    /// <summary>
+    /// 重启不提前强制退出
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_DoesNotHardExitBeforeOtherApplicationStoppedCallbacks(CancellationToken cancellationToken)
+    {
+        var exitCalls = 0;
+        var callbackRan = false;
+        var control = new FakeProcessControl
+        {
+            Start = _ => true,
+            StopDelay = TimeSpan.Zero,
+            ExitAction = _ => Interlocked.Increment(ref exitCalls)
+        };
+        var lifetime = new FakeHostApplicationLifetime();
+        using var registration = lifetime.ApplicationStopped.Register(() => callbackRan = true);
+        var restarter = new FurionHostLifecycle(lifetime, new FurionEventBus(NullLogger<FurionEventBus>.Instance), NullLogger<FurionHostLifecycle>.Instance, null, control);
+
+        var result = await restarter.RestartAsync(cancellationToken);
+
+        await Assert.That(result.Restarted).IsTrue();
+        await Assert.That(callbackRan).IsTrue();
+        await Assert.That(exitCalls).IsEqualTo(0)
+            .Because("another ApplicationStopped callback must run without a hard exit cutting the callback chain short.");
     }
 
     /// <summary>
@@ -204,19 +231,16 @@ public sealed class FurionHostLifecycleTests
     [Test]
     public async Task RestartAsync_PositiveStopDelay_DelaysBeforeStop(CancellationToken cancellationToken)
     {
-        var exitCode = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var control = new FakeProcessControl
         {
             Start = _ => true,
-            StopDelay = TimeSpan.FromMilliseconds(1),
-            ExitAction = code => exitCode.TrySetResult(code)
+            StopDelay = TimeSpan.FromMilliseconds(1)
         };
         var lifetime = new FakeHostApplicationLifetime();
         var restarter = new FurionHostLifecycle(lifetime, new FurionEventBus(NullLogger<FurionEventBus>.Instance), NullLogger<FurionHostLifecycle>.Instance, null, control);
         var result = await restarter.RestartAsync(cancellationToken);
         await Assert.That(result.Restarted).IsTrue();
-        await exitCode.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-        await Assert.That(lifetime.StopCalls).IsEqualTo(1);
+        await TestWait.WaitUntilAsync(() => lifetime.StopCalls == 1, TimeSpan.FromSeconds(5), cancellationToken);
     }
 
     /// <summary>

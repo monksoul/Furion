@@ -67,6 +67,26 @@ public sealed class FurionConfigurationPersistenceTests : IDisposable
     }
 
     /// <summary>
+    /// 验证损坏落盘文件被改名隔离且不再被静默覆盖
+    /// </summary>
+    [Test]
+    public async Task Load_CorruptFile_QuarantinesFile()
+    {
+        var store = CreateStore();
+        var path = ConfigurationPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "not-json");
+
+        await Assert.That(store.Load()).IsEmpty();
+
+        await Assert.That(File.Exists(path)).IsFalse();
+        var quarantined = Directory.GetFiles(Path.GetDirectoryName(path)!, Path.GetFileName(path) + ".corrupt-*");
+        await Assert.That(quarantined).HasSingleItem()
+            .Because("a corrupt configuration file must be preserved under a quarantine name before the next save writes a new snapshot.");
+        await Assert.That(File.ReadAllText(quarantined[0])).IsEqualTo("not-json");
+    }
+
+    /// <summary>
     /// 验证落盘损坏时按空副本降级
     /// </summary>
     [Test]

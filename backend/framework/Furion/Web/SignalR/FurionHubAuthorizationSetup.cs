@@ -30,8 +30,10 @@ internal static class FurionHubAuthorizationSetup
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentNullException.ThrowIfNull(host);
-        var invocationTimeout = host.GetService<FurionOptions>()?.PluginCall.InvocationTimeout ?? FurionDefaults.PluginInvocationTimeout;
-        services.AddSingleton<IConfigureOptions<HubOptions>>(new FurionHubOptionsSetup(pluginId, new FurionHostHubOptionsBridge(host), invocationTimeout));
+        var hostOptions = host.GetService<FurionOptions>();
+        var invocationTimeout = hostOptions?.PluginCall.InvocationTimeout ?? FurionDefaults.PluginInvocationTimeout;
+        var requireAuthorization = hostOptions?.Security.RequirePluginAuthorization ?? false;
+        services.AddSingleton<IConfigureOptions<HubOptions>>(new FurionHubOptionsSetup(pluginId, new FurionHostHubOptionsBridge(host), invocationTimeout, requireAuthorization));
     }
 
     /// <summary>
@@ -67,7 +69,8 @@ internal static class FurionHubAuthorizationSetup
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="bridge">读取宿主原生 hub 选项的对象</param>
     /// <param name="invocationTimeout">插件调用限时</param>
-    private sealed class FurionHubOptionsSetup(string pluginId, FurionHostHubOptionsBridge bridge, TimeSpan invocationTimeout) : IConfigureOptions<HubOptions>
+    /// <param name="requireAuthorization">是否要求未声明权限的 hub 调用已登录</param>
+    private sealed class FurionHubOptionsSetup(string pluginId, FurionHostHubOptionsBridge bridge, TimeSpan invocationTimeout, bool requireAuthorization) : IConfigureOptions<HubOptions>
     {
         /// <inheritdoc />
         /// <exception cref="ArgumentNullException">全局 hub 选项为空时抛出</exception>
@@ -75,7 +78,7 @@ internal static class FurionHubAuthorizationSetup
         {
             ArgumentNullException.ThrowIfNull(options);
             bridge.ApplyGlobal(options);
-            options.AddFilter(new FurionHubInvocationAuthorizationFilter(pluginId, invocationTimeout));
+            options.AddFilter(new FurionHubInvocationAuthorizationFilter(pluginId, invocationTimeout, requireAuthorization));
         }
     }
 }

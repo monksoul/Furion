@@ -12,7 +12,7 @@ namespace Furion.Plugins.Scope;
 /// <remarks>
 /// <see cref="Own"/> 只含本插件接口，<see cref="Application"/> 含应用全部接口。
 /// 插件没有公开前缀时 <see cref="Own"/> 含全部接口。
-/// 插件容器默认注入 <see cref="Own"/>，要全应用时改用 <see cref="Application"/>。
+/// 默认注入 <see cref="Own"/>，需要全应用接口时改用 <see cref="Application"/>。
 /// </remarks>
 public interface IFurionApiSurface
 {

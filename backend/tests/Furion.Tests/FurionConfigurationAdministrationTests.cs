@@ -240,6 +240,35 @@ public sealed class FurionConfigurationAdministrationTests
     }
 
     /// <summary>
+    /// 验证租户安全策略键不允许运行时改写
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Set_TenantSecurityPolicyKey_ThrowsProtectedKey(CancellationToken cancellationToken)
+    {
+        var administration = new FurionConfigurationAdministration(BuildRoot());
+
+        var exception = (await Assert.That(() => administration.SetAsync("Furion:Tenant:AllowUnauthenticatedHeader", "true", cancellationToken: cancellationToken)).ThrowsExactly<FurionConfigurationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionConfigurationException.ProtectedKeyCode)
+            .Because("tenant header trust policy must only change in configuration files and require a restart.");
+    }
+
+    /// <summary>
+    /// 验证请求安全节不允许运行时改写
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Set_RequestSecuritySection_IsRejected(CancellationToken cancellationToken)
+    {
+        var administration = new FurionConfigurationAdministration(BuildRoot());
+
+        var exception = (await Assert.That(() => administration.SetAsync("Furion:RequestSecurity:RequireSignature", "false", cancellationToken: cancellationToken)).ThrowsExactly<FurionConfigurationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionConfigurationException.ProtectedKeyCode);
+    }
+
+    /// <summary>
     /// 构建含内存来源与运行时配置源的配置根
     /// </summary>
     /// <returns>配置根</returns>

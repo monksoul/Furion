@@ -24,6 +24,7 @@ public sealed class FurionPluginCallFlowTests
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
+    [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
     public async Task Scale_TenThousandPluginHttpCalls_AllSucceedWithoutLoss(CancellationToken cancellationToken)
         => await FurionScaleCoreRunner.RunOnceAsync("plugin-calls", Core_Scale_TenThousandPluginHttpCalls_AllSucceedWithoutLoss, cancellationToken);

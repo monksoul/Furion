@@ -2,9 +2,9 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Diagnose;
 using System.Net;
 using System.Net.Http.Headers;
-using Furion.Diagnose;
 
 namespace Furion.Tool;
 
@@ -191,9 +191,11 @@ internal static class PluginCommand
                 ?? (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
                     ? CliErrorCodes.ManagementUnauthorized
                     : CliErrorCodes.ManagementRefused);
+            var hostDetails = ToolManagementClient.ReadHostErrorDetails(response.Body);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                CliOutput.WriteFailure(subcommand, new CliFailure(hostCode, $"The host rejected the {subcommand} request (not authorized).", "Pass --token <bearer> for a plugins.manage credential."));
+                CliOutput.WriteFailure(subcommand, new CliFailure(hostCode, $"The host rejected the {subcommand} request (not authorized).", "Pass --token <bearer> for a plugins.manage credential.",
+                    Detail: hostDetails.Detail, TraceId: hostDetails.TraceId, State: hostDetails.State, Details: hostDetails.Details));
                 return CliExitCodes.HostRejected;
             }
 
@@ -202,13 +204,15 @@ internal static class PluginCommand
                 var (remediation, command) = ResolveHostRejectionRemediation(hostCode);
                 CliOutput.WriteFailure(subcommand, new CliFailure(hostCode,
                     $"The host refused the {subcommand} request with HTTP {(int)response.StatusCode}.",
-                    remediation, command));
+                    remediation, command,
+                    Detail: hostDetails.Detail, TraceId: hostDetails.TraceId, State: hostDetails.State, Details: hostDetails.Details));
                 return CliExitCodes.HostRejected;
             }
 
             if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.MethodNotAllowed)
             {
-                CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.ManagementEndpointMissing, $"The host did not expose the {subcommand} management endpoint (HTTP {(int)response.StatusCode}).", "Pass --http <base-url> including the management mount prefix, for example FurionManagementDefaults.ExampleBaseUrl, and check that the management console plugin is installed and enabled."));
+                CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.ManagementEndpointMissing, $"The host did not expose the {subcommand} management endpoint (HTTP {(int)response.StatusCode}).", "Pass --http <base-url> including the management mount prefix, for example " + FurionManagementDefaults.ExampleBaseUrl + ", and check that the management console plugin is installed and enabled.",
+                    Detail: hostDetails.Detail, TraceId: hostDetails.TraceId, State: hostDetails.State, Details: hostDetails.Details));
                 return CliExitCodes.InternalError;
             }
 
@@ -228,7 +232,7 @@ internal static class PluginCommand
         }
         catch (HttpRequestException exception)
         {
-            CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.ManagementUnreachable, "Failed to reach the host management endpoint at " + settings.Connection.HttpBase + ": " + exception.Message, "Check --http (for example --http FurionManagementDefaults.ExampleBaseUrl) and that the host is listening on that port."));
+            CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.ManagementUnreachable, "Failed to reach the host management endpoint at " + settings.Connection.HttpBase + ": " + exception.Message, "Check --http (for example --http " + FurionManagementDefaults.ExampleBaseUrl + ") and that the host is listening on that port."));
             return CliExitCodes.IOError;
         }
         finally
@@ -300,10 +304,10 @@ internal static class PluginCommand
     /// <returns>修复建议与可执行命令，无命令时为空</returns>
     internal static (string Remediation, string? Command) ResolveHostRejectionRemediation(string? code) => code switch
     {
-        FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", "furion upgrade --http <management-base> --token $env:FURION_TOKEN --allow-downgrade <package.fpkg>"),
-        FurionDefaults.PluginTrustUnsignedCode => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", "furion install --http <management-base> --token $env:FURION_TOKEN --allow-unsigned <package.fpkg>"),
-        FurionDefaults.PluginIdReservedCode => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", "furion install --http <management-base> --token $env:FURION_TOKEN --override-reserved-identity <package.fpkg>"),
-        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", "furion uninstall --http <management-base> --token $env:FURION_TOKEN --confirm-system <plugin-id>"),
+        FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", "furion upgrade --http <management-base> --allow-downgrade <package.fpkg>"),
+        FurionDefaults.PluginTrustUnsignedCode => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", "furion install --http <management-base> --allow-unsigned <package.fpkg>"),
+        FurionDefaults.PluginIdReservedCode => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", "furion install --http <management-base> --override-reserved-identity <package.fpkg>"),
+        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", "furion uninstall --http <management-base> --confirm-system <plugin-id>"),
         _ => ("Inspect the host logs for the attributed error code, then retry.", null)
     };
 

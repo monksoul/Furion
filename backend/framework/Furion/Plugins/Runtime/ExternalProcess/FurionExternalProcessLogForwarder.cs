@@ -37,7 +37,7 @@ internal sealed class FurionExternalProcessLogForwarder : IDisposable
     /// <summary>
     /// 日志类别前缀
     /// </summary>
-    private const string CategoryPrefix = "Furion.ExternalPlugin.";
+    private const string CategoryPrefix = "Furion.Plugin.";
 
     /// <summary>
     /// 普通输出类别后缀

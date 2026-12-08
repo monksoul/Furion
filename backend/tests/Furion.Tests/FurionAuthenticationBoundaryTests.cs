@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Identity;
+using Furion.Plugins.Registry;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Http.Features;
 
@@ -16,6 +18,42 @@ namespace Furion.Tests;
 /// </remarks>
 public sealed class FurionAuthenticationBoundaryTests
 {
+    /// <summary>
+    /// 验证插件代码不能解析别的插件声明的管理面契约
+    /// </summary>
+    /// <remarks>
+    /// 身份认证方式在宿主请求上执行，必须走插件作用域的管理面归属检查。
+    /// </remarks>
+    [Test]
+    public async Task PluginCode_CannotResolveOtherPluginAdministrationContracts()
+    {
+        var boundary = new FurionPluginAdministrationBoundary();
+        boundary.Register("furion-identity", [typeof(IFurionAuthAuditStore).FullName!]);
+        var audit = new StubAuthAuditStore();
+        var root = new ServiceCollection()
+            .AddSingleton<IFurionAuthAuditStore>(audit)
+            .BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        using var provider = new FurionRequestServiceProvider(
+            root,
+            registry,
+            isProtectedAdministrationContract: boundary.IsProtectedFor);
+
+        await Assert.That(provider.GetService(typeof(IFurionAuthAuditStore))).IsSameReferenceAs(audit).Because("host code must still resolve administration contracts");
+
+        object? fromOtherPlugin = audit;
+        object? fromOwnerPlugin = null;
+        await FurionPluginCallbackContext.RunAsync(() =>
+        {
+            FurionAmbientPluginContext.Run("root-frontend", () => fromOtherPlugin = provider.GetService(typeof(IFurionAuthAuditStore)));
+            FurionAmbientPluginContext.Run("furion-identity", () => fromOwnerPlugin = provider.GetService(typeof(IFurionAuthAuditStore)));
+            return Task.CompletedTask;
+        });
+
+        await Assert.That(fromOtherPlugin).IsNull().Because("a plugin callback must not resolve another plugin's administration contract");
+        await Assert.That(fromOwnerPlugin).IsSameReferenceAs(audit).Because("the declaring plugin keeps access to its own administration contract");
+    }
+
     /// <summary>
     /// 验证插件代码解析宿主控制面服务为空而宿主照常
     /// </summary>
@@ -130,5 +168,22 @@ public sealed class FurionAuthenticationBoundaryTests
         public void Dispose()
         {
         }
+    }
+
+    /// <summary>
+    /// 管理面审计存储替身
+    /// </summary>
+    private sealed class StubAuthAuditStore : IFurionAuthAuditStore
+    {
+        /// <inheritdoc />
+        public Task RecordAsync(FurionAuthAuditEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionAuthAuditEntry>> GetRecentAsync(int take, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FurionAuthAuditEntry>>([]);
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<FurionAuthAuditEntry>> GetRecentAsync(int take, string? tenantId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<FurionAuthAuditEntry>>([]);
     }
 }

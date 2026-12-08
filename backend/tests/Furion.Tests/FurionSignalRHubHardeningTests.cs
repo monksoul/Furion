@@ -3,11 +3,11 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 extern alias FurionPack;
-using FurionPack::Furion.Pack;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
 using Furion.Web.Authentication;
 using Furion.Web.SignalR;
+using FurionPack::Furion.Pack;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using System.Globalization;

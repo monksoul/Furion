@@ -144,7 +144,7 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
             return null;
         }
 
-        return await IssuePairAsync(user, tenantId, null, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await IssuePairAsync(user, tenantId, null, null, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -167,11 +167,17 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
         {
             if (IsWithinRotationGrace(stored.RevokedAt.Value, now))
             {
-                _logger?.LogInformation("Refresh token of user {UserId} was submitted again within the rotation grace window; treating it as a client retry.", stored.UserId);
+                if (IsSameClient(stored))
+                {
+                    _logger?.LogInformation("Refresh token of user {UserId} was submitted again within the rotation grace window; treating it as a client retry.", stored.UserId);
+                    return null;
+                }
+
+                await HandleRefreshTokenReuseAsync(stored, FurionAuthAuditOutcome.RefreshTokenReuseFromOtherClient, cancellationToken).ConfigureAwait(false);
                 return null;
             }
 
-            await HandleRefreshTokenReuseAsync(stored, cancellationToken).ConfigureAwait(false);
+            await HandleRefreshTokenReuseAsync(stored, FurionAuthAuditOutcome.RefreshTokenReuse, cancellationToken).ConfigureAwait(false);
             return null;
         }
 
@@ -194,15 +200,59 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
                 .ConfigureAwait(false);
             if (revokedAt is { } concurrent && IsWithinRotationGrace(concurrent, now))
             {
-                _logger?.LogInformation("Refresh token of user {UserId} was rotated by a concurrent request within the rotation grace window; treating it as a client retry.", stored.UserId);
+                if (IsSameClient(stored))
+                {
+                    _logger?.LogInformation("Refresh token of user {UserId} was rotated by a concurrent request within the rotation grace window; treating it as a client retry.", stored.UserId);
+                    return null;
+                }
+
+                await HandleRefreshTokenReuseAsync(stored, FurionAuthAuditOutcome.RefreshTokenReuseFromOtherClient, cancellationToken).ConfigureAwait(false);
                 return null;
             }
 
-            await HandleRefreshTokenReuseAsync(stored, cancellationToken).ConfigureAwait(false);
+            await HandleRefreshTokenReuseAsync(stored, FurionAuthAuditOutcome.RefreshTokenReuse, cancellationToken).ConfigureAwait(false);
             return null;
         }
 
-        return await IssuePairAsync(user, stored.TenantId, stored.AbsoluteExpiresAt, cancellationToken).ConfigureAwait(false);
+        return await IssuePairAsync(user, stored.TenantId, stored.AbsoluteExpiresAt, stored.ClientFingerprint, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 判断重提刷新令牌的客户端是否与签发时一致
+    /// </summary>
+    /// <remarks>
+    /// 签发时没有客户端指纹的旧行按一致处理。
+    /// </remarks>
+    /// <param name="stored">已消耗的刷新令牌行</param>
+    /// <returns>同一客户端返回真</returns>
+    private bool IsSameClient(FurionIdentityRefreshToken stored)
+    {
+        if (string.IsNullOrEmpty(stored.ClientFingerprint))
+        {
+            return true;
+        }
+
+        return string.Equals(stored.ClientFingerprint, CurrentClientFingerprint(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// 计算当前请求的客户端指纹
+    /// </summary>
+    /// <remarks>
+    /// 由客户端地址与用户代理散列得到，取不到请求时为空。
+    /// </remarks>
+    /// <returns>客户端指纹，无请求上下文时为空</returns>
+    private string? CurrentClientFingerprint()
+    {
+        var context = _httpContextAccessor?.HttpContext;
+        if (context is null)
+        {
+            return null;
+        }
+
+        var address = context.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+        var userAgent = context.Request.Headers.UserAgent.ToString();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(address + "\n" + userAgent))).ToLowerInvariant();
     }
 
     /// <summary>
@@ -221,8 +271,9 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
     /// 吊销失败只记日志并返回，下次重放重新处置。
     /// </remarks>
     /// <param name="stored">已消耗的刷新令牌行</param>
+    /// <param name="outcome">审计结局</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async Task HandleRefreshTokenReuseAsync(FurionIdentityRefreshToken stored, CancellationToken cancellationToken)
+    private async Task HandleRefreshTokenReuseAsync(FurionIdentityRefreshToken stored, FurionAuthAuditOutcome outcome, CancellationToken cancellationToken)
     {
         var now = _timeProvider.GetUtcNow();
         try
@@ -247,15 +298,16 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
             return;
         }
 
-        await RecordReuseAuditAsync(stored, cancellationToken).ConfigureAwait(false);
+        await RecordReuseAuditAsync(stored, outcome, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// 记录刷新令牌重放安全审计
     /// </summary>
     /// <param name="stored">被重放的刷新令牌行</param>
+    /// <param name="outcome">审计结局</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async Task RecordReuseAuditAsync(FurionIdentityRefreshToken stored, CancellationToken cancellationToken)
+    private async Task RecordReuseAuditAsync(FurionIdentityRefreshToken stored, FurionAuthAuditOutcome outcome, CancellationToken cancellationToken)
     {
         if (_audit is null)
         {
@@ -274,7 +326,7 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
                 username ?? string.Empty,
                 stored.UserId,
                 stored.TenantId,
-                FurionAuthAuditOutcome.RefreshTokenReuse,
+                outcome,
                 _httpContextAccessor?.HttpContext?.Connection.RemoteIpAddress?.ToString()), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception error) when (error is not OperationCanceledException)
@@ -315,9 +367,10 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
     /// <param name="user">用户实体</param>
     /// <param name="tenantId">当前租户标识，没有时为空</param>
     /// <param name="absoluteExpiresAt">会话绝对到期时刻，首次签发时为空表示按选项起算</param>
+    /// <param name="clientFingerprint">客户端指纹，为空时取当前请求</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>令牌对</returns>
-    private async Task<FurionTokenPair> IssuePairAsync(FurionIdentityUser user, string? tenantId, DateTime? absoluteExpiresAt, CancellationToken cancellationToken)
+    private async Task<FurionTokenPair> IssuePairAsync(FurionIdentityUser user, string? tenantId, DateTime? absoluteExpiresAt, string? clientFingerprint, CancellationToken cancellationToken)
     {
         var tenantKey = tenantId ?? string.Empty;
         var roleIds = await _db.UserRoles.AsNoTracking()
@@ -339,7 +392,8 @@ internal sealed class FurionIdentityTokenIssuer : IFurionTokenIssuer
             TokenHash = Hash(refresh),
             TenantId = tenantId,
             ExpiresAt = refreshExpiresAt.UtcDateTime,
-            AbsoluteExpiresAt = absoluteExpiresAt ?? now.AddDays(_options.RefreshTokenAbsoluteLifetimeDays).UtcDateTime
+            AbsoluteExpiresAt = absoluteExpiresAt ?? now.AddDays(_options.RefreshTokenAbsoluteLifetimeDays).UtcDateTime,
+            ClientFingerprint = clientFingerprint ?? CurrentClientFingerprint()
         });
         await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

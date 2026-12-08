@@ -5,6 +5,7 @@
 using Furion.Hosting;
 using Furion.Sandbox.Controllers;
 using Furion.Sandbox.Models;
+using Furion.Sandbox.Security;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -119,6 +120,50 @@ public sealed class HostControllerTests
     }
 
     /// <summary>
+    /// 验证慢重启 202 后的最终结果落持久审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_SlowLifecycle_PersistsFinalOutcomeAudit(CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "furion-sandbox-restart-audit-" + Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(directory);
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var lifecycle = new StubHostLifecycle { Pending = new TaskCompletionSource<FurionRestartResult>(TaskCreationOptions.RunContinuationsAsynchronously) };
+            var controller = Create(lifecycle, loggerFactory: null, auditStore: store);
+
+            var result = await controller.Restart(cancellationToken);
+
+            var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+            await Assert.That(objectResult.StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
+            await Assert.That(store.Recent()).Contains(entry => entry.Outcome == "Accepted" && entry.Action == "Host.Restart");
+
+            lifecycle.Pending.SetResult(new FurionRestartResult(true, null));
+            await TestWait.WaitUntilAsync(
+                () => store.Recent().Any(entry => entry.Outcome == FurionSandboxAuditStore.SucceededOutcome),
+                TimeSpan.FromSeconds(5),
+                cancellationToken);
+
+            var final = store.Recent().First(entry => entry.Outcome == FurionSandboxAuditStore.SucceededOutcome);
+            await Assert.That(final.Action).IsEqualTo("Host.Restart");
+            await Assert.That(final.Target).IsEqualTo("host");
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _ = exception;
+            }
+        }
+    }
+
+    /// <summary>
     /// 验证重启成功与失败都写管理审计且带操作者
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -144,8 +189,9 @@ public sealed class HostControllerTests
     /// </summary>
     /// <param name="lifecycle">宿主生命周期桩</param>
     /// <param name="loggerFactory">日志工厂，默认空</param>
+    /// <param name="auditStore">管理审计存储，默认空</param>
     /// <returns>控制器</returns>
-    private static HostController Create(IFurionHostLifecycle lifecycle, ILoggerFactory? loggerFactory = null)
+    private static HostController Create(IFurionHostLifecycle lifecycle, ILoggerFactory? loggerFactory = null, FurionSandboxAuditStore? auditStore = null)
     {
         var context = new DefaultHttpContext
         {
@@ -153,7 +199,7 @@ public sealed class HostControllerTests
                 new ClaimsIdentity([new Claim(ClaimTypes.Name, "operator-1")], "test"))
         };
 
-        return new HostController(lifecycle, new HttpContextAccessor { HttpContext = context }, loggerFactory);
+        return new HostController(lifecycle, new HttpContextAccessor { HttpContext = context }, loggerFactory, auditStore);
     }
 
     /// <summary>

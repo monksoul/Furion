@@ -2,9 +2,9 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Plugins.Runtime;
 using System.Collections;
-using static Furion.Hosting.Caching.FurionCacheReflection;
 
 namespace Furion.Hosting.Caching;
 
@@ -117,7 +117,17 @@ internal sealed class FurionStaticCacheSweepAnchor : IFurionCacheAnchor
             {
                 if (!IsSafeForConcurrentMutation(dictionary))
                 {
-                    if (ContainsContextOwnedKeys(dictionary, loadContext))
+                    bool references;
+                    try
+                    {
+                        references = ContainsContextOwnedKeys(dictionary, loadContext);
+                    }
+                    catch (Exception exception) when (exception is not OperationCanceledException)
+                    {
+                        continue;
+                    }
+
+                    if (references)
                     {
                         context.ReportFailure($"static dictionary {field.DeclaringType?.FullName}.{field.Name} is not thread-safe");
                     }

@@ -65,6 +65,7 @@ public sealed class FurionAuthenticationSchemeContractTests
         /// 是否支持跳转式认证
         /// </summary>
         public bool SupportsChallenge => false;
+
         /// <summary>
         /// 处理直接登录
         /// </summary>

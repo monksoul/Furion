@@ -21,6 +21,23 @@ namespace Furion.Tests;
 public sealed class FurionPluginHtmlBaseFileProviderTests
 {
     /// <summary>
+    /// 验证深链回退返回入口页时仍注入插件基地址
+    /// </summary>
+    [Test]
+    public async Task DeepLinkFallback_InjectsBase()
+    {
+        var file = new CountingFileProvider("<html><head><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/demo/Page/About"));
+
+        await Assert.That(html).Contains("<base href=\"/furion/demo/app/\">")
+            .Because("a deep-link fallback serves the entry HTML and still needs the absolute plugin base.");
+    }
+
+    /// <summary>
     /// 验证同一路径第二次请求不再重读文件
     /// </summary>
     [Test]

@@ -28,6 +28,53 @@ namespace Furion.Tests;
 public sealed class FurionPluginBoundaryTests
 {
     /// <summary>
+    /// 验证观测缓冲只对管理控制台槽位可解析
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RequestScope_ObservabilityBuffers_AreAdminOnly(CancellationToken cancellationToken)
+    {
+        var contentRoot = TestHelpers.CreateTempDirectory();
+        try
+        {
+            using var app = TestHelpers.CreateApp(contentRoot);
+            await app.StartAsync(cancellationToken: cancellationToken);
+            var services = app.App.Services;
+            var boundary = services.GetRequiredService<FurionPluginAdministrationBoundary>();
+            var buffers = services.GetRequiredService<IFurionEventBuffer>();
+            await Assert.That(boundary.IsProtectedFor("ordinary-plugin", typeof(IFurionEventBuffer))).IsTrue()
+                .Because("the observation buffers are brain-owned management contracts.");
+            await Assert.That(boundary.IsProtectedFor("ordinary-plugin", typeof(IFurionLogBuffer))).IsTrue();
+            using var ordinaryOwn = new ServiceCollection().BuildServiceProvider();
+            using var adminOwn = new ServiceCollection().BuildServiceProvider();
+            var ordinary = new FurionPluginServiceScope(
+                "ordinary-plugin",
+                () => ordinaryOwn,
+                services,
+                grantHostPlatformServices: true,
+                isProtectedAdministrationContract: type => boundary.IsProtectedFor("ordinary-plugin", type));
+            var admin = new FurionPluginServiceScope(
+                "furion-sandbox",
+                () => adminOwn,
+                services,
+                grantHostPlatformServices: true,
+                grantPluginAdministration: true,
+                isProtectedAdministrationContract: type => boundary.IsProtectedFor("furion-sandbox", type));
+
+            await Assert.That(ordinary.GetService(typeof(IFurionEventBuffer))).IsNull()
+                .Because("ordinary plugins must not read the shared event buffer.");
+            await Assert.That(ordinary.IsService(typeof(IFurionLogBuffer))).IsFalse()
+                .Because("ordinary plugins must not advertise the shared log buffer.");
+            await Assert.That(admin.GetService(typeof(IFurionEventBuffer))).IsSameReferenceAs(buffers)
+                .Because("the admin console slot keeps observation access.");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(contentRoot);
+        }
+    }
+
+    /// <summary>
     /// 验证租户切换不在插件可见契约上
     /// </summary>
     [Test]
@@ -514,12 +561,12 @@ public sealed class FurionPluginBoundaryTests
 
         await Assert.That(await ProbeAsync(client, url + "/furion/alpha/config")).IsEqualTo("served");
 
-        foreach (var path in new[] { "/tenant", "/events", "/event-buffer" })
+        foreach (var path in new[] { "/tenant", "/events" })
         {
             await Assert.That(await ProbeAsync(client, url + "/furion/alpha" + path)).IsEqualTo("served");
         }
 
-        foreach (var path in new[] { "/admin", "/options", "/escape-provider", "/escape-registry", "/escape-scope" })
+        foreach (var path in new[] { "/admin", "/options", "/event-buffer", "/escape-provider", "/escape-registry", "/escape-scope" })
         {
             await Assert.That(await ProbeAsync(client, url + "/furion/alpha" + path)).IsEqualTo("blocked");
         }

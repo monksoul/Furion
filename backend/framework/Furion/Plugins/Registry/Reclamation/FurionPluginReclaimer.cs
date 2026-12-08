@@ -136,7 +136,8 @@ internal sealed class FurionPluginReclaimer
                     var throttled = FurionPluginUnloadCollection.ProbeFoldedSinceLastRealProbe > foldedBefore;
                     if (throttled)
                     {
-                        _logger.LogDebug("A reclamation probe of plugin {PluginId} reused the previous conclusion inside the throttle window; no GC ran for this probe.", pluginId);
+                        collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
+                        _logger.LogDebug("A reclamation probe of plugin {PluginId} was folded inside the global throttle window and re-ran an unthrottled collection to avoid a stale conclusion.", pluginId);
                     }
                     else if (!probedFirst)
                     {

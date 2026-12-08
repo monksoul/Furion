@@ -652,9 +652,9 @@ public sealed class FurionPluginRuntimeHostTests
             Entry = "Furion.TestPlugin.dll"
         };
 
+        var initialBoundaryCount = boundary.Count;
         await Assert.That(() => graph.Host.ActivateAsync(record, cancellationToken)).ThrowsExactly<InvalidOperationException>();
-
-        await Assert.That(boundary.Count).IsEqualTo(0);
+        await Assert.That(boundary.Count).IsEqualTo(initialBoundaryCount);
         boundary.Register("next-plugin", [contractType.FullName!]);
         await Assert.That(boundary.IsProtectedFor("test-plugin", contractType)).IsTrue();
         await Assert.That(boundary.IsProtectedFor("next-plugin", contractType)).IsFalse();

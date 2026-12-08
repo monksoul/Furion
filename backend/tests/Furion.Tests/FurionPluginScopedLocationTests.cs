@@ -116,6 +116,26 @@ public sealed class FurionPluginScopedLocationTests
     }
 
     /// <summary>
+    /// 验证自定义路由前缀下跨插件边界地址使用配置前缀
+    /// </summary>
+    [Test]
+    public async Task CustomRoutePrefix_BoundaryLocation_UsesConfiguredPrefix()
+    {
+        var table = new FurionPluginPipelineTable();
+        table.Set("acs-orders", FurionPluginMountSlot.Plugin, "custom-prefix", []);
+        var context = CreateContext();
+        context.Request.Path = "/custom-prefix/acs-orders/redirect";
+        context.Response.Headers.Location = FurionLinkBoundary.Plugin("other-plugin", "/users");
+
+        await Assert.That(table.TryResolve(context.Request.Path, out var entry)).IsTrue();
+        var metadata = FurionPluginScopedLocationMiddleware.CreateMetadata(entry!);
+        FurionPluginScopedLocationMiddleware.RewriteLocation(context, metadata);
+
+        await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("/custom-prefix/other-plugin/users")
+            .Because("the cross-plugin boundary link must use the configured route prefix, not the default /furion.");
+    }
+
+    /// <summary>
     /// 验证前缀匹配稳态不产生分配
     /// </summary>
     /// <remarks>

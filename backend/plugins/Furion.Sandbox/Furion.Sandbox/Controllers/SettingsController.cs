@@ -102,7 +102,9 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
             JsonValueKind.String => valueElement.GetString(),
             _ => throw FurionConfigurationException.InvalidRequest("The configuration 'value' must be a string or null.")
         };
-        var changed = await settings.SetAsync(key, value, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var isSecret = body.TryGetProperty("isSecret", out var secretElement)
+            && secretElement.ValueKind is JsonValueKind.True;
+        var changed = await settings.SetAsync(key, value, isSecret, cancellationToken).ConfigureAwait(false);
         _audit?.LogInformation(
             "Settings administration {Action} on {Key} by operator {Operator} with outcome {Outcome}.",
             value is null ? "remove" : "write",

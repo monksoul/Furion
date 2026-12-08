@@ -19,6 +19,39 @@ namespace Furion.Tests;
 public sealed class FurionPluginInstallCrashWindowTests
 {
     /// <summary>
+    /// 验证完整性已写入而记录未保存时启动对账按安装目录版本写回记录
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CrashBetweenIntegrityAndRecord_ReconcilesOrRestores(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        var environment = new TestHelpers.FakeEnvironment(context.TempDirectory);
+        const string pluginId = "crash-reconcile";
+        var installPath = context.Storage.GetInstallPath(pluginId);
+        Directory.CreateDirectory(installPath);
+        var installed = new FurionPluginManifest
+        {
+            Id = pluginId,
+            Name = pluginId,
+            Version = "2.0.0",
+            Entry = pluginId + ".dll"
+        };
+        File.WriteAllText(Path.Combine(installPath, FurionDefaults.ManifestFileName), JsonSerializer.Serialize(installed));
+        File.WriteAllText(Path.Combine(installPath, pluginId + ".dll"), "new-entry");
+        await FurionPackageIntegrity.WriteFromDirectoryAsync(installPath, pluginId, context.Options, environment, cancellationToken);
+        await context.Store.SaveAsync(CreateRecord(pluginId, "1.0.0") with { InstallPath = installPath }, cancellationToken);
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        var record = (await context.Store.LoadAsync(cancellationToken)).Single(candidate => candidate.PluginId == pluginId);
+        await Assert.That(record.Manifest.Version).IsEqualTo("2.0.0")
+            .Because("the installed directory passed integrity verification and is the version the record must describe.");
+        await Assert.That(context.Ledger.GetRestarts()).Contains(restart => restart.PluginId == pluginId && restart.Reason == FurionDefaults.PendingRestartReasonUpgrade);
+        await Assert.That(Directory.Exists(installPath)).IsTrue();
+    }
+
+    /// <summary>
     /// 验证记录缺失时保留升级备份
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -178,7 +178,17 @@ internal sealed class FurionPluginHealthCheckRegistry(
     private void DisposeUnregisteredCheck(IHealthCheck instance, string pluginId)
     {
         var call = new FurionPluginGuardCall(pluginId, FurionDefaults.WatchdogDisposePhase, _disposeTimeout, _logger, _timeProvider);
-        _ = FurionPluginWatchdog.DisposeResource(instance, call);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                _ = await FurionPluginWatchdog.DisposeResourceAsync(instance, call).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "Disposing an unregistered health check of plugin {PluginId} failed; the plugin registration continues.", pluginId);
+            }
+        });
     }
 
     /// <summary>

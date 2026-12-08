@@ -173,7 +173,11 @@ internal sealed class EntityFrameworkAuthAuditStore(FurionIdentityDbContext db) 
             UserId = entry.UserId,
             TenantId = entry.TenantId,
             Outcome = entry.Outcome,
-            ClientAddress = entry.ClientAddress
+            ClientAddress = entry.ClientAddress,
+            ActorUserId = entry.ActorUserId,
+            Action = entry.Action,
+            TargetType = entry.TargetType,
+            TargetId = entry.TargetId
         });
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -210,7 +214,11 @@ internal sealed class EntityFrameworkAuthAuditStore(FurionIdentityDbContext db) 
                 entry.UserId,
                 entry.TenantId,
                 entry.Outcome,
-                entry.ClientAddress))
+                entry.ClientAddress,
+                entry.ActorUserId,
+                entry.Action,
+                entry.TargetType,
+                entry.TargetId))
             .ToArray();
     }
 }

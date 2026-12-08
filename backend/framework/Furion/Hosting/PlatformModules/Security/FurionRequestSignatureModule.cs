@@ -28,7 +28,8 @@ internal sealed class FurionRequestSignatureModule : IFurionModule
                 "Request signature verification must stay enabled. Remove the integrity declarations from the endpoints that must not be signed.");
         }
 
-        context.Services.TryAddSingleton<FurionRequestNonceStore>();
+        context.Services.TryAddSingleton(static serviceProvider => new FurionRequestSignatureNonceStore(
+            new FurionRequestNonceStore(serviceProvider.GetService<TimeProvider>(), serviceProvider.GetService<FurionOptions>())));
     }
 
     /// <inheritdoc />

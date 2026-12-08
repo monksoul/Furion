@@ -5,6 +5,7 @@
 using Furion.Plugins.Registry;
 using Furion.Plugins.Registry.Events;
 using Furion.Plugins.Runtime;
+using Furion.Plugins.Runtime.ExternalProcess;
 using Furion.Plugins.Storage;
 
 namespace Furion.Tests;
@@ -583,6 +584,121 @@ public sealed class FurionPluginRegistryRestartTests
             {
             }
         }
+    }
+
+    /// <summary>
+    /// 验证回收排空被取消时仍停用外部进程型插件
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Shutdown_ReclamationDrainCanceled_StillStopsExternalProcesses(CancellationToken cancellationToken)
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var environment = new TestHelpers.FakeEnvironment(directory);
+            var options = new FurionOptions
+            {
+                PluginHost = new FurionPluginHostOptions { PackageTrustPolicy = FurionPackageTrustPolicy.Warn }
+            };
+            using var externalHost = new FurionExternalProcessHost(
+                environment,
+                options,
+                NullLoggerFactory.Instance,
+                NullLogger<FurionExternalProcessHost>.Instance);
+            var storage = new BlockingDeleteStorage(new FurionFileSystemPluginStorage(options, environment));
+            using var testContext = new RegistryTestContext(
+                options: options,
+                storage: storage,
+                tempDirectory: directory,
+                externalProcessHost: externalHost);
+            testContext.Host.AssemblyResolver = _ => typeof(FurionPluginRegistryRestartTests).Assembly;
+            await testContext.InstallAsync(TestHelpers.Manifest("external-stop"));
+            _ = await testContext.Registry.UninstallAsync("external-stop", null, cancellationToken);
+            storage.BlockDeletes = true;
+            using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            canceled.CancelAfter(TimeSpan.FromMilliseconds(250));
+
+            var shutdown = ((IFurionPluginRegistryLifecycle)testContext.Registry).ShutdownAsync(canceled.Token);
+            var completed = await Task.WhenAny(shutdown, Task.Delay(TimeSpan.FromSeconds(10), cancellationToken));
+            storage.Release();
+
+            await Assert.That(completed).IsSameReferenceAs(shutdown)
+                .Because("shutdown must continue after the reclamation drain is canceled.");
+            await shutdown;
+            await Assert.That(externalHost.StopAllCallCount).IsEqualTo(1)
+                .Because("external plugin processes must still be stopped when the reclamation drain is canceled.");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 删除可阻塞的文件存储
+    /// </summary>
+    /// <remarks>
+    /// <see cref="BlockDeletes"/> 为真时删除一直等到 <see cref="Release"/> 释放。
+    /// </remarks>
+    /// <param name="inner">内部文件存储</param>
+    private sealed class BlockingDeleteStorage(IFurionPluginStorage inner) : IFurionPluginStorage
+    {
+        /// <summary>
+        /// 删除放行信号
+        /// </summary>
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>
+        /// 是否阻塞删除
+        /// </summary>
+        public bool BlockDeletes { get; set; }
+
+        /// <summary>
+        /// 放行删除
+        /// </summary>
+        public void Release() => _release.TrySetResult();
+
+        /// <inheritdoc />
+        public string GetInstallPath(string pluginId) => inner.GetInstallPath(pluginId);
+
+        /// <inheritdoc />
+        public string GetPendingUpgradePath(string pluginId) => inner.GetPendingUpgradePath(pluginId);
+
+        /// <inheritdoc />
+        public Task StageAsync(string pluginId, Stream package, CancellationToken cancellationToken) => inner.StageAsync(pluginId, package, cancellationToken);
+
+        /// <inheritdoc />
+        public async Task DeleteAsync(string pluginId, CancellationToken cancellationToken)
+        {
+            if (BlockDeletes)
+            {
+                await _release.Task.WaitAsync(cancellationToken);
+            }
+
+            await inner.DeleteAsync(pluginId, cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public string? Backup(string pluginId) => inner.Backup(pluginId);
+
+        /// <inheritdoc />
+        public void RestoreBackup(string pluginId, string? backupId) => inner.RestoreBackup(pluginId, backupId);
+
+        /// <inheritdoc />
+        public void DiscardBackup(string? backupId) => inner.DiscardBackup(backupId);
+
+        /// <inheritdoc />
+        public void HoldInstalledForPendingUpgrade(string pluginId) => inner.HoldInstalledForPendingUpgrade(pluginId);
+
+        /// <inheritdoc />
+        public string? ApplyPendingUpgrade(string pluginId) => inner.ApplyPendingUpgrade(pluginId);
+
+        /// <inheritdoc />
+        public void DiscardPendingUpgrade(string pluginId) => inner.DiscardPendingUpgrade(pluginId);
+
+        /// <inheritdoc />
+        public bool PendingUpgradeExists(string pluginId) => inner.PendingUpgradeExists(pluginId);
     }
 
     /// <summary>

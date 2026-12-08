@@ -44,6 +44,12 @@ public sealed class FurionPluginOperationException : FurionException
     }
 
     /// <summary>
+    /// 变更门控重入
+    /// </summary>
+    /// <returns>操作异常</returns>
+    public static FurionPluginOperationException AdministrationReentrant() => new(FurionDefaults.PluginAdministrationReentrantCode, "The plugin registry change gate is already held by the current activation flow, or the call was made from plugin code. Plugin loading belongs to the host startup pipeline; a plugin must not drive the plugin administration surface from its own lifecycle callback.");
+
+    /// <summary>
     /// 尝试卸载大脑自身
     /// </summary>
     /// <returns>操作异常</returns>

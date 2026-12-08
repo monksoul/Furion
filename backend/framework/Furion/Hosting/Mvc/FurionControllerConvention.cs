@@ -90,9 +90,15 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
         _endpointSource = endpointSource;
         _logger = logger ?? NullLogger<FurionControllerConvention>.Instance;
         _routePrefix = brainOptions?.RoutePrefix ?? FurionDefaults.RoutePrefix;
+        _requirePluginAuthorization = brainOptions?.Security.RequirePluginAuthorization ?? false;
         _authorizationPolicyProvider = authorizationPolicyProvider;
         _authorizationPolicyChecks = authorizationPolicyChecks ?? new FurionControllerAuthorizationPolicyCollector();
     }
+
+    /// <summary>
+    /// 是否给未标注授权的插件控制器动作补登录要求
+    /// </summary>
+    private readonly bool _requirePluginAuthorization;
 
     /// <inheritdoc />
     public int Order => ProviderOrder;
@@ -381,7 +387,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
                 }
 
                 CollectAuthorizationPolicies(controller, action, selector, pluginId);
-                NormalizeAuthorization(controller, action, selector, actionAnonymous, permission is { Length: > 0 });
+                NormalizeAuthorization(controller, action, selector, actionAnonymous, permission is { Length: > 0 }, _requirePluginAuthorization);
             }
 
             action.RouteValues[FurionDefaults.PluginRouteValueName] = pluginId;
@@ -412,7 +418,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
                 }
 
                 CollectAuthorizationPolicies(controller, action, selector, pluginId);
-                NormalizeAuthorization(controller, action, selector, actionAnonymous, permission is { Length: > 0 });
+                NormalizeAuthorization(controller, action, selector, actionAnonymous, permission is { Length: > 0 }, _requirePluginAuthorization);
             }
 
             action.RouteValues[FurionDefaults.PluginRouteValueName] = pluginId;
@@ -584,6 +590,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     /// <remarks>
     /// 匿名动作补 <see cref="AllowAnonymousAttribute" />。
     /// 没有授权标注且未声明权限的动作不注入授权要求，登录要求由宿主配置决定。
+    /// 开启 <c>Furion:Security:RequirePluginAuthorization</c> 后，未标注授权且未显式匿名的动作补 <c>Furion</c> 策略。
     /// 声明权限的动作补 <c>Furion</c> 策略，空 <see cref="AuthorizeAttribute" /> 补 <c>FurionBearer</c> 认证方案与 <c>Furion</c> 策略。
     /// </remarks>
     /// <param name="controller">控制器模型</param>
@@ -591,7 +598,8 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     /// <param name="selector">端点选择器模型</param>
     /// <param name="anonymous">动作是否匿名可访问</param>
     /// <param name="requiresPermission">动作是否声明了权限</param>
-    private static void NormalizeAuthorization(ControllerModel controller, ActionModel action, SelectorModel selector, bool anonymous, bool requiresPermission)
+    /// <param name="requireAuthorization">是否给未标注授权的动作补登录要求</param>
+    private static void NormalizeAuthorization(ControllerModel controller, ActionModel action, SelectorModel selector, bool anonymous, bool requiresPermission, bool requireAuthorization)
     {
         if (anonymous)
         {
@@ -610,7 +618,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
         if (selector.EndpointMetadata.OfType<IAuthorizeData>().Any() is false
             && selector.EndpointMetadata.OfType<IAllowAnonymous>().Any() is false)
         {
-            if (requiresPermission)
+            if (requiresPermission || requireAuthorization)
             {
                 selector.EndpointMetadata.Add(new AuthorizeAttribute { Policy = FurionDefaults.FurionPolicyName });
             }

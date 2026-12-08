@@ -48,6 +48,22 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
+    /// 验证台账文件里的显式 null 集合降级为空清单
+    /// </summary>
+    [Test]
+    public async Task Read_NullCollections_DegradeToEmpty()
+    {
+        var ledger = CreateLedger(out var directory);
+        var path = Path.Combine(directory, new FurionOptions().PluginHost.DataDirectory, "pending.json");
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, "{\"restarts\":null,\"cleanups\":null,\"operations\":null}");
+
+        await Assert.That(ledger.GetRestarts()).IsEmpty();
+        await Assert.That(ledger.GetCleanups()).IsEmpty();
+        await Assert.That(ledger.GetOperations()).IsEmpty();
+    }
+
+    /// <summary>
     /// 验证记录文件缺失时两类清单均为空
     /// </summary>
     [Test]

@@ -12,6 +12,7 @@ using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using System.Globalization;
 
 namespace Furion.Identity.Controllers;
@@ -30,6 +31,10 @@ namespace Furion.Identity.Controllers;
 /// <param name="revoker">令牌吊销服务</param>
 /// <param name="tenant">当前租户</param>
 /// <param name="httpContextAccessor">HTTP 上下文访问器</param>
+/// <param name="db">身份域数据库上下文</param>
+/// <param name="audit">登录审计存储，默认空时不写管理审计</param>
+/// <param name="timeProvider">时钟，默认空时用系统时钟</param>
+/// <param name="logger">日志记录器，默认空时不记录审计失败</param>
 [FurionController]
 [Route("roles")]
 [FurionPermission(FurionIdentityPermissions.ViewRoles, "View roles")]
@@ -40,7 +45,11 @@ public sealed class RolesController(
     IFurionPluginTypeScanner scanner,
     IFurionTokenRevoker revoker,
     IFurionTenant tenant,
-    IHttpContextAccessor httpContextAccessor)
+    IHttpContextAccessor httpContextAccessor,
+    FurionIdentityDbContext db,
+    IFurionAuthAuditStore? audit = null,
+    TimeProvider? timeProvider = null,
+    ILogger<RolesController>? logger = null)
 {
     /// <summary>
     /// 单页最大行数
@@ -95,7 +104,13 @@ public sealed class RolesController(
 
         var role = new FurionIdentityRole { Name = request.Name, Description = request.Description };
         var result = await roleManager.CreateAsync(role).ConfigureAwait(false);
-        return !result.Succeeded ? throw MapRoleFailure(result, request.Name) : new OkObjectResult(role.Id);
+        if (!result.Succeeded)
+        {
+            throw MapRoleFailure(result, request.Name);
+        }
+
+        await RecordAuditAsync("role.create", role.Id, cancellationToken).ConfigureAwait(false);
+        return new OkObjectResult(role.Id);
     }
 
     /// <summary>
@@ -125,6 +140,8 @@ public sealed class RolesController(
             throw FurionIdentityException.RoleProtected();
         }
 
+        await EnsureCallerCanManageRoleAsync(id, cancellationToken).ConfigureAwait(false);
+
         var role = await roleManager.FindByIdAsync(id.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
         if (role is null)
         {
@@ -132,6 +149,7 @@ public sealed class RolesController(
         }
 
         var renamed = !string.Equals(role.Name, request.Name, StringComparison.Ordinal);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         role.Name = request.Name;
         role.Description = request.Description;
         var result = await roleManager.UpdateAsync(role).ConfigureAwait(false);
@@ -145,6 +163,8 @@ public sealed class RolesController(
             await RevokeRoleMembersAsync(id, cancellationToken).ConfigureAwait(false);
         }
 
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await RecordAuditAsync("role.update", id, cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }
 
@@ -175,6 +195,8 @@ public sealed class RolesController(
             throw FurionIdentityException.RoleProtected();
         }
 
+        await EnsureCallerCanManageRoleAsync(id, cancellationToken).ConfigureAwait(false);
+
         var affected = await reader.GetMemberIdsAsync(id, cancellationToken).ConfigureAwait(false);
         var role = await roleManager.FindByIdAsync(id.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
         if (role is null)
@@ -182,6 +204,7 @@ public sealed class RolesController(
             return new NotFoundResult();
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var result = await roleManager.DeleteAsync(role).ConfigureAwait(false);
         if (!result.Succeeded)
         {
@@ -189,6 +212,8 @@ public sealed class RolesController(
         }
 
         await RevokeUsersAsync(affected, cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await RecordAuditAsync("role.delete", id, cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }
 
@@ -240,6 +265,8 @@ public sealed class RolesController(
             throw FurionIdentityException.RolePermissionsProtected();
         }
 
+        await EnsureCallerCanManageRoleAsync(id, cancellationToken).ConfigureAwait(false);
+
         var requested = (request.Permissions ?? []).Distinct(StringComparer.Ordinal).ToArray();
         if (requested.Any(static permission => string.IsNullOrWhiteSpace(permission) || permission.Length > 128))
         {
@@ -261,12 +288,15 @@ public sealed class RolesController(
             }
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         if (!await permissions.ReplaceAsync(id, requested, cancellationToken).ConfigureAwait(false))
         {
             return new NotFoundResult();
         }
 
         await RevokeRoleMembersAsync(id, cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await RecordAuditAsync("role.set-permissions", id, cancellationToken).ConfigureAwait(false);
         return new NoContentResult();
     }
 
@@ -284,6 +314,49 @@ public sealed class RolesController(
     {
         return result.Errors.Any(static error => error.Code == "role.store_write_failed") ? FurionIdentityException.RoleStoreWriteFailed(string.Join("; ", result.Errors.Select(static error => error.Description))) : FurionIdentityException.RoleNameConflict(roleName);
     }
+
+    /// <summary>
+    /// 校验调用者能管理目标角色
+    /// </summary>
+    /// <remarks>
+    /// 目标角色已分配的权限必须都在调用者权限范围内。
+    /// 未认证调用者交给授权管线处理，这里不重复拒绝。
+    /// </remarks>
+    /// <param name="roleId">角色标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <exception cref="FurionIdentityException">目标角色权限高于调用者时抛出</exception>
+    private async Task EnsureCallerCanManageRoleAsync(int roleId, CancellationToken cancellationToken)
+    {
+        var httpContext = httpContextAccessor.HttpContext;
+        if (httpContext?.User.Identity?.IsAuthenticated != true
+            || await permissions.GetPermissionsAsync(roleId, cancellationToken).ConfigureAwait(false) is not { } assigned)
+        {
+            return;
+        }
+
+        if (assigned.Any(permission => !FurionPermissionMatcher.Grants(httpContext.User, permission, FurionIdentityAuthenticationGate.PermissionClaimType)))
+        {
+            throw FurionIdentityException.RoleAssignmentEscalation();
+        }
+    }
+
+    /// <summary>
+    /// 记录一条角色管理写操作审计
+    /// </summary>
+    /// <param name="action">动作名</param>
+    /// <param name="targetRoleId">目标角色标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    private Task RecordAuditAsync(string action, int targetRoleId, CancellationToken cancellationToken) =>
+        FurionIdentityAdministrationAudit.RecordAsync(
+            audit,
+            httpContextAccessor.HttpContext,
+            tenant,
+            timeProvider,
+            logger,
+            action,
+            "role",
+            targetRoleId.ToString(CultureInfo.InvariantCulture),
+            cancellationToken);
 
     /// <summary>
     /// 吊销指定角色全部成员的令牌

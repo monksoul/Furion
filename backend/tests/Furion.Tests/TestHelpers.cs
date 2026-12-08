@@ -3,11 +3,11 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 extern alias FurionPack;
-using FurionPack::Furion.Pack;
 using Furion.Plugins.Dependency;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
+using FurionPack::Furion.Pack;
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using System.Globalization;

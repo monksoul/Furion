@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using DiagnosticProcess = System.Diagnostics.Process;
 using Furion.Plugins.ExternalProcess;
 using Furion.Plugins.Runtime.ExternalProcess;
 using System.Collections.Concurrent;
@@ -9,7 +10,6 @@ using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
-using DiagnosticProcess = System.Diagnostics.Process;
 
 namespace Furion.Tests;
 

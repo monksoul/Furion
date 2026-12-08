@@ -2,12 +2,14 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Identity.Controllers;
 using Furion.Identity.Data;
 using Furion.Identity.Security;
 using Furion.Identity.Tests.Support;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -220,7 +222,7 @@ public sealed class FurionIdentitySetupTests
         await Assert.That(await db.RolePermissions.AsNoTracking().AnyAsync(link => link.RoleId == adminRoleId && link.Permission == FurionIdentityAuthenticationGate.WildcardPermission, cancellationToken)).IsTrue();
 
         await Assert.That(File.Exists(fixture.TokenPath)).IsFalse().Because("the setup token must be removed once initialization succeeds.");
-        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsFalse().Because("the setup lock file must be released and removed.");
+        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsTrue().Because("the setup lock file must stay on disk; releasing the stream is enough for the next start.");
         var after = await service.GetStatusAsync(cancellationToken);
         await Assert.That(after.Initialized).IsTrue();
         await Assert.That(after.SetupRequired).IsFalse();
@@ -267,7 +269,7 @@ public sealed class FurionIdentitySetupTests
         await Assert.That(exception.Code).IsEqualTo("setup.token_invalid");
         await Assert.That(fixture.ReadTokenFile().Token).IsEqualTo(token).Because("a failed token comparison must not rotate the stored token.");
         await Assert.That(await db.Users.CountAsync(cancellationToken)).IsEqualTo(0);
-        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsTrue().Because("the setup lock file stays on disk after the lock is released.");
     }
 
     /// <summary>
@@ -368,7 +370,7 @@ public sealed class FurionIdentitySetupTests
         await Assert.That(exception.Code).IsEqualTo("setup.token_invalid");
         await Assert.That(await db.Users.CountAsync(cancellationToken)).IsEqualTo(0);
         await Assert.That(File.Exists(fixture.TokenPath)).IsFalse();
-        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsTrue().Because("the setup lock file stays on disk after the lock is released.");
     }
 
     /// <summary>
@@ -565,7 +567,7 @@ public sealed class FurionIdentitySetupTests
         await Assert.That(await verifyDb.Roles.CountAsync(cancellationToken)).IsEqualTo(1);
         await Assert.That(await verifyDb.RolePermissions.CountAsync(cancellationToken)).IsEqualTo(1);
         await Assert.That(File.Exists(fixture.TokenPath)).IsFalse();
-        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsFalse();
+        await Assert.That(File.Exists(Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName))).IsTrue().Because("the setup lock file stays on disk after the lock is released.");
     }
 
     /// <summary>
@@ -760,6 +762,57 @@ public sealed class FurionIdentitySetupTests
 
         /// <inheritdoc />
         public Task RevokeManyAsync(IReadOnlyCollection<string> userIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 验证并发读取状态只落一枚令牌，且令牌生成等待初始化锁
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GetStatusAsync_ConcurrentCalls_PersistSingleToken(CancellationToken cancellationToken)
+    {
+        using var fixture = new SetupFixture();
+        var clock = new FakeTimeProvider(s_start);
+        var available = new bool[8];
+        await Task.WhenAll(Enumerable.Range(0, available.Length).Select(index => Task.Run(async () =>
+        {
+            await using var db = fixture.CreateContext(clock);
+            var service = fixture.CreateService(db, clock);
+            var status = await service.GetStatusAsync(cancellationToken);
+            available[index] = status.SetupAvailable;
+        }, cancellationToken)));
+
+        await Assert.That(available).All(static value => value);
+        await Assert.That(File.Exists(fixture.TokenPath)).IsTrue();
+        await Assert.That(File.Exists(fixture.TokenPath + ".tmp")).IsFalse();
+        var first = fixture.ReadTokenFile();
+
+        _ = Directory.CreateDirectory(fixture.DataPath);
+        var lockPath = Path.Combine(fixture.DataPath, FurionIdentityBootstrapper.BootstrapLockFileName);
+        using var exclusive = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var canceled = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
+        await using var lockedDb = fixture.CreateContext(clock);
+        var lockedService = fixture.CreateService(lockedDb, clock);
+        _ = (await Assert.That(() => lockedService.GetStatusAsync(canceled.Token)).Throws<OperationCanceledException>())!;
+
+        var after = fixture.ReadTokenFile();
+        await Assert.That(after.Token).IsEqualTo(first.Token)
+            .Because("a status read must not regenerate the token while the setup lock is held.");
+    }
+
+    /// <summary>
+    /// 验证初始化状态与初始化端点纳入 IP 限流
+    /// </summary>
+    [Test]
+    public async Task SetupEndpoints_UseIpRateLimitPolicy()
+    {
+        foreach (var methodName in new[] { "Status", "Initialize" })
+        {
+            var method = typeof(SetupController).GetMethod(methodName)!;
+            var attribute = method.GetCustomAttributes(typeof(EnableRateLimitingAttribute), inherit: true).SingleOrDefault();
+            var rateLimiting = (await Assert.That(attribute).IsTypeOf<EnableRateLimitingAttribute>())!;
+            await Assert.That(rateLimiting.PolicyName).IsEqualTo("furion-ip-fixed");
+        }
     }
 
     /// <summary>

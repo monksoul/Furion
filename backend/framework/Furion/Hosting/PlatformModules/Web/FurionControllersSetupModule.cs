@@ -84,14 +84,16 @@ internal sealed class FurionControllersSetupModule : IFurionModule
         {
             var nativeType = nativeFileVersion.ImplementationType;
             var nativeFactory = nativeFileVersion.ImplementationFactory;
+            var nativeInstance = nativeFileVersion.ImplementationInstance as IFileVersionProvider;
             services.RemoveAll<IFileVersionProvider>();
             services.AddSingleton<IFileVersionProvider>(provider =>
             {
-                var native = nativeFactory is not null
-                    ? (IFileVersionProvider)nativeFactory(provider)!
-                    : nativeType is not null
-                        ? (IFileVersionProvider)ActivatorUtilities.CreateInstance(provider, nativeType)
-                        : throw new InvalidOperationException("Cannot resolve native IFileVersionProvider.");
+                var native = nativeInstance
+                    ?? (nativeFactory is not null
+                        ? (IFileVersionProvider)nativeFactory(provider)!
+                        : nativeType is not null
+                            ? (IFileVersionProvider)ActivatorUtilities.CreateInstance(provider, nativeType)
+                            : throw new InvalidOperationException("Cannot resolve native IFileVersionProvider."));
                 return new FurionPluginFileVersionProvider(native, provider.GetRequiredService<FurionPluginMountFileProvider>(), provider.GetService<FurionRootMountFileProvider>(), provider.GetRequiredService<FurionOptions>());
             });
         }

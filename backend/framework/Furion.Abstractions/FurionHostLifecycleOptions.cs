@@ -19,6 +19,11 @@ public sealed class FurionHostLifecycleOptions
     private static readonly TimeSpan s_maxTimeout = TimeSpan.FromMinutes(10);
 
     /// <summary>
+    /// 是否已通过校验，1 表示已冻结
+    /// </summary>
+    private int _frozen;
+
+    /// <summary>
     /// 新实例启动信号等待上限
     /// </summary>
     /// <remarks>
@@ -30,6 +35,7 @@ public sealed class FurionHostLifecycleOptions
         get => _launchTimeout;
         set
         {
+            ThrowIfFrozen();
             _launchTimeout = value;
         }
     }
@@ -51,6 +57,7 @@ public sealed class FurionHostLifecycleOptions
         get => _preparedTimeout;
         set
         {
+            ThrowIfFrozen();
             _preparedTimeout = value;
         }
     }
@@ -72,6 +79,7 @@ public sealed class FurionHostLifecycleOptions
         get => _readinessTimeout;
         set
         {
+            ThrowIfFrozen();
             _readinessTimeout = value;
         }
     }
@@ -94,6 +102,7 @@ public sealed class FurionHostLifecycleOptions
         get => _shutdownWaitTimeout;
         set
         {
+            ThrowIfFrozen();
             _shutdownWaitTimeout = value;
         }
     }
@@ -118,6 +127,9 @@ public sealed class FurionHostLifecycleOptions
     /// <summary>
     /// 校验分组配置
     /// </summary>
+    /// <remarks>
+    /// 校验通过后配置冻结，后续写入被拒绝。
+    /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">任一超时不为正数或超过 10 分钟时抛出</exception>
     internal void Validate()
     {
@@ -125,6 +137,19 @@ public sealed class FurionHostLifecycleOptions
         ValidateTimeout(PreparedTimeout, nameof(PreparedTimeout));
         ValidateTimeout(ReadinessTimeout, nameof(ReadinessTimeout));
         ValidateTimeout(ShutdownWaitTimeout, nameof(ShutdownWaitTimeout));
+        Volatile.Write(ref _frozen, 1);
+    }
+
+    /// <summary>
+    /// 配置冻结后拒绝写入
+    /// </summary>
+    /// <exception cref="InvalidOperationException">配置已通过校验时抛出</exception>
+    private void ThrowIfFrozen()
+    {
+        if (Volatile.Read(ref _frozen) != 0)
+        {
+            throw new InvalidOperationException("The host lifecycle options are frozen after validation.");
+        }
     }
 
     /// <summary>

@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Hosting.Mvc.Views;
 using Furion.Plugins.Loading;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
@@ -11,7 +12,6 @@ using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Razor.Compilation;
 using Microsoft.AspNetCore.Razor.Hosting;
 using Microsoft.Extensions.Caching.Memory;
-using static Furion.Hosting.Caching.FurionCacheReflection;
 
 namespace Furion.Hosting.Mvc;
 
@@ -118,8 +118,10 @@ internal static class FurionApplicationParts
     /// </summary>
     /// <param name="services">服务提供器</param>
     /// <param name="assembly">插件程序集</param>
+    /// <param name="pluginId">插件标识，空表示不按插件筛除端点</param>
+    /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点，默认否</param>
     /// <exception cref="ArgumentNullException">服务提供器或程序集为空时抛出</exception>
-    public static void Remove(IServiceProvider services, Assembly assembly)
+    public static void Remove(IServiceProvider services, Assembly assembly, string? pluginId = null, bool hadPluginEndpoints = false)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(assembly);
@@ -136,7 +138,7 @@ internal static class FurionApplicationParts
 
         lock (s_partsLock)
         {
-            RemoveCore(services, manager, assembly);
+            RemoveCore(services, manager, assembly, pluginId, hadPluginEndpoints);
         }
     }
 
@@ -146,7 +148,9 @@ internal static class FurionApplicationParts
     /// <param name="services">服务提供器</param>
     /// <param name="manager">应用部件管理器</param>
     /// <param name="assembly">插件程序集</param>
-    private static void RemoveCore(IServiceProvider services, ApplicationPartManager manager, Assembly assembly)
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点</param>
+    private static void RemoveCore(IServiceProvider services, ApplicationPartManager manager, Assembly assembly, string? pluginId, bool hadPluginEndpoints)
     {
         if (!s_registeredParts.TryGetValue(assembly, out var registered))
         {
@@ -155,6 +159,7 @@ internal static class FurionApplicationParts
 
         s_registeredParts.Remove(assembly);
         var pluginContext = AssemblyLoadContext.GetLoadContext(assembly) is FurionPluginLoadContext;
+        var needsRoutingEviction = hadPluginEndpoints || NeedsRoutingCacheEviction(services, assembly);
         var changed = false;
         for (var i = manager.ApplicationParts.Count - 1; i >= 0; i--)
         {
@@ -173,7 +178,29 @@ internal static class FurionApplicationParts
             ResetRazorAfterPartsChange(services);
             services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
             AwaitActionDescriptorRefresh(services, assembly);
+            if (needsRoutingEviction)
+            {
+                FurionHostRoutingCacheEviction.Evict(services, pluginId);
+            }
         }
+    }
+
+    /// <summary>
+    /// 判断插件是否需要清理宿主路由缓存
+    /// </summary>
+    /// <param name="services">服务提供器</param>
+    /// <param name="assembly">插件程序集</param>
+    /// <returns>插件有控制器或预编译视图时返回真</returns>
+    private static bool NeedsRoutingCacheEviction(IServiceProvider services, Assembly assembly)
+    {
+        if (HasCompiledViews(assembly))
+        {
+            return true;
+        }
+
+        return services.GetService<IActionDescriptorCollectionProvider>()?.ActionDescriptors.Items
+            .OfType<ControllerActionDescriptor>()
+            .Any(descriptor => ReferenceEquals(descriptor.ControllerTypeInfo.Assembly, assembly)) == true;
     }
 
     /// <summary>

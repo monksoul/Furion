@@ -3,8 +3,8 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Hosting.Caching;
-using Furion.Plugins.Runtime;
 using Furion.Hosting.Mvc.Views;
+using Furion.Plugins.Runtime;
 using System.Collections;
 using System.Runtime.Loader;
 

@@ -8,8 +8,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 
 namespace Furion.Identity.Data;
 
@@ -101,6 +101,44 @@ internal sealed class FurionIdentitySqliteDatabase(string defaultDirectory, stri
     }
 
     /// <summary>
+    /// 收紧数据库文件与旁路文件的访问权限
+    /// </summary>
+    /// <remarks>
+    /// 库文件含口令散列、令牌版本与审计记录。
+    /// WAL 模式会生成 -wal 与 -shm 旁路文件，同样收紧。
+    /// </remarks>
+    /// <param name="connectionString">SQLite 连接字符串</param>
+    /// <exception cref="InvalidOperationException">无法收紧访问时抛出</exception>
+    public static void RestrictDatabaseFiles(string connectionString)
+    {
+        RestrictDatabaseFile(connectionString);
+        if (!TryResolveDatabaseFile(connectionString, out var path))
+        {
+            return;
+        }
+
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+        {
+            var candidate = path + suffix;
+            if (!File.Exists(candidate))
+            {
+                continue;
+            }
+
+            try
+            {
+                FurionIdentitySigningSecretStore.SensitiveFileAccess.EnsureRestricted(candidate);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException or InvalidOperationException)
+            {
+                throw new InvalidOperationException(
+                    $"Failed to restrict the identity database sidecar file access at {candidate}; make the plugin data directory writable and allow restricting the file access to the current account.",
+                    exception);
+            }
+        }
+    }
+
+    /// <summary>
     /// 按连接串创建库文件目录
     /// </summary>
     /// <param name="connectionString">SQLite 连接字符串</param>
@@ -112,9 +150,20 @@ internal sealed class FurionIdentitySqliteDatabase(string defaultDirectory, stri
         }
 
         var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory))
+        if (string.IsNullOrEmpty(directory))
         {
-            Directory.CreateDirectory(directory);
+            return;
+        }
+
+        try
+        {
+            FurionIdentitySigningSecretStore.SensitiveFileAccess.EnsureRestrictedDirectory(directory);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            throw new InvalidOperationException(
+                $"Failed to restrict the identity data directory access at {directory}; make the plugin data directory writable and allow restricting the directory access to the current account.",
+                exception);
         }
     }
 

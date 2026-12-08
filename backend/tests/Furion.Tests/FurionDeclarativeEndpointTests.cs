@@ -10,9 +10,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
+using RequestJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 using System.Security.Claims;
 using System.Text.Json;
-using RequestJsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Furion.Tests;
 

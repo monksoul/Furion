@@ -45,8 +45,8 @@ public sealed class FurionWatchdogBlockingDeadlockTests
     [Test]
     public async Task CancelCallbackBlocks_GuardReturnsWithinTimeoutWithoutThreadStarvation()
     {
-        using var source = new CancellationTokenSource();
         using var callbackStarted = new ManualResetEventSlim();
+        using var source = new CancellationTokenSource();
         source.Token.Register(() =>
         {
             callbackStarted.Set();

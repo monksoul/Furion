@@ -5,6 +5,26 @@
 namespace Furion.Web.Pipeline;
 
 /// <summary>
+/// 请求随机串重放记录的读写面
+/// </summary>
+internal interface IFurionNonceStore
+{
+    /// <summary>
+    /// 当前仍有记录的分区数
+    /// </summary>
+    int TrackedPartitionCount { get; }
+
+    /// <summary>
+    /// 登记随机串并判定是否重放
+    /// </summary>
+    /// <param name="nonce">一次性随机串</param>
+    /// <param name="windowSeconds">防重放窗口秒数</param>
+    /// <param name="partition">分区键，空表示共用一个默认分区</param>
+    /// <returns>已用过、分区满或全表满时返回真</returns>
+    bool TryConsume(string nonce, int windowSeconds, string? partition = null);
+}
+
+/// <summary>
 /// 请求随机串重放记录
 /// </summary>
 /// <remarks>
@@ -12,7 +32,7 @@ namespace Furion.Web.Pipeline;
 /// 容量按分区键分别封顶，分区写满只拒绝这个分区的新请求。
 /// 记录总量也封顶，写满时新请求一律判为重放，直到过期记录被清出。
 /// </remarks>
-internal sealed class FurionRequestNonceStore
+internal sealed class FurionRequestNonceStore : IFurionNonceStore
 {
     /// <summary>
     /// 已用随机串与过期时间戳
@@ -163,7 +183,7 @@ internal sealed class FurionRequestNonceStore
     /// <summary>
     /// 当前仍有记录的分区数
     /// </summary>
-    internal int TrackedPartitionCount => _partitionCounts.Count;
+    public int TrackedPartitionCount => _partitionCounts.Count;
 
     /// <summary>
     /// 未给分区键时使用的默认分区名
@@ -179,4 +199,94 @@ internal sealed class FurionRequestNonceStore
     /// 记录容量上限
     /// </summary>
     private const int MaxEntries = 200_000;
+}
+
+/// <summary>
+/// 请求签名专用的随机串记录
+/// </summary>
+/// <remarks>
+/// 与插件互调各用一份记录，容量互不占用。
+/// </remarks>
+internal sealed class FurionRequestSignatureNonceStore : IFurionNonceStore
+{
+    /// <summary>
+    /// 随机串记录实现
+    /// </summary>
+    private readonly FurionRequestNonceStore _store;
+
+    /// <summary>
+    /// 初始化请求签名专用记录
+    /// </summary>
+    /// <param name="store">随机串记录实现</param>
+    /// <exception cref="ArgumentNullException">记录为空时抛出</exception>
+    public FurionRequestSignatureNonceStore(FurionRequestNonceStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
+    }
+
+    /// <summary>
+    /// 当前仍有记录的分区数
+    /// </summary>
+    public int TrackedPartitionCount => _store.TrackedPartitionCount;
+
+    /// <summary>
+    /// 登记随机串并判定是否重放
+    /// </summary>
+    /// <param name="nonce">一次性随机串</param>
+    /// <param name="windowSeconds">防重放窗口秒数</param>
+    /// <param name="partition">分区键，空表示共用一个默认分区</param>
+    /// <returns>已用过、分区满或全表满时返回真</returns>
+    public bool TryConsume(string nonce, int windowSeconds, string? partition = null) => _store.TryConsume(nonce, windowSeconds, partition);
+
+    /// <summary>
+    /// 把通用记录包装成请求签名专用记录
+    /// </summary>
+    /// <param name="store">随机串记录实现</param>
+    public static implicit operator FurionRequestSignatureNonceStore(FurionRequestNonceStore store) => new(store);
+}
+
+/// <summary>
+/// 插件互调专用的随机串记录
+/// </summary>
+/// <remarks>
+/// 与请求签名各用一份记录，容量互不占用。
+/// </remarks>
+internal sealed class FurionPluginCallNonceStore : IFurionNonceStore
+{
+    /// <summary>
+    /// 随机串记录实现
+    /// </summary>
+    private readonly FurionRequestNonceStore _store;
+
+    /// <summary>
+    /// 初始化插件互调专用记录
+    /// </summary>
+    /// <param name="store">随机串记录实现</param>
+    /// <exception cref="ArgumentNullException">记录为空时抛出</exception>
+    public FurionPluginCallNonceStore(FurionRequestNonceStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
+    }
+
+    /// <summary>
+    /// 当前仍有记录的分区数
+    /// </summary>
+    public int TrackedPartitionCount => _store.TrackedPartitionCount;
+
+    /// <summary>
+    /// 登记随机串并判定是否重放
+    /// </summary>
+    /// <param name="nonce">一次性随机串</param>
+    /// <param name="windowSeconds">防重放窗口秒数</param>
+    /// <param name="partition">分区键，空表示共用一个默认分区</param>
+    /// <returns>已用过、分区满或全表满时返回真</returns>
+    public bool TryConsume(string nonce, int windowSeconds, string? partition = null) => _store.TryConsume(nonce, windowSeconds, partition);
+
+    /// <summary>
+    /// 把通用记录包装成插件互调专用记录
+    /// </summary>
+    /// <param name="store">随机串记录实现</param>
+    public static implicit operator FurionPluginCallNonceStore(FurionRequestNonceStore store) => new(store);
 }

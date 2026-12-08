@@ -615,6 +615,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
         var mount = record.Manifest.MountAt;
         SafelyRetire(() => _services.GetService<FurionPluginAdministrationBoundary>()?.Remove(pluginId), logger,
             pluginId, "remove administration contract declarations");
+        var hadPluginEndpoints = (_services.GetService<FurionPluginEndpointDataSource>()?.CountPlugin(pluginId) ?? 0) > 0;
         SafelyRetire(() => _services.GetService<FurionPluginEndpointDataSource>()?.RemovePlugin(pluginId), logger,
             pluginId, "remove endpoints");
         SafelyRetire(
@@ -625,7 +626,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
         if (runtime is not null)
         {
             var assembly = runtime.Assembly;
-            SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly), logger, pluginId,
+            SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly, pluginId, hadPluginEndpoints), logger, pluginId,
                 "remove application parts");
         }
 
@@ -758,6 +759,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                         "Evicting process-level caches of plugin {PluginId} failed; the remaining cleanup continues.",
                         pluginId);
                 }
+
             }
 
             RefreshApplicationApiSurface(logger, reason);

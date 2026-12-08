@@ -118,16 +118,25 @@ internal sealed class FurionPluginGateCoordinator
     /// <param name="barrier">本次暂停的屏障</param>
     private async Task ResumeAsync(TaskCompletionSource barrier)
     {
-        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-        lock (_pauseSync)
+        try
         {
-            if (ReferenceEquals(_pauseBarrier, barrier))
+            if (!await _gate.WaitAsync(_changeGateWaitTimeout, CancellationToken.None).ConfigureAwait(false))
             {
-                _pauseBarrier = null;
+                throw FurionPluginOperationException.ChangeGateBusy(_changeGateWaitTimeout);
             }
         }
+        finally
+        {
+            lock (_pauseSync)
+            {
+                if (ReferenceEquals(_pauseBarrier, barrier))
+                {
+                    _pauseBarrier = null;
+                }
+            }
 
-        barrier.TrySetResult();
+            barrier.TrySetResult();
+        }
     }
 
     /// <summary>
@@ -166,7 +175,7 @@ internal sealed class FurionPluginGateCoordinator
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>操作结果</returns>
     /// <exception cref="ArgumentNullException">管理操作为空时抛出</exception>
-    /// <exception cref="FurionPluginGateReentrancyException">已持有变更锁或从插件代码调用管理操作时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">已持有变更锁或从插件代码调用管理操作时抛出</exception>
     /// <exception cref="FurionPluginOperationException">等待门控超过上限时抛出，错误码为 <c>plugin.change_gate_busy</c></exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public async Task<T> RunExclusiveAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
@@ -179,7 +188,7 @@ internal sealed class FurionPluginGateCoordinator
                 _logger.LogDebug("A nested plugin management call inside an HTTP request was rejected as a change gate reentrancy.");
             }
 
-            throw new FurionPluginGateReentrancyException("The plugin registry change gate is already held by the current activation flow, or the call was made from plugin code. Plugin loading belongs to the host startup pipeline; a plugin must not drive the plugin administration surface from its own lifecycle callback.");
+            throw FurionPluginOperationException.AdministrationReentrant();
         }
 
         using var gateWait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

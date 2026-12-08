@@ -6,9 +6,9 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 
 namespace Furion.Web.Endpoints;
@@ -136,6 +136,7 @@ internal sealed class FurionPluginEndpointDataSource(
         endpoint = ApplyNativeTimeout(endpoint);
         lock (_sync)
         {
+            EnsureNoReservedPathConflict(endpoint);
             EnsureRootRouteUnique(endpoint);
             EnsureNoHostRouteConflict(endpoint);
             EnsureAuthorizationPoliciesReachable(endpoint);
@@ -149,10 +150,13 @@ internal sealed class FurionPluginEndpointDataSource(
     }
 
     /// <summary>
-    /// 给插件端点附加原生请求限时策略
+    /// 关闭插件端点的原生请求限时
     /// </summary>
+    /// <remarks>
+    /// 插件端点由看门狗限时。
+    /// </remarks>
     /// <param name="endpoint">待登记端点</param>
-    /// <returns>附加限时元数据后的端点，未注入配置时原样返回</returns>
+    /// <returns>带原生限时关闭元数据的端点，未注入配置时原样返回</returns>
     private RouteEndpoint ApplyNativeTimeout(RouteEndpoint endpoint)
     {
         if (_options is null)
@@ -166,15 +170,7 @@ internal sealed class FurionPluginEndpointDataSource(
             ValidateInvocationMetadata(endpoint, invocation);
         }
 
-        if (invocation?.DisableTimeout == true)
-        {
-            return WithMetadata(endpoint, new DisableRequestTimeoutAttribute());
-        }
-
-        var pluginId = endpoint.Metadata.GetMetadata<FurionPluginEndpointMetadata>()?.PluginId ??
-                       FurionDefaults.BrainId;
-        var timeout = invocation?.Timeout ?? _options.PluginCall.InvocationTimeout;
-        return WithMetadata(endpoint, FurionRequestTimeoutPolicies.Create(pluginId, timeout));
+        return WithMetadata(endpoint, new DisableRequestTimeoutAttribute());
     }
 
     /// <summary>
@@ -303,6 +299,33 @@ internal sealed class FurionPluginEndpointDataSource(
             var label = method ?? "ANY";
             throw new FurionPluginRouteMappingException(
                 $"Root-slot endpoint '{label} {pattern}' is already registered at the host root; root-slot plugins must not map the same route.");
+        }
+    }
+
+    /// <summary>
+    /// 校验根槽端点没有占用平台保留路径
+    /// </summary>
+    /// <remarks>
+    /// 根槽端点不能占用平台保留路径。
+    /// </remarks>
+    /// <param name="endpoint">待加入端点</param>
+    /// <exception cref="FurionPluginRouteMappingException">根槽端点落在平台保留前缀内时抛出</exception>
+    private void EnsureNoReservedPathConflict(RouteEndpoint endpoint)
+    {
+        if (endpoint.Metadata.GetMetadata<FurionPluginEndpointMetadata>() is not { Mount: FurionPluginMountSlot.Root } metadata)
+        {
+            return;
+        }
+
+        var template = NormalizeTemplate(endpoint.RoutePattern.RawText);
+        if (template.Length == 0)
+        {
+            return;
+        }
+
+        if (FurionReservedPathPolicy.IsPlatformPath(template, metadata.RoutePrefix))
+        {
+            throw new FurionPluginRouteMappingException($"The root slot endpoint route '{template}' falls under a platform reserved path prefix; keep '{metadata.RoutePrefix.TrimEnd('/')}' and '{FurionDefaults.ApiRoutePrefix.TrimEnd('/')}' paths for the host.");
         }
     }
 
@@ -589,6 +612,7 @@ internal sealed class FurionPluginEndpointDataSource(
             UntrackPluginEndpoint(previous);
             try
             {
+                EnsureNoReservedPathConflict(endpoint);
                 EnsureRootRouteUnique(endpoint);
                 EnsureNoHostRouteConflict(endpoint);
                 EnsureAuthorizationPoliciesReachable(endpoint);
