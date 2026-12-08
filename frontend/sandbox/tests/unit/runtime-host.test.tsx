@@ -175,7 +175,8 @@ describe('宿主视图', () => {
     renderConsole(<HostView locale="zh-CN" />);
 
     await userEvent.click(await screen.findByRole('button', { name: zhCN.runtime.restart }));
-    await userEvent.click(await screen.findByRole('button', { name: zhCN.runtime.restartConfirm }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.runtime.restartConfirm }));
 
     await waitFor(() => expect(requested.some((url) => url.includes('/host/restart'))).toBe(true));
     expect(useUi.getState().taskTrayOpen).toBe(true);

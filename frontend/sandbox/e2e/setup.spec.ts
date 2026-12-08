@@ -43,7 +43,7 @@ test('匿名登录页无初始化需求时正常登录且不请求控制台引�
   page.on('request', (request) => requests.push(request.url()));
 
   await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '登录控制台' })).toBeVisible();
   expect(requests.some((url) => new URL(url).pathname === '/furion/frontend')).toBe(false);
 
   await fillLogin(page);
@@ -93,7 +93,7 @@ test('无需初始化时直接访问初始化页给出登录入口', async ({ pa
   await page.goto('zh-CN/setup/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: '初始化管理员' })).toBeVisible();
   await expect(page.getByText('已完成初始化')).toBeVisible();
-  await expect(page.getByRole('link', { name: '去登录' })).toHaveAttribute('href', /\/zh-CN\/login\/$/);
+  await expect(page.getByRole('link', { name: '登录' })).toHaveAttribute('href', /\/zh-CN\/login\/$/);
   await expect(page.getByRole('link', { name: '返回总览' })).toHaveAttribute('href', /\/zh-CN\/overview\/$/);
 });
 
@@ -109,7 +109,7 @@ test('初始化状态接口失败时登录页仍可登录', async ({ page }) => 
   });
 
   await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '登录控制台' })).toBeVisible();
   await fillLogin(page);
   await page.getByRole('button', { name: '登录' }).click();
   await expect(page).toHaveURL(/\/zh-CN\/overview\//);

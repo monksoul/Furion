@@ -64,7 +64,7 @@ describe('待处理抽屉按条目类型给出不同动作', () => {
     openDrawerAtStart();
     renderWithIntl(<AttentionDrawer locale="zh-CN" />);
 
-    await userEvent.click(await screen.findByRole('button', { name: '打开健康详情' }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.overview.openHealthDetail }));
     expect(await screen.findByRole('heading', { name: '健康详情' })).toBeInTheDocument();
     expect(await screen.findByText('probe')).toBeInTheDocument();
     expect(screen.getByText('kernel probe failed')).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('待处理抽屉按条目类型给出不同动作', () => {
     openDrawerAtStart();
     renderWithIntl(<AttentionDrawer locale="zh-CN" />);
 
-    await userEvent.click(await screen.findByRole('button', { name: '查看残留诊断' }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.attention.viewResidueDiagnostics }));
     const heading = await screen.findByRole('heading', { name: '残留诊断' });
     const dialog = heading.closest('dialog');
     expect(dialog).not.toBeNull();
@@ -91,7 +91,7 @@ describe('待处理抽屉按条目类型给出不同动作', () => {
     openDrawerAtStart();
     renderWithIntl(<AttentionDrawer locale="zh-CN" />);
 
-    await userEvent.click(await screen.findByRole('button', { name: '查看待处理' }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.attention.viewPending }));
     expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/plugins/?view=attention');
     expect(useUi.getState().attentionOpen).toBe(false);
     expect(screen.queryByRole('heading', { name: '健康详情' })).not.toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('插件待处理页直接重启宿主', () => {
     expect(await screen.findByText('重启宿主？')).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.restartDescription)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '重启并等待恢复' }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.runtime.restartConfirm }));
 
     await waitFor(() => expect(useUi.getState().taskTrayOpen).toBe(true));
     const task = useTasks.getState().tasks.find((entry) => entry.kind === 'restart');

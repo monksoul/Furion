@@ -49,9 +49,6 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
     >
       {write.discardOpen ? (
         <VStack gap={3}>
-          <Text type="body" color="secondary">
-            {t('dirtyLeaveDescription')}
-          </Text>
           <HStack gap={2} justify="end" wrap="wrap">
             <Button label={common('cancel')} variant="secondary" onClick={write.cancelDiscard} />
             <Button label={common('confirm')} variant="destructive" onClick={write.confirmDiscard} />

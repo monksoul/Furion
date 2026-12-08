@@ -40,11 +40,11 @@ test('登录：用真实宿主种子管理员登录并进入总览', async ({ pa
   void _session;
   const credentials = resolveCredentials();
   await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible();
-  await expect(page.getByLabel('用户名')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '登录控制台' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /^用户名/ })).toBeVisible();
   await expect(page.getByLabel('口令')).toBeVisible();
 
-  await page.getByLabel('用户名').fill(credentials.username);
+  await page.getByRole('textbox', { name: /^用户名/ }).fill(credentials.username);
   await page.getByLabel('口令').fill(credentials.password);
   await page.getByRole('button', { name: '登录' }).click();
 
@@ -200,12 +200,12 @@ test('受信作者：新增运行时批准并撤销（信任确认）', async ({
   await openConsole(page, session, 'zh-CN/plugins/?view=trusted-authors');
   await expect(page.getByRole('radio', { name: '受信作者' })).toBeChecked();
 
-  await page.getByRole('button', { name: '新增受信作者' }).click();
+  await page.getByRole('button', { name: '新增' }).click();
   const dialog = openedDialog(page);
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('64 位十六进制指纹').fill(testTrustFingerprint);
   await dialog.getByLabel('标签', { exact: false }).fill('e2e-real-host');
-  await dialog.getByRole('button', { name: '新增受信作者' }).click();
+  await dialog.getByRole('button', { name: '新增' }).click();
 
   await expect
     .poll(async () => (await getTrustedAuthorFingerprints(request, session)).includes(testTrustFingerprint), {

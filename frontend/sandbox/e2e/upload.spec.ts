@@ -60,6 +60,6 @@ test('缺少受信权限时不显示特权选项并说明原因', async ({ page 
     permissions: ['furion-sandbox.plugins.view', 'furion-sandbox.plugins.install'],
   });
   await openConsole(page, 'zh-CN/plugins/?view=install');
-  await expect(page.getByText('未签名包和系统插件替换还需受信作者权限，请联系管理员。')).toBeVisible();
+  await expect(page.getByText('未签名包和系统插件替换还需受信作者权限，联系管理员。')).toBeVisible();
   await expect(page.getByText('允许未签名包')).toHaveCount(0);
 });

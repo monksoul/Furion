@@ -178,7 +178,7 @@ describe('总览页', () => {
     expect(screen.getByText(zhCN.overview.activityEmptyDescription)).toBeInTheDocument();
     expect(screen.getByText(zhCN.overview.installPlugin)).toBeInTheDocument();
     expect(screen.getByText(zhCN.common.openPlugins)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.runtime.restart)).toBeInTheDocument();
+    expect(screen.getAllByText(zhCN.runtime.restart).length).toBeGreaterThan(0);
     expect(screen.queryByText(zhCN.plugins.workspace.openObserve)).not.toBeInTheDocument();
     expect(screen.queryByText('宿主处理请求时出错。')).not.toBeInTheDocument();
   });

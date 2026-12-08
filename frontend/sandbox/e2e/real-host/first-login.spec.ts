@@ -12,7 +12,7 @@ test.describe('种子管理员首次登录强制改密', () => {
     const credentials = resolveCredentials();
 
     await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-    await page.getByLabel('用户名').fill(credentials.username);
+    await page.getByRole('textbox', { name: /^用户名/ }).fill(credentials.username);
     await page.getByLabel('口令').fill(credentials.password);
     await page.getByRole('button', { name: '登录' }).click();
 
@@ -25,7 +25,7 @@ test.describe('种子管理员首次登录强制改密', () => {
     await page.getByRole('button', { name: '修改口令' }).click();
 
     await expect(page.getByText('口令已修改，请用新口令重新登录。')).toBeVisible({ timeout: 30_000 });
-    await page.getByLabel('用户名').fill(credentials.username);
+    await page.getByRole('textbox', { name: /^用户名/ }).fill(credentials.username);
     await page.getByLabel('口令').fill(NEW_PASSWORD);
     await page.getByRole('button', { name: '登录' }).click();
 

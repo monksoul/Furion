@@ -38,7 +38,7 @@ test('登录页无 critical/serious 可访问性问题', async ({ page }) => {
   await mockConsole(page, { authenticated: false });
   for (const entry of ['zh-CN/login/', 'en/login/']) {
     await page.goto(entry, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: /欢迎回来|Welcome back/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /登录控制台|Sign in to the console/ })).toBeVisible();
     await expectNoBlockingViolations(page, entry);
   }
 });

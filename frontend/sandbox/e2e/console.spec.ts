@@ -75,8 +75,8 @@ test('登录页无浏览器诊断且渲染凭据表单', async ({ page, diagnost
   });
   const providersLoaded = waitForApi(page, (url) => url.pathname.endsWith('/furion/auth/providers'));
   await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /欢迎回来/ })).toBeVisible();
-  await expect(page.getByLabel('用户名')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /登录控制台/ })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /^用户名/ })).toBeVisible();
   await providersLoaded;
   expect(frontendRequests, '未登录页面匿名请求了 /frontend：' + frontendRequests.join(', ')).toEqual([]);
   expect(diagnostics, '登录页产生了浏览器诊断：\n' + diagnostics.join('\n')).toEqual([]);
@@ -122,7 +122,7 @@ test('375px 登录页无横向溢出', async ({ page }) => {
   await mockConsole(page, { authenticated: false });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { name: /欢迎回来/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /登录控制台/ })).toBeVisible();
   await expectNoHorizontalOverflow(page, '登录页在 375px');
 });
 

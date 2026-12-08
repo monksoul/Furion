@@ -84,9 +84,9 @@ test('总览待处理里的诊断打开残留诊断对话框而不是插件详�
   await mockConsole(page);
   await openConsole(page, 'zh-CN/overview/');
 
-  const diagnose = page.getByRole('button', { name: '查看残留诊断' }).first();
+  const diagnose = page.getByRole('button', { name: '残留诊断' }).first();
   await expect(diagnose).toBeVisible();
-  await expect(page.getByRole('button', { name: '打开健康详情' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: '健康详情' }).first()).toBeVisible();
   await diagnose.click();
 
   const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: '残留诊断' }) });
@@ -104,15 +104,15 @@ test('总览待处理里的重启宿主直接确认并打开任务托盘', async
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toBeVisible();
   await expect(confirm.getByText('重启宿主？')).toBeVisible();
-  await expect(page.getByRole('button', { name: '重启并等待恢复' })).toBeVisible();
-  await page.getByRole('button', { name: '重启并等待恢复' }).click();
+  await expect(confirm.getByRole('button', { name: '重启宿主' })).toBeVisible();
+  await confirm.getByRole('button', { name: '重启宿主' }).click();
 
   await expect(page).toHaveURL(/\/overview\//);
   await expect(page.getByRole('heading', { name: '任务' })).toBeVisible();
   await expect(page.getByText('重启 · 宿主')).toBeVisible();
 });
 
-test('待处理抽屉按条目类型给出不同动作，健康类打开健康详情', async ({ page }) => {
+test('待处理抽屉按条目类型给出不同动作，健康类健康详情', async ({ page }) => {
   await mockConsole(page);
   await openConsole(page, 'zh-CN/overview/');
 
@@ -122,11 +122,11 @@ test('待处理抽屉按条目类型给出不同动作，健康类打开健康�
     .click();
   const drawer = page.getByRole('dialog', { name: '待处理' });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole('button', { name: '打开健康详情' }).first()).toBeVisible();
-  await expect(drawer.getByRole('button', { name: '查看残留诊断' }).first()).toBeVisible();
-  await expect(drawer.getByRole('button', { name: '查看待处理' }).first()).toBeVisible();
+  await expect(drawer.getByRole('button', { name: '健康详情' }).first()).toBeVisible();
+  await expect(drawer.getByRole('button', { name: '残留诊断' }).first()).toBeVisible();
+  await expect(drawer.getByRole('button', { name: '待处理' }).first()).toBeVisible();
 
-  await drawer.getByRole('button', { name: '打开健康详情' }).first().click();
+  await drawer.getByRole('button', { name: '健康详情' }).first().click();
   await expect(page.getByRole('heading', { name: '健康详情' })).toBeVisible();
   await expect(page.getByText('token-store')).toBeVisible();
   await expect(page).toHaveURL(/\/overview\//);

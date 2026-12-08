@@ -6,7 +6,7 @@ test('移动端模态可滚动且关闭入口可见', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockConsole(page);
   await openConsole(page, 'zh-CN/account/');
-  await page.getByRole('button', { name: '查看能力详情' }).click();
+  await page.getByRole('button', { name: '能力详情' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   const close = dialog.getByRole('button', { name: '关闭' }).first();

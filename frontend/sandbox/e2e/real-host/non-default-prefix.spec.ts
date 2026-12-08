@@ -30,8 +30,8 @@ test.describe('非默认 RoutePrefix 专项', () => {
     });
 
     await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: '欢迎回来' })).toBeVisible();
-    await expect(page.getByLabel('用户名')).toBeVisible();
+    await expect(page.getByRole('heading', { name: '登录控制台' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: /^用户名/ })).toBeVisible();
 
     expect(assetUrls.length, '登录页应加载 _next 静态资源').toBeGreaterThan(0);
     for (const asset of assetUrls) {
@@ -45,7 +45,7 @@ test.describe('非默认 RoutePrefix 专项', () => {
   test('前缀下真实登录、刷新与 query 深链保持', async ({ page, request, session }) => {
     const credentials = resolveCredentials();
     await page.goto('zh-CN/login/', { waitUntil: 'domcontentloaded' });
-    await page.getByLabel('用户名').fill(credentials.username);
+    await page.getByRole('textbox', { name: /^用户名/ }).fill(credentials.username);
     await page.getByLabel('口令').fill(credentials.password);
     await page.getByRole('button', { name: '登录' }).click();
 

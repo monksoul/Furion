@@ -55,11 +55,11 @@ describe('残留诊断对话框', () => {
     expect(onRequestRestart).toHaveBeenCalledTimes(1);
   });
 
-  it('疑似泄漏同样需要重启收尾', async () => {
+  it('疑似残留同样需要重启收尾', async () => {
     stubApi([{ path: '/plugins/residue', body: [LEAK_SUSPECTED] }]);
     renderDialog();
 
-    expect(await screen.findByText('疑似泄漏')).toBeInTheDocument();
+    expect(await screen.findByText('疑似残留')).toBeInTheDocument();
     expect(screen.getByText('需重启宿主收尾，重启后才会真正回收。')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '重启宿主' })).toBeInTheDocument();
   });
@@ -69,8 +69,8 @@ describe('残留诊断对话框', () => {
     renderDialog();
 
     expect(await screen.findByText('已回收')).toBeInTheDocument();
-    expect(screen.getByText('旧版本副本待清理')).toBeInTheDocument();
-    expect(screen.getByText('下次启动时自动删除旧版本副本，无需重启。')).toBeInTheDocument();
+    expect(screen.getByText('旧副本待清理')).toBeInTheDocument();
+    expect(screen.getByText('下次启动时自动删除旧副本，无需重启。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe('残留诊断对话框', () => {
     renderDialog();
 
     expect(await screen.findByText('已回收')).toBeInTheDocument();
-    expect(screen.getByText('已回收，无动作。')).toBeInTheDocument();
+    expect(screen.getByText('已回收，无需操作。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 
@@ -148,7 +148,7 @@ describe('残留诊断对话框', () => {
     renderDialog({ canRestart: false });
 
     expect(await screen.findByText('需重启宿主收尾，重启后才会真正回收。')).toBeInTheDocument();
-    expect(screen.getByText('缺少 host.restart 权限，请联系管理员重启宿主。')).toBeInTheDocument();
+    expect(screen.getByText('缺少 host.restart 权限，联系管理员重启宿主。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
 });
