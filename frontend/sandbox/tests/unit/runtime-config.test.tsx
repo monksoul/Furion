@@ -205,6 +205,25 @@ describe('运行时配置视图', () => {
     expect(document.body.textContent).toContain(note);
   });
 
+  it('标记为机密后提交 isSecret', async () => {
+    const calls = stubSettings([
+      {
+        match: (call) => call.method === 'PUT',
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'written' },
+      },
+      { match: () => true, body: SETTINGS },
+    ]);
+    renderConsole(<ConfigView />);
+
+    const dialog = await openFirstEditor();
+    await userEvent.type(within(dialog).getByLabelText(zhCN.runtime.newValue), 'secret-directory');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: zhCN.runtime.markSecret }));
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.runtime.writeConfirm }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true));
+    expect(calls.find((call) => call.method === 'PUT')?.body).toBe('{"value":"secret-directory","isSecret":true}');
+  });
+
   it('内存存储写入成功时提示重启后丢失', async () => {
     const note = 'The change is stored in memory only and will be lost when the host restarts.';
     stubSettings([

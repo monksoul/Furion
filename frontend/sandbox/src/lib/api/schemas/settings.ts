@@ -32,5 +32,7 @@ export const SettingsWriteSchema = z
 export type SettingsWrite = z.infer<typeof SettingsWriteSchema>;
 
 /** 配置写入请求体 */
-export const SettingsWriteRequestSchema = z.object({ value: z.string().nullable() }).loose();
+export const SettingsWriteRequestSchema = z
+  .object({ value: z.string().nullable(), isSecret: z.boolean().optional() })
+  .loose();
 export type SettingsWriteRequest = z.infer<typeof SettingsWriteRequestSchema>;

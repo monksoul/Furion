@@ -68,8 +68,6 @@ export interface Account {
   sandboxVersion: string;
   permissions: string[];
   capabilities: Capabilities;
-  /** 账号是否强制改密 */
-  mustChangePassword: boolean;
   /** 令牌声明了管理权限、但宿主拒绝引导探测时为 true */
   managingBlocked: boolean;
 }

@@ -60,3 +60,6 @@ export const WORKSPACES = ['overview', 'plugins', 'runtime', 'observe', 'account
 
 /** 工作区标识 */
 export type Workspace = (typeof WORKSPACES)[number];
+
+/** 管理控制台插件自身的标识 */
+export const SANDBOX_PLUGIN_ID = 'furion-sandbox';

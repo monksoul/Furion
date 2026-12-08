@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
 /** 首次初始化状态响应 */
-export const SetupStatusSchema = z.object({
-  initialized: z.boolean(),
-  setupRequired: z.boolean(),
-  setupAvailable: z.boolean(),
-});
+export const SetupStatusSchema = z
+  .object({
+    initialized: z.boolean(),
+    setupRequired: z.boolean(),
+    setupAvailable: z.boolean(),
+  })
+  .loose();
 export type SetupStatus = z.infer<typeof SetupStatusSchema>;
 
 /** 首次初始化请求 */
@@ -21,8 +23,10 @@ export interface SetupInitializeRequest {
 }
 
 /** 首次初始化成功响应 */
-export const SetupInitializeResponseSchema = z.object({
-  userId: z.number().int(),
-  username: z.string(),
-});
+export const SetupInitializeResponseSchema = z
+  .object({
+    userId: z.number().int(),
+    username: z.string(),
+  })
+  .loose();
 export type SetupInitializeResult = z.infer<typeof SetupInitializeResponseSchema>;

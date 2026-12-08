@@ -16,6 +16,8 @@ export interface WriteValues {
   value: string;
   /** 是否移除该键 */
   remove: boolean;
+  /** 是否把该键标记为机密 */
+  isSecret: boolean;
 }
 
 /** 配置写入的选项 */
@@ -44,6 +46,8 @@ export interface ConfigWriteState {
   isSubmitting: boolean;
   /** 勾选移除后输入框停用 */
   removeChecked: boolean;
+  /** 是否允许把该键标记为机密 */
+  canMarkSecret: boolean;
   /** 写入表单 */
   form: UseFormReturn<WriteValues>;
   /** 打开写入对话框并复位表单 */
@@ -74,18 +78,19 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
   const [notApplied, setNotApplied] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const form = useForm<WriteValues>({
-    defaultValues: { value: '', remove: false },
+    defaultValues: { value: '', remove: false, isSecret: false },
     mode: 'onSubmit',
   });
   const formDirty = form.formState.isDirty;
   const removeChecked = form.watch('remove');
+  const canMarkSecret = editing !== null && !editing.isSecret;
   const storageLabel = storage === 'file' ? t('storageFile') : storage === 'memory' ? t('storageMemory') : null;
 
   const openEditor = (entry: SettingsEntry): void => {
     setEditing(entry);
     setWriteError(null);
     setNotApplied(false);
-    form.reset({ value: '', remove: false });
+    form.reset({ value: '', remove: false, isSecret: false });
   };
 
   const requestClose = (): void => {
@@ -103,7 +108,7 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
   const confirmDiscard = (): void => {
     setDiscardOpen(false);
     setEditing(null);
-    form.reset({ value: '', remove: false });
+    form.reset({ value: '', remove: false, isSecret: false });
   };
 
   const submit = form.handleSubmit(async (values) => {
@@ -113,11 +118,15 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     if (!values.remove && values.value.length === 0) {
       toast({ type: 'info', uniqueID: 'settings-write', body: t('writeNoChange') });
       setEditing(null);
-      form.reset({ value: '', remove: false });
+      form.reset({ value: '', remove: false, isSecret: false });
       return;
     }
     try {
-      const result = await mutation.trigger({ key: editing.key, value: values.remove ? null : values.value });
+      const result = await mutation.trigger({
+        key: editing.key,
+        value: values.remove ? null : values.value,
+        isSecret: !values.remove && values.isSecret,
+      });
       toast({
         type: 'info',
         uniqueID: 'settings-write',
@@ -136,7 +145,7 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
         ),
       });
       setEditing(null);
-      form.reset({ value: '', remove: false });
+      form.reset({ value: '', remove: false, isSecret: false });
       try {
         await onWritten();
       } catch {
@@ -157,6 +166,7 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
     storageLabel,
     isSubmitting: mutation.isMutating,
     removeChecked,
+    canMarkSecret,
     form,
     openEditor,
     requestClose,

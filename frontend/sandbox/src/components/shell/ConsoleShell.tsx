@@ -51,7 +51,6 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const t = useTranslations('auth');
   const common = useTranslations('common');
   const status = useSession((state) => state.status);
-  const mustChangePassword = useSession((state) => state.account?.mustChangePassword === true);
   const managingBlocked = useSession((state) => state.account?.managingBlocked === true);
   const base = useAdminBase(locale);
   const location = useLocation();
@@ -133,7 +132,7 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
     );
   }
 
-  if (mustChangePassword || managingBlocked) {
+  if (managingBlocked) {
     return <MustChangePasswordGate locale={locale} />;
   }
 

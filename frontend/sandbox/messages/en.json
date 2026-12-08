@@ -314,6 +314,22 @@
     "usernameConflict": {
       "message": "The username is already taken.",
       "next": "Choose another username and then retry."
+    },
+    "unsupportedMediaType": {
+      "message": "The request content type is not supported.",
+      "next": "Submit the request as the page expects, or refresh and try again."
+    },
+    "integrityViolated": {
+      "message": "The plugin package failed its integrity check.",
+      "next": "Fetch the package again and retry; do not edit the installed files."
+    },
+    "assemblyLoadFailed": {
+      "message": "The plugin assembly could not be loaded.",
+      "next": "Check that the package targets the host framework, then review the event log."
+    },
+    "entryMissing": {
+      "message": "The plugin entry is missing or unrecognized.",
+      "next": "Confirm the package contains its entry assembly and the manifest entry is correct."
     }
   },
   "auth": {
@@ -796,7 +812,8 @@
       "actionDisable": "Disable plugin",
       "actionReload": "Reload plugin",
       "actionUninstall": "Uninstall plugin",
-      "uninstallNoCancel": "An uninstall cannot be canceled after submission; the host cleans up in the background. Track it in the pending view."
+      "uninstallNoCancel": "An uninstall cannot be canceled after submission; the host cleans up in the background. Track it in the pending view.",
+      "selfOperationNote": "This is the management console itself. The action is accepted, but the previous copy may need a host restart before it is reclaimed; no immediate zero-residue guarantee."
     },
     "table": {
       "plugin": "Plugin",
@@ -822,7 +839,7 @@
     "installGuideStep1": "1. Choose a .fpkg package; the filename is display-only.",
     "installGuideStep2": "2. Unsigned packages or system replacements require explicit confirmation.",
     "installGuideStep3": "3. After activation, endpoints and health appear in the plugin list.",
-    "installGuideNote": "A failed install keeps the previous state. Uninstall follows the zero-residue rules.",
+    "installGuideNote": "Install failures keep the previous state. Uninstall keeps plugin data by default and cleanup runs in the background.",
     "allSources": "All sources",
     "allSlots": "All slots",
     "unknown": "Unrecognized",
@@ -854,7 +871,14 @@
     "shapeProcess": "Process",
     "shapeFrontend": "Frontend only",
     "healthNotRunning": "The plugin is not running, so health checks do not apply",
-    "healthNotRunningDescription": "Only running plugins report health. Enable the plugin to view it."
+    "healthNotRunningDescription": "Only running plugins report health. Enable the plugin to view it.",
+    "notFoundTitle": "Plugin not found or not running",
+    "notFoundDescription": "No runtime record exists for this identifier. It may be uninstalled, disabled, or never installed.",
+    "selfOperationPrefacing": "Upgrading the management console itself; the previous copy may need a host restart to be reclaimed.",
+    "endpointAccess": "Access",
+    "endpointAccessAnonymous": "Anonymous",
+    "endpointAccessAuthenticated": "Signed in",
+    "endpointAccessPermission": "Permission"
   },
   "runtime": {
     "title": "Runtime",
@@ -919,7 +943,10 @@
     "configRestartHint": "Writes apply immediately; persistence across restarts depends on the storage type.",
     "configSectionUnknown": "Unknown configuration section {section}; showing all configuration.",
     "sectionEntryCount": "{count, plural, one {# entry} other {# entries}}",
-    "manageForbiddenHint": "This account lacks settings.manage, so configuration is read-only."
+    "manageForbiddenHint": "This account lacks settings.manage, so configuration is read-only.",
+    "markSecret": "Mark as secret",
+    "markSecretHint": "Secret values are encrypted at rest; only the configured state is shown.",
+    "removeSecretWarning": "Removing this key also clears its secret marker."
   },
   "observe": {
     "title": "Observe",

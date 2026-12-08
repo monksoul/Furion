@@ -42,17 +42,6 @@ export function readPermissions(claims: JwtPayload | null): string[] {
   return [...new Set(readStringList(claims['furion:permission']))];
 }
 
-/** 强制改密声明的名称 */
-export const MUST_CHANGE_PASSWORD_CLAIM = 'furion:must_change_password';
-
-/** 读取强制改密声明 */
-export function readMustChangePassword(claims: JwtPayload | null): boolean {
-  if (claims === null) return false;
-  const value = claims[MUST_CHANGE_PASSWORD_CLAIM];
-  if (value === true) return true;
-  return typeof value === 'string' && value.trim().toLowerCase() === 'true';
-}
-
 /** 读取 tenant_id 声明 */
 export function readTenantId(claims: JwtPayload | null): string | null {
   if (claims === null) return null;

@@ -42,7 +42,6 @@ describe('会话令牌', () => {
         refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z',
       },
       'furion-identity',
-      true,
     );
 
     expect(getAccessToken()).toBe('access');
@@ -52,7 +51,7 @@ describe('会话令牌', () => {
     expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
   });
 
-  it('不记住登录时只写入会话存储', () => {
+  it('刷新令牌只写入本地存储', () => {
     applyTokens(
       {
         accessToken: 'access',
@@ -61,17 +60,15 @@ describe('会话令牌', () => {
         refreshTokenExpiresAtUtc: '2026-12-31T00:00:00Z',
       },
       'furion-identity',
-      false,
     );
 
     expect(hasRefreshToken()).toBe(true);
-    expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
-    expect(window.localStorage.getItem(SESSION_KEYS.provider)).toBeNull();
-    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBe('refresh');
-    expect(window.sessionStorage.getItem(SESSION_KEYS.provider)).toBe('furion-identity');
+    expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBe('refresh');
+    expect(window.localStorage.getItem(SESSION_KEYS.provider)).toBe('furion-identity');
+    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
   });
 
-  it('不记住登录时刷新令牌仍写回会话存储', async () => {
+  it('刷新后新令牌写回本地存储', async () => {
     applyTokens(
       {
         accessToken: 'access',
@@ -80,7 +77,6 @@ describe('会话令牌', () => {
         refreshTokenExpiresAtUtc: null,
       },
       'furion-identity',
-      false,
     );
     vi.stubGlobal(
       'fetch',
@@ -89,8 +85,8 @@ describe('会话令牌', () => {
 
     await expect(renewAccessToken(true)).resolves.toBe('renewed');
 
-    expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
-    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBe('new-refresh');
+    expect(window.localStorage.getItem(SESSION_KEYS.refreshToken)).toBe('new-refresh');
+    expect(window.sessionStorage.getItem(SESSION_KEYS.refreshToken)).toBeNull();
   });
 
   it('会话过期写入一次性提示并清空本地会话', () => {

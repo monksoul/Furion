@@ -12,7 +12,6 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { signOut } from '@/lib/auth/sign-out';
-import { useSession } from '@/stores/session';
 import { assignLocation } from '@/components/account/navigation';
 import { ChangePasswordFields } from '@/components/account/ChangePasswordFields';
 
@@ -27,9 +26,6 @@ export function MustChangePasswordGate({ locale }: MustChangePasswordGateProps) 
   const t = useTranslations('auth');
   const accountT = useTranslations('account');
   const base = useAdminBase(locale);
-  const mustChangePassword = useSession((state) => state.account?.mustChangePassword === true);
-  const titleKey = mustChangePassword ? 'mustChangePasswordTitle' : 'manageBlockedTitle';
-  const descriptionKey = mustChangePassword ? 'mustChangePasswordDescription' : 'manageBlockedDescription';
 
   const leave = (): void => {
     void signOut().finally(() => assignLocation(consoleHref(base, locale, 'login')));
@@ -42,8 +38,8 @@ export function MustChangePasswordGate({ locale }: MustChangePasswordGateProps) 
           <Card>
             <VStack gap={4}>
               <VStack gap={1}>
-                <Heading level={1}>{t(titleKey)}</Heading>
-                <Text type="supporting">{t(descriptionKey)}</Text>
+                <Heading level={1}>{t('manageBlockedTitle')}</Heading>
+                <Text type="supporting">{t('manageBlockedDescription')}</Text>
               </VStack>
               <ChangePasswordFields locale={locale} base={base} />
               <Divider />

@@ -49,7 +49,7 @@ export function useLoginSubmit(provider: string | null, returnTo: string, rememb
         );
         return;
       }
-      applyTokens(parsed.data.tokens, provider, remember);
+      applyTokens(parsed.data.tokens, provider);
       if (remember) rememberUsername(values.username);
       else forgetRememberedUsername();
       await bootSession(true);

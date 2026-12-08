@@ -314,6 +314,22 @@
     "usernameConflict": {
       "message": "该用户名已被占用。",
       "next": "更换用户名后重试。"
+    },
+    "unsupportedMediaType": {
+      "message": "请求的内容类型不受支持。",
+      "next": "按页面要求重新提交，或刷新后重试。"
+    },
+    "integrityViolated": {
+      "message": "插件包完整性校验失败。",
+      "next": "重新获取完整包后重试，不要手工修改安装目录。"
+    },
+    "assemblyLoadFailed": {
+      "message": "插件程序集装载失败。",
+      "next": "确认插件包与宿主目标框架匹配，并查看事件日志。"
+    },
+    "entryMissing": {
+      "message": "插件入口缺失或无法识别。",
+      "next": "确认插件包带有入口程序集，且清单 entry 正确。"
     }
   },
   "auth": {
@@ -796,7 +812,8 @@
       "actionDisable": "禁用插件",
       "actionReload": "重载插件",
       "actionUninstall": "卸载插件",
-      "uninstallNoCancel": "卸载提交后无法取消，清理由宿主后台完成，可在待处理视图跟踪。"
+      "uninstallNoCancel": "卸载提交后无法取消，清理由宿主后台完成，可在待处理视图跟踪。",
+      "selfOperationNote": "这是管理控制台自身，操作会被受理，但旧副本可能需要重启宿主后才能回收，不承诺当场零残留。"
     },
     "table": {
       "plugin": "插件",
@@ -822,7 +839,7 @@
     "installGuideStep1": "1. 选择 .fpkg 包，文件名仅用于展示。",
     "installGuideStep2": "2. 未签名包或系统级替换需显式确认。",
     "installGuideStep3": "3. 激活后可在插件列表查看端点和健康。",
-    "installGuideNote": "安装失败会保留原状态。卸载遵循零残留规则。",
+    "installGuideNote": "安装失败会保留原状态。卸载默认保留插件数据，清理由宿主后台完成。",
     "allSources": "全部来源",
     "allSlots": "全部槽位",
     "unknown": "未识别状态",
@@ -854,7 +871,14 @@
     "shapeProcess": "进程型",
     "shapeFrontend": "纯前端",
     "healthNotRunning": "插件未运行，健康检查不适用",
-    "healthNotRunningDescription": "仅运行中插件有健康结果。启用后再查看。"
+    "healthNotRunningDescription": "仅运行中插件有健康结果。启用后再查看。",
+    "notFoundTitle": "插件不存在或未运行",
+    "notFoundDescription": "该标识没有运行面记录，可能已卸载、禁用或从未安装。",
+    "selfOperationPrefacing": "正在升级管理控制台自身，旧副本可能需重启回收。",
+    "endpointAccess": "访问",
+    "endpointAccessAnonymous": "匿名",
+    "endpointAccessAuthenticated": "登录后",
+    "endpointAccessPermission": "需权限"
   },
   "runtime": {
     "title": "运行",
@@ -919,7 +943,10 @@
     "configRestartHint": "写入立即生效，重启后是否保留取决于存储形态。",
     "configSectionUnknown": "无法识别配置节 {section}，已显示全部配置。",
     "sectionEntryCount": "{count, plural, other {# 条配置}}",
-    "manageForbiddenHint": "缺少 settings.manage 权限，配置只读。"
+    "manageForbiddenHint": "缺少 settings.manage 权限，配置只读。",
+    "markSecret": "标记为机密",
+    "markSecretHint": "机密值加密落盘，检视时只显示是否已配置。",
+    "removeSecretWarning": "移除该键会同时清除机密标记。"
   },
   "observe": {
     "title": "观测",

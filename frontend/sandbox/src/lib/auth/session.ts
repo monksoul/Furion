@@ -4,31 +4,38 @@ import { TokenPairSchema, type TokenPair } from '@/lib/api/schemas';
 import { readSessionStorage, readStorage, writeSessionStorage, writeStorage } from '@/lib/auth/session-storage';
 import { withRefreshLock } from '@/lib/auth/session-lock';
 
+/** 内存中的访问令牌 */
 let accessToken: string | null = null;
-let accessTokenExpiresAt = 0;
-let refreshPromise: Promise<RenewalOutcome> | null = null;
-let sessionArea: 'local' | 'session' = 'local';
 
+/** 访问令牌到期时刻 */
+let accessTokenExpiresAt = 0;
+
+/** 进行中的续期请求 */
+let refreshPromise: Promise<RenewalOutcome> | null = null;
+
+/** 刷新令牌到期时刻 */
+let refreshTokenExpiresAtUtc: string | null = null;
+
+/** 会话字段 */
 const SESSION_FIELDS = [SESSION_KEYS.refreshToken, SESSION_KEYS.refreshTokenExpiresAt, SESSION_KEYS.provider] as const;
 
-/** 读取本地或会话存储中的字段 */
+/** 读取持久化字段，并把旧版的会话级存储迁移到本地存储 */
 function readSessionField(key: string): string | null {
-  return readStorage(key) ?? readSessionStorage(key);
+  const stored = readStorage(key);
+  if (stored !== null) return stored;
+  const legacy = readSessionStorage(key);
+  if (legacy === null) return null;
+  writeStorage(key, legacy);
+  writeSessionStorage(key, null);
+  return legacy;
 }
 
-/** 清空指定存储里的会话字段 */
-function clearSessionArea(area: 'local' | 'session'): void {
+/** 清空两处存储里的会话字段 */
+function clearStoredSession(): void {
   for (const key of SESSION_FIELDS) {
-    if (area === 'local') writeStorage(key, null);
-    else writeSessionStorage(key, null);
+    writeStorage(key, null);
+    writeSessionStorage(key, null);
   }
-}
-
-/** 根据现有刷新令牌判断会话存储位置 */
-function detectSessionArea(): 'local' | 'session' {
-  if (readStorage(SESSION_KEYS.refreshToken) !== null) return 'local';
-  if (readSessionStorage(SESSION_KEYS.refreshToken) !== null) return 'session';
-  return sessionArea;
 }
 
 /** 刷新令牌无法恢复会话时发出的事件 */
@@ -47,30 +54,19 @@ export function getProvider(): string | null {
   return readSessionField(SESSION_KEYS.provider);
 }
 
-/** 当前浏览器会话是否保存了刷新令牌 */
+/** 当前浏览器是否保存了刷新令牌 */
 export function hasRefreshToken(): boolean {
   return (readSessionField(SESSION_KEYS.refreshToken) ?? '').length > 0;
 }
 
-/** 刷新令牌到期时刻（ISO 字符串） */
-let refreshTokenExpiresAtUtc: string | null = null;
-
 /** 保存新签发的令牌对 */
-export function applyTokens(tokens: TokenPair, provider?: string, remember?: boolean): void {
+export function applyTokens(tokens: TokenPair, provider?: string): void {
   accessToken = tokens.accessToken;
   accessTokenExpiresAt = Date.parse(tokens.accessTokenExpiresAtUtc);
   refreshTokenExpiresAtUtc = tokens.refreshTokenExpiresAtUtc ?? null;
-  if (remember !== undefined) {
-    clearSessionArea('local');
-    clearSessionArea('session');
-    sessionArea = remember ? 'local' : 'session';
-  } else {
-    sessionArea = detectSessionArea();
-  }
-  const write = sessionArea === 'local' ? writeStorage : writeSessionStorage;
-  write(SESSION_KEYS.refreshToken, tokens.refreshToken);
-  write(SESSION_KEYS.refreshTokenExpiresAt, refreshTokenExpiresAtUtc);
-  if (provider !== undefined) write(SESSION_KEYS.provider, provider);
+  writeStorage(SESSION_KEYS.refreshToken, tokens.refreshToken);
+  writeStorage(SESSION_KEYS.refreshTokenExpiresAt, refreshTokenExpiresAtUtc);
+  if (provider !== undefined) writeStorage(SESSION_KEYS.provider, provider);
 }
 
 /** 刷新令牌到期时刻 */
@@ -79,14 +75,12 @@ export function getRefreshTokenExpiresAt(): string | null {
   return readSessionField(SESSION_KEYS.refreshTokenExpiresAt);
 }
 
-/** 清除内存与存储中的会话 */
+/** 清除内存与持久化会话 */
 export function clearSession(): void {
   accessToken = null;
   accessTokenExpiresAt = 0;
   refreshTokenExpiresAtUtc = null;
-  sessionArea = 'local';
-  clearSessionArea('local');
-  clearSessionArea('session');
+  clearStoredSession();
 }
 
 /** 清除会话并通知应用会话已无法续期 */

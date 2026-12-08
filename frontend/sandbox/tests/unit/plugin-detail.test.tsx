@@ -11,12 +11,19 @@ import { stubApi } from '../support/api';
 vi.mock('@/components/plugins/plugin-icon.stylex', () => ({ pluginIconTile: {} }));
 
 function pluginDetail(
-  options: { source?: 'installed' | 'developer'; system?: boolean; state?: string; failure?: string | null } = {},
+  options: {
+    source?: 'installed' | 'developer';
+    system?: boolean;
+    state?: string;
+    failure?: string | null;
+    pluginId?: string;
+    name?: string;
+  } = {},
 ) {
   return {
     identity: {
-      pluginId: 'demo',
-      name: 'Demo',
+      pluginId: options.pluginId ?? 'demo',
+      name: options.name ?? 'Demo',
       version: '1.0.0',
       state: options.state ?? 'enabled',
       source: options.source ?? 'installed',
@@ -69,23 +76,23 @@ const EMPTY_LEDGERS: ApiRoute[] = [
 
 function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMPTY_LEDGERS) {
   return [
-    { path: '/plugins/demo/health', body: HEALTH },
-    { path: '/plugins/demo', body },
+    { path: `/plugins/${body.identity.pluginId}/health`, body: HEALTH },
+    { path: `/plugins/${body.identity.pluginId}`, body },
     ...ledgers,
     {
       path: '/plugins',
       body: {
         items: [
           {
-            pluginId: 'demo',
-            name: 'Demo',
+            pluginId: body.identity.pluginId,
+            name: body.identity.name,
             version: '1.0.0',
             state: body.identity.state,
             source: body.identity.source,
             slot: 'plugin',
             system: body.deployment.system,
             iconUrl: null,
-            publicPath: '/furion/demo',
+            publicPath: '/furion/' + body.identity.pluginId,
           },
         ],
       },
@@ -93,11 +100,11 @@ function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMP
   ];
 }
 
-function renderDetail(options: { action?: string; onActionHandled?: () => void } = {}) {
+function renderDetail(options: { action?: string; onActionHandled?: () => void; pluginId?: string } = {}) {
   const onActionHandled = options.onActionHandled ?? vi.fn();
   renderWithIntl(
     <PluginDetail
-      pluginId="demo"
+      pluginId={options.pluginId ?? 'demo'}
       locale="zh-CN"
       action={options.action ?? null}
       onActionHandled={onActionHandled}
@@ -237,6 +244,34 @@ describe('插件详情动作显隐', () => {
     expect(screen.getByRole('button', { name: zhCN.plugins.failureViewEvents })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.failureReEnable })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.actions.enable })).toBeInTheDocument();
+  });
+
+  it('详情 404 显示不存在提示与返回入口，不复用未选择空态', async () => {
+    stubApi([
+      { path: '/plugins/demo', body: null, status: 404 },
+      { path: '/plugins', body: { items: [] } },
+    ]);
+    renderDetail();
+
+    expect(await screen.findByText(zhCN.plugins.notFoundTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.notFoundDescription)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.backToList })).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.selectPlugin)).toBeNull();
+  });
+
+  it('控制台自身的操作确认框补充重启回收说明', async () => {
+    stubApi(routes(pluginDetail({ pluginId: 'furion-sandbox', name: 'Furion Sandbox', system: true })));
+    renderDetail({ action: 'uninstall', pluginId: 'furion-sandbox' });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain(zhCN.plugins.confirm.selfOperationNote);
+  });
+
+  it('端点表补充登录后访问语义', async () => {
+    stubApi(routes(pluginDetail()));
+    renderDetail();
+
+    expect((await screen.findAllByText(zhCN.plugins.endpointAccessAuthenticated)).length).toBeGreaterThan(0);
   });
 });
 

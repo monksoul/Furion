@@ -8,6 +8,7 @@ import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/Dropdo
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { isActiveStatus, useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
@@ -139,23 +140,25 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
   if (plugin === null || action === null || !isDestructiveAction(action)) return null;
 
   const isSystem = plugin.system;
+  const selfNote = plugin.pluginId === SANDBOX_PLUGIN_ID ? ' ' + t('confirm.selfOperationNote') : '';
   const systemNote = isSystem ? ' ' + t('confirm.systemNote') : '';
   const labels =
     action === 'disable'
       ? {
           title: t('confirm.disableTitle', { name: plugin.name }),
-          description: t('confirm.disableDescription') + systemNote,
+          description: t('confirm.disableDescription') + selfNote + systemNote,
           actionLabel: t('confirm.actionDisable'),
         }
       : action === 'reload'
         ? {
             title: t('confirm.reloadTitle', { name: plugin.name }),
-            description: t('confirm.reloadDescription') + systemNote,
+            description: t('confirm.reloadDescription') + selfNote + systemNote,
             actionLabel: t('confirm.actionReload'),
           }
         : {
             title: t('confirm.uninstallTitle', { name: plugin.name }),
-            description: t('confirm.uninstallDescription') + systemNote + ' ' + t('confirm.uninstallNoCancel'),
+            description:
+              t('confirm.uninstallDescription') + selfNote + systemNote + ' ' + t('confirm.uninstallNoCancel'),
             actionLabel: t('confirm.actionUninstall'),
           };
 

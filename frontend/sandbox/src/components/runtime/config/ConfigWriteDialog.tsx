@@ -24,7 +24,18 @@ export interface ConfigWriteDialogProps {
 export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
   const t = useTranslations('runtime');
   const common = useTranslations('common');
-  const { editing, error, notApplied, errorNote, storageLabel, isSubmitting, removeChecked, form, submit } = write;
+  const {
+    editing,
+    error,
+    notApplied,
+    errorNote,
+    storageLabel,
+    isSubmitting,
+    removeChecked,
+    canMarkSecret,
+    form,
+    submit,
+  } = write;
 
   return (
     <AppDialog
@@ -86,6 +97,25 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
               <CheckboxInput label={t('removeValue')} value={field.value} onChange={field.onChange} />
             )}
           />
+          {removeChecked && editing?.isSecret ? (
+            <Text type="supporting" color="secondary">
+              {t('removeSecretWarning')}
+            </Text>
+          ) : null}
+          {canMarkSecret && !removeChecked ? (
+            <Controller
+              control={form.control}
+              name="isSecret"
+              render={({ field }) => (
+                <CheckboxInput
+                  label={t('markSecret')}
+                  description={t('markSecretHint')}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          ) : null}
           {error !== null ? (
             notApplied ? (
               <Banner

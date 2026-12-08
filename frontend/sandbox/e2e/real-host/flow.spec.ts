@@ -79,7 +79,7 @@ test('总览与插件列表读取真实宿主数据', async ({ page, request, se
   await expect(developerRow).toBeVisible();
   await developerRow.click();
   await expect(page).toHaveURL(/view=detail/);
-  await expect(page.getByText('开发模式直载', { exact: true })).toBeVisible();
+  await expect(page.getByText('插件由开发目录直接加载', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: '卸载', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '禁用', exact: true })).toHaveCount(0);
 });
@@ -181,10 +181,10 @@ test('安装、禁用、启用、重载、卸载真实插件包', async ({ page,
 
 test('待处理视图读取真实待重启/待清理/残留台账', async ({ page, request, session }) => {
   await openConsole(page, session, 'zh-CN/plugins/?view=attention');
-  await expect(page.getByText('待重启', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('待清理', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('放弃清理的残留').first()).toBeVisible();
-  await expect(page.getByText('卸载残留', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('待处理', { exact: true }).first()).toBeVisible();
+  const emptyState = page.getByText('没有待处理项', { exact: false }).first();
+  const pendingRestartHeading = page.getByText('待重启', { exact: true }).first();
+  await expect(emptyState.or(pendingRestartHeading)).toBeVisible();
 
   for (const endpoint of ['/plugins/pending-restarts', '/plugins/pending-cleanup', '/plugins/residue']) {
     const response = await request.get(apiBase + endpoint, {

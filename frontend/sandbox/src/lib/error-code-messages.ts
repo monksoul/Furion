@@ -62,6 +62,55 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   'plugin.reload_not_enabled': { message: 'errors.reloadNotEnabled.message', next: 'errors.reloadNotEnabled.next' },
   'plugin.not_found': { message: 'errors.pluginNotFound.message', next: 'errors.pluginNotFound.next' },
   'plugin.change_gate_busy': { message: 'errors.changeGateBusy.message', next: 'errors.changeGateBusy.next' },
+  'plugin.administration_reentrant': {
+    message: 'errors.changeGateBusy.message',
+    next: 'errors.changeGateBusy.next',
+  },
+  'plugin.integrity_violated': {
+    message: 'errors.integrityViolated.message',
+    next: 'errors.integrityViolated.next',
+  },
+  'plugin.assembly_load_failed': {
+    message: 'errors.assemblyLoadFailed.message',
+    next: 'errors.assemblyLoadFailed.next',
+  },
+  'plugin.entry_missing': { message: 'errors.entryMissing.message', next: 'errors.entryMissing.next' },
+  'plugin.runtime_registration_closed': {
+    message: 'errors.activationFailed.message',
+    next: 'errors.activationFailed.next',
+  },
+  'plugin.host_pipeline_service_forbidden': {
+    message: 'errors.activationFailed.message',
+    next: 'errors.activationFailed.next',
+  },
+  'plugin.cross_plugin_lifetime_unsupported': {
+    message: 'errors.activationFailed.message',
+    next: 'errors.activationFailed.next',
+  },
+  'plugin.package.entry_missing_contract': {
+    message: 'errors.packageInvalid.message',
+    next: 'errors.packageInvalid.next',
+  },
+  'plugin.package.entry_not_plugin': {
+    message: 'errors.packageInvalid.message',
+    next: 'errors.packageInvalid.next',
+  },
+  'plugin.package.entry_constructor_invalid': {
+    message: 'errors.packageInvalid.message',
+    next: 'errors.packageInvalid.next',
+  },
+  'plugin.package.shared_contract_missing': {
+    message: 'errors.packageInvalid.message',
+    next: 'errors.packageInvalid.next',
+  },
+  'plugin.package.source_not_staging': {
+    message: 'errors.packageInvalid.message',
+    next: 'errors.packageInvalid.next',
+  },
+  'plugin.package.endpoint_file_missing': {
+    message: 'errors.packageInvalid.message',
+    next: 'errors.packageInvalid.next',
+  },
   'plugin.furion_not_removable': {
     message: 'errors.furionNotRemovable.message',
     next: 'errors.furionNotRemovable.next',

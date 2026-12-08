@@ -24,24 +24,24 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.19",
-    "@astryxdesign/theme-neutral": "0.7.19",
-    "@hookform/resolvers": "7.0.10",
+    "@astryxdesign/core": "0.7.20",
+    "@astryxdesign/theme-neutral": "0.7.20",
+    "@hookform/resolvers": "7.0.12",
     "@stylexjs/stylex": "0.19.2",
-    "lucide-react": "1.87.0",
-    "next": "16.5.0",
-    "next-intl": "4.16.3",
+    "lucide-react": "1.89.0",
+    "next": "16.5.1",
+    "next-intl": "4.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-hook-form": "7.92.0",
+    "react-hook-form": "7.93.0",
     "recharts": "3.11.3",
     "swr": "2.5.1",
     "zod": "4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.19",
-    "@astryxdesign/cli": "0.7.19",
+    "@astryxdesign/build": "0.7.20",
+    "@astryxdesign/cli": "0.7.20",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.5",
     "@eslint/js": "10.0.1",
@@ -65,7 +65,7 @@
     "postcss": "8.5.34",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "vitest": "5.1.2"
   }
 }

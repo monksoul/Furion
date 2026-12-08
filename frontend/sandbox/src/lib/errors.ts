@@ -145,6 +145,8 @@ export function errorMessageKey(error: unknown): string {
       return error.kind === 'trust' ? 'errors.trust.message' : 'errors.conflict.message';
     case 413:
       return 'errors.tooLarge.message';
+    case 415:
+      return 'errors.unsupportedMediaType.message';
     case 429:
       return 'errors.rateLimited.message';
     case 503:
@@ -174,6 +176,8 @@ export function errorNextStepKey(error: unknown): string {
       return error.kind === 'trust' ? 'errors.trust.next' : 'errors.conflict.next';
     case 413:
       return 'errors.tooLarge.next';
+    case 415:
+      return 'errors.unsupportedMediaType.next';
     case 429:
       return 'errors.rateLimited.next';
     case 503:

@@ -7,10 +7,10 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - lucide-react@1.76.0 || 1.80.0 || 1.82.0 || 1.86.0
-  - '@eloqnt/extractor@0.1.0'
+  - lucide-react@1.76.0 || 1.80.0 || 1.82.0 || 1.86.0 || 1.89.0
+  - '@eloqnt/extractor@0.1.0 || 0.1.2'
   - '@eloqnt/messages@0.1.0'
-  - next-intl@4.15.3 || 4.16.2
+  - next-intl@4.15.3 || 4.16.2 || 4.17.1
   - autoprefixer@10.7.0
   - '@axe-core/playwright@4.14.1'
   - '@types/node@26.6.10 || 26.6.11'
@@ -32,3 +32,6 @@ minimumReleaseAgeExclude:
   - '@astryxdesign/theme-neutral@0.7.19'
   - '@astryxdesign/build@0.7.19'
   - '@astryxdesign/cli@0.7.19'
+  - '@eloqnt/icu-minify@4.16.1'
+  - '@eloqnt/swc-plugin-extractor@4.15.3'
+  - use-intl@4.16.1

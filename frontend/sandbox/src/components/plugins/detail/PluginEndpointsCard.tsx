@@ -68,6 +68,17 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
                 ),
             },
             {
+              key: 'access',
+              header: t('endpointAccess'),
+              width: pixel(120),
+              renderCell: (row) =>
+                row.anonymous
+                  ? t('endpointAccessAnonymous')
+                  : row.permission === null
+                    ? t('endpointAccessAuthenticated')
+                    : t('endpointAccessPermission'),
+            },
+            {
               key: 'anonymous',
               header: t('endpointAnonymous'),
               width: pixel(112),
@@ -91,7 +102,12 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
                     {t('endpointPermission')}: {endpoint.permission ?? '—'}
                   </Text>
                   <Text type="supporting" color="secondary">
-                    {t('endpointAnonymous')}: {endpoint.anonymous ? common('yes') : common('no')}
+                    {t('endpointAccess')}:{' '}
+                    {endpoint.anonymous
+                      ? t('endpointAccessAnonymous')
+                      : endpoint.permission === null
+                        ? t('endpointAccessAuthenticated')
+                        : t('endpointAccessPermission')}
                   </Text>
                 </HStack>
               }

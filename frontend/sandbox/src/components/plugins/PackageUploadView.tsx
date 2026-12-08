@@ -14,6 +14,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Section } from '@astryxdesign/core/Section';
 import { consoleHref } from '@/lib/api/base';
+import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
 import { goToQueryUrl } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
 import { usePlugins } from '@/lib/api/hooks';
@@ -135,6 +136,11 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
               <Text type="supporting" color="secondary">
                 {t('upgradeForm.targetHint')}
               </Text>
+              {target.pluginId === SANDBOX_PLUGIN_ID ? (
+                <Text type="supporting" color="secondary">
+                  {t('selfOperationPrefacing')}
+                </Text>
+              ) : null}
             </VStack>
           ) : null}
           {!upgrading && plugins.error !== undefined ? (

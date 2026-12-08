@@ -28,11 +28,7 @@ export const ALL_CAPABILITIES: Capabilities = {
   hostRestart: true,
 };
 
-export function signIn(
-  capabilities: Partial<Capabilities> = {},
-  mustChangePassword = false,
-  managingBlocked = false,
-): Account {
+export function signIn(capabilities: Partial<Capabilities> = {}, managingBlocked = false): Account {
   const account: Account = {
     user: {
       id: '1',
@@ -45,7 +41,6 @@ export function signIn(
     sandboxVersion: '6.0.0',
     permissions: [],
     capabilities: { ...ALL_CAPABILITIES, ...capabilities },
-    mustChangePassword,
     managingBlocked,
   };
   useSession.getState().setAuthenticated(account);

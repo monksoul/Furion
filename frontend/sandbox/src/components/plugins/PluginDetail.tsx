@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MousePointerClick } from 'lucide-react';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Grid } from '@astryxdesign/core/Grid';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -107,10 +108,11 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
     if (detail.error.isNotFound) {
       return (
         <EmptyState
-          title={t('selectPlugin')}
-          description={t('selectPluginDescription')}
+          title={t('notFoundTitle')}
+          description={t('notFoundDescription')}
           icon={<Icon icon={MousePointerClick} size="lg" color="secondary" />}
           isCompact
+          actions={<Button label={t('backToList')} variant="secondary" onClick={onBack} />}
         />
       );
     }

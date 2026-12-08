@@ -36,37 +36,45 @@ export const BootstrapSchema = z
 export type Bootstrap = z.infer<typeof BootstrapSchema>;
 
 /** 宿主公布的认证方式 */
-export const AuthProviderSchema = z.object({
-  pluginId: z.string(),
-  displayName: z.string(),
-  supportsChallenge: z.boolean(),
-});
+export const AuthProviderSchema = z
+  .object({
+    pluginId: z.string(),
+    displayName: z.string(),
+    supportsChallenge: z.boolean(),
+  })
+  .loose();
 export type AuthProvider = z.infer<typeof AuthProviderSchema>;
 
 /** 登录与续期返回的令牌对 */
-export const TokenPairSchema = z.object({
-  accessToken: z.string(),
-  refreshToken: z.string(),
-  accessTokenExpiresAtUtc: z.string(),
-  refreshTokenExpiresAtUtc: z.string().nullable().optional(),
-});
+export const TokenPairSchema = z
+  .object({
+    accessToken: z.string(),
+    refreshToken: z.string(),
+    accessTokenExpiresAtUtc: z.string(),
+    refreshTokenExpiresAtUtc: z.string().nullable().optional(),
+  })
+  .loose();
 export type TokenPair = z.infer<typeof TokenPairSchema>;
 
 /** 登录响应 */
-export const LoginResponseSchema = z.object({
-  tokens: TokenPairSchema,
-  username: z.string(),
-  displayName: z.string(),
-  roles: z.array(z.string()),
-});
+export const LoginResponseSchema = z
+  .object({
+    tokens: TokenPairSchema,
+    username: z.string(),
+    displayName: z.string(),
+    roles: z.array(z.string()),
+  })
+  .loose();
 export type LoginResponse = z.infer<typeof LoginResponseSchema>;
 
 /** 当前用户响应 */
-export const CurrentUserSchema = z.object({
-  id: NullableText,
-  username: NullableText,
-  displayName: NullableText,
-  email: NullableText,
-  roles: z.array(z.string()),
-});
+export const CurrentUserSchema = z
+  .object({
+    id: NullableText,
+    username: NullableText,
+    displayName: NullableText,
+    email: NullableText,
+    roles: z.array(z.string()),
+  })
+  .loose();
 export type CurrentUser = z.infer<typeof CurrentUserSchema>;

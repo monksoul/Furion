@@ -36,26 +36,31 @@ export function useLifecycleMutation(): ReturnType<
 
 /** 写入一个配置键 */
 export function useSettingsMutation(): ReturnType<
-  typeof useSWRMutation<SettingsWrite, ApiError, string, { key: string; value: string | null }>
+  typeof useSWRMutation<SettingsWrite, ApiError, string, { key: string; value: string | null; isSecret?: boolean }>
 > {
-  return useSWRMutation('/settings', async (_key, { arg }: { arg: { key: string; value: string | null } }) => {
-    const parsed = SettingsWriteSchema.safeParse(
-      await apiRequest<unknown>('settings/' + encodeURIComponent(arg.key), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value: arg.value }),
-      }),
-    );
-    if (!parsed.success) {
-      throw new ApiError({
-        status: 0,
-        code: 'console.schema_mismatch',
-        message: 'The settings response does not match the console contract.',
-        kind: 'schema',
-      });
-    }
-    return parsed.data;
-  });
+  return useSWRMutation(
+    '/settings',
+    async (_key, { arg }: { arg: { key: string; value: string | null; isSecret?: boolean } }) => {
+      const body: { value: string | null; isSecret?: true } = { value: arg.value };
+      if (arg.isSecret === true) body.isSecret = true;
+      const parsed = SettingsWriteSchema.safeParse(
+        await apiRequest<unknown>('settings/' + encodeURIComponent(arg.key), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      );
+      if (!parsed.success) {
+        throw new ApiError({
+          status: 0,
+          code: 'console.schema_mismatch',
+          message: 'The settings response does not match the console contract.',
+          kind: 'schema',
+        });
+      }
+      return parsed.data;
+    },
+  );
 }
 
 /** 批准受信作者 */
