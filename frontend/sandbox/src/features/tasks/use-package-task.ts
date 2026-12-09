@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import useSWRMutation from 'swr/mutation';
 import { uploadPackage, type PackageUploadOptions } from '@/lib/api/upload';
-import { refreshAttentionSurfaces, refreshPluginSurfaces } from '@/lib/api/hooks';
+import { refreshAttentionSurfaces, refreshPluginSurfaces, scheduleSurfaceRefresh } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
 import { buildPackageReceipt } from '@/lib/tasks/receipt';
 import { useTasks, type TaskOptions, type TaskRecord } from '@/stores/tasks';
@@ -102,6 +102,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
               : buildPackageReceipt('install', evidence);
         if (task.kind === 'upgrade') refreshAttentionSurfaces();
         refreshPluginSurfaces();
+        scheduleSurfaceRefresh();
         applyReceipt(task.id, receipt, result);
         notifyReceipt(receipt, task.id);
       } catch (error) {

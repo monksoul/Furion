@@ -6,6 +6,7 @@ import {
   clearPluginHealth,
   refreshAttentionSurfaces,
   refreshPluginSurfaces,
+  scheduleSurfaceRefresh,
   useLifecycleMutation,
 } from '@/lib/api/hooks';
 import { buildLifecycleReceipt } from '@/lib/tasks/receipt';
@@ -79,6 +80,7 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
         if (kind !== 'uninstall') await clearPluginHealth(plugin.pluginId);
         refreshPluginSurfaces(kind === 'uninstall' ? plugin.pluginId : undefined);
         refreshAttentionSurfaces();
+        scheduleSurfaceRefresh(kind === 'uninstall' ? plugin.pluginId : undefined);
       }
     },
     [notifyFailure, notifyReceipt, t],

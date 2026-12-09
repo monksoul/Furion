@@ -1,6 +1,10 @@
 import { mutate } from 'swr';
 import { apiKeys } from '@/lib/api/keys';
 
+/** 生命周期动作后等待后台落账的刷新时点（毫秒） */
+const SETTLE_REFRESH_DELAYS = [700, 2000, 5000, 12_000];
+const settleTimers = new Map<string, ReturnType<typeof setTimeout>[]>();
+
 /** 清掉指定插件的健康缓存 */
 export async function clearPluginHealth(id: string): Promise<void> {
   await mutate(apiKeys.pluginHealth(id), undefined, { revalidate: false });
@@ -28,6 +32,20 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
     undefined,
     { revalidate: true },
   );
+}
+
+/** 生命周期动作后按备份时点重新验证，等待宿主异步落账 */
+export function scheduleSurfaceRefresh(removedPluginId?: string): void {
+  if (typeof window === 'undefined') return;
+  const scope = removedPluginId ?? '*';
+  for (const timer of settleTimers.get(scope) ?? []) clearTimeout(timer);
+  const timers = SETTLE_REFRESH_DELAYS.map((delay) =>
+    setTimeout(() => {
+      refreshPluginSurfaces(removedPluginId);
+      refreshAttentionSurfaces();
+    }, delay),
+  );
+  settleTimers.set(scope, timers);
 }
 
 /** 受管重启后重新验证健康面 */
