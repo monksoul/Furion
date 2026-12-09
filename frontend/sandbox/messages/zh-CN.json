@@ -383,7 +383,8 @@
     "collapse": "折叠导航",
     "expand": "展开导航",
     "workspace": "工作区",
-    "system": "系统"
+    "system": "系统",
+    "help": "帮助"
   },
   "commandBar": {
     "search": "搜索与命令",

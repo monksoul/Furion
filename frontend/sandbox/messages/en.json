@@ -383,7 +383,8 @@
     "collapse": "Collapse navigation",
     "expand": "Expand navigation",
     "workspace": "Workspace",
-    "system": "System"
+    "system": "System",
+    "help": "Help"
   },
   "commandBar": {
     "search": "Search or jump",
