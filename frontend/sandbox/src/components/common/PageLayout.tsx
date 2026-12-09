@@ -68,6 +68,8 @@ export function PageLayout({
   }, []);
   const isRefreshing = refreshingIds.size > 0;
   const frameWidth = contentWidth ?? 1600;
+  const panelWidth = 380;
+  const bodyMaxWidth = typeof frameWidth === 'number' ? Math.max(0, frameWidth - panelWidth) : frameWidth;
   const content =
     start === undefined ? (
       <HStack width="100%" justify="center">
@@ -76,7 +78,9 @@ export function PageLayout({
         </VStack>
       </HStack>
     ) : (
-      children
+      <VStack width="100%" maxWidth={bodyMaxWidth}>
+        {children}
+      </VStack>
     );
 
   return (
@@ -86,7 +90,7 @@ export function PageLayout({
         contentWidth={frameWidth}
         start={
           start === undefined ? undefined : (
-            <LayoutPanel width={380} hasDivider padding={4} isScrollable role="complementary" label={title}>
+            <LayoutPanel width={panelWidth} hasDivider padding={4} isScrollable role="complementary" label={title}>
               {start}
             </LayoutPanel>
           )
