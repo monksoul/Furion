@@ -166,23 +166,21 @@ internal sealed class FurionHostRequestActivity
     /// </summary>
     /// <remarks>
     /// 等待上限 5 秒。
+    /// 请求内发起时只等待其他请求退出，不等待当前请求自身。
     /// </remarks>
     /// <param name="action">缓存清理操作</param>
-    /// <returns>执行了缓存清理返回真，请求内或等待超时返回假</returns>
+    /// <returns>执行了缓存清理返回真，等待超时返回假</returns>
     internal bool RunExclusive(Action action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (_inRequest.Value)
-        {
-            return false;
-        }
-
+        var inRequest = _inRequest.Value;
+        var remainingActiveRequests = inRequest ? 1 : 0;
         var entered = false;
         lock (_gate)
         {
             _evicting = true;
             var deadline = Environment.TickCount64 + 5000;
-            while (_active > 0)
+            while (_active > remainingActiveRequests)
             {
                 var remaining = (int)Math.Max(0, deadline - Environment.TickCount64);
                 if (remaining == 0 || !Monitor.Wait(_gate, remaining))
@@ -191,7 +189,7 @@ internal sealed class FurionHostRequestActivity
                 }
             }
 
-            entered = _active == 0;
+            entered = _active == remainingActiveRequests;
         }
 
         try

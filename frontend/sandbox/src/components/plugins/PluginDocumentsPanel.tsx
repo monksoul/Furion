@@ -7,6 +7,7 @@ import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
+import { Markdown } from '@astryxdesign/core/Markdown';
 import type { PluginDocuments } from '@/lib/api/schemas';
 
 /** 文档最多渲染的字符数 */
@@ -22,6 +23,35 @@ type DocumentEntry = {
   labelKey: 'readme' | 'licenseDocument' | 'changelog';
   text: string | null;
 };
+
+/** 拦截 Markdown 文档中的站外链接，避免离开控制台 */
+function handleDocumentLink(href: string): false | void {
+  if (href.startsWith('http://') || href.startsWith('https://')) {
+    window.open(href, '_blank', 'noopener,noreferrer');
+    return false;
+  }
+  if (href.startsWith('#')) return;
+  return false;
+}
+
+/** Markdown 文档（README、CHANGELOG） */
+function MarkdownDocument({ text }: { text: string }) {
+  const t = useTranslations('plugins');
+  const truncated = text.length > MAX_RENDER_CHARS;
+
+  return (
+    <VStack gap={1} width="100%">
+      <Markdown headingLevelStart={3} density="compact" contentWidth={760} onLinkClick={handleDocumentLink}>
+        {truncated ? text.slice(0, MAX_RENDER_CHARS) : text}
+      </Markdown>
+      {truncated ? (
+        <Text type="supporting" color="secondary">
+          {t('documentsTruncated', { count: String(MAX_RENDER_CHARS) })}
+        </Text>
+      ) : null}
+    </VStack>
+  );
+}
 
 /** 插件根文档 */
 export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
@@ -53,22 +83,21 @@ export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
         ) : (
           <VStack gap={1}>
             {available.map((entry) => {
-              const content = entry.text ?? '';
-              const truncated = content.length > MAX_RENDER_CHARS;
+              const text = entry.text ?? '';
               return (
                 <Collapsible
                   key={entry.key}
-                  defaultIsOpen={false}
+                  defaultIsOpen={entry.key === 'readme'}
                   trigger={
                     <Text type="body" weight="medium">
                       {t(entry.labelKey)}
                     </Text>
                   }
                 >
-                  <VStack gap={1} width="100%">
+                  {entry.key === 'license' ? (
                     <CodeBlock
-                      code={truncated ? content.slice(0, MAX_RENDER_CHARS) : content}
-                      language="markdown"
+                      code={text.length > MAX_RENDER_CHARS ? text.slice(0, MAX_RENDER_CHARS) : text}
+                      language="text"
                       container="section"
                       hasLanguageLabel={false}
                       hasCopyButton
@@ -76,12 +105,9 @@ export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
                       maxHeight={360}
                       width="100%"
                     />
-                    {truncated ? (
-                      <Text type="supporting" color="secondary">
-                        {t('documentsTruncated', { count: String(MAX_RENDER_CHARS) })}
-                      </Text>
-                    ) : null}
-                  </VStack>
+                  ) : (
+                    <MarkdownDocument text={text} />
+                  )}
                 </Collapsible>
               );
             })}

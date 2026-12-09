@@ -835,7 +835,7 @@
     "allSlots": "全部槽位",
     "unknown": "未识别状态",
     "documents": "插件文档",
-    "documentsDescription": "插件根目录的 README、LICENSE、CHANGELOG 原文。",
+    "documentsDescription": "插件根目录的 README、LICENSE 与 CHANGELOG。README 与 CHANGELOG 以 Markdown 渲染。",
     "readme": "README",
     "licenseDocument": "LICENSE",
     "changelog": "CHANGELOG",

@@ -835,7 +835,7 @@
     "allSlots": "All slots",
     "unknown": "Unknown",
     "documents": "Plugin documents",
-    "documentsDescription": "README, LICENSE, and CHANGELOG as published at the plugin root.",
+    "documentsDescription": "README, LICENSE, and CHANGELOG from the plugin root. README and CHANGELOG are rendered as Markdown.",
     "readme": "README",
     "licenseDocument": "LICENSE",
     "changelog": "CHANGELOG",

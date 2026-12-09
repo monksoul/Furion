@@ -24,8 +24,8 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.20",
-    "@astryxdesign/theme-neutral": "0.7.20",
+    "@astryxdesign/core": "0.7.22",
+    "@astryxdesign/theme-neutral": "0.7.22",
     "@hookform/resolvers": "7.0.12",
     "@stylexjs/stylex": "0.19.2",
     "lucide-react": "1.89.0",
@@ -40,8 +40,8 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.20",
-    "@astryxdesign/cli": "0.7.20",
+    "@astryxdesign/build": "0.7.22",
+    "@astryxdesign/cli": "0.7.22",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.5",
     "@eslint/js": "10.0.1",

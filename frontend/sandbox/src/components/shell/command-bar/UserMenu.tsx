@@ -89,7 +89,7 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
         variant: 'ghost',
         size: 'md',
         tooltip: t('userMenu'),
-        icon: <Avatar name={displayName} size={28} />,
+        icon: <Avatar name={displayName} size="sm" />,
       }}
       items={items}
     />

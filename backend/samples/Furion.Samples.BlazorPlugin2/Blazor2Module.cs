@@ -20,6 +20,12 @@ public sealed class Blazor2Module : IFurionModule
     /// <inheritdoc />
     public void ConfigureApp(FurionModuleAppContext context)
     {
-        context.App.MapGet("/blazor-data", static () => new { message = "hello-from-blazor-plugin-2" });
+        context.App.MapGet("/blazor-data", static () => new BlazorPlugin2DataResponse("hello-from-blazor-plugin-2"));
     }
 }
+
+/// <summary>
+/// 第二个 Blazor 样例插件响应
+/// </summary>
+/// <param name="Message">响应消息</param>
+public sealed record BlazorPlugin2DataResponse(string Message);

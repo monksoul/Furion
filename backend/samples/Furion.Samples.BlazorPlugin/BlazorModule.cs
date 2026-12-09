@@ -20,7 +20,13 @@ public sealed class BlazorModule : IFurionModule
     /// <inheritdoc />
     public void ConfigureApp(FurionModuleAppContext context)
     {
-        context.App.MapGet("/blazor-data", static () => new { message = "hello-from-blazor-plugin-api" });
-        context.App.MapGet("/blazor-secure", static () => new { message = "hello-from-blazor-plugin-auth" }).RequireAuthorization(FurionDefaults.FurionPolicyName);
+        context.App.MapGet("/blazor-data", static () => new BlazorPluginDataResponse("hello-from-blazor-plugin-api"));
+        context.App.MapGet("/blazor-secure", static () => new BlazorPluginDataResponse("hello-from-blazor-plugin-auth")).RequireAuthorization(FurionDefaults.FurionPolicyName);
     }
 }
+
+/// <summary>
+/// Blazor 样例插件响应
+/// </summary>
+/// <param name="Message">响应消息</param>
+public sealed record BlazorPluginDataResponse(string Message);

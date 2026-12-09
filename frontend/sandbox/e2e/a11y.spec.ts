@@ -5,6 +5,9 @@ import { openConsole, waitForConsoleShell, waitForContent } from './support/wait
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
+// 全部视图逐个跑 axe，并行负载下可能超过默认 60 秒
+test.setTimeout(180_000);
+
 async function expectNoBlockingViolations(page: Page, label: string): Promise<void> {
   const result = await new AxeBuilder({ page }).withTags(tags).analyze();
   const blocking = result.violations.filter(

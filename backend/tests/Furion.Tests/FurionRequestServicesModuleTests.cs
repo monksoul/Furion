@@ -2,8 +2,10 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Hosting.PlatformModules;
 using Furion.Modules.Activation;
 using Furion.Plugins.Manifest;
+using Furion.Plugins.Registry;
 
 namespace Furion.Tests;
 
@@ -48,6 +50,67 @@ public sealed class FurionRequestServicesModuleTests
         await Assert.That(hostResponse).Contains("2");
         await Assert.That(pluginResponse).IsEqualTo(typeof(FurionPluginServiceScope).FullName!)
             .Because("a request under a plugin prefix must expose a plugin-aware provider instead of the native host provider.");
+    }
+
+    /// <summary>
+    /// 验证请求内可以执行缓存清理
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusive_FromRequest_RunsCleanup(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var activity = new FurionHostRequestActivity();
+        activity.Enter();
+        try
+        {
+            var executed = false;
+            var result = activity.RunExclusive(() => executed = true);
+            await Assert.That(result).IsTrue();
+            await Assert.That(executed).IsTrue();
+        }
+        finally
+        {
+            activity.Exit();
+        }
+    }
+
+    /// <summary>
+    /// 验证管理请求触发卸载后能清理缓存并回收上下文
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Uninstall_FromHttpRequest_ReclaimsLoadContext(CancellationToken cancellationToken)
+    {
+        using var app = TestHelpers.CreateApp(configure: static options =>
+            options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn);
+        app.App.MapPost("/test/uninstall/{pluginId}", async (string pluginId, IFurionPluginRegistry registry, CancellationToken token) =>
+        {
+            await registry.UninstallAsync(pluginId, null, token);
+            return Results.Ok();
+        });
+        await app.StartAsync(cancellationToken: cancellationToken);
+
+        await using (var package = await FurionViewsPluginTestHost.PackStagingAsync(cancellationToken: cancellationToken))
+        {
+            await app.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+        }
+
+        var weak = FurionViewsPluginTestHost.CaptureLoadContext(app.RuntimeHost, FurionViewsPluginTestHost.PluginId);
+        using var client = new HttpClient { BaseAddress = new Uri(app.App.Urls.First()) };
+        using var response = await client.PostAsync("/test/uninstall/" + FurionViewsPluginTestHost.PluginId, null, cancellationToken);
+        await Assert.That(response.IsSuccessStatusCode).IsTrue();
+
+        var deadline = Environment.TickCount64 + 30000;
+        while (weak.IsAlive && Environment.TickCount64 < deadline)
+        {
+            await Task.Delay(200, cancellationToken);
+        }
+
+        await Assert.That(weak.IsAlive).IsFalse()
+            .Because("the uninstall request must not be counted as an un-drained request.");
+        await Assert.That(app.Registry.PendingRestarts)
+            .DoesNotContain(static restart => restart.PluginId == FurionViewsPluginTestHost.PluginId);
     }
 
     /// <summary>
