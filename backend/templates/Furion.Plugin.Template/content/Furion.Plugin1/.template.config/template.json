@@ -317,7 +317,7 @@
     "FrameworkVersion": {
       "type": "parameter",
       "description": "Furion framework package version shared by Furion and Furion.Abstractions (both packages use the same version number).",
-      "defaultValue": "6.0.0-preview.10",
+      "defaultValue": "6.0.0-preview.11",
       "replaces": "Furion.Abstractions.Version"
     },
     "TUnitVersion": {

@@ -7,31 +7,8 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - lucide-react@1.76.0 || 1.80.0 || 1.82.0 || 1.86.0 || 1.89.0
-  - '@eloqnt/extractor@0.1.0 || 0.1.2'
-  - '@eloqnt/messages@0.1.0'
-  - next-intl@4.15.3 || 4.16.2 || 4.17.1
-  - autoprefixer@10.7.0
-  - '@axe-core/playwright@4.14.1'
-  - '@types/node@26.6.10 || 26.6.11'
-  - '@types/react@19.3.2 || 19.3.3'
-  - '@vitest/mocker@5.1.2'
-  - '@vitest/spy@5.1.2'
-  - vitest@5.1.2
-  - eslint@10.16.0
-  - postcss@8.5.34
-  - recharts@3.11.2
-  - '@eslint/config-array@0.23.7'
-  - '@playwright/test@1.65.2'
-  - '@testing-library/user-event@14.6.14'
-  - '@vitejs/plugin-react@6.3.1'
-  - globals@17.15.0
-  - playwright-core@1.65.2
-  - playwright@1.65.2
-  - '@astryxdesign/core@0.7.19 || 0.7.22'
-  - '@astryxdesign/theme-neutral@0.7.19 || 0.7.22'
-  - '@astryxdesign/build@0.7.19 || 0.7.22'
-  - '@astryxdesign/cli@0.7.19 || 0.7.22'
-  - '@eloqnt/icu-minify@4.16.1'
-  - '@eloqnt/swc-plugin-extractor@4.15.3'
-  - use-intl@4.16.1
+  - '@astryxdesign/core@0.7.22'
+  - '@astryxdesign/theme-neutral@0.7.22'
+  - '@astryxdesign/build@0.7.22'
+  - '@astryxdesign/cli@0.7.22'
+minimumReleaseAgeExcludePrune: true
