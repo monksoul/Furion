@@ -4,7 +4,7 @@
     "tagline": "Microkernel plugin console",
     "description": "Furion 6.0 microkernel plugin console.",
     "brandShort": "Furion",
-    "free": "Open source"
+    "free": "Free"
   },
   "common": {
     "systemConfirmTitle": "Confirm system plugin",
@@ -342,7 +342,7 @@
     "passwordPlaceholder": "Enter your password",
     "signIn": "Sign in",
     "signingIn": "Signing in",
-    "rememberMe": "Remember username",
+    "rememberMe": "Remember me",
     "noProvidersTitle": "No sign-in method available",
     "noProvidersMessage": "The host has no enabled identity plugin. Ask an administrator to configure sign-in, then retry.",
     "invalidCredentials": "The username or password is incorrect.",

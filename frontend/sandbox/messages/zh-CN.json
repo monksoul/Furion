@@ -342,7 +342,7 @@
     "passwordPlaceholder": "输入口令",
     "signIn": "登录",
     "signingIn": "正在登录",
-    "rememberMe": "记住用户名",
+    "rememberMe": "记住我",
     "noProvidersTitle": "没有可用的登录方式",
     "noProvidersMessage": "宿主没有启用的身份插件。联系管理员配置登录后重试。",
     "invalidCredentials": "用户名或口令不正确。",
