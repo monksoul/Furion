@@ -11,7 +11,7 @@ namespace Furion.Tests;
 /// 插件程序集装载器的测试集合
 /// </summary>
 /// <remarks>
-/// 覆盖入口文件越界、参数校验、入口缺失与入口构造异常四类装载场景。
+/// 覆盖装载参数、入口缺失、构造失败与符号损坏场景。
 /// 装载失败包装为携带装载上下文弱引用的激活异常，原始异常保留为内部异常。
 /// 入口构造挂死时看门狗到期后放弃装载。
 /// </remarks>
@@ -102,6 +102,48 @@ public sealed class FurionPluginAssemblyLoaderTests
         finally
         {
             FurionTestHangGate.Remove(gateName);
+            TestHelpers.TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 可正常构造的插件入口源码
+    /// </summary>
+    private const string SimpleEntrySource = """
+        public sealed class SimplePlugin : Furion.Plugins.Registry.IFurionPlugin
+        {
+            public System.Threading.Tasks.Task StartAsync(Furion.Plugins.Scope.IFurionPluginContext context, System.Threading.CancellationToken cancellationToken = default) => System.Threading.Tasks.Task.CompletedTask;
+
+            public System.Threading.Tasks.Task StopAsync(Furion.Plugins.Scope.IFurionPluginContext context, System.Threading.CancellationToken cancellationToken = default) => System.Threading.Tasks.Task.CompletedTask;
+        }
+        """;
+
+    /// <summary>
+    /// 验证符号文件损坏时仍装载程序集
+    /// </summary>
+    [Test]
+    public async Task Load_CorruptSymbols_StillLoadsAssembly()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "plugin.cs"), SimpleEntrySource);
+            var entry = FurionTestPluginCompiler.Compile(directory, "pdbplugin", ["plugin.cs"]);
+            File.WriteAllBytes(Path.ChangeExtension(entry, ".pdb"), [1, 2, 3, 4]);
+
+            var loaded = FurionPluginAssemblyLoader.Load("pdbplugin", directory, entry);
+            try
+            {
+                await Assert.That(loaded.Assembly.GetName().Name).EndsWith("pdbplugin");
+                await Assert.That(loaded.Instance).IsNotNull();
+            }
+            finally
+            {
+                loaded.LoadContext.Unload();
+            }
+        }
+        finally
+        {
             TestHelpers.TryDeleteDirectory(directory);
         }
     }

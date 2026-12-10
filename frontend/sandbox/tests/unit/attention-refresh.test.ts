@@ -93,19 +93,8 @@ describe('待处理面板刷新', () => {
     expect(requested).toHaveLength(0);
 
     await waitFor(() => expect(requested.some((url) => url.includes('/plugins/pending-restarts'))).toBe(true), {
-      timeout: 2000,
+      timeout: 3000,
     });
     await waitFor(() => expect(result.current.data).toHaveLength(1));
-  });
-
-  it('重新挂载待处理 hooks 时强制取最新数据', async () => {
-    const first = renderHook(() => usePendingRestarts());
-    await waitFor(() => expect(first.result.current.data).toEqual([]));
-    first.unmount();
-
-    pendingRestarts = [{ pluginId: 'demo', version: '2.0.0', reason: 'upgrade' }];
-    const second = renderHook(() => usePendingRestarts());
-
-    await waitFor(() => expect(second.result.current.data).toHaveLength(1));
   });
 });

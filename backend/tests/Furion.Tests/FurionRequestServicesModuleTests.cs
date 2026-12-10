@@ -76,7 +76,7 @@ public sealed class FurionRequestServicesModuleTests
     }
 
     /// <summary>
-    /// 验证管理请求触发卸载后能清理缓存并回收上下文
+    /// 验证管理请求卸载后清理缓存、回收上下文并删除目录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -96,6 +96,7 @@ public sealed class FurionRequestServicesModuleTests
             await app.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
         }
 
+        var installPath = app.Registry.Find(FurionViewsPluginTestHost.PluginId)!.InstallPath;
         var weak = FurionViewsPluginTestHost.CaptureLoadContext(app.RuntimeHost, FurionViewsPluginTestHost.PluginId);
         using var client = new HttpClient { BaseAddress = new Uri(app.App.Urls.First()) };
         using var response = await client.PostAsync("/test/uninstall/" + FurionViewsPluginTestHost.PluginId, null, cancellationToken);
@@ -111,6 +112,12 @@ public sealed class FurionRequestServicesModuleTests
             .Because("the uninstall request must not be counted as an un-drained request.");
         await Assert.That(app.Registry.PendingRestarts)
             .DoesNotContain(static restart => restart.PluginId == FurionViewsPluginTestHost.PluginId);
+        while (Directory.Exists(installPath) && Environment.TickCount64 < deadline)
+        {
+            await Task.Delay(200, cancellationToken);
+        }
+
+        await Assert.That(Directory.Exists(installPath)).IsFalse();
     }
 
     /// <summary>

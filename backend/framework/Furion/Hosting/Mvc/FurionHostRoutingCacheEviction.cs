@@ -17,9 +17,9 @@ namespace Furion.Hosting.Mvc;
 /// 清空插件卸载后的宿主路由缓存
 /// </summary>
 /// <remarks>
-/// 清理路由中间件、端点数据源和 MVC 缓存中的插件端点。
-/// 请求排空后执行。
-/// 清理失败时跳过并记录日志。
+/// 清理宿主路由、端点与 MVC 缓存。
+/// 插件端点数据源只失效快照，不清空端点列表。
+/// 请求排空后执行，失败跳过并记录日志。
 /// </remarks>
 internal static class FurionHostRoutingCacheEviction
 {
@@ -63,7 +63,7 @@ internal static class FurionHostRoutingCacheEviction
     }
 
     /// <summary>
-    /// 清空路由中间件缓存
+    /// 清理宿主路由缓存
     /// </summary>
     /// <param name="services">服务提供器</param>
     /// <param name="pluginId">插件标识，空表示不按插件筛除端点</param>
@@ -71,6 +71,12 @@ internal static class FurionHostRoutingCacheEviction
     {
         foreach (var dataSource in services.GetServices<EndpointDataSource>())
         {
+            if (dataSource is FurionPluginEndpointDataSource pluginEndpoints)
+            {
+                pluginEndpoints.InvalidateSnapshot();
+                continue;
+            }
+
             ClearEndpointDataSource(dataSource, pluginId);
         }
 
@@ -167,7 +173,7 @@ internal static class FurionHostRoutingCacheEviction
     }
 
     /// <summary>
-    /// 清空路由中间件缓存
+    /// 清理宿主路由缓存
     /// </summary>
     /// <param name="services">服务提供器</param>
     /// <param name="pluginId">插件标识，空表示不按插件筛除端点</param>
@@ -329,6 +335,12 @@ internal static class FurionHostRoutingCacheEviction
     /// <param name="pluginId">插件标识，空表示不按插件筛除端点</param>
     private static void ClearEndpointDataSource(EndpointDataSource dataSource, string? pluginId = null)
     {
+        if (dataSource is FurionPluginEndpointDataSource pluginEndpoints)
+        {
+            pluginEndpoints.InvalidateSnapshot();
+            return;
+        }
+
         var sync = FindField(dataSource.GetType(), "_lock")?.GetValue(dataSource);
         if (sync is not null)
         {

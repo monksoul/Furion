@@ -20,6 +20,76 @@ namespace Furion.Plugins.Loading;
 internal static class FurionPluginAssemblyLoader
 {
     /// <summary>
+    /// 流装载程序集到源文件路径的映射
+    /// </summary>
+    private static readonly ConditionalWeakTable<Assembly, string> s_locations = new();
+
+    /// <summary>
+    /// 流装载是否可用
+    /// </summary>
+    private static readonly bool s_streamLoadAvailable;
+
+    /// <summary>
+    /// 初始化程序集位置回调
+    /// </summary>
+    static FurionPluginAssemblyLoader()
+    {
+        try
+        {
+            AssemblyLoadContext.SetAssemblyLocationOverride(static (assembly, location) =>
+                s_locations.TryGetValue(assembly, out var path) ? path : location);
+            s_streamLoadAvailable = true;
+        }
+        catch (InvalidOperationException)
+        {
+            s_streamLoadAvailable = false;
+        }
+    }
+
+    /// <summary>
+    /// 登记流装载程序集的原始路径
+    /// </summary>
+    /// <param name="assembly">程序集</param>
+    /// <param name="path">原始文件路径</param>
+    internal static void RegisterLocation(Assembly assembly, string path)
+    {
+        if (s_streamLoadAvailable)
+        {
+            s_locations.AddOrUpdate(assembly, path);
+        }
+    }
+
+    /// <summary>
+    /// 装载插件程序集
+    /// </summary>
+    /// <param name="context">插件装载上下文</param>
+    /// <param name="path">程序集路径</param>
+    /// <returns>已装载程序集</returns>
+    internal static Assembly LoadPluginAssembly(AssemblyLoadContext context, string path)
+    {
+        if (!s_streamLoadAvailable)
+        {
+            return context.LoadFromAssemblyPath(path);
+        }
+
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        try
+        {
+            using var symbols = OpenSymbols(path);
+            var assembly = symbols is null ? context.LoadFromStream(stream) : context.LoadFromStream(stream, symbols);
+            RegisterLocation(assembly, path);
+            return assembly;
+        }
+        catch (BadImageFormatException)
+        {
+            using var fallback = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var assembly = context.LoadFromStream(fallback);
+            RegisterLocation(assembly, path);
+            return assembly;
+        }
+    }
+
+    /// <summary>
     /// 从安装目录装载插件
     /// </summary>
     /// <param name="pluginId">插件标识</param>
@@ -57,10 +127,16 @@ internal static class FurionPluginAssemblyLoader
             throw new FileNotFoundException($"Plugin entry assembly was not found at {entryPath}.", entryPath);
         }
 
+        if (!s_streamLoadAvailable)
+        {
+            logger?.LogWarning("Plugin assemblies load from disk because the process-level assembly location override is already configured elsewhere. Managed plugin DLLs stay mapped until the load context is reclaimed.");
+        }
+
         var loadContext = new FurionPluginLoadContext(pluginId, entryPath, mount, routePrefix);
         try
         {
-            var assembly = loadContext.LoadFromAssemblyPath(entryPath);
+            var assembly = LoadPluginAssembly(loadContext, entryPath);
+
             FurionSharedContracts.Preload(pluginId, Path.GetDirectoryName(entryPath)!);
             loadContext.PreloadRazorAssemblies();
             var pluginType =
@@ -174,6 +250,29 @@ internal static class FurionPluginAssemblyLoader
         {
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// 打开相邻符号文件
+    /// </summary>
+    /// <param name="assemblyPath">程序集路径</param>
+    /// <returns>符号流，没有符号文件时为空</returns>
+    private static FileStream? OpenSymbols(string assemblyPath)
+    {
+        var symbolsPath = Path.ChangeExtension(assemblyPath, ".pdb");
+        if (!File.Exists(symbolsPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new FileStream(symbolsPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 }

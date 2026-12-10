@@ -26,28 +26,10 @@ internal sealed partial class FurionPluginRuntimeHost
         foreach (var runtime in _runtimes.Values)
         {
             var location = TryGetLocation(runtime.Assembly);
-            var directory = string.IsNullOrEmpty(location) ? null : Path.GetDirectoryName(location);
-            if (!string.IsNullOrEmpty(directory))
+            if (!string.IsNullOrEmpty(location))
             {
-                directories.Add(directory);
+                AddDocumentDirectory(directories, Path.GetDirectoryName(location));
             }
-        }
-    }
-
-    /// <summary>
-    /// 获取程序集文件位置
-    /// </summary>
-    /// <param name="assembly">程序集</param>
-    /// <returns>文件绝对路径，无法获取时为空</returns>
-    private static string? TryGetLocation(Assembly assembly)
-    {
-        try
-        {
-            return assembly.Location;
-        }
-        catch (NotSupportedException)
-        {
-            return null;
         }
     }
 
@@ -159,5 +141,35 @@ internal sealed partial class FurionPluginRuntimeHost
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 加入 XML 文档目录
+    /// </summary>
+    /// <param name="directories">目录集合</param>
+    /// <param name="directory">候选目录，空时忽略</param>
+    private static void AddDocumentDirectory(HashSet<string> directories, string? directory)
+    {
+        if (!string.IsNullOrWhiteSpace(directory))
+        {
+            directories.Add(Path.GetFullPath(directory));
+        }
+    }
+
+    /// <summary>
+    /// 获取程序集文件位置
+    /// </summary>
+    /// <param name="assembly">程序集</param>
+    /// <returns>文件绝对路径，无法获取时为空</returns>
+    private static string? TryGetLocation(Assembly assembly)
+    {
+        try
+        {
+            return assembly.Location;
+        }
+        catch (NotSupportedException)
+        {
+            return null;
+        }
     }
 }

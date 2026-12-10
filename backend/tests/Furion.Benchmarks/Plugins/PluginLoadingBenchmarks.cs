@@ -48,7 +48,7 @@ public class PluginLoadingBenchmarks
         var context = new FurionPluginLoadContext("acme-bench-plugin", _entryPath);
         try
         {
-            _ = context.LoadFromAssemblyPath(_entryPath);
+            _ = FurionPluginAssemblyLoader.LoadPluginAssembly(context, _entryPath);
         }
         finally
         {

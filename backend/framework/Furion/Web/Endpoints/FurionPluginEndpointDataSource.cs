@@ -106,6 +106,17 @@ internal sealed class FurionPluginEndpointDataSource(
     }
 
     /// <summary>
+    /// 失效端点只读快照
+    /// </summary>
+    internal void InvalidateSnapshot()
+    {
+        lock (_sync)
+        {
+            Volatile.Write(ref _snapshot, null);
+        }
+    }
+
+    /// <summary>
     /// 重建端点只读快照
     /// </summary>
     /// <remarks>

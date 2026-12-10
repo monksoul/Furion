@@ -626,7 +626,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
         if (runtime is not null)
         {
             var assembly = runtime.Assembly;
-            SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly, pluginId, hadPluginEndpoints), logger, pluginId,
+            SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly, pluginId, hadPluginEndpoints, evictRouting: !initiatorInFlight), logger, pluginId,
                 "remove application parts");
         }
 

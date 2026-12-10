@@ -10,6 +10,7 @@ using Furion.Plugins.Storage;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
 using Furion.Web.Pipeline;
+using Microsoft.AspNetCore.Routing;
 using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
@@ -498,6 +499,11 @@ public sealed class FurionUpgradeResidueTests
             await Assert.That(observedPending).DoesNotContain(PluginId + ":" + FurionDefaults.PendingRestartReasonUnload);
             await Assert.That(registry.PendingRestarts).DoesNotContain(restart => restart.PluginId == PluginId);
             await Assert.That(initiator.Cancellation.Token).IsNotCancellationRequested();
+            var endpoints = furionApp.App.Services.GetRequiredService<FurionPluginEndpointDataSource>();
+            var route = $"/furion/{PluginId}/furion-test-hello";
+            await Assert.That(endpoints.Endpoints.OfType<RouteEndpoint>()
+                    .Any(candidate => string.Equals(candidate.RoutePattern.RawText, route, StringComparison.Ordinal))).IsTrue()
+                .Because("an in-place self upgrade must keep the new generation's endpoints after deferred release.");
         }
         finally
         {
@@ -558,9 +564,44 @@ public sealed class FurionUpgradeResidueTests
         var subscriptions = eventBus.GetSubscriptions(new FurionEventSubscriptionQuery { PluginId = PluginId });
         await Assert.That(subscriptions).IsNotEmpty()
             .Because("a self-initiated reload must keep the new generation's event subscriptions after deferred release.");
+        var endpoints = furionApp.App.Services.GetRequiredService<FurionPluginEndpointDataSource>();
+        var endpoint = $"/furion/{PluginId}/furion-test-hello";
+        await Assert.That(endpoints.Endpoints.OfType<RouteEndpoint>()
+                .Any(candidate => string.Equals(candidate.RoutePattern.RawText, endpoint, StringComparison.Ordinal))).IsTrue()
+            .Because("a self-initiated reload must keep the new generation's endpoints after deferred release.");
         await registry.DrainReclamationsAsync(PluginId, cancellationToken);
         await registry.UninstallAsync(PluginId, null, cancellationToken);
         await registry.DrainReclamationsAsync(PluginId, cancellationToken);
+    }
+
+    /// <summary>
+    /// 验证驱逐其他插件缓存不清空本插件端点
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Eviction_OtherPlugin_KeepsPluginEndpointCache(CancellationToken cancellationToken)
+    {
+        using var furionApp = TestHelpers.CreateApp();
+        using var package = CreatePluginPackage("1.0.0");
+        await furionApp.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+        try
+        {
+            var endpoints = furionApp.App.Services.GetRequiredService<FurionPluginEndpointDataSource>();
+            var route = $"/furion/{PluginId}/furion-test-hello";
+            await Assert.That(endpoints.Endpoints.OfType<RouteEndpoint>()
+                    .Any(candidate => string.Equals(candidate.RoutePattern.RawText, route, StringComparison.Ordinal))).IsTrue();
+
+            FurionHostRoutingCacheEviction.Evict(furionApp.App.Services, "other-plugin");
+
+            await Assert.That(endpoints.Endpoints.OfType<RouteEndpoint>()
+                    .Any(candidate => string.Equals(candidate.RoutePattern.RawText, route, StringComparison.Ordinal))).IsTrue()
+                .Because("evicting another plugin must not clear this plugin's endpoint list.");
+        }
+        finally
+        {
+            await furionApp.Registry.UninstallAsync(PluginId, null, cancellationToken);
+            await furionApp.Registry.DrainReclamationsAsync(PluginId, cancellationToken);
+        }
     }
 
     /// <summary>

@@ -120,8 +120,9 @@ internal static class FurionApplicationParts
     /// <param name="assembly">插件程序集</param>
     /// <param name="pluginId">插件标识，空表示不按插件筛除端点</param>
     /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点，默认否</param>
+    /// <param name="evictRouting">是否同时清理宿主路由缓存，默认真</param>
     /// <exception cref="ArgumentNullException">服务提供器或程序集为空时抛出</exception>
-    public static void Remove(IServiceProvider services, Assembly assembly, string? pluginId = null, bool hadPluginEndpoints = false)
+    public static void Remove(IServiceProvider services, Assembly assembly, string? pluginId = null, bool hadPluginEndpoints = false, bool evictRouting = true)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(assembly);
@@ -138,7 +139,7 @@ internal static class FurionApplicationParts
 
         lock (s_partsLock)
         {
-            RemoveCore(services, manager, assembly, pluginId, hadPluginEndpoints);
+            RemoveCore(services, manager, assembly, pluginId, hadPluginEndpoints, evictRouting);
         }
     }
 
@@ -150,7 +151,8 @@ internal static class FurionApplicationParts
     /// <param name="assembly">插件程序集</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点</param>
-    private static void RemoveCore(IServiceProvider services, ApplicationPartManager manager, Assembly assembly, string? pluginId, bool hadPluginEndpoints)
+    /// <param name="evictRouting">是否同时清理宿主路由缓存</param>
+    private static void RemoveCore(IServiceProvider services, ApplicationPartManager manager, Assembly assembly, string? pluginId, bool hadPluginEndpoints, bool evictRouting)
     {
         if (!s_registeredParts.TryGetValue(assembly, out var registered))
         {
@@ -178,7 +180,7 @@ internal static class FurionApplicationParts
             ResetRazorAfterPartsChange(services);
             services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
             AwaitActionDescriptorRefresh(services, assembly);
-            if (needsRoutingEviction)
+            if (needsRoutingEviction && evictRouting)
             {
                 FurionHostRoutingCacheEviction.Evict(services, pluginId);
             }

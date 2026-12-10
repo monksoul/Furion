@@ -11,6 +11,7 @@ import { OverviewHero } from '@/components/overview/OverviewHero';
 import { HealthSnapshot } from '@/components/overview/HealthSnapshot';
 import { RecentActivity } from '@/components/overview/RecentActivity';
 import { QuickActions } from '@/components/overview/QuickActions';
+import { useScheduledFullRefresh } from '@/components/shell/use-full-refresh';
 
 /** 总览页属性 */
 export interface OverviewViewProps {
@@ -25,6 +26,7 @@ export function OverviewView({ locale }: OverviewViewProps) {
   const canPlugins = account?.capabilities.pluginsView === true;
   const canHealth = account?.capabilities.healthView === true;
   const canObserve = account?.capabilities.observabilityView === true;
+  useScheduledFullRefresh();
 
   return (
     <PageLayout

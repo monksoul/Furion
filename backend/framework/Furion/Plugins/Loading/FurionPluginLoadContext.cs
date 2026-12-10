@@ -256,7 +256,7 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
                 var path = _resolver.Value.ResolveAssemblyToPath(new AssemblyName(name));
                 if (path is not null && File.Exists(path) && HasRazorCompiledItems(path))
                 {
-                    _ = LoadFromAssemblyPath(path);
+                    _ = LoadAssemblyFromPath(path);
                 }
             }
             catch (Exception exception) when (exception is FileLoadException or BadImageFormatException or IOException
@@ -355,7 +355,7 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
                     assemblyName.Name ?? assemblyName.FullName);
             }
 
-            return LoadFromAssemblyPath(dependencyPath);
+            return LoadAssemblyFromPath(dependencyPath);
         }
 
         if (_privateAssemblies.Value.Contains(assemblyName.Name ?? string.Empty))
@@ -366,6 +366,13 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
 
         return ResolveByDefault(assemblyName);
     }
+
+    /// <summary>
+    /// 装载插件私有程序集
+    /// </summary>
+    /// <param name="path">程序集路径</param>
+    /// <returns>已装载程序集</returns>
+    private Assembly LoadAssemblyFromPath(string path) => FurionPluginAssemblyLoader.LoadPluginAssembly(this, path);
 
     /// <summary>
     /// 读取 deps.json 的私有程序集名
@@ -523,7 +530,7 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
             var satellitePath = _resolver.Value.ResolveAssemblyToPath(assemblyName);
             if (satellitePath is not null && File.Exists(satellitePath))
             {
-                return LoadFromAssemblyPath(satellitePath);
+                return LoadAssemblyFromPath(satellitePath);
             }
 
             return null;

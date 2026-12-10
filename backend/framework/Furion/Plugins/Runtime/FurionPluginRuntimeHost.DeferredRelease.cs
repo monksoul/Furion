@@ -126,6 +126,7 @@ internal sealed partial class FurionPluginRuntimeHost
         var pendingReason = reason == FurionDiscoveryRetireReason.Uninstalled
             ? FurionDefaults.PendingRestartReasonUnload
             : FurionDefaults.PendingRestartReasonDisable;
+        var replaced = _runtimes.TryGetValue(pluginId, out var current) && !ReferenceEquals(current, runtime);
         try
         {
             var cacheEvictionIncomplete = false;
@@ -155,13 +156,16 @@ internal sealed partial class FurionPluginRuntimeHost
                 quarantinedProvider = null;
             }
 
-            dynamicServices?.ReleaseRetiredProvidersOnly(pluginId);
-            if (reason == FurionDiscoveryRetireReason.Uninstalled)
+            if (!replaced)
             {
-                FurionInvocationTimeoutQuarantine.Remove(pluginId);
+                dynamicServices?.ReleaseRetiredProvidersOnly(pluginId);
+                if (reason == FurionDiscoveryRetireReason.Uninstalled)
+                {
+                    FurionInvocationTimeoutQuarantine.Remove(pluginId);
+                }
             }
 
-            if (cacheEvictionIncomplete)
+            if (!replaced && cacheEvictionIncomplete)
             {
                 _services.GetService<FurionPendingLedger>()
                     ?.RegisterRestart(pluginId, record.Manifest.Version, pendingReason);

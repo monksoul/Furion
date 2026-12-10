@@ -980,11 +980,11 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 验证开发模式从输出目录直载程序集
+    /// 验证开发模式从输出目录装载程序集
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task ActivateDeveloper_LoadsDirectlyFromOutputDirectory(CancellationToken cancellationToken)
+    public async Task ActivateDeveloper_LoadsFromOutputDirectory(CancellationToken cancellationToken)
     {
         using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
@@ -1005,7 +1005,7 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 验证入口程序集从安装目录直载
+    /// 验证入口程序集从安装目录装载
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -1030,14 +1030,11 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 验证装载上下文回收后安装目录可删
+    /// 验证安装目录可在装载上下文回收前删除
     /// </summary>
-    /// <remarks>
-    /// 上下文回收前程序集被加锁，回收后目录可删。
-    /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Deactivate_AfterContextCollected_InstallDirectoryDeletes(CancellationToken cancellationToken)
+    public async Task Deactivate_BeforeContextCollection_InstallDirectoryDeletes(CancellationToken cancellationToken)
     {
         using var graph = await TestHost.Build();
         using var dir = PreparePluginDirectory();
@@ -1045,12 +1042,11 @@ public sealed class FurionPluginRuntimeHostTests
         var record = CreateRecord(dir.Path);
         var assemblyReference = await CycleAndReferenceAssembly(host, record, cancellationToken);
         await Task.Yield();
+        TestHelpers.TryDeleteDirectory(dir.Path, wait: true);
+        await Assert.That(Directory.Exists(dir.Path)).IsFalse();
 
         TestHelpers.WaitForCollection(assemblyReference);
         await Assert.That(assemblyReference.IsAlive).IsFalse();
-
-        TestHelpers.TryDeleteDirectory(dir.Path, wait: true);
-        await Assert.That(Directory.Exists(dir.Path)).IsFalse();
     }
 
     /// <summary>
@@ -1459,10 +1455,10 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
     }
 
     /// <summary>
-    /// 验证开发模式直载输出目录程序集并保留相邻 PDB
+    /// 验证开发模式装载输出目录程序集、符号与源文件删除
     /// </summary>
     [Test]
-    public async Task DeveloperLoad_LoadsDirectlyFromOutput_AdjacentSymbols()
+    public async Task DeveloperLoad_LoadsFromOutput_AdjacentSymbols()
     {
         using var source = new TempPluginDirectory(TestHelpers.CreateTempDirectory());
 
@@ -1483,8 +1479,14 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
             loadContext = loaded.LoadContext;
 
             var expectedLocation = Path.GetFullPath(Path.Combine(source.Path, "Furion.TestPlugin.dll"));
-            await Assert.That(string.Equals(expectedLocation, Path.GetFullPath(loaded.Assembly.Location), StringComparison.OrdinalIgnoreCase)).IsTrue().Because($"Developer plugin was not loaded directly from {expectedLocation}, actual {loaded.Assembly.Location}.");
-            await Assert.That(File.Exists(Path.ChangeExtension(loaded.Assembly.Location, ".pdb"))).IsTrue().Because("PDB must sit next to the directly loaded plugin assembly.");
+            await Assert.That(string.Equals(expectedLocation, Path.GetFullPath(loaded.Assembly.Location), StringComparison.OrdinalIgnoreCase)).IsTrue().Because($"Developer plugin location must be restored to {expectedLocation}, actual {loaded.Assembly.Location}.");
+            var symbolsPath = Path.ChangeExtension(expectedLocation, ".pdb");
+            await Assert.That(File.Exists(symbolsPath)).IsTrue().Because("PDB must sit next to the streamed plugin assembly.");
+
+            File.Delete(expectedLocation);
+            File.Delete(symbolsPath);
+            await Assert.That(File.Exists(expectedLocation)).IsFalse();
+            await Assert.That(File.Exists(symbolsPath)).IsFalse();
         }
         finally
         {

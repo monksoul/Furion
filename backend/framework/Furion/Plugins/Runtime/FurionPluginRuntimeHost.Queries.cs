@@ -54,10 +54,9 @@ internal sealed partial class FurionPluginRuntimeHost
         if (_runtimes.TryGetValue(pluginId, out var runtime))
         {
             var location = TryGetLocation(runtime.Assembly);
-            var directory = string.IsNullOrEmpty(location) ? null : Path.GetDirectoryName(location);
-            if (!string.IsNullOrEmpty(directory))
+            if (!string.IsNullOrEmpty(location))
             {
-                directories.Add(directory);
+                AddDocumentDirectory(directories, Path.GetDirectoryName(location));
             }
         }
 

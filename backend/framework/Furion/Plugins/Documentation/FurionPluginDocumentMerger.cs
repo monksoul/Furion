@@ -78,7 +78,7 @@ internal static class FurionPluginDocumentMerger
                     files.Add(Path.GetFullPath(path));
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException or ArgumentException)
             {
             }
         }
