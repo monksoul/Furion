@@ -112,6 +112,34 @@ public sealed class FurionControllerBodyPluginResidueTests
         """;
 
     /// <summary>
+    /// 用 <c>CreatedAtAction</c> 生成链接的动作源码
+    /// </summary>
+    private const string CreatedAtActionSource = """
+        using Microsoft.AspNetCore.Mvc;
+        using Furion.Hosting.Mvc;
+
+        namespace BodyProbePlugin;
+
+        public sealed class ProbeModel
+        {
+            public string? Name { get; set; }
+
+            public int Count { get; set; }
+        }
+
+        [FurionController]
+        public sealed class ProbeController : ControllerBase
+        {
+            [HttpPost("body")]
+            public IActionResult Post([FromBody] ProbeModel payload)
+                => CreatedAtAction(nameof(Get), new { id = payload.Count }, payload);
+
+            [HttpGet("{id:int}")]
+            public ProbeModel Get(int id) => new() { Name = "probe", Count = id };
+        }
+        """;
+
+    /// <summary>
     /// 验证请求体数据传输对象卸载后两轮均零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -128,6 +156,31 @@ public sealed class FurionControllerBodyPluginResidueTests
                 var installPath = await InstallAndPostAsync(host, staging, entry, ProbeUrl, """{"name":"probe","count":1}""", cancellationToken);
                 await AssertUninstalledAsync(host, installPath, cancellationToken);
             }
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(staging);
+        }
+    }
+
+    /// <summary>
+    /// 验证 <c>CreatedAtAction</c> 生成链接的请求卸载后零残留
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Uninstall_AfterCreatedAtActionRequest_LeavesZeroResidue(CancellationToken cancellationToken)
+    {
+        await using var host = await PluginHttpTestHost.StartAsync(cancellationToken, configureLogging: static logging =>
+        {
+            logging.AddSimpleConsole();
+            logging.SetMinimumLevel(LogLevel.Error);
+        });
+        var staging = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var entry = CompilePlugin(staging, CreatedAtActionSource);
+            var installPath = await InstallAndPostAsync(host, staging, entry, ProbeUrl, """{"name":"probe","count":1}""", cancellationToken, HttpStatusCode.Created);
+            await AssertUninstalledAsync(host, installPath, cancellationToken);
         }
         finally
         {
@@ -202,16 +255,17 @@ public sealed class FurionControllerBodyPluginResidueTests
     /// <param name="requestPath">请求路径</param>
     /// <param name="jsonBody">JSON 请求体，空表示无请求体</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="expectedStatus">期望响应状态码，默认 <see cref="HttpStatusCode.OK" /></param>
     /// <returns>安装目录</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<string> InstallAndPostAsync(PluginHttpTestHost host, string staging, string entry, string requestPath, string? jsonBody, CancellationToken cancellationToken)
+    private static async Task<string> InstallAndPostAsync(PluginHttpTestHost host, string staging, string entry, string requestPath, string? jsonBody, CancellationToken cancellationToken, HttpStatusCode expectedStatus = HttpStatusCode.OK)
     {
         using var package = CreatePackage(staging, entry);
         var record = (await Assert.That(await host.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken)).HasSingleItem())!;
         await Assert.That(record.State).IsEqualTo(FurionPluginState.Enabled);
 
         using var response = await PostWhenReadyAsync(host.Client, requestPath, jsonBody, cancellationToken);
-        await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(response.StatusCode).IsEqualTo(expectedStatus);
         return record.InstallPath;
     }
 

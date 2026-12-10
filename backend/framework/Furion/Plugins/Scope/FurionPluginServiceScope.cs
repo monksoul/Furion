@@ -499,14 +499,21 @@ internal sealed class FurionPluginServiceScope(
     }
 
     /// <summary>
-    /// 判断服务能否回退宿主解析
+    /// 判断当前视图能否回退宿主解析
     /// </summary>
-    /// <remarks>
-    /// 宿主控制面在任何路径都拒绝，特权路径同样不放开。
-    /// </remarks>
     /// <param name="serviceType">服务类型</param>
     /// <returns>允许回退时为真</returns>
     private bool CanFallBack(Type serviceType) =>
+        AllowsHostFallback(serviceType, grantHostPlatformServices, grantPluginAdministration);
+
+    /// <summary>
+    /// 判断服务能否回退宿主解析
+    /// </summary>
+    /// <param name="serviceType">服务类型</param>
+    /// <param name="grantHostPlatformServices">是否放开宿主服务回退</param>
+    /// <param name="grantPluginAdministration">是否放开插件管理面</param>
+    /// <returns>允许回退时为真</returns>
+    internal static bool AllowsHostFallback(Type serviceType, bool grantHostPlatformServices, bool grantPluginAdministration) =>
         !IsHostControlSurface(serviceType)
         && (!IsPluginAdministrationSurface(serviceType) || grantPluginAdministration)
         && (grantHostPlatformServices || CanFallBackToHost(serviceType));

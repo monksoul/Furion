@@ -56,8 +56,9 @@ internal sealed class PluginHttpTestHost : IAsyncDisposable
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     /// <param name="configure">额外的选项配置，默认空</param>
+    /// <param name="configureLogging">额外的日志配置，默认空</param>
     /// <returns>已启动的宿主</returns>
-    public static async Task<PluginHttpTestHost> StartAsync(CancellationToken cancellationToken, Action<FurionOptions>? configure = null)
+    public static async Task<PluginHttpTestHost> StartAsync(CancellationToken cancellationToken, Action<FurionOptions>? configure = null, Action<ILoggingBuilder>? configureLogging = null)
     {
         var contentRoot = TestHelpers.CreateTempDirectory();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = contentRoot, EnvironmentName = "Development" });
@@ -70,6 +71,7 @@ internal sealed class PluginHttpTestHost : IAsyncDisposable
         });
         builder.Services.AddValidation();
         builder.Logging.ClearProviders();
+        configureLogging?.Invoke(builder.Logging);
         var app = builder.Build();
         app.UseFurion();
         await app.StartAsync(cancellationToken);

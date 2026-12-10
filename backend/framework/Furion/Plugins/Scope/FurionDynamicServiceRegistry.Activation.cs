@@ -141,29 +141,7 @@ internal sealed partial class FurionDynamicServiceRegistry
     private IServiceProvider BuildPlugin(string pluginId, List<ServiceDescriptor> descriptors)
     {
         var services = new ServiceCollection();
-        foreach (var fallback in EnumerateHostFallbacks())
-        {
-            var serviceType = fallback.ServiceType;
-            services.Add(ServiceDescriptor.Transient(serviceType,
-                current => ResolveHostFallback(pluginId, current, serviceType, fallback.Lifetime)!));
-        }
-
-        foreach (var ambientServiceType in FurionPluginServiceScope.AmbientHostServiceTypes)
-        {
-            services.Add(ServiceDescriptor.Transient(ambientServiceType,
-                current => ResolveHostFallback(pluginId, current, ambientServiceType, ServiceLifetime.Scoped)!));
-        }
-
-        if (_hostLifetimes?.IsScoped(typeof(ILoggerFactory)) == true)
-        {
-            services.Add(ServiceDescriptor.Transient(typeof(ILoggerFactory),
-                current => ResolveHostFallback(pluginId, current, typeof(ILoggerFactory), ServiceLifetime.Scoped)!));
-        }
-        else if (_root.GetService<ILoggerFactory>() is { } hostLoggerFactory)
-        {
-            services.AddSingleton(hostLoggerFactory);
-        }
-
+        RegisterHostFallbacks(services, pluginId);
         services.AddTransient(typeof(ILogger<>), typeof(Logger<>));
 
         foreach (var descriptor in descriptors)
@@ -219,6 +197,80 @@ internal sealed partial class FurionDynamicServiceRegistry
         }
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = true });
+    }
+
+    /// <summary>
+    /// 登记宿主服务回退
+    /// </summary>
+    /// <param name="services">插件容器服务集合</param>
+    /// <param name="pluginId">归属插件标识</param>
+    private void RegisterHostFallbacks(IServiceCollection services, string pluginId)
+    {
+        var grantHostPlatformServices = _hostPlatformGrants.ContainsKey(pluginId);
+        var grantPluginAdministration = _pluginAdministrationGrants.ContainsKey(pluginId);
+        var administrationBoundary = _root.GetService<FurionPluginAdministrationBoundary>();
+
+        foreach (var fallback in EnumerateHostFallbacks())
+        {
+            var serviceType = fallback.ServiceType;
+            if (TryCreateHostSingletonSupply(pluginId, fallback, grantHostPlatformServices, grantPluginAdministration, administrationBoundary) is { } hostInstance)
+            {
+                services.Add(ServiceDescriptor.Singleton(serviceType, hostInstance));
+                continue;
+            }
+
+            services.Add(ServiceDescriptor.Transient(serviceType,
+                current => ResolveHostFallback(pluginId, current, serviceType, fallback.Lifetime)!));
+        }
+
+        foreach (var ambientServiceType in FurionPluginServiceScope.AmbientHostServiceTypes)
+        {
+            services.Add(ServiceDescriptor.Transient(ambientServiceType,
+                current => ResolveHostFallback(pluginId, current, ambientServiceType, ServiceLifetime.Scoped)!));
+        }
+
+        if (_hostLifetimes?.IsScoped(typeof(ILoggerFactory)) == true)
+        {
+            services.Add(ServiceDescriptor.Transient(typeof(ILoggerFactory),
+                current => ResolveHostFallback(pluginId, current, typeof(ILoggerFactory), ServiceLifetime.Scoped)!));
+        }
+        else if (_root.GetService<ILoggerFactory>() is { } hostLoggerFactory)
+        {
+            services.AddSingleton(hostLoggerFactory);
+        }
+    }
+
+    /// <summary>
+    /// 尝试创建宿主单例的实例供给
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="fallback">宿主服务登记</param>
+    /// <param name="grantHostPlatformServices">是否放开宿主服务回退</param>
+    /// <param name="grantPluginAdministration">是否放开插件管理面</param>
+    /// <param name="administrationBoundary">管理面边界，为空时不判定</param>
+    /// <returns>宿主实例，不供给时为空</returns>
+    private object? TryCreateHostSingletonSupply(string pluginId, ServiceDescriptor fallback, bool grantHostPlatformServices,
+        bool grantPluginAdministration, FurionPluginAdministrationBoundary? administrationBoundary)
+    {
+        if (fallback.Lifetime != ServiceLifetime.Singleton
+            || !FurionPluginServiceScope.AllowsHostFallback(fallback.ServiceType, grantHostPlatformServices, grantPluginAdministration)
+            || (!grantPluginAdministration && administrationBoundary?.IsProtectedFor(pluginId, fallback.ServiceType) == true))
+        {
+            return null;
+        }
+
+        object? instance;
+        try
+        {
+            instance = _root.GetService(fallback.ServiceType);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Logger.LogDebug(exception, "Resolving host singleton {ServiceType} for the plugin container failed; it stays on demand.", fallback.ServiceType);
+            return null;
+        }
+
+        return instance is IHostApplicationLifetime lifetime ? new FurionPluginHostLifetimeView(lifetime, pluginId) : instance;
     }
 
     /// <summary>

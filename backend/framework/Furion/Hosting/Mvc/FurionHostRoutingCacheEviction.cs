@@ -242,7 +242,9 @@ internal static class FurionHostRoutingCacheEviction
 
         foreach (var item in disposables)
         {
-            if (item?.GetType().FullName?.Contains("RouteValuesAddressScheme", StringComparison.Ordinal) != true)
+            if (item?.GetType().FullName is not { } ownerTypeName
+                || (!ownerTypeName.Contains("DataSourceDependentMatcher", StringComparison.Ordinal)
+                    && !ownerTypeName.Contains("RouteValuesAddressScheme", StringComparison.Ordinal)))
             {
                 continue;
             }
