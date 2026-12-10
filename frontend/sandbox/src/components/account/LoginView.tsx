@@ -78,10 +78,10 @@ export function LoginView({ locale }: LoginViewProps) {
 
   if (isSplit) {
     return (
-      <AppShell variant="surface">
+      <AppShell variant="wash">
         <Center axis="both" minHeight="100dvh" padding={5} width="100%">
           <VStack gap={4} width="100%" maxWidth={900} hAlign="center">
-            <Card padding={0} width="100%">
+            <Card padding={0} width="100%" elevation="low">
               <HStack gap={0} vAlign="stretch">
                 <Section variant="muted" padding={6} paddingBlock={8} width="50%" dividers={['end']}>
                   <LoginBrandPanel />
@@ -101,7 +101,7 @@ export function LoginView({ locale }: LoginViewProps) {
   }
 
   return (
-    <AppShell variant="surface">
+    <AppShell variant="wash">
       <Center axis="both" minHeight="100dvh" padding={5} width="100%">
         <VStack gap={6} width="100%" maxWidth={400} hAlign="center">
           <VStack gap={2} hAlign="center">
@@ -113,7 +113,9 @@ export function LoginView({ locale }: LoginViewProps) {
               <Text type="supporting">{t('app.tagline')}</Text>
             </VStack>
           </VStack>
-          <Card width="100%">{form}</Card>
+          <Card width="100%" elevation="low">
+            {form}
+          </Card>
           {footer}
         </VStack>
       </Center>

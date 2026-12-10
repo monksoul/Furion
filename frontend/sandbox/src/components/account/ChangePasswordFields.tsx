@@ -18,15 +18,17 @@ import { consoleHref } from '@/lib/api/base';
 import { assignLocation } from '@/components/account/navigation';
 
 /** 自助改密表单属性 */
-interface ChangePasswordFieldsProps {
+export interface ChangePasswordFieldsProps {
   /** 当前语言 */
   locale: string;
   /** 控制台挂载前缀 */
   base: string;
+  /** 提交按钮是否通栏显示 */
+  submitFullWidth?: boolean;
 }
 
 /** 自助改密表单 */
-export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps) {
+export function ChangePasswordFields({ locale, base, submitFullWidth = false }: ChangePasswordFieldsProps) {
   const t = useTranslations('account');
   const errors = useTranslations();
   const mutation = useChangePassword();
@@ -135,15 +137,26 @@ export function ChangePasswordFields({ locale, base }: ChangePasswordFieldsProps
         )}
       />
       {submitError !== null ? <ErrorState error={submitError} compact /> : null}
-      <HStack justify="start">
+      {submitFullWidth ? (
         <Button
           type="submit"
           variant="primary"
           label={mutation.isMutating ? t('changePasswordSubmitting') : t('changePassword')}
           isLoading={mutation.isMutating}
           isDisabled={mutation.isMutating}
+          width="100%"
         />
-      </HStack>
+      ) : (
+        <HStack justify="start">
+          <Button
+            type="submit"
+            variant="primary"
+            label={mutation.isMutating ? t('changePasswordSubmitting') : t('changePassword')}
+            isLoading={mutation.isMutating}
+            isDisabled={mutation.isMutating}
+          />
+        </HStack>
+      )}
     </VStack>
   );
 }

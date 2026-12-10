@@ -177,7 +177,7 @@ export function SetupView({ locale }: SetupViewProps) {
     <AppShell variant="wash">
       <Center axis="both" minHeight="100dvh" padding={5} width="100%">
         <VStack gap={4} width="100%" maxWidth={520}>
-          <Card>{panel}</Card>
+          <Card elevation="low">{panel}</Card>
         </VStack>
       </Center>
     </AppShell>

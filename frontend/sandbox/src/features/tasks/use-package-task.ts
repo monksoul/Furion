@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import useSWRMutation from 'swr/mutation';
 import { uploadPackage, type PackageUploadOptions } from '@/lib/api/upload';
-import { refreshPluginSurfaces, scheduleSurfaceRefresh } from '@/lib/api/hooks';
+import { refreshAttentionSurfaces, refreshPluginSurfaces, scheduleSurfaceRefresh } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
 import { buildPackageReceipt } from '@/lib/tasks/receipt';
 import { useTasks, type TaskOptions, type TaskRecord } from '@/stores/tasks';
@@ -100,7 +100,8 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
             : task.kind === 'upgrade'
               ? buildPackageReceipt('upgrade', evidence)
               : buildPackageReceipt('install', evidence);
-        // 只有升级需要等待后台落账；安装不触发定时刷新
+        refreshPluginSurfaces();
+        if (task.kind === 'upgrade') refreshAttentionSurfaces();
         if (task.kind === 'upgrade') scheduleSurfaceRefresh();
         applyReceipt(task.id, receipt, result);
         notifyReceipt(receipt, task.id);
@@ -129,7 +130,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
         }
         applyFailure(task.id, error, task.kind);
         notifyFailure(t(task.kind === 'upgrade' ? 'kindUpgrade' : 'kindInstall'), error, task.id);
-        if (task.kind === 'upgrade') refreshPluginSurfaces();
+        refreshPluginSurfaces();
       } finally {
         releaseTaskController(task.id);
       }

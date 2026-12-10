@@ -93,7 +93,7 @@ describe('待处理面板刷新', () => {
     expect(requested).toHaveLength(0);
 
     await waitFor(() => expect(requested.some((url) => url.includes('/plugins/pending-restarts'))).toBe(true), {
-      timeout: 3000,
+      timeout: 6000,
     });
     await waitFor(() => expect(result.current.data).toHaveLength(1));
   });

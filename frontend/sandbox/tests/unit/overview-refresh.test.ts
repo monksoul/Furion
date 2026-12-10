@@ -17,24 +17,22 @@ describe('总览页进入后的全量刷新时点', () => {
     vi.useRealTimers();
   });
 
-  it('按 1s / 3s / 10s / 18s / 25s 各触发一次，离开页面后停止', () => {
+  it('按 3s / 8s / 15s / 25s 各触发一次，离开页面后停止', () => {
     const { unmount } = renderHook(() => useScheduledFullRefresh());
 
-    vi.advanceTimersByTime(999);
+    vi.advanceTimersByTime(2999);
     expect(refreshAllSurfaces).toHaveBeenCalledTimes(0);
     vi.advanceTimersByTime(1);
     expect(refreshAllSurfaces).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(2001);
+    vi.advanceTimersByTime(5000);
     expect(refreshAllSurfaces).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(7000);
     expect(refreshAllSurfaces).toHaveBeenCalledTimes(3);
-    vi.advanceTimersByTime(8000);
+    vi.advanceTimersByTime(10_000);
     expect(refreshAllSurfaces).toHaveBeenCalledTimes(4);
-    vi.advanceTimersByTime(7000);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(5);
 
     unmount();
     vi.advanceTimersByTime(60_000);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(5);
+    expect(refreshAllSurfaces).toHaveBeenCalledTimes(4);
   });
 });

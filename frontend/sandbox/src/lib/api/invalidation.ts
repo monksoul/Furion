@@ -2,8 +2,8 @@ import { mutate } from 'swr';
 import { apiKeys } from '@/lib/api/keys';
 import { refreshAllSurfaces } from '@/lib/api/refresh-all';
 
-/** 生命周期动作后等待后台落账的刷新时点：1s / 3s / 10s / 18s / 25s */
-const SETTLE_REFRESH_DELAYS = [1000, 3000, 10_000, 18_000, 25_000];
+/** 生命周期动作后等待后台落账的刷新时点：3s / 8s / 15s / 25s */
+const SETTLE_REFRESH_DELAYS = [3000, 8000, 15_000, 25_000];
 const settleTimers = new Map<string, ReturnType<typeof setTimeout>[]>();
 
 /** 清掉指定插件的健康缓存 */
@@ -35,7 +35,7 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
   );
 }
 
-/** 生命周期动作后按 1/3/10/18/25 秒做与顶部刷新按钮一致的全量刷新 */
+/** 生命周期动作后按 3/8/15/25 秒做与顶部刷新按钮一致的全量刷新 */
 export function scheduleSurfaceRefresh(removedPluginId?: string): void {
   if (typeof window === 'undefined') return;
   const scope = removedPluginId ?? '*';

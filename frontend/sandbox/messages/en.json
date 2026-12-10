@@ -366,7 +366,7 @@
     "sessionExpiredTitle": "Your session ended. Sign in again.",
     "sessionExpiredDescription": "You will return to the page you were viewing.",
     "manageBlockedTitle": "Management features are unavailable",
-    "manageBlockedDescription": "Signed in, but the host rejected management requests. The initial administrator must change the password first. If it is already changed, sign out and sign in again.",
+    "manageBlockedDescription": "Change the password to continue; if already changed, sign out and sign in again.",
     "poweredBy": "Powered by",
     "panelSummary": "Install, enable, disable, uninstall, clean up, and observe.",
     "setupComplete": "Administrator created. Sign in with the new account.",

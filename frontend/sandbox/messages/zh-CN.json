@@ -366,7 +366,7 @@
     "sessionExpiredTitle": "会话已结束，请重新登录。",
     "sessionExpiredDescription": "登录后将返回此前访问的页面。",
     "manageBlockedTitle": "管理功能暂不可用",
-    "manageBlockedDescription": "登录成功，但宿主拒绝了管理请求。初始管理员需先修改口令。若已修改，退出后重新登录。",
+    "manageBlockedDescription": "修改口令后即可继续；若已修改，退出后重新登录。",
     "poweredBy": "技术支持",
     "panelSummary": "安装、启用、禁用、卸载、清理与观测。",
     "setupComplete": "管理员已创建，请用新账号登录。",

@@ -2,7 +2,13 @@
 
 import { useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { clearPluginHealth, scheduleSurfaceRefresh, useLifecycleMutation } from '@/lib/api/hooks';
+import {
+  clearPluginHealth,
+  refreshAttentionSurfaces,
+  refreshPluginSurfaces,
+  scheduleSurfaceRefresh,
+  useLifecycleMutation,
+} from '@/lib/api/hooks';
 import { buildLifecycleReceipt } from '@/lib/tasks/receipt';
 import { lifecycleActionKey } from '@/lib/tasks/task-feedback';
 import { useTasks } from '@/stores/tasks';
@@ -72,7 +78,8 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
         notifyFailure(t(lifecycleActionKey(kind)), error, task.id);
       } finally {
         if (kind !== 'uninstall') await clearPluginHealth(plugin.pluginId);
-        // 只有禁用、重载、卸载需要等待后台落账；启用不触发定时刷新
+        refreshPluginSurfaces(kind === 'uninstall' ? plugin.pluginId : undefined);
+        refreshAttentionSurfaces();
         if (kind !== 'enable') scheduleSurfaceRefresh(kind === 'uninstall' ? plugin.pluginId : undefined);
       }
     },
