@@ -9,7 +9,11 @@ function onlyTask() {
   return useTasks.getState().tasks[0];
 }
 
-const HEALTHY = { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } };
+const HOST_HEALTH = (instanceId: string, startedAtUtc: string) => ({
+  path: 'health',
+  body: { instanceId, startedAtUtc, status: 'healthy', totalDurationMs: 4, checks: [] },
+});
+const HEALTHY = HOST_HEALTH('instance-old', '2026-01-01T00:00:00Z');
 
 describe('受管重启任务', () => {
   beforeEach(() => {
@@ -75,7 +79,7 @@ describe('受管重启任务', () => {
     expect(useUi.getState().taskTrayOpen).toBe(false);
   });
 
-  it('202 后健康中断再恢复：判定重启成功并清除提示', async () => {
+  it('202 后健康中断再恢复：判定重启成功并记录前后实例身份', async () => {
     stubFetchRoutes([
       {
         method: 'POST',
@@ -83,8 +87,9 @@ describe('受管重启任务', () => {
         status: 202,
         body: { restarted: true, failureReason: null, handoverCommitted: true },
       },
+      { ...HOST_HEALTH('instance-old', '2026-01-01T00:00:00Z'), once: true },
       { path: 'health', status: 503, body: { code: 'test.unavailable' }, once: true },
-      HEALTHY,
+      HOST_HEALTH('instance-new', '2026-01-02T00:00:00Z'),
     ]);
     const { result } = renderTaskActions();
 
@@ -97,6 +102,9 @@ describe('受管重启任务', () => {
     expect(task?.stage).toBe('stage.restarted');
     expect(task?.resultState).toBe('healthy');
     expect(task?.error).toBeNull();
+    expect(task?.instanceIdBefore).toBe('instance-old');
+    expect(task?.instanceIdAfter).toBe('instance-new');
+    expect(task?.hostStartedAtUtc).toBe('2026-01-02T00:00:00Z');
   });
 
   it('缺少 health.view 时按已确认交代替换提示', async () => {
@@ -192,6 +200,89 @@ describe('受管重启任务', () => {
     expect(task?.error?.code).toBe('console.restart_handover_unknown');
     expect(task?.error?.messageKey).toBe('task.restartHandoverUnknown');
     expect(task?.error?.nextStepKey).toBe('task.restartHandoverUnknownNext');
+    expect(useUi.getState().taskTrayOpen).toBe(false);
+  });
+
+  it('503 code=host.restart_failed：按可重试失败处理且 code 优先于 handoverCommitted', async () => {
+    stubFetchRoutes([
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 503,
+        body: {
+          restarted: false,
+          failureReason: 'process path unavailable',
+          handoverCommitted: true,
+          code: 'host.restart_failed',
+        },
+      },
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('error'));
+
+    const task = onlyTask();
+    expect(task?.stage).toBe('stage.restartFailed');
+    expect(task?.error?.code).toBe('console.restart_failed');
+    expect(task?.error?.messageKey).toBe('errors.restartFailed.message');
+  });
+
+  it('503 code=host.restart_handover_committed：按已交接处理且不重试', async () => {
+    stubFetchRoutes([
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 503,
+        body: {
+          restarted: false,
+          failureReason: 'readiness timeout',
+          handoverCommitted: false,
+          code: 'host.restart_handover_committed',
+        },
+      },
+      HEALTHY,
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 8000 });
+
+    const task = onlyTask();
+    expect(task?.error?.code).toBe('console.restart_handover_committed');
+    expect(task?.error?.messageKey).toBe('task.restartHandoverCommitted');
+    expect(useUi.getState().taskTrayOpen).toBe(false);
+  });
+
+  it('503 code=host.restart_in_progress：等待 /health 且不重复提交', async () => {
+    stubFetchRoutes([
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 503,
+        body: {
+          restarted: false,
+          failureReason: 'a restart is already in progress',
+          code: 'host.restart_in_progress',
+        },
+      },
+      HEALTHY,
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 8000 });
+
+    const task = onlyTask();
+    expect(task?.error?.code).toBe('console.restart_in_progress');
+    expect(task?.error?.messageKey).toBe('task.restartInProgress');
+    expect(task?.error?.nextStepKey).toBe('task.restartInProgressNext');
     expect(useUi.getState().taskTrayOpen).toBe(false);
   });
 });

@@ -41,6 +41,7 @@ export const RestartResultSchema = z
     failureReason: NullableText,
     /** 旧宿主缺失时按未确认交接处理 */
     handoverCommitted: z.boolean().optional(),
+    code: NullableText.optional(),
   })
   .loose();
 export type RestartResult = z.infer<typeof RestartResultSchema>;

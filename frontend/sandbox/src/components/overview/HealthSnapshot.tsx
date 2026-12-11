@@ -12,6 +12,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
 import { useHostHealth, usePluginHealthList } from '@/lib/api/hooks';
+import { formatDateTime } from '@/lib/format';
 import { goToQueryUrl } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
 import { healthDotTone } from '@/lib/status-tone';
@@ -32,6 +33,7 @@ export interface HealthSnapshotProps {
 /** 健康面板 */
 export function HealthSnapshot({ locale }: HealthSnapshotProps) {
   const t = useTranslations('overview');
+  const runtimeT = useTranslations('runtime');
   const healthLabel = useHealthLabel();
   const health = useHostHealth();
   const pluginHealth = usePluginHealthList();
@@ -44,6 +46,21 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
       <Text type="supporting" color="secondary">
         {t('healthRealtimeNote')}
       </Text>
+      {health.data?.instanceId !== null && health.data?.instanceId !== undefined ? (
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Text type="supporting" color="secondary">
+            {runtimeT('hostInstanceId')}
+          </Text>
+          <Text type="code" maxLines={1}>
+            {health.data.instanceId}
+          </Text>
+          {health.data.startedAtUtc !== null && health.data.startedAtUtc !== undefined ? (
+            <Text type="supporting" color="secondary" hasTabularNumbers>
+              {runtimeT('hostStartedAt')} {formatDateTime(health.data.startedAtUtc, locale)}
+            </Text>
+          ) : null}
+        </HStack>
+      ) : null}
       <HealthChecks
         variant="list"
         status={health.data?.status}

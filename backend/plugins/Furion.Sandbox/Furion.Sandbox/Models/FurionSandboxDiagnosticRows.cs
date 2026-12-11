@@ -13,6 +13,7 @@ namespace Furion.Sandbox.Models;
 /// </remarks>
 /// <param name="PluginId">插件标识</param>
 /// <param name="Status">残留状态标识，<c>clean</c> 为已回收，<c>no-load-context</c> 为无进程内装载上下文，<c>restart-pending</c> 为待重启收尾，<c>leak-suspected</c> 为疑似泄漏</param>
+/// <param name="CheckedAtUtc">报告生成时刻</param>
 /// <param name="StaleBackup">是否留有升级备份目录，为真表示旧版本副本仍在磁盘上，由启动清扫或周期清扫删除</param>
 /// <param name="Leaks">已定位的残留持有源</param>
 /// <param name="Probes">各探针的检查结果，区分没查和查了干净</param>
@@ -21,6 +22,7 @@ namespace Furion.Sandbox.Models;
 public sealed record FurionSandboxResidueRow(
     string PluginId,
     string Status,
+    DateTimeOffset CheckedAtUtc,
     bool StaleBackup,
     IReadOnlyList<FurionSandboxResidueLeakRow> Leaks,
     IReadOnlyList<FurionSandboxResidueProbeRow> Probes,

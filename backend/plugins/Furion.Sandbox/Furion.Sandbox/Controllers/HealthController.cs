@@ -9,6 +9,8 @@ using Furion.Sandbox.Models;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using System.ComponentModel;
+using System.Diagnostics;
 
 namespace Furion.Sandbox.Controllers;
 
@@ -27,6 +29,16 @@ namespace Furion.Sandbox.Controllers;
 [FurionPermission(FurionSandboxPermissions.ViewHealth, "View health")]
 public sealed class HealthController(IFurionPluginRuntimeObservationAdministration administration, HealthCheckService healthChecks)
 {
+    /// <summary>
+    /// 宿主实例标识，进程重启后变化
+    /// </summary>
+    private static readonly string s_instanceId = Guid.NewGuid().ToString("N");
+
+    /// <summary>
+    /// 宿主进程启动时间，UTC 时间
+    /// </summary>
+    private static readonly DateTimeOffset s_startedAtUtc = ResolveStartedAtUtc();
+
     /// <summary>
     /// 读取宿主健康
     /// </summary>
@@ -47,7 +59,7 @@ public sealed class HealthController(IFurionPluginRuntimeObservationAdministrati
                 entry.Value.Duration.TotalMilliseconds,
                 entry.Value.Description))
             .ToArray();
-        return new OkObjectResult(new FurionSandboxHostHealthRow(StatusText(report.Status), report.TotalDuration.TotalMilliseconds, checks));
+        return new OkObjectResult(new FurionSandboxHostHealthRow(s_instanceId, s_startedAtUtc, StatusText(report.Status), report.TotalDuration.TotalMilliseconds, checks));
     }
 
     /// <summary>
@@ -79,6 +91,22 @@ public sealed class HealthController(IFurionPluginRuntimeObservationAdministrati
                     .ToArray()))
             .ToArray();
         return new OkObjectResult(new FurionSandboxPluginHealthListRow(rows));
+    }
+
+    /// <summary>
+    /// 读取宿主进程启动时间
+    /// </summary>
+    /// <returns>启动时间，读取失败时取当前 UTC 时间</returns>
+    private static DateTimeOffset ResolveStartedAtUtc()
+    {
+        try
+        {
+            return new DateTimeOffset(Process.GetCurrentProcess().StartTime.ToUniversalTime(), TimeSpan.Zero);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or Win32Exception)
+        {
+            return DateTimeOffset.UtcNow;
+        }
     }
 
     /// <summary>

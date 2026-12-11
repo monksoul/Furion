@@ -32,6 +32,8 @@ const SETTINGS = {
       value: 'furion-plugins',
       provider: 'JsonConfigurationProvider',
       isSecret: false,
+      isOverridden: true,
+      origin: '/srv/furion/appsettings.json',
     },
     { key: 'Furion:Identity:SigningKey', value: null, provider: 'JsonConfigurationProvider', isSecret: true },
     { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false },
@@ -114,6 +116,8 @@ describe('运行时配置视图', () => {
     expect(screen.getByText(zhCN.runtime.configRestartHint)).toBeInTheDocument();
     expect(screen.getByText('Furion:PluginHost:InstallDirectory')).toBeInTheDocument();
     expect(screen.getByText('Logging:LogLevel:Default')).toBeInTheDocument();
+    expect(screen.getByText('/srv/furion/appsettings.json')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.overridden)).toBeInTheDocument();
 
     const reads = calls.filter((call) => call.method === 'GET' && call.url.includes('/settings'));
     expect(reads).toHaveLength(1);

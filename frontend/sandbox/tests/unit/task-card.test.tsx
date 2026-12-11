@@ -54,6 +54,48 @@ describe('任务卡片', () => {
     useTasks.setState({ tasks: [] });
   });
 
+  it('重启任务展示前后实例标识、切换结论与启动时间', () => {
+    renderCard(
+      sampleTask({
+        kind: 'restart',
+        targetId: null,
+        targetLabel: 'host',
+        status: 'success',
+        stage: 'stage.restarted',
+        finishedAt: Date.parse('2026-01-02T03:06:05Z'),
+        file: null,
+        instanceIdBefore: 'instance-old',
+        instanceIdAfter: 'instance-new',
+        hostStartedAtUtc: '2026-01-02T03:05:00Z',
+      }),
+      'tray',
+    );
+
+    expect(screen.getByText('instance-old')).toBeInTheDocument();
+    expect(screen.getByText('instance-new')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.task.restartInstanceChanged)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(zhCN.task.restartInstanceStartedAt))).toBeInTheDocument();
+  });
+
+  it('重启前后实例相同时提示无法确认切换', () => {
+    renderCard(
+      sampleTask({
+        kind: 'restart',
+        targetId: null,
+        targetLabel: 'host',
+        status: 'accepted',
+        stage: 'stage.accepted',
+        finishedAt: Date.parse('2026-01-02T03:06:05Z'),
+        file: null,
+        instanceIdBefore: 'instance-same',
+        instanceIdAfter: 'instance-same',
+      }),
+      'tray',
+    );
+
+    expect(screen.getByText(zhCN.task.restartInstanceUnchanged)).toBeInTheDocument();
+  });
+
   it('托盘变体展示身份、阶段、回执错误、诊断、影响插件与全部动作', () => {
     renderCard(
       sampleTask({

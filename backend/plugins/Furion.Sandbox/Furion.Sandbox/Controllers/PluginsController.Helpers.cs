@@ -106,4 +106,44 @@ public sealed partial class PluginsController
         FurionPluginResidueStatus.NoLoadContext => "no-load-context",
         _ => "clean"
     };
+
+    /// <summary>
+    /// 把插件记录映射为列表行
+    /// </summary>
+    /// <remarks>
+    /// 只有已启用的插件返回公开地址与图标地址，未启用、禁用或失败时这两项为空。
+    /// </remarks>
+    /// <param name="record">插件记录</param>
+    /// <param name="manifest">本地化后的清单</param>
+    /// <param name="installed">是否来自安装账本</param>
+    /// <returns>列表行</returns>
+    private FurionSandboxPluginRow ToRow(FurionPluginRecord record, FurionPluginManifest manifest, bool installed)
+    {
+        var enabled = record.State == FurionPluginState.Enabled;
+        string? publicPath = null;
+        if (enabled)
+        {
+            try
+            {
+                publicPath = administration.GetPublicPrefix(record.PluginId);
+            }
+            catch (FurionPluginNotFoundException)
+            {
+            }
+        }
+
+        return new(
+            record.PluginId,
+            manifest.Name,
+            manifest.Version,
+            StateText(record),
+            installed ? "installed" : "developer",
+            manifest.MountAt.ToString().ToLowerInvariant(),
+            manifest.IsSystem,
+            enabled ? BuildIconUrl(record.PluginId, manifest) : null,
+            publicPath)
+        {
+            Dependents = administration.FindDependents(record.PluginId)
+        };
+    }
 }

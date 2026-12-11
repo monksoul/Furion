@@ -149,7 +149,8 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
         {
             return new FurionRestartResult(false, "A managed restart is already in progress.")
             {
-                HandoverCommitted = Volatile.Read(ref _handoverCommitted) == 1
+                HandoverCommitted = Volatile.Read(ref _handoverCommitted) == 1,
+                Code = FurionDefaults.HostRestartInProgressCode
             };
         }
 
@@ -170,12 +171,16 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
                     _logger.LogError(
                         "Managed restart handover committed but the new instance readiness was not confirmed; the current instance stops and the restart must not be retried: {Reason}",
                         failureReason);
-                    return new FurionRestartResult(false, failureReason) { HandoverCommitted = true };
+                    return new FurionRestartResult(false, failureReason)
+                    {
+                        HandoverCommitted = true,
+                        Code = FurionDefaults.HostRestartHandoverCommittedCode
+                    };
                 }
 
                 Interlocked.Exchange(ref _stopping, 0);
                 _logger.LogError("Managed restart aborted before handover: {Reason}", failureReason);
-                return new FurionRestartResult(false, failureReason);
+                return new FurionRestartResult(false, failureReason) { Code = FurionDefaults.HostRestartFailedCode };
             }
 
             _logger.LogInformation("Managed restart initiated; the new instance reported readiness and the current instance stops.");
@@ -194,7 +199,8 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
                 "Managed restart handover committed but readiness was not confirmed; the current instance stops and the restart must not be retried.");
             return new FurionRestartResult(false, "Managed restart handover committed but readiness was not confirmed: " + exception.Message)
             {
-                HandoverCommitted = true
+                HandoverCommitted = true,
+                Code = FurionDefaults.HostRestartHandoverCommittedCode
             };
         }
     }

@@ -88,6 +88,35 @@ public sealed record FurionSandboxBufferRow(int Events, int Logs);
 public sealed record FurionSandboxWatchdogRow(int Timeouts, int ActiveGuards);
 
 /// <summary>
+/// 看门狗超时明细行
+/// </summary>
+/// <param name="PluginId">归属插件标识</param>
+/// <param name="Phase">阶段名</param>
+/// <param name="TimeoutMs">本次生效的限时毫秒数</param>
+/// <param name="ElapsedMs">实际耗时毫秒数</param>
+/// <param name="Disposition">超时处置方式小写标识</param>
+/// <param name="ResourcesReleased">资源是否已回收</param>
+/// <param name="TimestampUtc">记录时间</param>
+public sealed record FurionSandboxWatchdogTimeoutRow(string PluginId, string Phase, double TimeoutMs, double ElapsedMs, string Disposition, bool ResourcesReleased, DateTimeOffset TimestampUtc);
+
+/// <summary>
+/// 看门狗执行中守卫行
+/// </summary>
+/// <param name="PluginId">归属插件标识</param>
+/// <param name="Phase">阶段名</param>
+/// <param name="Scope">归因范围</param>
+/// <param name="StartedAtUtc">开始时间</param>
+/// <param name="DeadlineUtc">截止时间</param>
+public sealed record FurionSandboxWatchdogGuardRow(string PluginId, string Phase, string Scope, DateTimeOffset StartedAtUtc, DateTimeOffset DeadlineUtc);
+
+/// <summary>
+/// 看门狗明细响应
+/// </summary>
+/// <param name="Timeouts">超时明细</param>
+/// <param name="Guards">执行中守卫明细</param>
+public sealed record FurionSandboxWatchdogDetailRow(IReadOnlyList<FurionSandboxWatchdogTimeoutRow> Timeouts, IReadOnlyList<FurionSandboxWatchdogGuardRow> Guards);
+
+/// <summary>
 /// 关键指标响应
 /// </summary>
 /// <remarks>
@@ -127,4 +156,5 @@ public sealed record FurionSandboxDiscoverySummaryRow(int Total, int Active, int
 /// </summary>
 /// <param name="Summary">汇总数量</param>
 /// <param name="Items">最近发现记录，最多一页</param>
-public sealed record FurionSandboxDiscoveryRow(FurionSandboxDiscoverySummaryRow Summary, IReadOnlyList<FurionSandboxDiscoveryRecordRow> Items);
+/// <param name="Plugins">可用于过滤的插件标识清单</param>
+public sealed record FurionSandboxDiscoveryRow(FurionSandboxDiscoverySummaryRow Summary, IReadOnlyList<FurionSandboxDiscoveryRecordRow> Items, IReadOnlyList<string> Plugins);

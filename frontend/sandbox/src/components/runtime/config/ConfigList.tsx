@@ -52,8 +52,25 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
       header: t('provider'),
       width: pixel(200),
       renderCell: (row) => (
+        <VStack gap={1}>
+          <Text type="supporting" maxLines={1}>
+            {row.provider}
+          </Text>
+          {row.entry.isOverridden ? (
+            <Token size="sm" color="yellow" label={t('overridden')} description={t('overriddenHint')} />
+          ) : null}
+        </VStack>
+      ),
+    },
+    {
+      key: 'origin',
+      header: t('origin'),
+      width: pixel(220),
+      renderCell: (row) => (
         <Text type="supporting" maxLines={1}>
-          {row.provider}
+          {row.entry.origin === null || row.entry.origin === undefined || row.entry.origin.length === 0
+            ? '—'
+            : row.entry.origin}
         </Text>
       ),
     },
@@ -116,6 +133,17 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
                   isDisabled={!canManage}
                   onClick={() => onEdit(row.entry)}
                 />
+              </HStack>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Text type="supporting" color="secondary" maxLines={1}>
+                  {t('origin')}:{' '}
+                  {row.entry.origin === null || row.entry.origin === undefined || row.entry.origin.length === 0
+                    ? '—'
+                    : row.entry.origin}
+                </Text>
+                {row.entry.isOverridden ? (
+                  <Token size="sm" color="yellow" label={t('overridden')} description={t('overriddenHint')} />
+                ) : null}
               </HStack>
             </VStack>
           }

@@ -8,10 +8,12 @@ import {
   EventListSchema,
   LogListSchema,
   MetricsSchema,
+  WatchdogSchema,
   type Discovery,
   type EventList,
   type LogList,
   type Metrics,
+  type Watchdog,
 } from '@/lib/api/schemas';
 import { read } from './read';
 
@@ -46,6 +48,15 @@ export function useLogs(
 export function useDiscovery(plugin: string | null): SWRResponse<Discovery, ApiError> {
   return useSWR(apiKeys.discovery(plugin), (key: string) => read(DiscoverySchema, key), {
     keepPreviousData: true,
+  });
+}
+
+/** 看门狗超时与执行中守卫明细 */
+export function useWatchdog(plugin: string | null, limit: number): SWRResponse<Watchdog, ApiError> {
+  return useSWR(apiKeys.watchdog(plugin, limit), (key: string) => read(WatchdogSchema, key), {
+    keepPreviousData: true,
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
   });
 }
 

@@ -56,4 +56,9 @@ public sealed record FurionCurrentUserResponse
     /// 角色名清单
     /// </summary>
     public IReadOnlyList<string> Roles { get; init; }
+
+    /// <summary>
+    /// 是否必须先修改口令
+    /// </summary>
+    public bool MustChangePassword { get; init; }
 }

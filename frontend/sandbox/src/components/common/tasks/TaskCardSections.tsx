@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Ban, ExternalLink, RotateCcw, X } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Code } from '@astryxdesign/core/Code';
@@ -155,8 +155,37 @@ interface TaskCardNotesProps {
 /** 任务提示区 */
 export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: TaskCardNotesProps) {
   const t = useTranslations('task');
+  const locale = useLocale();
+  const instanceBefore = task.instanceIdBefore ?? null;
+  const instanceAfter = task.instanceIdAfter ?? null;
   return (
     <>
+      {task.kind === 'restart' && (instanceBefore !== null || instanceAfter !== null) ? (
+        <VStack gap={0.5}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Text type="supporting" color="secondary">
+              {t('restartInstanceBefore')}
+            </Text>
+            <Code>{instanceBefore ?? '—'}</Code>
+            <Text type="supporting" color="secondary">
+              {t('restartInstanceAfter')}
+            </Text>
+            <Code>{instanceAfter ?? '—'}</Code>
+          </HStack>
+          <Text type="supporting" color="secondary">
+            {instanceBefore !== null && instanceAfter !== null
+              ? instanceBefore === instanceAfter
+                ? t('restartInstanceUnchanged')
+                : t('restartInstanceChanged')
+              : t('restartInstanceUnknown')}
+          </Text>
+          {task.hostStartedAtUtc ? (
+            <Text type="supporting" color="secondary" hasTabularNumbers>
+              {t('restartInstanceStartedAt')}: {formatDateTime(task.hostStartedAtUtc, locale)}
+            </Text>
+          ) : null}
+        </VStack>
+      ) : null}
       {task.status === 'interrupted' && task.file === null ? (
         <VStack gap={0.5}>
           <Text type="supporting" color="secondary">

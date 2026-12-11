@@ -13,10 +13,35 @@ const RESTART_FIRST_DELAY_MS = 1500;
 export interface RestartProbe {
   /** 最后读到的宿主健康状态 */
   lastStatus: string | null;
+  /** 最后读到的宿主实例标识 */
+  instanceId: string | null;
+  /** 最后读到的宿主启动时间 */
+  startedAtUtc: string | null;
   /** 轮询期间是否观察到健康检查不可用 */
   sawOutage: boolean;
   /** 轮询是否因会话失效而提前结束 */
   authLost: boolean;
+}
+
+/** 宿主实例身份 */
+export interface HostInstance {
+  /** 宿主实例标识 */
+  instanceId: string | null;
+  /** 宿主启动时间 */
+  startedAtUtc: string | null;
+}
+
+/** 读取一次宿主实例身份 */
+export async function readCurrentHostInstance(signal: AbortSignal): Promise<HostInstance | null> {
+  try {
+    const raw = await apiRequest<unknown>('health', { signal, timeoutMs: 5000 });
+    const parsed = HostHealthSchema.safeParse(raw);
+    if (!parsed.success) return null;
+    return { instanceId: parsed.data.instanceId ?? null, startedAtUtc: parsed.data.startedAtUtc ?? null };
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === 'aborted') throw error;
+    return null;
+  }
 }
 
 /** 构造中止错误 */
@@ -69,6 +94,8 @@ function waitUntilVisible(signal: AbortSignal): Promise<void> {
 /** 重启后轮询宿主健康 */
 export async function probeRestartHealth(signal: AbortSignal): Promise<RestartProbe> {
   let lastStatus: string | null = null;
+  let instanceId: string | null = null;
+  let startedAtUtc: string | null = null;
   let attempts = 0;
   let sawOutage = false;
   let authLost = false;
@@ -82,6 +109,8 @@ export async function probeRestartHealth(signal: AbortSignal): Promise<RestartPr
       const parsed = HostHealthSchema.safeParse(raw);
       if (parsed.success) {
         lastStatus = parsed.data.status;
+        instanceId = parsed.data.instanceId ?? null;
+        startedAtUtc = parsed.data.startedAtUtc ?? null;
         break;
       }
     } catch (error) {
@@ -93,5 +122,5 @@ export async function probeRestartHealth(signal: AbortSignal): Promise<RestartPr
       sawOutage = true;
     }
   }
-  return { lastStatus, sawOutage, authLost };
+  return { lastStatus, instanceId, startedAtUtc, sawOutage, authLost };
 }

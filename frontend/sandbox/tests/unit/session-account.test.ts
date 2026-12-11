@@ -83,6 +83,26 @@ describe('引导探测管理面权限', () => {
     expect(account.managingBlocked).toBe(false);
   });
 
+  it('当前用户响应的 mustChangePassword 优先于令牌声明', async () => {
+    signInWith(token(['*'], { 'furion:must_change_password': 'True' }));
+    stubApi([
+      { path: '/auth/me', body: { ...CURRENT_USER, mustChangePassword: false } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+    ]);
+
+    expect((await fetchSessionAccount()).mustChangePassword).toBe(false);
+
+    clearSession();
+    window.localStorage.clear();
+    signInWith(token(['*']));
+    stubApi([
+      { path: '/auth/me', body: { ...CURRENT_USER, mustChangePassword: true } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+    ]);
+
+    expect((await fetchSessionAccount()).mustChangePassword).toBe(true);
+  });
+
   it('未声明强制改密时账户状态为假', async () => {
     signInWith(token(['*']));
     stubApi([

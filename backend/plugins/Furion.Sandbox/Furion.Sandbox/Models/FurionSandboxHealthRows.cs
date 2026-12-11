@@ -16,10 +16,12 @@ public sealed record FurionSandboxHostHealthCheckRow(string Name, string Status,
 /// <summary>
 /// 宿主健康行
 /// </summary>
+/// <param name="InstanceId">宿主实例标识，进程重启后变化</param>
+/// <param name="StartedAtUtc">宿主进程启动时间，UTC 时间</param>
 /// <param name="Status">聚合健康状态小写标识</param>
 /// <param name="TotalDurationMs">本次健康检查总耗时毫秒</param>
 /// <param name="Checks">宿主注册的检查项行</param>
-public sealed record FurionSandboxHostHealthRow(string Status, double TotalDurationMs, IReadOnlyList<FurionSandboxHostHealthCheckRow> Checks);
+public sealed record FurionSandboxHostHealthRow(string InstanceId, DateTimeOffset StartedAtUtc, string Status, double TotalDurationMs, IReadOnlyList<FurionSandboxHostHealthCheckRow> Checks);
 
 /// <summary>
 /// 插件健康检查项行

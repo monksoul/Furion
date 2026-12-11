@@ -57,7 +57,9 @@ public sealed class FurionExternalLoginEndToEndTests
         meRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         using var me = await client.SendAsync(meRequest, cancellationToken);
         await Assert.That(me.StatusCode).IsEqualTo(HttpStatusCode.OK);
-        await Assert.That(await me.Content.ReadAsStringAsync(cancellationToken)).Contains("minimal");
+        var meBody = await me.Content.ReadAsStringAsync(cancellationToken);
+        await Assert.That(meBody).Contains("minimal");
+        await Assert.That(meBody).Contains("\"mustChangePassword\":false");
 
         using var replay = await client.GetAsync(callbackUrl, cancellationToken);
         await Assert.That(replay.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);

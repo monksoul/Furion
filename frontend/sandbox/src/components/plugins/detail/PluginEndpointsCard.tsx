@@ -8,6 +8,7 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Table, pixel } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { useDesktop } from '@/lib/media';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
@@ -56,6 +57,18 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
               ),
             },
             {
+              key: 'description',
+              header: t('endpointDescription'),
+              renderCell: (row) =>
+                row.description === null || row.description === undefined || row.description.length === 0 ? (
+                  '—'
+                ) : (
+                  <Text type="supporting" maxLines={2}>
+                    {row.description}
+                  </Text>
+                ),
+            },
+            {
               key: 'permission',
               header: t('endpointPermission'),
               renderCell: (row) =>
@@ -97,19 +110,29 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
                 </Text>
               }
               description={
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Text type="supporting" color="secondary">
-                    {t('endpointPermission')}: {endpoint.permission ?? '—'}
+                <VStack gap={1}>
+                  <Text type="supporting" color="secondary" maxLines={2}>
+                    {t('endpointDescription')}:{' '}
+                    {endpoint.description === null ||
+                    endpoint.description === undefined ||
+                    endpoint.description.length === 0
+                      ? '—'
+                      : endpoint.description}
                   </Text>
-                  <Text type="supporting" color="secondary">
-                    {t('endpointAccess')}:{' '}
-                    {endpoint.anonymous
-                      ? t('endpointAccessAnonymous')
-                      : endpoint.permission === null
-                        ? t('endpointAccessAuthenticated')
-                        : t('endpointAccessPermission')}
-                  </Text>
-                </HStack>
+                  <HStack gap={2} vAlign="center" wrap="wrap">
+                    <Text type="supporting" color="secondary">
+                      {t('endpointPermission')}: {endpoint.permission ?? '—'}
+                    </Text>
+                    <Text type="supporting" color="secondary">
+                      {t('endpointAccess')}:{' '}
+                      {endpoint.anonymous
+                        ? t('endpointAccessAnonymous')
+                        : endpoint.permission === null
+                          ? t('endpointAccessAuthenticated')
+                          : t('endpointAccessPermission')}
+                    </Text>
+                  </HStack>
+                </VStack>
               }
             />
           ))}

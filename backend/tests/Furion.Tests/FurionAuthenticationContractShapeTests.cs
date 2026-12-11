@@ -99,7 +99,7 @@ public sealed class FurionAuthenticationContractShapeTests
         ]);
         await Assert.That(PublicPropertyNames(typeof(FurionCurrentUserResponse))).IsEquivalentTo(
         [
-            "Id", "Username", "DisplayName", "Email", "Roles"
+            "Id", "Username", "DisplayName", "Email", "Roles", "MustChangePassword"
         ]);
         await Assert.That(PublicPropertyNames(typeof(FurionAuthenticationProvider))).IsEquivalentTo(
         [

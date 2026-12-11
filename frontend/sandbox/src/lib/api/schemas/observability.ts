@@ -70,6 +70,41 @@ export const MetricsSchema = z
   .loose();
 export type Metrics = z.infer<typeof MetricsSchema>;
 
+/** 看门狗超时明细行 */
+export const WatchdogTimeoutSchema = z
+  .object({
+    pluginId: z.string(),
+    phase: z.string(),
+    timeoutMs: z.number(),
+    elapsedMs: z.number(),
+    disposition: z.string(),
+    resourcesReleased: z.boolean(),
+    timestampUtc: z.string(),
+  })
+  .loose();
+export type WatchdogTimeout = z.infer<typeof WatchdogTimeoutSchema>;
+
+/** 看门狗执行中守卫行 */
+export const WatchdogGuardSchema = z
+  .object({
+    pluginId: z.string(),
+    phase: z.string(),
+    scope: z.string(),
+    startedAtUtc: z.string(),
+    deadlineUtc: z.string(),
+  })
+  .loose();
+export type WatchdogGuard = z.infer<typeof WatchdogGuardSchema>;
+
+/** 看门狗明细响应 */
+export const WatchdogSchema = z
+  .object({
+    timeouts: z.array(WatchdogTimeoutSchema).optional(),
+    guards: z.array(WatchdogGuardSchema).optional(),
+  })
+  .loose();
+export type Watchdog = z.infer<typeof WatchdogSchema>;
+
 /** 发现汇总 */
 export const DiscoverySummarySchema = z
   .object({
@@ -101,6 +136,7 @@ export const DiscoverySchema = z
   .object({
     summary: DiscoverySummarySchema,
     items: z.array(DiscoveryRecordSchema),
+    plugins: z.array(z.string()).optional(),
   })
   .loose();
 export type Discovery = z.infer<typeof DiscoverySchema>;

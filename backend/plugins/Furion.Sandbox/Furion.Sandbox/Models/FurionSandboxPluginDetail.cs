@@ -31,7 +31,13 @@ public sealed record FurionSandboxPluginDetail(
     IReadOnlyList<FurionSandboxPluginEndpoint> Endpoints,
     FurionSandboxPluginSignature Signature,
     FurionSandboxPluginLicensing? Licensing,
-    FurionSandboxPluginDocuments? Documents = null);
+    FurionSandboxPluginDocuments? Documents = null)
+{
+    /// <summary>
+    /// 依赖当前插件的插件标识清单
+    /// </summary>
+    public IReadOnlyList<string> Dependents { get; init; } = [];
+}
 
 /// <summary>
 /// 插件根文档
@@ -56,13 +62,17 @@ public sealed record FurionSandboxPluginDocuments(
 /// <param name="State">运行状态小写标识</param>
 /// <param name="Source">来源标识，installed 为安装账本，developer 为开发模式直载</param>
 /// <param name="Failure">失败摘要，正常时为空</param>
+/// <param name="TrustStatus">作者信任状态，取值 unsigned、trusted、untrusted 或 unknown</param>
+/// <param name="InstalledAtUtc">安装时间，UTC 时间</param>
 public sealed record FurionSandboxPluginIdentity(
     string PluginId,
     string Name,
     string Version,
     string State,
     string Source,
-    string? Failure);
+    string? Failure,
+    string TrustStatus,
+    DateTimeOffset InstalledAtUtc);
 
 /// <summary>
 /// 插件简介
@@ -106,6 +116,7 @@ public sealed record FurionSandboxPluginAbout(
 /// <param name="HasProcess">是否声明了进程启动节</param>
 /// <param name="TargetFrameworks">目标框架清单</param>
 /// <param name="SharedContracts">共享契约程序集清单</param>
+/// <param name="AdministrationContracts">管理面契约类型清单</param>
 public sealed record FurionSandboxPluginDeployment(
     string Shape,
     string Slot,
@@ -114,7 +125,8 @@ public sealed record FurionSandboxPluginDeployment(
     bool HasFrontend,
     bool HasProcess,
     IReadOnlyList<string> TargetFrameworks,
-    IReadOnlyList<string> SharedContracts);
+    IReadOnlyList<string> SharedContracts,
+    IReadOnlyList<string> AdministrationContracts);
 
 /// <summary>
 /// 插件依赖条目
@@ -139,11 +151,13 @@ public sealed record FurionSandboxPluginDependency(
 /// <param name="Path">端点路径</param>
 /// <param name="Permission">访问所需权限短码</param>
 /// <param name="Anonymous">是否允许匿名访问</param>
+/// <param name="Description">端点说明，未声明时为空</param>
 public sealed record FurionSandboxPluginEndpoint(
     string Method,
     string Path,
     string? Permission,
-    bool Anonymous);
+    bool Anonymous,
+    string? Description);
 
 /// <summary>
 /// 插件作者签名

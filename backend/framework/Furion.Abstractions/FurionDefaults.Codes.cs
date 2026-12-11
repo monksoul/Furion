@@ -346,4 +346,19 @@ public static partial class FurionDefaults
     /// 同一插件以同一 HTTP 方法重复映射同一完整路径时直接失败。
     /// </remarks>
     public const string PluginRouteMappingConflictCode = "route.mapping_conflict";
+
+    /// <summary>
+    /// 受管重启已有进行中的错误码
+    /// </summary>
+    public const string HostRestartInProgressCode = "host.restart_in_progress";
+
+    /// <summary>
+    /// 受管重启交接已提交但就绪未确认的错误码
+    /// </summary>
+    public const string HostRestartHandoverCommittedCode = "host.restart_handover_committed";
+
+    /// <summary>
+    /// 受管重启未交接失败的错误码
+    /// </summary>
+    public const string HostRestartFailedCode = "host.restart_failed";
 }

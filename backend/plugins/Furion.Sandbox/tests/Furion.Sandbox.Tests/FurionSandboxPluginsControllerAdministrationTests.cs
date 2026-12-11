@@ -87,7 +87,7 @@ public sealed class FurionSandboxPluginsControllerAdministrationTests
         var actions = new Dictionary<string, Func<PluginsController, Task>>(StringComparer.Ordinal)
         {
             ["enable"] = controller => controller.Enable("demo-plugin", cancellationToken),
-            ["disable"] = controller => controller.Disable("demo-plugin", confirmSystem: false, cancellationToken),
+            ["disable"] = controller => controller.Disable("demo-plugin", confirmSystem: false, cancellationToken: cancellationToken),
             ["reload"] = controller => controller.Reload("demo-plugin", confirmSystem: false, cancellationToken),
             ["uninstall"] = controller => controller.Uninstall("demo-plugin", confirmSystem: false, cancellationToken: cancellationToken)
         };

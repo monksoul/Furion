@@ -23,4 +23,9 @@ public sealed record FurionRestartResult(bool Restarted, string? FailureReason)
     /// 为真且 <see cref="Restarted" /> 为假表示已交接但未确认就绪，调用方不得重试。
     /// </remarks>
     public bool HandoverCommitted { get; init; }
+
+    /// <summary>
+    /// 失败稳定码，成功时为空
+    /// </summary>
+    public string? Code { get; init; }
 }

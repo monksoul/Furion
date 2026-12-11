@@ -13,6 +13,10 @@ export type PluginSource = z.infer<typeof PluginSourceSchema>;
 export const PluginSlotSchema = z.enum(['unknown', 'plugin', 'admin', 'root', 'fixed']);
 export type PluginSlot = z.infer<typeof PluginSlotSchema>;
 
+/** 作者信任状态 */
+export const PluginTrustStatusSchema = z.enum(['unsigned', 'trusted', 'untrusted', 'unknown']);
+export type PluginTrustStatus = z.infer<typeof PluginTrustStatusSchema>;
+
 /** 未筛选插件列表中的一行 */
 export const PluginRowSchema = z
   .object({
@@ -25,6 +29,7 @@ export const PluginRowSchema = z
     system: z.boolean(),
     iconUrl: NullableText,
     publicPath: NullableText,
+    dependents: z.array(z.string()).optional(),
   })
   .loose();
 export type PluginRow = z.infer<typeof PluginRowSchema>;
@@ -42,6 +47,10 @@ export const PluginIdentitySchema = z
     state: PluginStateSchema,
     source: PluginSourceSchema,
     failure: NullableText,
+    /** 旧宿主缺省时按未知处理 */
+    trustStatus: PluginTrustStatusSchema.optional(),
+    /** 旧宿主缺省时为空 */
+    installedAtUtc: NullableText.optional(),
   })
   .loose();
 
@@ -72,6 +81,8 @@ export const PluginDeploymentSchema = z
     hasProcess: z.boolean(),
     targetFrameworks: z.array(z.string()),
     sharedContracts: z.array(z.string()),
+    /** 旧宿主缺省时为空 */
+    administrationContracts: z.array(z.string()).optional(),
   })
   .loose();
 
@@ -90,6 +101,8 @@ export const PluginEndpointSchema = z
     path: z.string(),
     permission: NullableText,
     anonymous: z.boolean(),
+    /** 旧宿主缺省时为空 */
+    description: NullableText.optional(),
   })
   .loose();
 
@@ -129,6 +142,8 @@ export const PluginDetailSchema = z
     licensing: PluginLicensingSchema.nullable(),
     /** 旧宿主可能缺省 */
     documents: PluginDocumentsSchema.nullable().default(null),
+    /** 依赖当前插件的插件标识清单，旧宿主可能缺省 */
+    dependents: z.array(z.string()).optional(),
   })
   .loose();
 export type PluginDetail = z.infer<typeof PluginDetailSchema>;

@@ -1,4 +1,4 @@
-import type { PluginSlot, PluginState } from '@/lib/api/schemas';
+import type { PluginSlot, PluginState, PluginTrustStatus } from '@/lib/api/schemas';
 
 /** 后端枚举到翻译键的映射 */
 
@@ -18,6 +18,14 @@ export const PLUGIN_SLOT_KEYS: Record<PluginSlot, string> = {
   admin: 'slotAdmin',
   root: 'slotRoot',
   fixed: 'slotFixed',
+};
+
+/** 作者信任状态（`plugins` 命名空间） */
+export const PLUGIN_TRUST_KEYS: Record<PluginTrustStatus, string> = {
+  unknown: 'trustStatusUnknown',
+  unsigned: 'trustStatusUnsigned',
+  trusted: 'trustStatusTrusted',
+  untrusted: 'trustStatusUntrusted',
 };
 
 /** 发现记录的登记状态（`observe` 命名空间） */
@@ -78,6 +86,11 @@ export function pluginStateKey(state: string): string {
 /** 挂载槽位翻译键 */
 export function pluginSlotKey(slot: string): string {
   return enumMessageKey(PLUGIN_SLOT_KEYS, slot);
+}
+
+/** 作者信任状态翻译键 */
+export function pluginTrustKey(status: string): string {
+  return enumMessageKey(PLUGIN_TRUST_KEYS, status);
 }
 
 /** 发现状态翻译键 */

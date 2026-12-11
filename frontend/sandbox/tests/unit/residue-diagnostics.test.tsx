@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResidueDiagnosticsDialog } from '@/components/plugins/ResidueDiagnosticsDialog';
+import { formatDateTime } from '@/lib/format';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
@@ -25,7 +26,8 @@ function renderDialog(options: RenderOptions = {}) {
   return { onOpenChange, onRequestRestart };
 }
 
-const RESTART_PENDING = { pluginId: 'demo', status: 'restart-pending', staleBackup: false };
+const REPORT_TIME = '2026-11-28T00:00:00+08:00';
+const RESTART_PENDING = { pluginId: 'demo', status: 'restart-pending', checkedAtUtc: REPORT_TIME, staleBackup: false };
 const CLEAN = { pluginId: 'demo', status: 'clean', staleBackup: false };
 const CLEAN_WITH_BACKUP = { pluginId: 'demo', status: 'clean', staleBackup: true };
 const LEAK_SUSPECTED = { pluginId: 'demo', status: 'leak-suspected', staleBackup: false };
@@ -49,6 +51,8 @@ describe('残留诊断对话框', () => {
     expect(await screen.findByText('待重启收尾')).toBeInTheDocument();
     expect(screen.getByText('需重启宿主收尾，重启后才会真正回收。')).toBeInTheDocument();
     expect(screen.getByText('无')).toBeInTheDocument();
+    expect(screen.getByText('报告生成时间')).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime(REPORT_TIME, 'zh-CN'))).toBeInTheDocument();
 
     const restart = screen.getByRole('button', { name: '重启宿主' });
     await userEvent.click(restart);

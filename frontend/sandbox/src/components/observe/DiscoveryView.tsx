@@ -49,23 +49,32 @@ export function DiscoveryView({ locale }: DiscoveryViewProps) {
   const params = useQueryParams();
   const pluginFilter = params.get('plugin');
   const account = useSession((state) => state.account);
-  const plugins = usePlugins(account?.capabilities.pluginsView === true);
+  const pluginList = usePlugins(account?.capabilities.pluginsView === true);
   const discovery = useDiscovery(pluginFilter);
   const desktop = useDesktop();
   const density = useTableDensity();
   const statusLabel = useDiscoveryStatusLabel();
   const declarationLabel = useDiscoveryDeclarationLabel();
   useFocusSearch();
-  const records = discovery.data?.items ?? [];
+  const records = useMemo(() => discovery.data?.items ?? [], [discovery.data?.items]);
   const summary = discovery.data?.summary;
-  const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
-  const pluginOptions = [
-    { value: '', label: t('allPlugins') },
-    ...(plugins.data?.items ?? []).map((plugin) => ({
-      value: plugin.pluginId,
-      label: pluginDisplayName(plugin.pluginId, pluginNames, common('hostScope')),
-    })),
-  ];
+  const pluginNames = useMemo(() => pluginNameMap(pluginList.data?.items), [pluginList.data?.items]);
+  const pluginOptions = useMemo(() => {
+    const ids = new Set<string>(discovery.data?.plugins ?? []);
+    for (const record of records) {
+      ids.add(record.pluginId);
+    }
+    return [
+      { value: '', label: t('allPlugins') },
+      ...[...ids]
+        .filter((pluginId) => pluginId.length > 0)
+        .sort()
+        .map((pluginId) => ({
+          value: pluginId,
+          label: pluginDisplayName(pluginId, pluginNames, common('hostScope')),
+        })),
+    ];
+  }, [common, discovery.data?.plugins, pluginNames, records, t]);
   const pluginLabel = (pluginId: string): string => pluginDisplayName(pluginId, pluginNames, common('hostScope'));
 
   return (

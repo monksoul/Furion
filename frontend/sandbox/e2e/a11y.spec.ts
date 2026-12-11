@@ -32,6 +32,7 @@ const consoleViews = [
   'zh-CN/observe/?view=logs',
   'zh-CN/observe/?view=discovery',
   'zh-CN/observe/?view=metrics',
+  'zh-CN/observe/?view=watchdog',
   'zh-CN/account/',
   'zh-CN/about/',
 ];

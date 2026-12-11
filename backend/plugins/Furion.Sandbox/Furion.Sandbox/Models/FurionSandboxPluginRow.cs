@@ -29,7 +29,13 @@ public sealed record FurionSandboxPluginRow(
     string Slot,
     bool System,
     string? IconUrl,
-    string? PublicPath);
+    string? PublicPath)
+{
+    /// <summary>
+    /// 依赖当前插件的插件标识清单
+    /// </summary>
+    public IReadOnlyList<string> Dependents { get; init; } = [];
+}
 
 /// <summary>
 /// 插件列表响应

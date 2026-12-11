@@ -89,10 +89,42 @@ public sealed class FurionSandboxPluginsControllerTests
         accessor.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
         var controller = new PluginsController(new StubPluginAdministration { RunningRecords = [] }, new StubManifestLocalizer(), accessor);
 
-        var result = await controller.Disable("furion-identity", confirmSystem: true, cancellationToken);
+        var result = await controller.Disable("furion-identity", confirmSystem: true, cancellationToken: cancellationToken);
 
         await Assert.That(result).IsTypeOf<StatusCodeResult>();
         await Assert.That(((StatusCodeResult)result).StatusCode).IsEqualTo(StatusCodes.Status403Forbidden);
+    }
+
+    /// <summary>
+    /// 验证禁用插件可级联处理依赖者
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Disable_CascadeQuery_PassesCascadeOption(CancellationToken cancellationToken)
+    {
+        var manifest = new FurionPluginManifest { Id = "demo-plugin", Name = "Demo", Version = "1.0.0" };
+        var record = MakeRecord("demo-plugin", manifest, FurionPluginState.Enabled);
+        var administration = new StubPluginAdministration { RunningRecords = [record] };
+        var controller = new PluginsController(administration, new StubManifestLocalizer(), new StubHttpContextAccessor());
+
+        _ = await controller.Disable("demo-plugin", confirmSystem: false, cascade: true, cancellationToken: cancellationToken);
+
+        await Assert.That(administration.LastDisableOptions).IsNotNull();
+        await Assert.That(administration.LastDisableOptions!.Cascade).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证禁用插件默认不级联处理依赖者
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Disable_DefaultCascadeQuery_DoesNotCascade(CancellationToken cancellationToken)
+    {
+        var parameter = typeof(PluginsController).GetMethod(nameof(PluginsController.Disable))!
+            .GetParameters().Single(candidate => candidate.Name == "cascade");
+
+        await Assert.That(parameter.HasDefaultValue).IsTrue();
+        await Assert.That((bool)parameter.DefaultValue!).IsFalse();
     }
 
     /// <summary>
@@ -263,6 +295,7 @@ public sealed class FurionSandboxPluginsControllerTests
         var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxResidueRow[]>())!;
         var row = (await Assert.That(body).HasSingleItem())!;
         await Assert.That(row.PluginId).IsEqualTo("demo");
+        await Assert.That(row.CheckedAtUtc).IsEqualTo(report.CheckedAtUtc);
         var leak = (await Assert.That(row.Leaks).HasSingleItem())!;
         await Assert.That(leak.Source).IsEqualTo(FurionPluginResidueSources.StaticCaches);
         await Assert.That(leak.RetainedCount).IsEqualTo(2);
@@ -358,6 +391,56 @@ public sealed class FurionSandboxPluginsControllerTests
         var detail = (await Assert.That((await Assert.That(controller.Detail("brand-plugin")).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginDetail>())!;
         await Assert.That(detail.About.IconUrl).IsEqualTo("/furion/brand-plugin/assets/icon.svg");
         await Assert.That(detail.About.Homepage).IsEqualTo("https://example.com/brand");
+    }
+
+    /// <summary>
+    /// 验证详情返回信任状态、安装时间、解析后入口、管理面契约、端点说明与依赖者
+    /// </summary>
+    [Test]
+    public async Task Detail_ExposesTrustInstallEntryContractsEndpointDescriptionAndDependents()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "detail-plugin",
+            Name = "Detail",
+            Version = "1.0.0",
+            Entry = "manifest-entry.dll",
+            AdministrationContracts = ["Furion.Plugins.Contracts.IDemoAdministration"],
+            Endpoints =
+            [
+                new FurionPluginEndpoint
+                {
+                    Method = "GET",
+                    Path = "/items",
+                    Permission = "plugins.view",
+                    Anonymous = false,
+                    Description = "Localized endpoint"
+                }
+            ]
+        };
+        var record = MakeRecord("detail-plugin", manifest, FurionPluginState.Enabled) with
+        {
+            TrustStatus = FurionPackageTrustStatus.Trusted,
+            Entry = "lib/net11.0/detail-plugin.dll"
+        };
+        var administration = new StubPluginAdministration
+        {
+            RunningRecords = [record],
+            InstalledIds = ["detail-plugin"],
+            Dependents = ["dependent-plugin"]
+        };
+        var controller = new PluginsController(administration, new StubManifestLocalizer(), new StubHttpContextAccessor());
+
+        var detail = (await Assert.That((await Assert.That(controller.Detail("detail-plugin")).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginDetail>())!;
+        var list = (await Assert.That((await Assert.That(controller.List()).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginListResult>())!;
+
+        await Assert.That(detail.Identity.TrustStatus).IsEqualTo("trusted");
+        await Assert.That(detail.Identity.InstalledAtUtc).IsEqualTo(record.InstalledAtUtc);
+        await Assert.That(detail.Deployment.Entry).IsEqualTo("lib/net11.0/detail-plugin.dll");
+        await Assert.That(detail.Deployment.AdministrationContracts).IsEquivalentTo(["Furion.Plugins.Contracts.IDemoAdministration"]);
+        await Assert.That(detail.Endpoints[0].Description).IsEqualTo("Localized endpoint");
+        await Assert.That(detail.Dependents).IsEquivalentTo(["dependent-plugin"]);
+        await Assert.That((await Assert.That(list.Items).HasSingleItem())!.Dependents).IsEquivalentTo(["dependent-plugin"]);
     }
 
     /// <summary>
@@ -541,11 +624,29 @@ public sealed class FurionSandboxPluginsControllerTests
         var administration = new StubPluginAdministration { RunningRecords = [record], UninstallRecords = [record] };
         var controller = new PluginsController(administration, new StubManifestLocalizer(), new StubHttpContextAccessor());
 
-        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, removeData: false, cancellationToken);
+        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, removeData: false, cancellationToken: cancellationToken);
 
         await Assert.That(administration.LastUninstallOptions).IsNotNull();
         await Assert.That(administration.LastUninstallOptions!.RemoveData).IsFalse();
         await Assert.That(administration.LastUninstallOptions.AllowSystem).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证卸载插件可级联处理依赖者
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Uninstall_CascadeQuery_PassesCascadeOption(CancellationToken cancellationToken)
+    {
+        var manifest = new FurionPluginManifest { Id = "demo-plugin", Name = "Demo", Version = "1.0.0" };
+        var record = MakeRecord("demo-plugin", manifest, FurionPluginState.Enabled);
+        var administration = new StubPluginAdministration { RunningRecords = [record], UninstallRecords = [record] };
+        var controller = new PluginsController(administration, new StubManifestLocalizer(), new StubHttpContextAccessor());
+
+        _ = await controller.Uninstall("demo-plugin", confirmSystem: false, cascade: true, cancellationToken: cancellationToken);
+
+        await Assert.That(administration.LastUninstallOptions).IsNotNull();
+        await Assert.That(administration.LastUninstallOptions!.Cascade).IsTrue();
     }
 
     /// <summary>
@@ -973,7 +1074,12 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> FindDependents(string pluginId) => [];
+    public IReadOnlyList<string> FindDependents(string pluginId) => Dependents;
+
+    /// <summary>
+    /// 依赖本插件的插件标识
+    /// </summary>
+    public List<string> Dependents { get; init; } = [];
 
     /// <inheritdoc />
     public IReadOnlyList<FurionPendingRestartInformation> PendingRestarts => [];
@@ -1035,8 +1141,16 @@ internal sealed class StubPluginAdministration : IFurionPluginAdministration
         Task.FromResult<IReadOnlyList<FurionPluginRecord>>(RunningRecords);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<FurionPluginRecord>> DisableAsync(string pluginId, FurionDisableOptions? options = null, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<FurionPluginRecord>>(RunningRecords);
+    public Task<IReadOnlyList<FurionPluginRecord>> DisableAsync(string pluginId, FurionDisableOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        LastDisableOptions = options;
+        return Task.FromResult<IReadOnlyList<FurionPluginRecord>>(RunningRecords);
+    }
+
+    /// <summary>
+    /// 最近一次禁用选项
+    /// </summary>
+    public FurionDisableOptions? LastDisableOptions { get; private set; }
 
     /// <inheritdoc />
     public Task<IReadOnlyList<FurionPluginRecord>> ReloadAsync(string pluginId, FurionReloadOptions? options, CancellationToken cancellationToken) =>

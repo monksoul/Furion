@@ -30,6 +30,7 @@ export interface TaskOptions {
   overrideReservedIdentity?: boolean;
   confirmSystem?: boolean;
   removeData?: boolean;
+  cascade?: boolean;
   allowDowngrade?: boolean;
 }
 
@@ -63,6 +64,12 @@ export interface TaskRecord {
   receipt: OperationReceipt | null;
   /** 升级前的版本 */
   versionBefore: string | null;
+  /** 重启前宿主实例标识 */
+  instanceIdBefore?: string | null;
+  /** 重启后宿主实例标识 */
+  instanceIdAfter?: string | null;
+  /** 重启后宿主启动时间 */
+  hostStartedAtUtc?: string | null;
   options: TaskOptions;
   file: File | null;
   canCancel: boolean;

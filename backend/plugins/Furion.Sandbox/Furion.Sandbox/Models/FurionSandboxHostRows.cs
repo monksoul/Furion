@@ -25,4 +25,9 @@ public sealed record FurionSandboxHostRestartResult(bool Restarted, string? Fail
     /// 202 受理且本字段为假时交接尚未确认，按 <c>/health</c> 轮询。
     /// </remarks>
     public bool HandoverCommitted { get; init; }
+
+    /// <summary>
+    /// 失败稳定码，成功或仅受理时为空
+    /// </summary>
+    public string? Code { get; init; }
 }

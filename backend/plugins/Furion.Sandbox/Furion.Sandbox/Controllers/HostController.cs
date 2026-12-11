@@ -70,7 +70,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
             {
                 _audit?.LogError(exception, "Host administration restart failed for operator {Operator}.", operatorName);
                 RecordRestartAudit(FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status503ServiceUnavailable, operatorName, traceId);
-                return new ObjectResult(new FurionSandboxHostRestartResult(false, exception.Message)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+                return new ObjectResult(new FurionSandboxHostRestartResult(false, exception.Message) { Code = FurionDefaults.HostRestartFailedCode }) { StatusCode = StatusCodes.Status503ServiceUnavailable };
             }
 
             _audit?.LogInformation(
@@ -84,8 +84,8 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
                 operatorName,
                 traceId);
             return result.Restarted
-                ? new ObjectResult(new FurionSandboxHostRestartResult(true, null) { HandoverCommitted = result.HandoverCommitted }) { StatusCode = StatusCodes.Status202Accepted }
-                : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason) { HandoverCommitted = result.HandoverCommitted }) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+                ? new ObjectResult(new FurionSandboxHostRestartResult(true, null) { HandoverCommitted = result.HandoverCommitted, Code = result.Code }) { StatusCode = StatusCodes.Status202Accepted }
+                : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason) { HandoverCommitted = result.HandoverCommitted, Code = result.Code }) { StatusCode = StatusCodes.Status503ServiceUnavailable };
         }
 
         MarkRequestAuditOwned();

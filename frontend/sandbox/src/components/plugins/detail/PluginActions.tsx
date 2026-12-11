@@ -48,7 +48,11 @@ export function PluginActions({ plugin, matrix, locale, pending, onPendingChange
   const base = useAdminBase(locale);
   const { startLifecycle } = useTaskActions();
   const primary = primaryPluginAction(matrix);
-  const target = { pluginId: plugin.identity.pluginId, name: plugin.identity.name, system: plugin.deployment.system };
+  const target = {
+    pluginId: plugin.identity.pluginId,
+    name: plugin.identity.name,
+    system: plugin.deployment.system,
+  };
   const moreItems: DropdownMenuOption[] = [];
   for (const action of MORE_ACTIONS) {
     const state = matrix[action];
@@ -117,6 +121,7 @@ export function PluginActions({ plugin, matrix, locale, pending, onPendingChange
       </HStack>
       <PluginLifecycleConfirm
         plugin={pending === null ? null : target}
+        dependents={plugin.dependents}
         action={pending}
         onClose={() => onPendingChange(null)}
         onUninstalled={backToList}

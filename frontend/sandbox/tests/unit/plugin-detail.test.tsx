@@ -18,6 +18,7 @@ function pluginDetail(
     failure?: string | null;
     pluginId?: string;
     name?: string;
+    dependents?: string[];
   } = {},
 ) {
   return {
@@ -28,6 +29,8 @@ function pluginDetail(
       state: options.state ?? 'enabled',
       source: options.source ?? 'installed',
       failure: options.failure ?? null,
+      trustStatus: 'trusted',
+      installedAtUtc: '2026-11-28T00:00:00+08:00',
     },
     about: {
       description: '示例插件',
@@ -50,10 +53,14 @@ function pluginDetail(
       hasProcess: false,
       targetFrameworks: ['net11.0'],
       sharedContracts: [],
+      administrationContracts: ['Furion.Sandbox.Contracts.IPluginManagement'],
     },
     dependencies: [],
+    dependents: options.dependents ?? [],
     nugetPackages: {},
-    endpoints: [{ method: 'GET', path: '/hello', permission: null, anonymous: false }],
+    endpoints: [
+      { method: 'GET', path: '/hello', permission: null, anonymous: false, description: 'Greets the caller.' },
+    ],
     signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
     licensing: { required: true },
     documents: null,
@@ -265,6 +272,80 @@ describe('插件详情动作显隐', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain(zhCN.plugins.confirm.selfOperationNote);
+  });
+
+  it('详情展示 P1 字段：信任状态、安装时间、真实入口、管理面契约、端点说明与依赖者', async () => {
+    stubApi(routes(pluginDetail({ dependents: ['consumer'] })));
+    renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Demo' })).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.trustStatusTrusted)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(zhCN.plugins.installedAt))).toBeInTheDocument();
+    expect(screen.getByText('Furion.Sandbox.Contracts.IPluginManagement')).toBeInTheDocument();
+    expect(screen.getByText('Greets the caller.')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.pluginDependents)).toBeInTheDocument();
+    expect(screen.getByText('consumer')).toBeInTheDocument();
+  });
+
+  it('存在依赖者时重载禁用并给出被依赖原因', async () => {
+    stubApi(routes(pluginDetail({ dependents: ['consumer'] })));
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Demo' });
+    const menu = await openMoreMenu();
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonDependents).length).toBeGreaterThan(0);
+  });
+
+  it('禁用确认框展示依赖清单并可级联', async () => {
+    const requested = stubApi([
+      { path: '/plugins/demo/disable', body: { plugins: ['demo', 'consumer'], state: 'completed' } },
+      ...routes(pluginDetail({ dependents: ['consumer'] })),
+    ]);
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Demo' });
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.disable }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(zhCN.plugins.confirm.dependentsTitle)).toBeInTheDocument();
+    expect(within(dialog).getByText('consumer')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText(zhCN.plugins.confirm.cascadeDisableLabel));
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.plugins.confirm.actionDisable }));
+
+    await waitFor(() =>
+      expect(requested.some((url) => url.includes('/plugins/demo/disable') && url.includes('cascade=true'))).toBe(true),
+    );
+  });
+
+  it('卸载确认框在依赖者非空时可级联并保留删除数据选项', async () => {
+    const requested = stubApi([
+      { path: '/plugins/demo?confirmSystem', body: { plugins: ['demo', 'consumer'], state: 'uninstalling' } },
+      ...routes(pluginDetail({ dependents: ['consumer'] })),
+    ]);
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Demo' });
+    const menu = await openMoreMenu();
+    await userEvent.click(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.uninstall }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(zhCN.plugins.confirm.dependentsTitle)).toBeInTheDocument();
+    expect(within(dialog).getByText(zhCN.plugins.confirm.uninstallRemoveDataLabel)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText(zhCN.plugins.confirm.cascadeUninstallLabel));
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.plugins.confirm.actionUninstall }));
+
+    await waitFor(() =>
+      expect(
+        requested.some(
+          (url) =>
+            url.includes('/plugins/demo?confirmSystem') &&
+            url.includes('removeData=false') &&
+            url.includes('cascade=true'),
+        ),
+      ).toBe(true),
+    );
   });
 
   it('端点表补充登录后访问语义', async () => {

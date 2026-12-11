@@ -27,6 +27,8 @@ export type HostHealthCheck = z.infer<typeof HostHealthCheckSchema>;
 /** 宿主健康响应 */
 export const HostHealthSchema = z
   .object({
+    instanceId: NullableText.optional(),
+    startedAtUtc: NullableText.optional(),
     status: z.string(),
     totalDurationMs: z.number(),
     checks: z.array(HostHealthCheckSchema),

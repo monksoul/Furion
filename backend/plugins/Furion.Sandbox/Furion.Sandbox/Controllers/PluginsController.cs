@@ -417,6 +417,7 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             .Select(static report => new FurionSandboxResidueRow(
                 report.PluginId,
                 ResidueStatusText(report.Status),
+                report.CheckedAtUtc,
                 report.StaleBackup,
                 [.. report.Leaks.Select(static leak => new FurionSandboxResidueLeakRow(leak.Source, leak.RetainedCount, leak.Recommendation, leak.Detail))],
                 [.. report.Probes.Select(static probe => new FurionSandboxResidueProbeRow(probe.Source, ResidueProbeStatusText(probe.Status)))],
@@ -797,11 +798,12 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
     /// </remarks>
     /// <param name="id">插件标识</param>
     /// <param name="confirmSystem">是否允许禁用系统级插件</param>
+    /// <param name="cascade">是否级联禁用依赖本插件的插件，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>本次禁用链</returns>
     [HttpPost("{id}/disable")]
     [FurionPermission(FurionSandboxPermissions.DisablePlugins, "Disable plugins")]
-    public async Task<IActionResult> Disable(string id, [FromQuery] bool confirmSystem, CancellationToken cancellationToken)
+    public async Task<IActionResult> Disable(string id, [FromQuery] bool confirmSystem, [FromQuery] bool cascade = false, CancellationToken cancellationToken = default)
     {
         if (confirmSystem && !CanUsePrivilegedOverrides(allowUnsigned: false, overrideReservedIdentity: false, confirmSystem: confirmSystem))
         {
@@ -809,7 +811,7 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
         }
 
         Audit("disable", id);
-        var chain = await administration.DisableAsync(id, new FurionDisableOptions { AllowSystem = confirmSystem }, cancellationToken).ConfigureAwait(false);
+        var chain = await administration.DisableAsync(id, new FurionDisableOptions { AllowSystem = confirmSystem, Cascade = cascade }, cancellationToken).ConfigureAwait(false);
         return new OkObjectResult(FurionSandboxOperationResult.From(chain));
     }
 
@@ -846,13 +848,14 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
     /// <param name="id">插件标识</param>
     /// <param name="confirmSystem">是否允许卸载系统级插件</param>
     /// <param name="removeData">是否一并删除插件数据目录，默认假</param>
+    /// <param name="cascade">是否级联卸载依赖本插件的插件，默认假</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>本次卸载链，依赖者在前</returns>
     /// <exception cref="FurionPluginOperationException">插件不存在、依赖未卸载或改动系统级插件未获授权时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌已触发时抛出</exception>
     [HttpDelete("{id}")]
     [FurionPermission(FurionSandboxPermissions.UninstallPlugins, "Uninstall plugins")]
-    public async Task<IActionResult> Uninstall(string id, [FromQuery] bool confirmSystem, [FromQuery] bool removeData = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Uninstall(string id, [FromQuery] bool confirmSystem, [FromQuery] bool removeData = false, [FromQuery] bool cascade = false, CancellationToken cancellationToken = default)
     {
         if (confirmSystem && !CanUsePrivilegedOverrides(allowUnsigned: false, overrideReservedIdentity: false, confirmSystem: confirmSystem))
         {
@@ -860,45 +863,8 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
         }
 
         Audit("uninstall", id);
-        var chain = await administration.UninstallAsync(id, new FurionUninstallOptions { AllowSystem = confirmSystem, RemoveData = removeData }, cancellationToken).ConfigureAwait(false);
+        var chain = await administration.UninstallAsync(id, new FurionUninstallOptions { AllowSystem = confirmSystem, RemoveData = removeData, Cascade = cascade }, cancellationToken).ConfigureAwait(false);
         return new OkObjectResult(FurionSandboxOperationResult.From(chain, "uninstalling"));
-    }
-
-    /// <summary>
-    /// 把插件记录映射为列表行
-    /// </summary>
-    /// <remarks>
-    /// 只有已启用的插件返回公开地址与图标地址，未启用、禁用或失败时这两项为空。
-    /// </remarks>
-    /// <param name="record">插件记录</param>
-    /// <param name="manifest">本地化后的清单</param>
-    /// <param name="installed">是否来自安装账本</param>
-    /// <returns>列表行</returns>
-    private FurionSandboxPluginRow ToRow(FurionPluginRecord record, FurionPluginManifest manifest, bool installed)
-    {
-        var enabled = record.State == FurionPluginState.Enabled;
-        string? publicPath = null;
-        if (enabled)
-        {
-            try
-            {
-                publicPath = administration.GetPublicPrefix(record.PluginId);
-            }
-            catch (FurionPluginNotFoundException)
-            {
-            }
-        }
-
-        return new(
-            record.PluginId,
-            manifest.Name,
-            manifest.Version,
-            StateText(record),
-            installed ? "installed" : "developer",
-            manifest.MountAt.ToString().ToLowerInvariant(),
-            manifest.IsSystem,
-            enabled ? BuildIconUrl(record.PluginId, manifest) : null,
-            publicPath);
     }
 
     /// <summary>
@@ -952,7 +918,9 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             manifest.Version,
             StateText(record),
             installed ? "installed" : "developer",
-            record.Failure);
+            record.Failure,
+            record.TrustStatus.ToString().ToLowerInvariant(),
+            record.InstalledAtUtc);
         var about = new FurionSandboxPluginAbout(
             manifest.Description,
             manifest.Author,
@@ -967,23 +935,27 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
         var deployment = new FurionSandboxPluginDeployment(
             ShapeText(manifest.Shape),
             manifest.MountAt.ToString().ToLowerInvariant(),
-            manifest.Entry,
+            record.Entry ?? manifest.Entry,
             manifest.IsSystem,
             manifest.Frontend is not null,
             manifest.Process is not null,
             manifest.TargetFrameworks,
-            manifest.SharedContracts);
+            manifest.SharedContracts,
+            manifest.AdministrationContracts);
         var dependencies = manifest.Dependencies
             .Select(static dependency => new FurionSandboxPluginDependency(dependency.Id, dependency.ConstraintDescription))
             .ToArray();
         var endpoints = manifest.Endpoints
-            .Select(static endpoint => new FurionSandboxPluginEndpoint(endpoint.Method, endpoint.Path, endpoint.Permission, endpoint.Anonymous == true))
+            .Select(static endpoint => new FurionSandboxPluginEndpoint(endpoint.Method, endpoint.Path, endpoint.Permission, endpoint.Anonymous == true, endpoint.Description))
             .ToArray();
         var signature = manifest.Signature is null
             ? new FurionSandboxPluginSignature(false, null, null, null)
             : new FurionSandboxPluginSignature(true, manifest.Signature.Signer, manifest.Signature.Fingerprint, manifest.Signature.SignedAtUtc);
         var licensing = manifest.Licensing is null ? null : new FurionSandboxPluginLicensing(manifest.Licensing.Required);
-        return new FurionSandboxPluginDetail(pluginIdentity, about, deployment, dependencies, manifest.NuGetPackages, endpoints, signature, licensing, ReadRootDocuments(record.InstallPath));
+        return new FurionSandboxPluginDetail(pluginIdentity, about, deployment, dependencies, manifest.NuGetPackages, endpoints, signature, licensing, ReadRootDocuments(record.InstallPath))
+        {
+            Dependents = administration.FindDependents(record.PluginId)
+        };
     }
 
 }

@@ -208,5 +208,6 @@ public sealed class FurionAuthenticationResponseTests
         await Assert.That(response.DisplayName).IsNull();
         await Assert.That(response.Email).IsNull();
         await Assert.That(response.Roles).IsSameReferenceAs(roles);
+        await Assert.That(response.MustChangePassword).IsFalse();
     }
 }

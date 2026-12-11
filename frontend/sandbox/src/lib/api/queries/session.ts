@@ -35,7 +35,7 @@ export async function fetchSessionAccount(): Promise<Account> {
     tenantId: readTenantId(claims),
     sandboxVersion: SANDBOX_VERSION,
     permissions,
-    mustChangePassword: readMustChangePassword(claims),
+    mustChangePassword: user.mustChangePassword ?? readMustChangePassword(claims),
     capabilities: deriveCapabilities(permissions),
     managingBlocked: await probeManagingBlocked(permissions),
   };

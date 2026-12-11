@@ -32,7 +32,7 @@ internal sealed class FurionIdentityAuthenticationGate : IFurionAuthenticationGa
     /// <summary>
     /// 必须先修改口令的声明类型
     /// </summary>
-    public const string MustChangePasswordClaimType = "furion:must_change_password";
+    public const string MustChangePasswordClaimType = FurionDefaults.MustChangePasswordClaimType;
 
     /// <summary>
     /// 通配权限标识，持有时放行全部权限检查

@@ -33,6 +33,7 @@ const workspacePages = [
   'observe?view=logs',
   'observe?view=discovery',
   'observe?view=metrics',
+  'observe?view=watchdog',
   'account',
   'about',
 ];
@@ -91,6 +92,60 @@ test('审计视图按 outcome 单条呈现 Host.Restart 失败', async ({ page }
   await expect(restartRows).toHaveCount(1);
   await expect(restartRows.getByText('异常')).toBeVisible();
   await expect(page.getByText('已受理')).toHaveCount(0);
+});
+
+test('插件详情展示信任状态、管理面契约、端点说明与依赖者', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/plugins/?view=detail&id=demo');
+
+  await expect(page.getByText('Furion.Sandbox.Contracts.IPluginManagement')).toBeVisible();
+  await expect(page.getByText('受信', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Greets the caller.')).toBeVisible();
+  await expect(page.getByText('依赖当前插件的插件')).toBeVisible();
+  await expect(page.getByText('furion-identity', { exact: true }).first()).toBeVisible();
+});
+
+test('运行时配置展示来源与覆盖标记', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/runtime/?view=config');
+
+  await expect(page.getByText('/srv/furion/appsettings.json')).toBeVisible();
+  await expect(page.getByText('被覆盖')).toBeVisible();
+});
+
+test('运行时宿主健康展示实例身份与启动时间', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/runtime/');
+
+  await expect(page.getByText('instance-demo-1')).toBeVisible();
+  await expect(page.getByText(/启动时间/).first()).toBeVisible();
+});
+
+test('看门狗明细展示超时记录与执行中守卫', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/observe/?view=watchdog');
+
+  await expect(page.getByRole('heading', { name: '超时记录' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '执行中守卫' })).toBeVisible();
+  await expect(page.getByText('canceled').first()).toBeVisible();
+  await expect(page.getByText('plugin:demo')).toBeVisible();
+});
+
+test('插件列表有依赖者时禁用重载并允许级联卸载', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/plugins/');
+
+  await page.getByRole('button', { name: '更多操作：Demo' }).click();
+  const reload = page.getByRole('menuitem', { name: /^重载/ });
+  await expect(reload).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText('有插件依赖它，不能重载')).toBeVisible();
+
+  await page.getByRole('menuitem', { name: /^卸载/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('依赖者清单')).toBeVisible();
+  await expect(dialog.getByText('furion-identity', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('同时级联卸载依赖者')).toBeVisible();
+  await dialog.getByRole('button', { name: '取消' }).click();
 });
 
 test('深链刷新保持 query 视图', async ({ page }) => {

@@ -6,9 +6,14 @@ import { useTranslations } from 'next-intl';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
+import { Button } from '@astryxdesign/core/Button';
+import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Section } from '@astryxdesign/core/Section';
+import { consoleHref } from '@/lib/api/base';
+import { useAdminBase } from '@/lib/location';
+import { goToQueryUrl } from '@/lib/query';
 import { useMetrics } from '@/lib/api/hooks';
 import { formatNumber } from '@/lib/format';
 import { AsyncSection } from '@/components/common/AsyncSection';
@@ -57,6 +62,7 @@ function MetricGroup({ title, description, children }: { title: string; descript
 export function MetricsView({ locale }: MetricsViewProps) {
   const t = useTranslations('observe');
   const common = useTranslations('common');
+  const base = useAdminBase(locale);
   const metrics = useMetrics();
   const data = metrics.data;
   return (
@@ -112,6 +118,14 @@ export function MetricsView({ locale }: MetricsViewProps) {
                     <MetricRow label={t('timeouts')} value={data.watchdog.timeouts} locale={locale} />
                     <MetricRow label={t('activeGuards')} value={data.watchdog.activeGuards} locale={locale} />
                   </MetadataList>
+                  <HStack>
+                    <Button
+                      label={t('watchdogDetail')}
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => goToQueryUrl(consoleHref(base, locale, 'observe?view=watchdog'))}
+                    />
+                  </HStack>
                 </MetricGroup>
               </Grid>
               <MetricsCharts metrics={data} locale={locale} />

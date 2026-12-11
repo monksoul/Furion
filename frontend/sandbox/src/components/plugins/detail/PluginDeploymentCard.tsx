@@ -44,6 +44,11 @@ export function PluginDeploymentCard({ deployment }: PluginDeploymentCardProps) 
         <MetadataListItem label={t('sharedContracts')}>
           {deployment.sharedContracts.length > 0 ? deployment.sharedContracts.join(', ') : EMPTY_TEXT}
         </MetadataListItem>
+        <MetadataListItem label={t('administrationContracts')}>
+          {(deployment.administrationContracts?.length ?? 0) > 0
+            ? deployment.administrationContracts?.join(', ')
+            : EMPTY_TEXT}
+        </MetadataListItem>
         <MetadataListItem label={t('hasFrontend')}>
           {deployment.hasFrontend ? common('yes') : common('no')}
         </MetadataListItem>

@@ -67,6 +67,28 @@ export function HostView({ locale }: HostViewProps) {
     setTaskTrayOpen(true);
   };
 
+  const hostIdentityItems = (
+    <>
+      {health.data?.instanceId !== null && health.data?.instanceId !== undefined ? (
+        <MetadataListItem label={t('hostInstanceId')}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Text type="code" maxLines={1}>
+              {health.data.instanceId}
+            </Text>
+            <CopyButton text={health.data.instanceId} label={common('copy')} />
+          </HStack>
+        </MetadataListItem>
+      ) : null}
+      {health.data?.startedAtUtc !== null && health.data?.startedAtUtc !== undefined ? (
+        <MetadataListItem label={t('hostStartedAt')}>
+          <Text type="body" hasTabularNumbers>
+            {formatDateTime(health.data.startedAtUtc, locale)}
+          </Text>
+        </MetadataListItem>
+      ) : null}
+    </>
+  );
+
   return (
     <>
       <VStack gap={0}>
@@ -97,10 +119,16 @@ export function HostView({ locale }: HostViewProps) {
                       ) : null}
                     </HStack>
                   </MetadataListItem>
+                  {hostIdentityItems}
                 </MetadataList>
               </AsyncSection>
             ) : (
-              <Banner status="info" title={t('bootstrapUnavailable')} />
+              <VStack gap={3}>
+                <Banner status="info" title={t('bootstrapUnavailable')} />
+                <MetadataList columns={1} label={{ position: 'start' }}>
+                  {hostIdentityItems}
+                </MetadataList>
+              </VStack>
             )}
           </PageSection>
 

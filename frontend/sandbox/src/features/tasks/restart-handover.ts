@@ -3,6 +3,16 @@ import type { TaskError } from '@/stores/tasks';
 /** 重启交接状态 */
 export type RestartHandover = 'committed' | 'not-committed' | 'unknown';
 
+/** 重启稳定码 */
+export type RestartCode = 'host.restart_in_progress' | 'host.restart_handover_committed' | 'host.restart_failed';
+
+/** 已知重启稳定码 */
+const RESTART_CODES: readonly RestartCode[] = [
+  'host.restart_in_progress',
+  'host.restart_handover_committed',
+  'host.restart_failed',
+];
+
 /** 读取重启响应体的交接状态 */
 export function readHandover(value: unknown): RestartHandover {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return 'unknown';
@@ -17,9 +27,31 @@ export function readHandoverFromError(error: { payload: unknown }): RestartHando
   return readHandover(error.payload);
 }
 
+/** 读取重启稳定码 */
+export function readRestartCode(value: unknown): RestartCode | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const code = (value as Record<string, unknown>).code;
+  return typeof code === 'string' && (RESTART_CODES as readonly string[]).includes(code) ? (code as RestartCode) : null;
+}
+
+/** 读取重启错误体的稳定码 */
+export function readRestartCodeFromError(error: { payload: unknown; code: string | null }): RestartCode | null {
+  return readRestartCode(error.payload) ?? readRestartCode({ code: error.code });
+}
+
 /** 已受理阶段的交接提示 */
-export function acceptedRestartNotice(handover: RestartHandover): TaskError {
-  if (handover === 'committed') {
+export function acceptedRestartNotice(handover: RestartHandover, code: RestartCode | null = null): TaskError {
+  if (code === 'host.restart_in_progress') {
+    return {
+      status: null,
+      code: 'console.restart_in_progress',
+      traceId: null,
+      message: 'A restart is already in progress; wait for /health and do not submit another restart.',
+      messageKey: 'task.restartInProgress',
+      nextStepKey: 'task.restartInProgressNext',
+    };
+  }
+  if (code === 'host.restart_handover_committed' || handover === 'committed') {
     return {
       status: null,
       code: 'console.restart_handover_committed',

@@ -25,6 +25,7 @@ export interface LifecycleTaskActions {
     confirmSystem: boolean,
     onSuccess?: () => void,
     removeData?: boolean,
+    cascade?: boolean,
   ) => Promise<void>;
 }
 
@@ -43,6 +44,7 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
       confirmSystem: boolean,
       onSuccess?: () => void,
       removeData = false,
+      cascade = false,
     ) => {
       const task = buildTaskRecord({
         kind,
@@ -50,7 +52,12 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
         targetLabel: plugin.name,
         status: 'running',
         stage: 'stage.' + kind,
-        options: kind === 'uninstall' ? { confirmSystem, removeData } : { confirmSystem },
+        options:
+          kind === 'uninstall'
+            ? { confirmSystem, removeData, cascade }
+            : kind === 'disable'
+              ? { confirmSystem, cascade }
+              : { confirmSystem },
       });
       useTasks.getState().add(task);
       const suffix = kind === 'enable' ? 'enable' : kind === 'disable' ? 'disable' : kind === 'reload' ? 'reload' : '';
@@ -60,7 +67,8 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
           ? ''
           : '?confirmSystem=' +
             (confirmSystem ? 'true' : 'false') +
-            (kind === 'uninstall' ? '&removeData=' + (removeData ? 'true' : 'false') : '');
+            (kind === 'uninstall' ? '&removeData=' + (removeData ? 'true' : 'false') : '') +
+            (kind === 'disable' || kind === 'uninstall' ? '&cascade=' + (cascade ? 'true' : 'false') : '');
       try {
         const raw = await lifecycleRef.current({
           path: path + confirmation,

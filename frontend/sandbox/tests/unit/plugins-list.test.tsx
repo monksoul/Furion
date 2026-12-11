@@ -264,6 +264,36 @@ describe('插件列表行内动作', () => {
 
     await waitFor(() => expect(useTasks.getState().tasks.some((task) => task.kind === 'disable')).toBe(true));
     expect(requested.some((url) => url.includes('/plugins/demo/disable?confirmSystem=false'))).toBe(true);
+    expect(requested.some((url) => url.includes('cascade=false'))).toBe(true);
+  });
+
+  it('列表行带依赖者时重载禁用，禁用确认框可级联', async () => {
+    stubNarrow();
+    const requested = stubApi([
+      { path: '/plugins/demo/disable', body: { plugins: ['demo', 'consumer'], state: 'completed' } },
+      {
+        path: '/plugins',
+        body: { items: [{ ...ITEMS[0], dependents: ['consumer'] }] },
+      },
+    ]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    const menu = await openRowMenu('Demo');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(menu).getAllByText(zhCN.plugins.pluginActionReasonDependents).length).toBeGreaterThan(0);
+
+    await userEvent.click(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.disable }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(zhCN.plugins.confirm.dependentsTitle)).toBeInTheDocument();
+    expect(within(dialog).getByText('consumer')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByLabelText(zhCN.plugins.confirm.cascadeDisableLabel));
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.plugins.confirm.actionDisable }));
+
+    await waitFor(() => expect(requested.some((url) => url.includes('/plugins/demo/disable'))).toBe(true));
+    expect(requested.some((url) => url.includes('cascade=true'))).toBe(true);
   });
 
   it('动作菜单可通过键盘打开并用 Esc 关闭', async () => {

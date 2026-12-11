@@ -6,6 +6,7 @@ export const currentUserFixture = {
   displayName: 'Furion Admin',
   email: 'admin@example.com',
   roles: ['admin'],
+  mustChangePassword: false,
 } as const;
 
 const DEFAULT_PERMISSIONS = [
@@ -53,6 +54,7 @@ const api: Array<[string, unknown]> = [
           system: false,
           iconUrl: null,
           publicPath: '/furion/demo',
+          dependents: ['furion-identity'],
         },
         {
           pluginId: 'furion-identity',
@@ -78,6 +80,8 @@ const api: Array<[string, unknown]> = [
         state: 'enabled',
         source: 'installed',
         failure: null,
+        trustStatus: 'trusted',
+        installedAtUtc: now,
       },
       about: {
         description: '示例插件',
@@ -100,10 +104,20 @@ const api: Array<[string, unknown]> = [
         hasProcess: false,
         targetFrameworks: ['net11.0'],
         sharedContracts: [],
+        administrationContracts: ['Furion.Sandbox.Contracts.IPluginManagement'],
       },
       dependencies: [],
+      dependents: ['furion-identity'],
       nugetPackages: {},
-      endpoints: [{ method: 'GET', path: '/hello', permission: null, anonymous: false }],
+      endpoints: [
+        {
+          method: 'GET',
+          path: '/hello',
+          permission: null,
+          anonymous: false,
+          description: 'Greets the caller.',
+        },
+      ],
       signature: { signed: false, signer: null, fingerprint: null, signedAt: null },
       licensing: { required: true },
       documents: {
@@ -146,8 +160,8 @@ const api: Array<[string, unknown]> = [
   [
     '/plugins/residue',
     [
-      { pluginId: 'demo', status: 'restart-pending', staleBackup: false },
-      { pluginId: 'furion-identity', status: 'clean', staleBackup: true },
+      { pluginId: 'demo', status: 'restart-pending', checkedAtUtc: now, staleBackup: false },
+      { pluginId: 'furion-identity', status: 'clean', checkedAtUtc: now, staleBackup: true },
     ],
   ],
   [
@@ -187,6 +201,8 @@ const api: Array<[string, unknown]> = [
   [
     '/health',
     {
+      instanceId: 'instance-demo-1',
+      startedAtUtc: now,
       status: 'healthy',
       totalDurationMs: 2.3,
       checks: [{ name: 'self', status: 'healthy', durationMs: 1.1, description: null }],
@@ -268,7 +284,32 @@ const api: Array<[string, unknown]> = [
     {
       eventDelivery: { published: 3, delivered: 3, failed: 0, canceled: 0, handlers: 1, partitions: 1 },
       buffers: { events: 1, logs: 1 },
-      watchdog: { timeouts: 0, activeGuards: 0 },
+      watchdog: { timeouts: 1, activeGuards: 1 },
+    },
+  ],
+  [
+    '/observability/watchdog',
+    {
+      timeouts: [
+        {
+          pluginId: 'demo',
+          phase: 'activate',
+          timeoutMs: 1500,
+          elapsedMs: 2100,
+          disposition: 'canceled',
+          resourcesReleased: true,
+          timestampUtc: now,
+        },
+      ],
+      guards: [
+        {
+          pluginId: 'demo',
+          phase: 'activate',
+          scope: 'plugin:demo',
+          startedAtUtc: now,
+          deadlineUtc: '2026-01-02T03:04:07Z',
+        },
+      ],
     },
   ],
   [
@@ -280,6 +321,16 @@ const api: Array<[string, unknown]> = [
           value: 'furion-plugins',
           provider: 'JsonConfigurationProvider',
           isSecret: false,
+          isOverridden: true,
+          origin: '/srv/furion/appsettings.json',
+        },
+        {
+          key: 'Logging:LogLevel:Default',
+          value: 'Information',
+          provider: 'EnvironmentVariables',
+          isSecret: false,
+          isOverridden: false,
+          origin: 'FURION_LOGGING__LOGLEVEL__DEFAULT',
         },
       ],
       storage: 'file',

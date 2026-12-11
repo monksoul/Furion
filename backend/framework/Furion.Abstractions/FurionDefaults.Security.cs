@@ -79,6 +79,11 @@ public static partial class FurionDefaults
     public const string DisplayNameClaimType = "furion:display_name";
 
     /// <summary>
+    /// 强制改密声明类型
+    /// </summary>
+    public const string MustChangePasswordClaimType = "furion:must_change_password";
+
+    /// <summary>
     /// 权限声明类型
     /// </summary>
     /// <remarks>

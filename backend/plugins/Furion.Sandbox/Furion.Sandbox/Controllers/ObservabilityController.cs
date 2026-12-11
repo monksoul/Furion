@@ -132,9 +132,53 @@ public sealed class ObservabilityController(
                 record.FailureCode,
                 record.TimestampUtc))
             .ToArray();
+        var plugins = pluginQuery.Running
+            .Select(static record => record.PluginId)
+            .Append(FurionDefaults.BrainId)
+            .Concat(items.Select(static item => item.PluginId))
+            .Where(static pluginId => !string.IsNullOrWhiteSpace(pluginId))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static pluginId => pluginId, StringComparer.Ordinal)
+            .ToArray();
         return new OkObjectResult(new FurionSandboxDiscoveryRow(
             new FurionSandboxDiscoverySummaryRow(summary.Total, summary.Active, summary.Superseded, summary.Failed, summary.GeneratedAtUtc),
-            items));
+            items,
+            plugins));
+    }
+
+    /// <summary>
+    /// 读取看门狗明细
+    /// </summary>
+    /// <remarks>
+    /// 返回超时记录与执行中守卫，可按插件过滤。
+    /// </remarks>
+    /// <param name="pluginId">归属插件标识过滤，空不过滤</param>
+    /// <param name="limit">单类最多返回条数，默认 100，范围 1 到 200</param>
+    /// <returns>看门狗明细响应</returns>
+    [HttpGet("watchdog")]
+    public IActionResult WatchdogDetail([FromQuery] string? pluginId, [FromQuery] int limit = 100)
+    {
+        var take = Math.Clamp(limit, 1, 200);
+        var timeouts = watchdog.QueryTimeouts(new FurionWatchdogTimeoutQuery(pluginId: pluginId, limit: take))
+            .Select(static record => new FurionSandboxWatchdogTimeoutRow(
+                record.PluginId,
+                record.Phase,
+                record.Timeout.TotalMilliseconds,
+                record.Elapsed.TotalMilliseconds,
+                record.Disposition.ToString().ToLowerInvariant(),
+                record.ResourcesReleased,
+                record.TimestampUtc))
+            .ToArray();
+        var guards = watchdog.GetGuards(pluginId)
+            .Take(take)
+            .Select(static record => new FurionSandboxWatchdogGuardRow(
+                record.PluginId,
+                record.Phase,
+                record.Scope,
+                record.StartedAtUtc,
+                record.DeadlineUtc))
+            .ToArray();
+        return new OkObjectResult(new FurionSandboxWatchdogDetailRow(timeouts, guards));
     }
 
     /// <summary>

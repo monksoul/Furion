@@ -7,6 +7,9 @@ import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Text } from '@astryxdesign/core/Text';
+import { VStack } from '@astryxdesign/core/VStack';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
@@ -65,6 +68,7 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
     system: plugin.system,
     capabilities: capabilities ?? null,
     isBusy,
+    dependents: plugin.dependents,
   });
 
   const items: DropdownMenuOption[] = [
@@ -118,6 +122,8 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
 export interface PluginLifecycleConfirmProps {
   /** 目标插件 */
   plugin: { pluginId: string; name: string; system: boolean } | null;
+  /** 依赖当前插件的插件标识，未知时为空 */
+  dependents?: readonly string[];
   /** 待确认的破坏性动作 */
   action: PluginDestructiveAction | null;
   /** 关闭确认框 */
@@ -127,18 +133,28 @@ export interface PluginLifecycleConfirmProps {
 }
 
 /** 生命周期确认框 */
-export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled }: PluginLifecycleConfirmProps) {
+export function PluginLifecycleConfirm({
+  plugin,
+  dependents,
+  action,
+  onClose,
+  onUninstalled,
+}: PluginLifecycleConfirmProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const { startLifecycle } = useTaskActions();
   const [removeData, setRemoveData] = useState(false);
+  const [cascade, setCascade] = useState(false);
 
   useEffect(() => {
-    if (plugin === null || action === null) setRemoveData(false);
+    setRemoveData(false);
+    setCascade(false);
   }, [plugin, action]);
 
   if (plugin === null || action === null || !isDestructiveAction(action)) return null;
 
+  const knownDependents = dependents ?? [];
+  const cascadable = knownDependents.length > 0 && action !== 'reload';
   const isSystem = plugin.system;
   const selfNote = plugin.pluginId === SANDBOX_PLUGIN_ID ? ' ' + t('confirm.selfOperationNote') : '';
   const systemNote = isSystem ? ' ' + t('confirm.systemNote') : '';
@@ -152,7 +168,11 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
       : action === 'reload'
         ? {
             title: t('confirm.reloadTitle', { name: plugin.name }),
-            description: t('confirm.reloadDescription') + selfNote + systemNote,
+            description:
+              t('confirm.reloadDescription') +
+              (knownDependents.length > 0 ? ' ' + t('confirm.reloadDependentsWarning') : '') +
+              selfNote +
+              systemNote,
             actionLabel: t('confirm.actionReload'),
           }
         : {
@@ -170,9 +190,47 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
       isSystem,
       pendingAction === 'uninstall' ? onUninstalled : undefined,
       pendingAction === 'uninstall' ? removeData : false,
+      cascadable ? cascade : false,
     );
     onClose();
   };
+
+  const extraContent =
+    cascadable || action === 'uninstall' ? (
+      <VStack gap={3}>
+        {cascadable ? (
+          <VStack gap={2}>
+            <Text type="label">{t('confirm.dependentsTitle')}</Text>
+            <List hasDividers density="compact">
+              {knownDependents.map((pluginId) => (
+                <ListItem
+                  key={pluginId}
+                  label={
+                    <Text type="code" maxLines={1}>
+                      {pluginId}
+                    </Text>
+                  }
+                />
+              ))}
+            </List>
+            <CheckboxInput
+              label={action === 'disable' ? t('confirm.cascadeDisableLabel') : t('confirm.cascadeUninstallLabel')}
+              description={t('confirm.cascadeHint', { count: knownDependents.length })}
+              value={cascade}
+              onChange={setCascade}
+            />
+          </VStack>
+        ) : null}
+        {action === 'uninstall' ? (
+          <CheckboxInput
+            label={t('confirm.uninstallRemoveDataLabel')}
+            description={t('confirm.uninstallRemoveDataHint')}
+            value={removeData}
+            onChange={setRemoveData}
+          />
+        ) : null}
+      </VStack>
+    ) : undefined;
 
   return (
     <ConfirmDialog
@@ -187,16 +245,7 @@ export function PluginLifecycleConfirm({ plugin, action, onClose, onUninstalled 
       cancelLabel={common('cancel')}
       tone={action === 'uninstall' ? 'danger' : 'primary'}
       requireMatch={isSystem ? plugin.pluginId : undefined}
-      extraContent={
-        action === 'uninstall' ? (
-          <CheckboxInput
-            label={t('confirm.uninstallRemoveDataLabel')}
-            description={t('confirm.uninstallRemoveDataHint')}
-            value={removeData}
-            onChange={setRemoveData}
-          />
-        ) : undefined
-      }
+      extraContent={extraContent}
     />
   );
 }

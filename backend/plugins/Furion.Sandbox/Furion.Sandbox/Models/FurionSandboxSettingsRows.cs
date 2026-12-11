@@ -21,7 +21,9 @@ public sealed record FurionSandboxSettingsResult(IReadOnlyList<FurionSandboxSett
 /// <param name="Value">配置值，机密键为空</param>
 /// <param name="Provider">配置来源</param>
 /// <param name="IsSecret">是否机密键</param>
-public sealed record FurionSandboxSettingsEntry(string Key, string? Value, string Provider, bool IsSecret);
+/// <param name="IsOverridden">是否被更高优先级的来源覆盖</param>
+/// <param name="Origin">配置来自哪里，文件物理路径或来源短名</param>
+public sealed record FurionSandboxSettingsEntry(string Key, string? Value, string Provider, bool IsSecret, bool IsOverridden, string Origin);
 
 /// <summary>
 /// 运行时配置写入结果

@@ -32,6 +32,8 @@ function renderConsole(ui: ReactNode) {
 
 const BOOTSTRAP = { apiPrefix: '/furion', brainVersion: '6.0.0+build.1', plugins: [] };
 const HEALTH = {
+  instanceId: 'instance-host-1',
+  startedAtUtc: '2026-01-01T00:00:00Z',
   status: 'healthy',
   totalDurationMs: 2.3,
   checks: [{ name: 'self', status: 'healthy', durationMs: 1.1, description: null }],
@@ -57,6 +59,8 @@ describe('运行时页门控', () => {
     renderConsole(<RuntimeView locale="zh-CN" />);
 
     expect(await screen.findByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
+    expect(screen.getByText('instance-host-1')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.hostStartedAt)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.runtime.configView)).not.toBeInTheDocument();
     await waitFor(() => expect(requested.some((url) => url.includes('/frontend'))).toBe(true));
   });

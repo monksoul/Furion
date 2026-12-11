@@ -99,6 +99,8 @@ Furion.Hosting.FurionReloadOptions.AllowSystem.init -> void
 Furion.Hosting.FurionReloadOptions.FurionReloadOptions() -> void
 Furion.Hosting.FurionRestartResult
 Furion.Hosting.FurionRestartResult.<Clone>$() -> Furion.Hosting.FurionRestartResult!
+Furion.Hosting.FurionRestartResult.Code.get -> string?
+Furion.Hosting.FurionRestartResult.Code.init -> void
 Furion.Hosting.FurionRestartResult.Deconstruct(out bool Restarted, out string? FailureReason) -> void
 Furion.Hosting.FurionRestartResult.Equals(Furion.Hosting.FurionRestartResult? other) -> bool
 Furion.Hosting.FurionRestartResult.FailureReason.get -> string?

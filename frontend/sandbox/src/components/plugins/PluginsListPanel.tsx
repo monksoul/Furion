@@ -129,6 +129,7 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
 
       <PluginLifecycleConfirm
         plugin={pending === null ? null : pending.plugin}
+        dependents={pending?.plugin.dependents}
         action={pending?.action ?? null}
         onClose={() => setPending(null)}
       />

@@ -1,12 +1,13 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { Residue } from '@/lib/api/schemas';
 import { residuePresentation } from '@/lib/attention-presentation';
+import { formatDateTime } from '@/lib/format';
 import { probeDotTone } from '@/lib/status-tone';
 import { StatusLabel } from '@/components/common/StatusLabel';
 
@@ -79,6 +80,7 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
   const taskT = useTranslations('task');
+  const locale = useLocale();
   const statusPresentation = residuePresentation(report.status, report.staleBackup);
   return (
     <VStack gap={3}>
@@ -105,6 +107,9 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
           ) : (
             <Text type="body">{common('none')}</Text>
           )}
+        </MetadataListItem>
+        <MetadataListItem label={t('residueCheckedAt')}>
+          <Text type="body">{formatDateTime(report.checkedAtUtc, locale)}</Text>
         </MetadataListItem>
         <MetadataListItem label={t('residueMeaning')}>
           <Text type="body">{t(statusPresentation.noteKey)}</Text>

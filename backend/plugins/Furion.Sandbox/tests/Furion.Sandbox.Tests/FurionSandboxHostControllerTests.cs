@@ -48,6 +48,7 @@ public sealed class FurionSandboxHostControllerTests
         await Assert.That(body.Restarted).IsTrue();
         await Assert.That(body.FailureReason).IsNull();
         await Assert.That(body.HandoverCommitted).IsTrue();
+        await Assert.That(body.Code).IsNull();
         var json = JsonSerializer.Serialize(body, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         await Assert.That(json).Contains("\"handoverCommitted\":true");
     }
@@ -59,7 +60,7 @@ public sealed class FurionSandboxHostControllerTests
     [Test]
     public async Task Restart_Failed_Returns503WithReason(CancellationToken cancellationToken)
     {
-        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") { HandoverCommitted = true } });
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") { HandoverCommitted = true, Code = FurionDefaults.HostRestartHandoverCommittedCode } });
 
         var result = await controller.Restart(cancellationToken);
 
@@ -70,6 +71,7 @@ public sealed class FurionSandboxHostControllerTests
         await Assert.That(body.FailureReason).IsEqualTo("process path unavailable");
         await Assert.That(body.HandoverCommitted).IsTrue()
             .Because("a failure after handover must tell the caller not to retry");
+        await Assert.That(body.Code).IsEqualTo(FurionDefaults.HostRestartHandoverCommittedCode);
     }
 
     /// <summary>
@@ -79,7 +81,7 @@ public sealed class FurionSandboxHostControllerTests
     [Test]
     public async Task Restart_FailedBeforeHandover_Returns503WithHandoverNotCommitted(CancellationToken cancellationToken)
     {
-        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") });
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") { Code = FurionDefaults.HostRestartFailedCode } });
 
         var result = await controller.Restart(cancellationToken);
 
@@ -89,6 +91,7 @@ public sealed class FurionSandboxHostControllerTests
         await Assert.That(body.Restarted).IsFalse();
         await Assert.That(body.HandoverCommitted).IsFalse()
             .Because("a failure before handover is retryable");
+        await Assert.That(body.Code).IsEqualTo(FurionDefaults.HostRestartFailedCode);
     }
 
     /// <summary>
@@ -191,6 +194,7 @@ public sealed class FurionSandboxHostControllerTests
         await Assert.That(body.FailureReason).IsEqualTo("boom");
         await Assert.That(body.HandoverCommitted).IsFalse()
             .Because("an immediate exception happens before handover");
+        await Assert.That(body.Code).IsEqualTo(FurionDefaults.HostRestartFailedCode);
         await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(1)
             .Because("one restart request must write exactly one audit entry");
     }

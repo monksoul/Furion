@@ -93,6 +93,7 @@ test('总览待处理里的诊断打开残留诊断对话框而不是插件详�
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText('待重启收尾', { exact: true })).toBeVisible();
   await expect(dialog.getByText('需重启宿主收尾，重启后才会真正回收。')).toBeVisible();
+  await expect(dialog.getByText('报告生成时间')).toBeVisible();
   await expect(page).toHaveURL(/\/overview\//);
 });
 

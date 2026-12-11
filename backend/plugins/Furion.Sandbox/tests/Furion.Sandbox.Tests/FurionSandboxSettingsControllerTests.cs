@@ -35,6 +35,8 @@ public sealed class FurionSandboxSettingsControllerTests
         await Assert.That(body.Entries).Count().IsEqualTo(2);
         await Assert.That(body.Entries[1].IsSecret).IsTrue();
         await Assert.That(body.Entries[1].Value).IsNull();
+        await Assert.That(body.Entries[0].IsOverridden).IsFalse();
+        await Assert.That(body.Entries[0].Origin).IsEqualTo("Memory");
     }
 
     /// <summary>

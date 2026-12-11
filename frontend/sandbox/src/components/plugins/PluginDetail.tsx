@@ -77,6 +77,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
           system: plugin.deployment.system,
           capabilities,
           isBusy: busy,
+          dependents: plugin.dependents ?? [],
         });
 
   useEffect(() => {
@@ -157,7 +158,11 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
       <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0}>
         <PluginAboutCard about={plugin.about} />
         <PluginDeploymentCard deployment={plugin.deployment} />
-        <PluginDependenciesCard dependencies={plugin.dependencies} nugetPackages={plugin.nugetPackages} />
+        <PluginDependenciesCard
+          dependencies={plugin.dependencies}
+          dependents={plugin.dependents ?? []}
+          nugetPackages={plugin.nugetPackages}
+        />
         <PluginSignatureCard signature={plugin.signature} licensing={plugin.licensing} locale={locale} />
       </Grid>
 

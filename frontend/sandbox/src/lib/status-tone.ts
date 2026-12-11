@@ -32,6 +32,14 @@ export function healthDotTone(status: string): DotTone {
   return 'neutral';
 }
 
+/** 作者信任状态到状态点语气 */
+export function pluginTrustDotTone(status: string): DotTone {
+  if (status === 'trusted') return 'success';
+  if (status === 'untrusted') return 'error';
+  if (status === 'unsigned') return 'warning';
+  return 'neutral';
+}
+
 /** 残留探针结果到状态点语气 */
 export function probeDotTone(status: string): DotTone {
   if (status === 'clean') return 'success';

@@ -182,9 +182,13 @@ const Furion.FurionDefaults.DeveloperPathsVariable = "FURION_DEVELOPER_PLUGINS" 
 const Furion.FurionDefaults.DiscoveryConfigurationSectionName = "Furion:Discovery" -> string!
 const Furion.FurionDefaults.DiscoveryDeclarationFailedCode = "discovery.declaration_failed" -> string!
 const Furion.FurionDefaults.DisplayNameClaimType = "furion:display_name" -> string!
+const Furion.FurionDefaults.MustChangePasswordClaimType = "furion:must_change_password" -> string!
 const Furion.FurionDefaults.EventsConfigurationSectionName = "Furion:Events" -> string!
 const Furion.FurionDefaults.FurionPolicyName = "Furion" -> string!
 const Furion.FurionDefaults.HostPipelineServiceForbiddenCode = "plugin.host_pipeline_service_forbidden" -> string!
+const Furion.FurionDefaults.HostRestartFailedCode = "host.restart_failed" -> string!
+const Furion.FurionDefaults.HostRestartHandoverCommittedCode = "host.restart_handover_committed" -> string!
+const Furion.FurionDefaults.HostRestartInProgressCode = "host.restart_in_progress" -> string!
 const Furion.FurionDefaults.LoggingConfigurationSectionName = "Logging" -> string!
 const Furion.FurionDefaults.ManifestFileName = "furion-plugin.json" -> string!
 static readonly Furion.FurionDefaults.MaxConfigurationKeyLength -> int
@@ -1316,6 +1320,8 @@ Furion.Web.Authentication.FurionCurrentUserResponse.Equals(Furion.Web.Authentica
 Furion.Web.Authentication.FurionCurrentUserResponse.FurionCurrentUserResponse(string? id, string? username, string? displayName, string? email, System.Collections.Generic.IReadOnlyList<string!>! roles) -> void
 Furion.Web.Authentication.FurionCurrentUserResponse.Id.get -> string?
 Furion.Web.Authentication.FurionCurrentUserResponse.Id.init -> void
+Furion.Web.Authentication.FurionCurrentUserResponse.MustChangePassword.get -> bool
+Furion.Web.Authentication.FurionCurrentUserResponse.MustChangePassword.init -> void
 Furion.Web.Authentication.FurionCurrentUserResponse.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Furion.Web.Authentication.FurionCurrentUserResponse.Roles.init -> void
 Furion.Web.Authentication.FurionCurrentUserResponse.Username.get -> string?

@@ -252,7 +252,10 @@ internal static class FurionAuthenticationEntry
             principal.FindFirstValue(ClaimTypes.Name),
             principal.GetDisplayName(),
             principal.FindFirstValue(ClaimTypes.Email),
-            [.. principal.FindAll(ClaimTypes.Role).Select(static claim => claim.Value)]), FurionJsonSerializer.PlatformOptions, context.RequestAborted).ConfigureAwait(false);
+            [.. principal.FindAll(ClaimTypes.Role).Select(static claim => claim.Value)])
+        {
+            MustChangePassword = principal.HasClaim(claim => claim.Type == FurionDefaults.MustChangePasswordClaimType)
+        }, FurionJsonSerializer.PlatformOptions, context.RequestAborted).ConfigureAwait(false);
     }
 
     /// <summary>

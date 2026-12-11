@@ -4,6 +4,7 @@ import {
   AuditEntryListSchema,
   BootstrapSchema,
   CleanupDeadLetterSchema,
+  CurrentUserSchema,
   DiscoverySchema,
   EventListSchema,
   HostHealthSchema,
@@ -15,6 +16,7 @@ import {
   PluginListSchema,
   PluginSlotSchema,
   PluginStateSchema,
+  PluginTrustStatusSchema,
   ResidueProbeSchema,
   ResidueSchema,
   RestartResultSchema,
@@ -24,12 +26,14 @@ import {
   TokenPairSchema,
   TrustedAuthorApproveRequestSchema,
   TrustedAuthorSchema,
+  WatchdogSchema,
 } from '@/lib/api/schemas';
 import {
   discoveryDeclarationKey,
   discoveryStatusKey,
   pluginSlotKey,
   pluginStateKey,
+  pluginTrustKey,
   residueStatusKey,
   restartReasonKey,
 } from '@/lib/enums';
@@ -312,6 +316,24 @@ describe('插件列表契约', () => {
     delete withoutPublicPath.publicPath;
     expect(PluginListSchema.safeParse({ items: [withoutPublicPath] }).success).toBe(false);
   });
+
+  it('列表行 dependents 可缺省，存在时保留依赖者标识', () => {
+    const row = {
+      pluginId: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      state: 'enabled',
+      source: 'installed',
+      slot: 'plugin',
+      system: false,
+      iconUrl: null,
+      publicPath: '/furion/demo',
+    };
+    const parsed = accepted(PluginListSchema, { items: [{ ...row, dependents: ['consumer'] }] });
+    expect(parsed.items[0]?.dependents).toEqual(['consumer']);
+    const legacy = accepted(PluginListSchema, { items: [row] });
+    expect(legacy.items[0]?.dependents).toBeUndefined();
+  });
 });
 
 describe('插件详情契约', () => {
@@ -344,6 +366,50 @@ describe('插件详情契约', () => {
     expect(parsed.documents).toBeNull();
     expect(parsed.futureSection).toEqual({ level: 3 });
   });
+
+  it('P1 详情字段可缺省：信任状态、安装时间、管理面契约、端点说明与依赖者', () => {
+    const payload = pluginDetailPayload() as Record<string, unknown>;
+    payload.identity = {
+      ...(payload.identity as Record<string, unknown>),
+      trustStatus: 'trusted',
+      installedAtUtc: '2026-11-28T00:00:00+08:00',
+    };
+    payload.deployment = {
+      ...(payload.deployment as Record<string, unknown>),
+      administrationContracts: ['Furion.Sandbox.Contracts.IPluginManagement'],
+    };
+    payload.endpoints = [
+      {
+        method: 'GET',
+        path: '/hello',
+        permission: null,
+        anonymous: false,
+        description: 'Greets the caller.',
+      },
+    ];
+    payload.dependents = ['consumer'];
+    const parsed = accepted(PluginDetailSchema, payload);
+    expect(parsed.identity.trustStatus).toBe('trusted');
+    expect(parsed.identity.installedAtUtc).toBe('2026-11-28T00:00:00+08:00');
+    expect(parsed.deployment.administrationContracts).toEqual(['Furion.Sandbox.Contracts.IPluginManagement']);
+    expect(parsed.endpoints[0]?.description).toBe('Greets the caller.');
+    expect(parsed.dependents).toEqual(['consumer']);
+
+    const legacy = accepted(PluginDetailSchema, pluginDetailPayload());
+    expect(legacy.identity.trustStatus).toBeUndefined();
+    expect(legacy.identity.installedAtUtc).toBeUndefined();
+    expect(legacy.deployment.administrationContracts).toBeUndefined();
+    expect(legacy.endpoints[0]?.description).toBeUndefined();
+    expect(legacy.dependents).toBeUndefined();
+  });
+
+  it('信任状态只接受 unsigned/trusted/untrusted/unknown 并映射文案键', () => {
+    for (const status of ['unsigned', 'trusted', 'untrusted', 'unknown']) {
+      expect(PluginTrustStatusSchema.safeParse(status).success).toBe(true);
+      expect(pluginTrustKey(status)).toBe('trustStatus' + status.charAt(0).toUpperCase() + status.slice(1));
+    }
+    expect(PluginTrustStatusSchema.safeParse('signed').success).toBe(false);
+  });
 });
 
 describe('诊断台账契约', () => {
@@ -351,6 +417,7 @@ describe('诊断台账契约', () => {
     const payload = {
       pluginId: 'demo',
       status: 'leak-suspected',
+      checkedAtUtc: '2026-11-28T00:00:00+08:00',
       staleBackup: true,
       leaks: [{ source: 'static-caches', retainedCount: 3, recommendation: 'Clear it.', detail: 'Demo.Cache (3)' }],
       probes: [{ source: 'static-caches', status: 'unknown' }],
@@ -358,11 +425,16 @@ describe('诊断台账契约', () => {
       deepDiagnosisHint: 'Run dotnet-dump.',
     };
     const parsed = accepted(ResidueSchema, payload);
+    expect(parsed.checkedAtUtc).toBe('2026-11-28T00:00:00+08:00');
     expect(parsed.staleBackup).toBe(true);
     expect(parsed.leaks[0]?.retainedCount).toBe(3);
     expect(parsed.probes[0]?.status).toBe('unknown');
     expect(parsed.suspectedCauses).toEqual(['Load context pinned.']);
     expect(parsed.deepDiagnosisHint).toBe('Run dotnet-dump.');
+
+    const legacy: Record<string, unknown> = { ...payload };
+    delete legacy.checkedAtUtc;
+    expect(accepted(ResidueSchema, legacy).checkedAtUtc).toBeUndefined();
   });
 
   it('残留状态覆盖 clean/no-load-context/restart-pending/leak-suspected，并兜底未知值', () => {
@@ -432,6 +504,14 @@ describe('受信作者与操作结果契约', () => {
     expect(failed.handoverCommitted).toBe(false);
     const legacy = accepted(RestartResultSchema, { restarted: true, failureReason: null });
     expect(legacy.handoverCommitted).toBeUndefined();
+    expect(legacy.code).toBeUndefined();
+    const coded = accepted(RestartResultSchema, {
+      restarted: false,
+      failureReason: 'already running',
+      handoverCommitted: false,
+      code: 'host.restart_in_progress',
+    });
+    expect(coded.code).toBe('host.restart_in_progress');
   });
 });
 
@@ -480,6 +560,7 @@ describe('观测与设置契约', () => {
   it('发现响应区分 summary 与最多 20 条的 items', () => {
     const discovery = accepted(DiscoverySchema, {
       summary: { total: 1, active: 1, superseded: 0, failed: 0, generatedAtUtc: '2026-11-28T00:00:00+08:00' },
+      plugins: ['demo', 'furion'],
       items: [
         {
           pluginId: 'demo',
@@ -496,6 +577,7 @@ describe('观测与设置契约', () => {
     });
     expect(discovery.summary.total).toBe(1);
     expect(discovery.items[0]?.failureCode).toBeNull();
+    expect(discovery.plugins).toEqual(['demo', 'furion']);
   });
 
   it('指标响应的三层计数都是数字', () => {
@@ -513,6 +595,24 @@ describe('观测与设置契约', () => {
       expect(SettingsSchema.safeParse({ entries: [], storage }).success).toBe(true);
     }
     expect(SettingsSchema.safeParse({ entries: [], storage: 'database' }).success).toBe(false);
+    const parsed = accepted(SettingsSchema, {
+      entries: [
+        {
+          key: 'Furion:PluginHost:InstallDirectory',
+          value: 'furion-plugins',
+          provider: 'JsonConfigurationProvider',
+          isSecret: false,
+          isOverridden: true,
+          origin: '/srv/furion/appsettings.json',
+        },
+        { key: 'Logging:LogLevel:Default', value: 'Information', provider: 'EnvironmentVariables', isSecret: false },
+      ],
+      storage: 'file',
+    });
+    expect(parsed.entries[0]?.isOverridden).toBe(true);
+    expect(parsed.entries[0]?.origin).toBe('/srv/furion/appsettings.json');
+    expect(parsed.entries[1]?.isOverridden).toBeUndefined();
+    expect(parsed.entries[1]?.origin).toBeUndefined();
     const write = accepted(SettingsWriteSchema, {
       key: 'Furion:RoutePrefix',
       changed: false,
@@ -520,6 +620,26 @@ describe('观测与设置契约', () => {
     });
     expect(write.changed).toBe(false);
     expect(write.note).toBe('The change is not persisted.');
+  });
+
+  it('当前用户响应的 mustChangePassword 可缺省，旧宿主继续回退令牌声明', () => {
+    const current = accepted(CurrentUserSchema, {
+      id: '1',
+      username: 'furion',
+      displayName: 'Administrator',
+      email: null,
+      roles: ['admin'],
+      mustChangePassword: true,
+    });
+    expect(current.mustChangePassword).toBe(true);
+    const legacy = accepted(CurrentUserSchema, {
+      id: '1',
+      username: 'furion',
+      displayName: 'Administrator',
+      email: null,
+      roles: ['admin'],
+    });
+    expect(legacy.mustChangePassword).toBeUndefined();
   });
 
   it('设置写入请求体的 value 只接受字符串或 null', () => {
@@ -532,12 +652,55 @@ describe('观测与设置契约', () => {
 
   it('宿主健康响应的检查项带毫秒耗时与可空描述', () => {
     const health = accepted(HostHealthSchema, {
+      instanceId: 'instance-1',
+      startedAtUtc: '2026-01-01T00:00:00Z',
       status: 'healthy',
       totalDurationMs: 12.5,
       checks: [{ name: 'self', status: 'healthy', durationMs: 1.5, description: null }],
     });
+    expect(health.instanceId).toBe('instance-1');
+    expect(health.startedAtUtc).toBe('2026-01-01T00:00:00Z');
     expect(health.checks[0]?.durationMs).toBe(1.5);
     expect(health.checks[0]?.description).toBeNull();
+
+    const legacy = accepted(HostHealthSchema, {
+      status: 'healthy',
+      totalDurationMs: 1,
+      checks: [],
+    });
+    expect(legacy.instanceId).toBeUndefined();
+    expect(legacy.startedAtUtc).toBeUndefined();
+  });
+
+  it('看门狗明细字段可缺省，旧宿主按空数组兼容', () => {
+    const parsed = accepted(WatchdogSchema, {
+      timeouts: [
+        {
+          pluginId: 'demo',
+          phase: 'activate',
+          timeoutMs: 1500,
+          elapsedMs: 2100,
+          disposition: 'canceled',
+          resourcesReleased: true,
+          timestampUtc: '2026-01-02T03:04:05Z',
+        },
+      ],
+      guards: [
+        {
+          pluginId: 'demo',
+          phase: 'activate',
+          scope: 'plugin:demo',
+          startedAtUtc: '2026-01-02T03:04:05Z',
+          deadlineUtc: '2026-01-02T03:04:07Z',
+        },
+      ],
+    });
+    expect(parsed.timeouts?.[0]?.elapsedMs).toBe(2100);
+    expect(parsed.guards?.[0]?.scope).toBe('plugin:demo');
+
+    const legacy = accepted(WatchdogSchema, {});
+    expect(legacy.timeouts).toBeUndefined();
+    expect(legacy.guards).toBeUndefined();
   });
 });
 

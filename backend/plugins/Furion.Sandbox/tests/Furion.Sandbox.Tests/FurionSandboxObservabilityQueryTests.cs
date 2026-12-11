@@ -2,9 +2,11 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Discovery;
 using Furion.Events;
 using Furion.Events.Records;
 using Furion.Hosting;
+using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Sandbox.Controllers;
 using Furion.Sandbox.Models;
@@ -238,5 +240,87 @@ public sealed class FurionSandboxObservabilityQueryTests
 
         /// <inheritdoc />
         public Task ProvisionLicenseAsync(string pluginId, string licenseDocument, CancellationToken cancellationToken = default) => throw new NotSupportedException("The stub does not provision licenses.");
+    }
+
+    /// <summary>
+    /// 验证发现响应返回可过滤的插件标识
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Discovery_ExposesFilterablePluginIds(CancellationToken cancellationToken)
+    {
+        var pluginRecord = new FurionPluginRecord
+        {
+            PluginId = "alpha",
+            Manifest = new FurionPluginManifest { Id = "alpha", Name = "Alpha", Version = "1.0.0" },
+            State = FurionPluginState.Enabled,
+            InstallPath = "/tmp/alpha",
+            InstalledAtUtc = DateTimeOffset.UnixEpoch
+        };
+        var store = new StubDiscoveryStore
+        {
+            Summary = new FurionDiscoverySummary(1, 1, 0, 0, DateTimeOffset.UnixEpoch),
+            Records =
+            [
+                new FurionDiscoveryRecord(
+                    "beta",
+                    "endpoint",
+                    "Demo.Contract",
+                    "Demo.Implementation",
+                    "Demo",
+                    FurionDiscoveryDeclarationKind.Attribute,
+                    FurionDiscoveryStatus.Active,
+                    null,
+                    DateTimeOffset.UnixEpoch)
+            ]
+        };
+        var controller = new ObservabilityController(
+            null!,
+            null!,
+            null!,
+            null!,
+            new StubPluginAdministration { RunningRecords = [pluginRecord] },
+            store);
+
+        var result = await controller.Discovery(null, cancellationToken);
+
+        var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxDiscoveryRow>())!;
+        await Assert.That(body.Plugins).Count().IsEqualTo(3);
+        await Assert.That(body.Plugins).Contains("alpha");
+        await Assert.That(body.Plugins).Contains("beta");
+        await Assert.That(body.Plugins).Contains(FurionDefaults.BrainId);
+    }
+
+    /// <summary>
+    /// 测试用发现记录存储
+    /// </summary>
+    private sealed class StubDiscoveryStore : IFurionDiscoveryStore
+    {
+        /// <summary>
+        /// 汇总结果
+        /// </summary>
+        public FurionDiscoverySummary Summary { get; init; } = new(0, 0, 0, 0, DateTimeOffset.UnixEpoch);
+
+        /// <summary>
+        /// 发现记录
+        /// </summary>
+        public IReadOnlyList<FurionDiscoveryRecord> Records { get; init; } = [];
+
+        /// <inheritdoc />
+        public Task WriteAsync(FurionDiscoveryRecord record, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        /// <inheritdoc />
+        public Task SupersedeAsync(string pluginId, string contractTypeName, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        /// <inheritdoc />
+        public Task RemoveAsync(string pluginId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        /// <inheritdoc />
+        public ValueTask<IReadOnlyList<FurionDiscoveryRecord>> QueryAsync(FurionDiscoveryQuery query, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Records);
+
+        /// <inheritdoc />
+        public ValueTask<FurionDiscoverySummary> SummarizeAsync(string? pluginId, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Summary);
     }
 }

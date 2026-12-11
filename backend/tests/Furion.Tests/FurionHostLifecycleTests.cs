@@ -71,6 +71,8 @@ public sealed class FurionHostLifecycleTests
 
         var second = await restarter.RestartAsync(cancellationToken);
         await Assert.That(second.Restarted).IsFalse();
+        await Assert.That(result.Code).IsEqualTo(FurionDefaults.HostRestartFailedCode);
+        await Assert.That(second.Code).IsEqualTo(FurionDefaults.HostRestartFailedCode);
     }
 
     /// <summary>
@@ -101,12 +103,14 @@ public sealed class FurionHostLifecycleTests
 
         await Assert.That(first.Restarted).IsFalse();
         await Assert.That(first.HandoverCommitted).IsTrue();
+        await Assert.That(first.Code).IsEqualTo(FurionDefaults.HostRestartHandoverCommittedCode);
         await Assert.That(launches).IsEqualTo(1);
 
         var second = await restarter.RestartAsync(cancellationToken);
 
         await Assert.That(second.Restarted).IsFalse();
         await Assert.That(second.HandoverCommitted).IsTrue();
+        await Assert.That(second.Code).IsEqualTo(FurionDefaults.HostRestartInProgressCode);
         await Assert.That(launches).IsEqualTo(1).Because("a committed handover must not allow a second launch");
         await Assert.That(second.FailureReason).Contains("already in progress");
     }
@@ -139,6 +143,7 @@ public sealed class FurionHostLifecycleTests
 
         await Assert.That(first.Restarted).IsFalse();
         await Assert.That(first.HandoverCommitted).IsTrue();
+        await Assert.That(first.Code).IsEqualTo(FurionDefaults.HostRestartHandoverCommittedCode);
         await Assert.That(first.FailureReason).Contains("handover committed");
         await Assert.That(launches).IsEqualTo(1);
 
@@ -146,6 +151,7 @@ public sealed class FurionHostLifecycleTests
 
         await Assert.That(second.Restarted).IsFalse();
         await Assert.That(second.HandoverCommitted).IsTrue();
+        await Assert.That(second.Code).IsEqualTo(FurionDefaults.HostRestartInProgressCode);
         await Assert.That(second.FailureReason).Contains("already in progress");
         await Assert.That(launches).IsEqualTo(1);
     }

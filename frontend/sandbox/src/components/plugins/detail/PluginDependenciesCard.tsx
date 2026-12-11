@@ -14,12 +14,14 @@ import type { PluginDetail } from '@/lib/api/schemas';
 export interface PluginDependenciesCardProps {
   /** 插件依赖 */
   dependencies: PluginDetail['dependencies'];
+  /** 依赖当前插件的插件标识 */
+  dependents: readonly string[];
   /** 随包 NuGet 依赖 */
   nugetPackages: PluginDetail['nugetPackages'];
 }
 
 /** 插件依赖与随包 NuGet 组件 */
-export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDependenciesCardProps) {
+export function PluginDependenciesCard({ dependencies, dependents, nugetPackages }: PluginDependenciesCardProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
 
@@ -40,6 +42,25 @@ export function PluginDependenciesCard({ dependencies, nugetPackages }: PluginDe
                 endContent={
                   <Text type="supporting" color="secondary">
                     {dependency.constraint}
+                  </Text>
+                }
+              />
+            ))}
+          </List>
+        )}
+        <Heading level={3}>{t('pluginDependents')}</Heading>
+        {dependents.length === 0 ? (
+          <Text type="supporting" color="secondary">
+            {t('noDependentsDescription')}
+          </Text>
+        ) : (
+          <List hasDividers density="compact">
+            {dependents.map((pluginId) => (
+              <ListItem
+                key={pluginId}
+                label={
+                  <Text type="code" maxLines={1}>
+                    {pluginId}
                   </Text>
                 }
               />

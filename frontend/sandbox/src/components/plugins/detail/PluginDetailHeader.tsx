@@ -14,10 +14,12 @@ import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
+import { formatDateTime } from '@/lib/format';
+import { pluginTrustKey } from '@/lib/enums';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
 import { usePluginSlotLabel } from '@/hooks/use-enum-label';
-import { pluginStateDotTone } from '@/lib/status-tone';
+import { pluginStateDotTone, pluginTrustDotTone } from '@/lib/status-tone';
 import { useSession } from '@/stores/session';
 import { ExternalText } from '@/components/common/ExternalText';
 import { PluginIcon } from '@/components/plugins/PluginRowItem';
@@ -104,6 +106,13 @@ export function PluginDetailHeader({
                 </Text>
                 <Text type="supporting" color="secondary">
                   {t('slot')}: {slotLabel(plugin.deployment.slot)}
+                </Text>
+                <StatusLabel
+                  label={t(pluginTrustKey(plugin.identity.trustStatus ?? 'unknown'))}
+                  tone={pluginTrustDotTone(plugin.identity.trustStatus ?? 'unknown')}
+                />
+                <Text type="supporting" color="secondary">
+                  {t('installedAt')}: {formatDateTime(plugin.identity.installedAtUtc, locale)}
                 </Text>
               </HStack>
             </VStack>

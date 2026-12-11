@@ -30,6 +30,7 @@ export const apiKeys = {
   logs: (level: string | null, search: string | null, page: number) =>
     withQuery('/observability/logs', { level, search, page: page > 1 ? page : null }),
   discovery: (plugin: string | null) => withQuery('/observability/discovery', { pluginId: plugin }),
+  watchdog: (plugin: string | null, limit: number) => withQuery('/observability/watchdog', { pluginId: plugin, limit }),
   settings: '/settings',
   /** 按节读取配置 */
   settingsFor: (section: string | null) => withQuery('/settings', { section }),

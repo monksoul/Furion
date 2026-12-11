@@ -12,6 +12,7 @@ import { EventsView } from '@/components/observe/EventsView';
 import { LogsView } from '@/components/observe/LogsView';
 import { DiscoveryView } from '@/components/observe/DiscoveryView';
 import { MetricsView } from '@/components/observe/MetricsView';
+import { WatchdogView } from '@/components/observe/WatchdogView';
 
 /** 观测工作区属性 */
 interface ObserveViewProps {
@@ -20,7 +21,7 @@ interface ObserveViewProps {
 }
 
 /** 观测视图白名单 */
-const VIEWS = ['events', 'logs', 'discovery', 'metrics'] as const;
+const VIEWS = ['events', 'logs', 'discovery', 'metrics', 'watchdog'] as const;
 
 /** 各视图的页头文案键 */
 const VIEW_DESCRIPTION_KEYS = {
@@ -28,6 +29,7 @@ const VIEW_DESCRIPTION_KEYS = {
   logs: 'logsDescription',
   discovery: 'discoveryDescription',
   metrics: 'metricsDescription',
+  watchdog: 'watchdogDescription',
 } as const;
 
 /** 观测工作区 */
@@ -52,6 +54,7 @@ export function ObserveView({ locale }: ObserveViewProps) {
                 { value: 'logs', label: t('logsView') },
                 { value: 'discovery', label: t('discoveryView') },
                 { value: 'metrics', label: t('metricsView') },
+                { value: 'watchdog', label: t('watchdogView') },
               ]}
             />
             {parsed.unknown ? (
@@ -66,6 +69,7 @@ export function ObserveView({ locale }: ObserveViewProps) {
         {view === 'logs' ? <LogsView locale={locale} /> : null}
         {view === 'discovery' ? <DiscoveryView locale={locale} /> : null}
         {view === 'metrics' ? <MetricsView locale={locale} /> : null}
+        {view === 'watchdog' ? <WatchdogView locale={locale} /> : null}
         {view === 'events' ? <EventsView locale={locale} /> : null}
       </PageLayout>
     </CapabilityGate>

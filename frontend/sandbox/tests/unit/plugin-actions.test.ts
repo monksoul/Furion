@@ -129,6 +129,14 @@ describe('插件动作可用性矩阵', () => {
       expect(matrix[action]).toEqual({ status: 'disabled', reason: 'busy' });
     }
   });
+
+  it('存在依赖者时只禁用重载并给出被依赖原因', () => {
+    const matrix = resolvePluginActions(context({ state: 'enabled', dependents: ['consumer'] }));
+    expect(matrix.reload).toEqual({ status: 'disabled', reason: 'dependents' });
+    expect(matrix.disable).toEqual({ status: 'available', reason: null });
+    expect(matrix.uninstall).toEqual({ status: 'available', reason: null });
+    expect(matrix.upgrade).toEqual({ status: 'available', reason: null });
+  });
 });
 
 describe('插件动作辅助函数', () => {
@@ -154,5 +162,6 @@ describe('插件动作辅助函数', () => {
     expect(pluginActionReasonKey('developer')).toBe('pluginActionReasonDeveloper');
     expect(pluginActionReasonKey('system-trust')).toBe('pluginActionReasonSystemTrust');
     expect(pluginActionReasonKey('state')).toBe('pluginActionReasonState');
+    expect(pluginActionReasonKey('dependents')).toBe('pluginActionReasonDependents');
   });
 });
