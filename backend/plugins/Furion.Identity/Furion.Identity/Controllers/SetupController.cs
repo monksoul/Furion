@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Identity.Models;
 using Furion.Identity.Security;
 using Furion.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -61,13 +62,4 @@ public sealed class SetupController(FurionIdentitySetupService setup) : Controll
         var result = await setup.InitializeAsync(request.Token, request.Username, request.DisplayName ?? string.Empty, request.Password, cancellationToken).ConfigureAwait(false);
         return new OkObjectResult(result);
     }
-
-    /// <summary>
-    /// 初始化请求
-    /// </summary>
-    /// <param name="Token">初始化令牌</param>
-    /// <param name="Username">管理员用户名</param>
-    /// <param name="DisplayName">管理员显示名，空时使用用户名</param>
-    /// <param name="Password">管理员口令</param>
-    public sealed record SetupInitializeRequest(string Token, string Username, string? DisplayName, string Password);
 }

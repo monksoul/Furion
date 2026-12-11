@@ -259,7 +259,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
             return file;
         }
 
-        var cacheKey = subpath + "|" + baseHref;
+        var cacheKey = pluginId + "/" + (file.PhysicalPath ?? file.Name) + "|" + baseHref;
         if (TryGetCached(cacheKey, file.LastModified, file.Length, out var cachedContent))
         {
             return new FurionHtmlFileInfo(file, cachedContent!);

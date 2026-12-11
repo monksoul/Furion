@@ -49,9 +49,10 @@ internal sealed class FurionFrozenOptions<T>(T value, IServiceProvider? services
     /// 拒绝宿主原生配置登记
     /// </summary>
     /// <exception cref="InvalidOperationException">存在原生配置登记时抛出</exception>
+    /// <exception cref="OptionsValidationException">宿主校验器拒绝冻结值时抛出</exception>
     private void EnsureNoNativeConfiguration()
     {
-        if (services is null || Interlocked.Exchange(ref _validated, 1) != 0)
+        if (services is null || Volatile.Read(ref _validated) != 0)
         {
             return;
         }
@@ -60,6 +61,23 @@ internal sealed class FurionFrozenOptions<T>(T value, IServiceProvider? services
         {
             throw new InvalidOperationException($"Option '{typeof(T).Name}' is frozen when AddFurion runs; a host Configure or PostConfigure registration for it would be silently ignored, so it is rejected. Pass overrides through AddFurion(configure) instead.");
         }
+
+        var failures = new List<string>();
+        foreach (var validator in services.GetServices<IValidateOptions<T>>())
+        {
+            var result = validator.Validate(Options.DefaultName, value);
+            if (result.Failed)
+            {
+                failures.AddRange(result.Failures);
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new OptionsValidationException(Options.DefaultName, typeof(T), failures);
+        }
+
+        Interlocked.Exchange(ref _validated, 1);
     }
 
     /// <summary>

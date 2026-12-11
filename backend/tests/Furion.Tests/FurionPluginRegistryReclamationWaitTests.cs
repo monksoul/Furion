@@ -204,4 +204,18 @@ public sealed class FurionPluginRegistryReclamationWaitTests
             }
         }
     }
+
+    /// <summary>
+    /// 验证文件锁超时不登记重启，只有装载上下文未回收才登记
+    /// </summary>
+    [Test]
+    public async Task RestartReasonForFileOutcome_TimeoutDoesNotRequireRestart()
+    {
+        await Assert.That(FurionPluginReclamationCoordinator.RestartReasonForFileOutcome(FurionReclamationOutcome.ContextNotReclaimed))
+            .IsEqualTo(FurionDefaults.PendingRestartReasonUnload);
+        await Assert.That(FurionPluginReclamationCoordinator.RestartReasonForFileOutcome(FurionReclamationOutcome.Timeout)).IsNull()
+            .Because("a file lock is retried by the periodic sweeper and does not need a host restart");
+        await Assert.That(FurionPluginReclamationCoordinator.RestartReasonForFileOutcome(FurionReclamationOutcome.NothingToRemove)).IsNull();
+        await Assert.That(FurionPluginReclamationCoordinator.RestartReasonForFileOutcome(FurionReclamationOutcome.Removed)).IsNull();
+    }
 }

@@ -192,6 +192,40 @@ public sealed class FurionPluginGateCoordinatorTests
     }
 
     /// <summary>
+    /// 验证暂停恢复超时后不再重复释放变更锁
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusive_WhenPauseResumeTimesOut_DoesNotReleaseGateTwice(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(NullLogger.Instance, changeGateWaitTimeout: TimeSpan.FromMilliseconds(300));
+        var semaphore = (SemaphoreSlim)typeof(FurionPluginGateCoordinator)
+            .GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(gate)!;
+
+        var first = await gate.RunExclusiveAsync(async () =>
+        {
+            var pause = await gate.PauseAsync(cancellationToken);
+            await semaphore.WaitAsync(cancellationToken);
+            try
+            {
+                await Assert.That(async () => await pause.DisposeAsync()).ThrowsExactly<FurionPluginOperationException>();
+            }
+            finally
+            {
+                _ = semaphore.Release();
+            }
+
+            return 1;
+        }, cancellationToken);
+
+        await Assert.That(first).IsEqualTo(1);
+        var second = await gate.RunExclusiveAsync(() => Task.FromResult(2), cancellationToken);
+        await Assert.That(second).IsEqualTo(2)
+            .Because("a timed-out resume must not leave an extra gate permit behind");
+    }
+
+    /// <summary>
     /// 验证未持有变更锁时不能暂停
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

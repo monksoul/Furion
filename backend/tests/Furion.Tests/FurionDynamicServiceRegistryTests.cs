@@ -163,9 +163,8 @@ public sealed class FurionDynamicServiceRegistryTests
     /// <remarks>
     /// 释放前句柄返回请求作用域的服务提供器，释放后返回空。
     /// </remarks>
-    /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Dispose_ClearsRequestHostProvider(CancellationToken cancellationToken)
+    public async Task Dispose_ClearsRequestHostProvider()
     {
         var hostServices = new ServiceCollection();
         var root = hostServices.BuildServiceProvider();
@@ -1132,6 +1131,7 @@ public sealed class FurionDynamicServiceRegistryTests
     /// <summary>
     /// 验证一万个插件各注册同名接口实现时解析互不串
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]

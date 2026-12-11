@@ -231,7 +231,7 @@ internal static partial class NewCommand
         var localVersion = local is null ? null : ParseTemplateVersion(local).ToString();
         if (IsTemplateVersionOlder(installed, localVersion))
         {
-            Console.Error.WriteLine("warning: the installed 'furion-plugin' template is older than the local package; reinstall it with 'dotnet new install <nupkg> --force'.");
+            CliOutput.WriteWarning("new.template_stale", "the installed 'furion-plugin' template is older than the local package; reinstall it with 'dotnet new install <nupkg> --force'.");
         }
     }
 

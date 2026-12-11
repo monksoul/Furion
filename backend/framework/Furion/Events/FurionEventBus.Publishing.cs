@@ -26,8 +26,9 @@ internal sealed partial class FurionEventBus
     /// <param name="propagateSubscriberCancellation">订阅方取消是否传播，默认假</param>
     /// <param name="concurrent">是否并行投递匹配的订阅者，默认真</param>
     /// <param name="orderingPartitionKey">有序投递分区键，无序发布为空，默认空</param>
+    /// <param name="orderingChain">调用链上已在投递的有序分区键，无序发布为空</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async Task PublishCoreAsync(Type eventType, object payload, string? targetPluginId, string? targetTenantId, string? publishTenantId, string? publisherPluginId, bool propagateSubscriberCancellation = false, bool concurrent = true, string? orderingPartitionKey = null, CancellationToken cancellationToken = default)
+    private async Task PublishCoreAsync(Type eventType, object payload, string? targetPluginId, string? targetTenantId, string? publishTenantId, string? publisherPluginId, bool propagateSubscriberCancellation = false, bool concurrent = true, string? orderingPartitionKey = null, IReadOnlySet<string>? orderingChain = null, CancellationToken cancellationToken = default)
     {
         EnsureSnapshots();
         var tenantId = targetTenantId ?? publishTenantId;
@@ -71,7 +72,7 @@ internal sealed partial class FurionEventBus
             var deliveries = new List<Task>(Math.Min(matchCount, limit));
             foreach (var subscription in matched ?? [])
             {
-                deliveries.Add(InvokeSafelyAsync(subscription, payload, propagateSubscriberCancellation, publisherPluginId, orderingPartitionKey, cancellationToken));
+                deliveries.Add(InvokeSafelyAsync(subscription, payload, propagateSubscriberCancellation, publisherPluginId, orderingPartitionKey, orderingChain, cancellationToken));
                 if (deliveries.Count >= limit)
                 {
                     await Task.WhenAll(deliveries);
@@ -89,7 +90,7 @@ internal sealed partial class FurionEventBus
 
         foreach (var subscription in matched ?? [])
         {
-            await InvokeSafelyAsync(subscription, payload, propagateSubscriberCancellation, publisherPluginId, orderingPartitionKey, cancellationToken);
+            await InvokeSafelyAsync(subscription, payload, propagateSubscriberCancellation, publisherPluginId, orderingPartitionKey, orderingChain, cancellationToken);
         }
     }
 
@@ -119,9 +120,10 @@ internal sealed partial class FurionEventBus
     /// <param name="propagateSubscriberCancellation">订阅方取消是否传播</param>
     /// <param name="publisherPluginId">发布方插件标识，失败记录的归属方</param>
     /// <param name="orderingPartitionKey">有序投递分区键，无序发布为空，默认空</param>
+    /// <param name="orderingChain">调用链上已在投递的有序分区键，无序发布为空</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <exception cref="OperationCanceledException">发布方取消，或订阅方取消需要传播时抛出</exception>
-    private async Task InvokeSafelyAsync(FurionEventSubscription subscription, object payload, bool propagateSubscriberCancellation, string? publisherPluginId, string? orderingPartitionKey = null, CancellationToken cancellationToken = default)
+    private async Task InvokeSafelyAsync(FurionEventSubscription subscription, object payload, bool propagateSubscriberCancellation, string? publisherPluginId, string? orderingPartitionKey = null, IReadOnlySet<string>? orderingChain = null, CancellationToken cancellationToken = default)
     {
         var owner = OwnerOf(subscription.PluginId);
         _ = _counters.TryGetValue(owner, out var counters);
@@ -155,15 +157,19 @@ internal sealed partial class FurionEventBus
         : async handlerToken =>
         {
             _publishDepth.Value = handlerDepth;
-            var previous = _currentOrderingPartition.Value;
-            _currentOrderingPartition.Value = orderingPartitionKey;
+            var previous = _currentOrderingPartitions.Value;
+            var current = orderingChain is null
+                ? new HashSet<string>(StringComparer.Ordinal)
+                : new HashSet<string>(orderingChain, StringComparer.Ordinal);
+            current.Add(orderingPartitionKey);
+            _currentOrderingPartitions.Value = current;
             try
             {
                 await subscription.Handler(payload, handlerToken).ConfigureAwait(false);
             }
             finally
             {
-                _currentOrderingPartition.Value = previous;
+                _currentOrderingPartitions.Value = previous;
             }
         };
         var outcome = await FurionPluginWatchdog.RunEventHandlerAsync(

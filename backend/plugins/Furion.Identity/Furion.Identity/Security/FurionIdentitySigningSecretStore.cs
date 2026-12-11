@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using System.Runtime.Versioning;
@@ -30,6 +32,26 @@ internal static class FurionIdentitySigningSecretStore
     /// 密钥最少字节数
     /// </summary>
     public const int MinimumSecretBytes = 32;
+
+    /// <summary>
+    /// 加密信封前缀
+    /// </summary>
+    private const string ProtectedPrefix = "v1:";
+
+    /// <summary>
+    /// 数据保护应用名
+    /// </summary>
+    private const string ProtectionApplicationName = "Furion.Identity.SigningSecret";
+
+    /// <summary>
+    /// 数据保护用途
+    /// </summary>
+    private const string ProtectionPurpose = "Furion.Identity.SigningSecret.v1";
+
+    /// <summary>
+    /// 数据保护密钥环目录名
+    /// </summary>
+    private const string KeyRingDirectoryName = "dp-keys";
 
     /// <summary>
     /// 读取密钥的共享冲突重试窗口，2 秒
@@ -68,7 +90,7 @@ internal static class FurionIdentitySigningSecretStore
         var path = Path.Combine(dataPath, FileName);
         if (File.Exists(path))
         {
-            var stored = ReadExisting(path);
+            var stored = ReadExisting(path, dataPath);
             logger?.LogDebug("Using the stored identity signing secret at {Path} for plugin {PluginId}.", path, pluginId);
             return stored;
         }
@@ -79,11 +101,11 @@ internal static class FurionIdentitySigningSecretStore
         {
             if (File.Exists(path))
             {
-                return ReadExisting(path);
+                return ReadExisting(path, dataPath);
             }
 
             secret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(MinimumSecretBytes));
-            effective = Persist(path, secret);
+            effective = Persist(path, dataPath, secret);
         }
         if (string.Equals(effective, secret, StringComparison.Ordinal))
         {
@@ -107,19 +129,38 @@ internal static class FurionIdentitySigningSecretStore
     /// 读取已存在的密钥文件
     /// </summary>
     /// <param name="path">文件路径</param>
+    /// <param name="dataPath">插件数据目录</param>
     /// <returns>密钥文本</returns>
     /// <exception cref="InvalidOperationException">密钥文件不可读或内容非法时抛出</exception>
-    private static string ReadExisting(string path)
+    private static string ReadExisting(string path, string dataPath)
     {
-        string secret;
+        string stored;
         try
         {
-            secret = ReadAllTextWithRetry(path).Trim();
+            stored = ReadAllTextWithRetry(path).Trim();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new InvalidOperationException(
                 $"The identity signing secret at {path} cannot be read; make it readable or delete it to regenerate.",
+                exception);
+        }
+
+        if (!stored.StartsWith(ProtectedPrefix, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"The identity signing secret at {path} is not in the protected envelope format; delete the file to regenerate it.");
+        }
+
+        string secret;
+        try
+        {
+            secret = Decrypt(dataPath, path, stored[ProtectedPrefix.Length..]);
+        }
+        catch (Exception exception) when (exception is CryptographicException or FormatException)
+        {
+            throw new InvalidOperationException(
+                $"The identity signing secret at {path} cannot be decrypted; delete the file to regenerate it.",
                 exception);
         }
 
@@ -131,6 +172,59 @@ internal static class FurionIdentitySigningSecretStore
         }
 
         return secret;
+    }
+
+    /// <summary>
+    /// 加密密钥文本
+    /// </summary>
+    /// <param name="dataPath">插件数据目录</param>
+    /// <param name="secret">密钥文本</param>
+    /// <returns>带前缀的加密信封</returns>
+    private static string Encrypt(string dataPath, string secret)
+    {
+        using var provider = CreateProtectionProvider(dataPath);
+        var protector = provider.GetRequiredService<IDataProtectionProvider>().CreateProtector(ProtectionPurpose);
+        return ProtectedPrefix + protector.Protect(secret);
+    }
+
+    /// <summary>
+    /// 解密密钥文本
+    /// </summary>
+    /// <param name="dataPath">插件数据目录</param>
+    /// <param name="path">密钥文件路径</param>
+    /// <param name="payload">加密信封内容</param>
+    /// <returns>密钥文本</returns>
+    /// <exception cref="CryptographicException">信封无法解开时抛出</exception>
+    private static string Decrypt(string dataPath, string path, string payload)
+    {
+        using var provider = CreateProtectionProvider(dataPath);
+        var protector = provider.GetRequiredService<IDataProtectionProvider>().CreateProtector(ProtectionPurpose);
+        try
+        {
+            return protector.Unprotect(payload);
+        }
+        catch (CryptographicException exception)
+        {
+            throw new CryptographicException($"The identity signing secret at {path} cannot be decrypted.", exception);
+        }
+    }
+
+    /// <summary>
+    /// 按插件数据目录创建数据保护提供器
+    /// </summary>
+    /// <param name="dataPath">插件数据目录</param>
+    /// <returns>数据保护提供器</returns>
+    private static ServiceProvider CreateProtectionProvider(string dataPath)
+    {
+        var keyRingDirectory = Path.Combine(dataPath, KeyRingDirectoryName);
+        _ = Directory.CreateDirectory(keyRingDirectory);
+        SensitiveFileAccess.EnsureRestrictedDirectory(keyRingDirectory);
+
+        var services = new ServiceCollection();
+        _ = services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(keyRingDirectory))
+            .SetApplicationName(ProtectionApplicationName);
+        return services.BuildServiceProvider();
     }
 
     /// <summary>
@@ -178,10 +272,11 @@ internal static class FurionIdentitySigningSecretStore
     /// 目标文件已存在时不覆盖，返回已落盘的密钥。
     /// </remarks>
     /// <param name="path">文件路径</param>
+    /// <param name="dataPath">插件数据目录</param>
     /// <param name="secret">本次生成的密钥</param>
     /// <returns>实际生效的密钥</returns>
     /// <exception cref="InvalidOperationException">无法写入、收紧权限或读取既有密钥时抛出</exception>
-    private static string Persist(string path, string secret)
+    private static string Persist(string path, string dataPath, string secret)
     {
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
@@ -196,7 +291,7 @@ internal static class FurionIdentitySigningSecretStore
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(stream))
             {
-                writer.Write(secret);
+                writer.Write(Encrypt(dataPath, secret));
                 writer.Flush();
                 stream.Flush(flushToDisk: true);
             }
@@ -210,14 +305,14 @@ internal static class FurionIdentitySigningSecretStore
             }
             catch (IOException) when (File.Exists(path))
             {
-                return ReadExisting(path);
+                return ReadExisting(path, dataPath);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
             if (File.Exists(path))
             {
-                return ReadExisting(path);
+                return ReadExisting(path, dataPath);
             }
 
             throw new InvalidOperationException(

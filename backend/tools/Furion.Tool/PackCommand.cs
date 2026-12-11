@@ -81,7 +81,7 @@ internal static class PackCommand
                     CliOutput.WriteResult($"Provided by the host or provider plugins and not bundled: {string.Join(", ", excluded)}");
                 }
 
-                CliOutput.WriteResult(result.Signed ? $"Signed (author public key fingerprint: {result.Fingerprint})" : "Unsigned (no author private key provided)");
+                CliOutput.WriteResult(result.Signed ? $"Signed (author public key fingerprint: {result.Fingerprint})" : "Unsigned (no author private key provided); a Strict-trust host rejects unsigned packages. Sign with --key-file <author.pem> --signer \"<Name> <mail>\" before installing, or set the host PackageTrustPolicy to Warn.");
                 if (result.Warnings is { Count: > 0 } warnings)
                 {
                     foreach (var warning in warnings)

@@ -408,7 +408,7 @@ public sealed class FurionUninstallResidueTests
     public async Task DeferredDeactivation_DoesNotRunCacheEvictionOutsideTheHost(CancellationToken cancellationToken)
     {
         var countingAnchor = new CountingCacheAnchor();
-        using var furionApp = TestHelpers.CreateApp(
+        var furionApp = TestHelpers.CreateApp(
             configure: options =>
             {
                 ConfigureShortTimeouts(options);
@@ -450,6 +450,9 @@ public sealed class FurionUninstallResidueTests
             }
 
             anchor = null;
+            await Assert.That(loadContext is not null && loadContext.IsAlive).IsTrue()
+                .Because("a deferred release keeps the runtime and its load context until the host stops");
+            furionApp.Dispose();
             if (loadContext is not null)
             {
                 await AssertCollectedAsync(loadContext);

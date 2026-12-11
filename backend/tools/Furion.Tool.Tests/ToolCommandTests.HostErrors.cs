@@ -63,7 +63,7 @@ public sealed partial class ToolCommandTests
 
         foreach (var code in codes)
         {
-            var (_, command) = PluginCommand.ResolveHostRejectionRemediation(code);
+            var (_, command) = PluginCommand.ResolveHostRejectionRemediation(code, "install");
             await Assert.That(command).IsNotNull();
             var parts = command!.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             await Assert.That(parts[0]).IsEqualTo("furion");
@@ -72,7 +72,7 @@ public sealed partial class ToolCommandTests
             await Assert.That(command).DoesNotContain("--id");
         }
 
-        var (_, fallback) = PluginCommand.ResolveHostRejectionRemediation("unknown.code");
+        var (_, fallback) = PluginCommand.ResolveHostRejectionRemediation("unknown.code", "install");
         await Assert.That(fallback).IsNull();
     }
 

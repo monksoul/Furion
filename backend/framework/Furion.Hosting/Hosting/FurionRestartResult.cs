@@ -13,4 +13,14 @@ namespace Furion.Hosting;
 /// </remarks>
 /// <param name="Restarted">是否已成功拉起新实例</param>
 /// <param name="FailureReason">拉起失败的原因，成功时为空</param>
-public sealed record FurionRestartResult(bool Restarted, string? FailureReason);
+public sealed record FurionRestartResult(bool Restarted, string? FailureReason)
+{
+    /// <summary>
+    /// 旧实例停机是否已提交
+    /// </summary>
+    /// <remarks>
+    /// 新实例报告准备信号后为真。
+    /// 为真且 <see cref="Restarted" /> 为假表示已交接但未确认就绪，调用方不得重试。
+    /// </remarks>
+    public bool HandoverCommitted { get; init; }
+}

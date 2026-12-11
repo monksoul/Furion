@@ -50,7 +50,9 @@ internal static partial class FurionPluginIds
         "integrity",
         "pending.json",
         "configuration.json",
-        ".furion-data.lock"
+        ".furion-data.lock",
+        "management-audit",
+        "dp-keys"
     };
 
     /// <summary>

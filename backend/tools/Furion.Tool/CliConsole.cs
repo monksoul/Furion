@@ -261,6 +261,25 @@ internal static class CliOutput
     }
 
     /// <summary>
+    /// 输出警告
+    /// </summary>
+    /// <remarks>
+    /// JSON 形态写结构化警告行，人类形态写一行文本。
+    /// </remarks>
+    /// <param name="code">稳定英文警告代码</param>
+    /// <param name="message">警告文本</param>
+    public static void WriteWarning(string code, string message)
+    {
+        if (CliAmbient.Globals.Json)
+        {
+            Console.Error.WriteLine(JsonSerializer.Serialize(new { warning = new { code, message } }, JsonOptions));
+            return;
+        }
+
+        Console.Error.WriteLine($"warning [{code}]: {message}");
+    }
+
+    /// <summary>
     /// 输出失败结果，人类与机器两种形态
     /// </summary>
     /// <remarks>

@@ -60,7 +60,7 @@ public sealed class FurionFileSystemPluginCatalogTests
         }
         finally
         {
-            Directory.Delete(directory, true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -83,7 +83,7 @@ public sealed class FurionFileSystemPluginCatalogTests
         }
         finally
         {
-            Directory.Delete(directory, true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -119,7 +119,7 @@ public sealed class FurionFileSystemPluginCatalogTests
         }
         finally
         {
-            Directory.Delete(directory, true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 

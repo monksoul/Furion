@@ -92,6 +92,53 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
+    /// 验证锁定期到期后失败计数清零，单次失败不会立即再次锁定
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task AuthenticateAsync_AfterLockoutExpires_SingleFailureDoesNotRelock(CancellationToken cancellationToken)
+    {
+        using var host = LoginSchemeHost.Create();
+        var user = host.AddUser("expired-lockout", "Passw0rd!");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            _ = await host.Users.AccessFailedAsync(user);
+        }
+
+        _ = await host.Users.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        var response = await host.Scheme.AuthenticateAsync(
+            host.CreateContext(),
+            new IdentityCredentials("expired-lockout", "Wrong1!Password"),
+            cancellationToken);
+
+        await Assert.That(response).IsNull();
+        await Assert.That(await host.Users.IsLockedOutAsync(user)).IsFalse().Because("an expired lockout must not relock after one failed password");
+        await Assert.That(await host.Users.GetAccessFailedCountAsync(user)).IsEqualTo(1).Because("the failed count must restart after the lockout window");
+        var outcomes = await host.RecentOutcomesAsync();
+        await Assert.That(outcomes[0]).IsEqualTo(FurionAuthAuditOutcome.Failed);
+    }
+
+    /// <summary>
+    /// 验证可替换的限流实现能决定锁定是否写审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task AuthenticateAsync_CustomThrottle_ControlsLockoutAudit(CancellationToken cancellationToken)
+    {
+        using var host = LoginSchemeHost.Create();
+        host.AddUser("locked", "Passw0rd!");
+        host.Throttle.Locked = true;
+        host.Throttle.AuditLockouts = false;
+
+        var response = await host.Scheme.AuthenticateAsync(host.CreateContext(), new IdentityCredentials("locked", "Passw0rd!"), cancellationToken);
+
+        await Assert.That(response).IsNull();
+        await Assert.That(await host.RecentOutcomesAsync()).IsEmpty()
+            .Because("a replaceable throttle implementation must decide whether a lockout is audited");
+    }
+
+    /// <summary>
     /// 验证限流锁定时拒绝并写锁定审计
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

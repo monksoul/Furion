@@ -48,7 +48,7 @@ public interface IFurionPluginIdentity
     /// <remarks>
     /// 普通插件为后端公开前缀加前端静态资源子路径，根前端槽与管理槽不加。
     /// </remarks>
-    string FrontendPrefix => string.IsNullOrEmpty(BasePath)
+    string FrontendPrefix => Mount is not FurionPluginMountSlot.Plugin || string.IsNullOrEmpty(BasePath)
         ? PublicPrefix
         : PublicPrefix.TrimEnd('/') + "/" + BasePath.Trim('/');
 

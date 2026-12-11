@@ -395,6 +395,6 @@ public sealed class FurionPackageIntegrityTests
         }
 
         /// <inheritdoc />
-        public void Dispose() => Directory.Delete(Environment.ContentRootPath, recursive: true);
+        public void Dispose() => TestHelpers.TryDeleteDirectory(Environment.ContentRootPath, wait: true);
     }
 }

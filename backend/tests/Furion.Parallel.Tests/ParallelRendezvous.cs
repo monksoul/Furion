@@ -8,25 +8,39 @@ namespace Furion.Parallel.Tests;
 /// 同测试类并行会合点
 /// </summary>
 /// <remarks>
-/// 同一个测试类内的两个用例各自到达后同时放行，任一方未并行执行就会在 10 秒后失败。
-/// 上限让并行度缺失变成明确失败而不是挂起。
+/// 两个用例各自到达后同时放行，任一方未并行执行会在 10 秒后失败。
 /// </remarks>
 internal static class ParallelRendezvous
 {
     /// <summary>
-    /// 双方到达后放行
+    /// 同测试类双方的锁
     /// </summary>
-    private static readonly TaskCompletionSource<bool> s_bothArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private static readonly Lock s_gate = new();
 
     /// <summary>
-    /// 已到达方数
+    /// 同测试类双方到达信号，复位后为空
+    /// </summary>
+    private static TaskCompletionSource<bool>? s_bothArrived;
+
+    /// <summary>
+    /// 同测试类已到达方数
     /// </summary>
     private static int s_arrived;
 
     /// <summary>
-    /// 跨测试类双方到达后放行
+    /// 同测试类本轮到达方数
     /// </summary>
-    private static readonly TaskCompletionSource<bool> s_crossClassBothArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private static int s_roundSize;
+
+    /// <summary>
+    /// 跨测试类双方的锁
+    /// </summary>
+    private static readonly Lock s_crossClassGate = new();
+
+    /// <summary>
+    /// 跨测试类双方到达信号，复位后为空
+    /// </summary>
+    private static TaskCompletionSource<bool>? s_crossClassBothArrived;
 
     /// <summary>
     /// 跨测试类已到达方数
@@ -34,38 +48,90 @@ internal static class ParallelRendezvous
     private static int s_crossClassArrived;
 
     /// <summary>
+    /// 跨测试类本轮到达方数
+    /// </summary>
+    private static int s_crossClassRoundSize;
+
+    /// <summary>
     /// 到达并等待另一测试类的一方
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>会合后已到达方数</returns>
+    /// <returns>本轮已到达方数</returns>
     /// <exception cref="TimeoutException">10 秒内另一测试类未到达时抛出</exception>
     internal static async Task<int> ArriveCrossClassAsync(CancellationToken cancellationToken)
     {
-        var arrived = Interlocked.Increment(ref s_crossClassArrived);
-        if (arrived >= 2)
+        TaskCompletionSource<bool> rendezvous;
+        lock (s_crossClassGate)
         {
-            s_crossClassBothArrived.TrySetResult(true);
+            s_crossClassBothArrived ??= CreateSignal();
+            rendezvous = s_crossClassBothArrived;
+            if (++s_crossClassArrived >= 2)
+            {
+                s_crossClassRoundSize = Volatile.Read(ref s_crossClassArrived);
+                rendezvous.TrySetResult(true);
+            }
         }
 
-        await s_crossClassBothArrived.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-        return Volatile.Read(ref s_crossClassArrived);
+        try
+        {
+            await rendezvous.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            return Volatile.Read(ref s_crossClassRoundSize);
+        }
+        finally
+        {
+            lock (s_crossClassGate)
+            {
+                if (--s_crossClassArrived == 0)
+                {
+                    s_crossClassRoundSize = 0;
+                    s_crossClassBothArrived = null;
+                }
+            }
+        }
     }
 
     /// <summary>
     /// 到达并等待另一方
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>会合后已到达方数</returns>
+    /// <returns>本轮已到达方数</returns>
     /// <exception cref="TimeoutException">10 秒内另一方未到达时抛出</exception>
     internal static async Task<int> ArriveAsync(CancellationToken cancellationToken)
     {
-        var arrived = Interlocked.Increment(ref s_arrived);
-        if (arrived >= 2)
+        TaskCompletionSource<bool> rendezvous;
+        lock (s_gate)
         {
-            s_bothArrived.TrySetResult(true);
+            s_bothArrived ??= CreateSignal();
+            rendezvous = s_bothArrived;
+            if (++s_arrived >= 2)
+            {
+                s_roundSize = Volatile.Read(ref s_arrived);
+                rendezvous.TrySetResult(true);
+            }
         }
 
-        await s_bothArrived.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
-        return Volatile.Read(ref s_arrived);
+        try
+        {
+            await rendezvous.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            return Volatile.Read(ref s_roundSize);
+        }
+        finally
+        {
+            lock (s_gate)
+            {
+                if (--s_arrived == 0)
+                {
+                    s_roundSize = 0;
+                    s_bothArrived = null;
+                }
+            }
+        }
     }
+
+    /// <summary>
+    /// 创建异步放行的到达信号
+    /// </summary>
+    /// <returns>新的到达信号</returns>
+    private static TaskCompletionSource<bool> CreateSignal() =>
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 }

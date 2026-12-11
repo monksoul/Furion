@@ -299,7 +299,7 @@ internal static partial class FurionResidueDumper
     /// <returns>插件标识，读不到时为空</returns>
     private static string? ReadPluginId(ClrObject loadContextObject)
     {
-        var field = loadContextObject.Type?.GetFieldByName("_pluginId");
+        var field = loadContextObject.Type?.GetFieldByName(LoadContextPluginIdFieldName);
         return field?.ReadString(loadContextObject.Address, interior: false);
     }
 }

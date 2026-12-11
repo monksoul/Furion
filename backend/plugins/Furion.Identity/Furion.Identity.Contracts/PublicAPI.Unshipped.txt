@@ -134,6 +134,7 @@ Furion.Identity.IFurionIdentityLoginThrottle
 Furion.Identity.IFurionIdentityLoginThrottle.IsLockedAsync(string! username, string? clientAddress, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Furion.Identity.IFurionIdentityLoginThrottle.RecordFailureAsync(string! username, string? clientAddress, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Furion.Identity.IFurionIdentityLoginThrottle.ResetAsync(string! username, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Furion.Identity.IFurionIdentityLoginThrottle.ShouldAuditLockout(string! username, string? clientAddress) -> bool
 Furion.Identity.IFurionRoleStore
 Furion.Identity.IFurionRoleStore.AssignRolesAsync(int userId, string! tenantId, System.Collections.Generic.IReadOnlyList<string!>! roles, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Furion.Identity.IFurionRoleStore.GetPermissionsAsync(int userId, string! tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
@@ -155,3 +156,5 @@ override Furion.Identity.FurionIdentityPage<T>.GetHashCode() -> int
 override Furion.Identity.FurionIdentityPage<T>.ToString() -> string!
 static Furion.Identity.FurionIdentityPage<T>.operator !=(Furion.Identity.FurionIdentityPage<T>? left, Furion.Identity.FurionIdentityPage<T>? right) -> bool
 static Furion.Identity.FurionIdentityPage<T>.operator ==(Furion.Identity.FurionIdentityPage<T>? left, Furion.Identity.FurionIdentityPage<T>? right) -> bool
+Furion.Identity.IFurionExternalLoginLookup
+Furion.Identity.IFurionExternalLoginLookup.FindUserAsync(string! providerId, string! externalKey, string? tenantId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int?>!

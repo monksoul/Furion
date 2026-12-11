@@ -367,6 +367,26 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
     }
 
     /// <summary>
+    /// 验证无清单孤儿目录被观测计数且不删除
+    /// </summary>
+    [Test]
+    public async Task SweepOrphanInstalls_DirectoryWithoutManifest_CountsUnmanifested()
+    {
+        var storage = CreateStorage();
+        var root = Path.Combine(_tempDirectory, "furion-plugins");
+        var orphan = Path.Combine(root, "ghost");
+        Directory.CreateDirectory(orphan);
+        await File.WriteAllTextAsync(Path.Combine(orphan, "demo.dll"), "x");
+
+        var sweep = storage.SweepOrphanInstalls(new HashSet<string>(StringComparer.Ordinal));
+
+        await Assert.That(sweep.Unmanifested).IsEqualTo(1)
+            .Because("a plugin directory without a manifest must be reported so operators can see it");
+        await Assert.That(Directory.Exists(orphan)).IsTrue();
+        await Assert.That(sweep.Skipped).IsEqualTo(1);
+    }
+
+    /// <summary>
     /// 验证删除失败的备份目录留待下次清扫
     /// </summary>
     [Test]

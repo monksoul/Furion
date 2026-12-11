@@ -104,6 +104,8 @@ Furion.Hosting.FurionRestartResult.Equals(Furion.Hosting.FurionRestartResult? ot
 Furion.Hosting.FurionRestartResult.FailureReason.get -> string?
 Furion.Hosting.FurionRestartResult.FailureReason.init -> void
 Furion.Hosting.FurionRestartResult.FurionRestartResult(bool Restarted, string? FailureReason) -> void
+Furion.Hosting.FurionRestartResult.HandoverCommitted.get -> bool
+Furion.Hosting.FurionRestartResult.HandoverCommitted.init -> void
 Furion.Hosting.FurionRestartResult.Restarted.get -> bool
 Furion.Hosting.FurionRestartResult.Restarted.init -> void
 Furion.Hosting.FurionUninstallOptions

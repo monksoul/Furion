@@ -19,6 +19,23 @@ namespace Furion.Tests;
 public sealed class FurionConfigurationExtensionsTests
 {
     /// <summary>
+    /// 验证未覆盖机密节替换的实现不会被默认实现先写明文
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ReplaceSectionWithSecrets_ImplementationWithoutAtomicOverride_ThrowsNotSupported(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var writer = new ThrowingConfigurationWriter();
+        var values = new Dictionary<string, string?> { ["apiKey"] = "secret-value" };
+
+        var exception = (await Assert.That(() => ((IFurionConfigurationWriter)writer).ReplaceSectionWithSecretsAsync(null, values, ["apiKey"])).ThrowsExactly<NotSupportedException>())!;
+
+        await Assert.That(exception.Message).Contains("ReplaceSectionWithSecretsAsync");
+        await Assert.That(writer.Invoked).IsFalse().Because("the fallback must not write the section before rejecting the call");
+    }
+
+    /// <summary>
     /// 验证配置构建器为空时拒绝挂载
     /// </summary>
     [Test]

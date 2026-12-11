@@ -14,4 +14,5 @@ namespace Furion.Plugins.Storage;
 /// <param name="Swept">已删除的目录数</param>
 /// <param name="Skipped">删除失败或跳过的目录数</param>
 /// <param name="Preserved">为崩溃恢复保留的备份目录数，默认 0</param>
-internal readonly record struct FurionStorageSweepResult(int Swept, int Skipped, int Preserved = 0);
+/// <param name="Unmanifested">缺少清单而未清理的孤儿目录数，默认 0</param>
+internal readonly record struct FurionStorageSweepResult(int Swept, int Skipped, int Preserved = 0, int Unmanifested = 0);

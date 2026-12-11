@@ -31,6 +31,7 @@ public sealed class FurionIdentityStoreRegistrationTests
 
         await Assert.That(services.DescriptorLifetime(typeof(IFurionRoleStore))).IsEqualTo(ServiceLifetime.Scoped);
         await Assert.That(services.DescriptorLifetime(typeof(IFurionExternalLoginStore))).IsEqualTo(ServiceLifetime.Scoped);
+        await Assert.That(services.DescriptorLifetime(typeof(IFurionExternalLoginLookup))).IsEqualTo(ServiceLifetime.Scoped);
         await Assert.That(services.DescriptorLifetime(typeof(IFurionTenantMembershipStore))).IsEqualTo(ServiceLifetime.Scoped);
         await Assert.That(services.DescriptorLifetime(typeof(FurionIdentityUserReader))).IsEqualTo(ServiceLifetime.Scoped);
         await Assert.That(services.DescriptorLifetime(typeof(FurionIdentityAccountService))).IsEqualTo(ServiceLifetime.Scoped);
@@ -53,6 +54,7 @@ public sealed class FurionIdentityStoreRegistrationTests
         using var scope = provider.CreateScope();
         await Assert.That(scope.ServiceProvider.GetService<IFurionRoleStore>()).IsNotNull();
         await Assert.That(scope.ServiceProvider.GetService<IFurionExternalLoginStore>()).IsNotNull();
+        await Assert.That(scope.ServiceProvider.GetService<IFurionExternalLoginLookup>()).IsNotNull();
         await Assert.That(scope.ServiceProvider.GetService<IFurionTenantMembershipStore>()).IsNotNull();
         await Assert.That(scope.ServiceProvider.GetService<FurionIdentityUserReader>()).IsNotNull();
         await Assert.That(scope.ServiceProvider.GetService<FurionIdentityAccountService>()).IsNotNull();
@@ -122,14 +124,14 @@ public sealed class FurionIdentityStoreRegistrationTests
     }
 
     /// <summary>
-    /// 验证用户管理器经原生用户角色存储增删角色
+    /// 验证原生用户管理器不提供角色写入面
     /// </summary>
     /// <remarks>
-    /// 用户角色关联落在用户角色关联表，读写都走原生契约。
+    /// 角色写入只走 <see cref="IFurionUserDirectoryAdministration" />，保证撤销、租户与最后管理员规则生效。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task UserManager_AddsAndRemovesRoleThroughAdapter(CancellationToken cancellationToken)
+    public async Task UserManager_RoleMutation_IsUnsupported(CancellationToken cancellationToken)
     {
         var services = BuildServices();
         services.AddLogging();
@@ -147,27 +149,20 @@ public sealed class FurionIdentityStoreRegistrationTests
         await users.CreateAsync(user);
         await roles.CreateAsync(new FurionIdentityRole { Name = "Ops" });
 
-        await users.AddToRoleAsync(user, "Ops");
-        var names = await users.GetRolesAsync(user);
-        var inRole = await users.IsInRoleAsync(user, "Ops");
-        await users.RemoveFromRoleAsync(user, "Ops");
-        var after = await users.GetRolesAsync(user);
-
-        await Assert.That(names).Contains("Ops");
-        await Assert.That(inRole).IsTrue();
-        await Assert.That(after).IsEmpty();
+        await Assert.That(() => users.AddToRoleAsync(user, "Ops")).ThrowsExactly<NotSupportedException>()
+            .Because("role writes must go through IFurionUserDirectoryAdministration so revocation and tenant rules apply");
     }
 
     /// <summary>
-    /// 验证管理面角色存储能读到经用户管理器写入的分配
+    /// 验证管理面分配角色后角色存储可见
     /// </summary>
     /// <remarks>
     /// 角色分配集中在一张关联表。
-    /// 原生 Identity 写入的行必须对租户感知的管理面可见。
+    /// 管理面写面写入的行必须对租户感知的读面可见。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task RoleStore_SeesRolesAssignedThroughUserManager(CancellationToken cancellationToken)
+    public async Task RoleStore_SeesRolesAssignedThroughAdministration(CancellationToken cancellationToken)
     {
         var services = BuildServices();
         services.AddLogging();
@@ -181,13 +176,15 @@ public sealed class FurionIdentityStoreRegistrationTests
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<FurionIdentityUser>>();
         var roles = scope.ServiceProvider.GetRequiredService<RoleManager<FurionIdentityRole>>();
+        var administration = new FurionUserDirectory(factory);
         var roleStore = scope.ServiceProvider.GetRequiredService<IFurionRoleStore>();
-        var user = new FurionIdentityUser { Username = "parity-user", DisplayName = "Parity User", TenantId = "t1" };
+        var user = new FurionIdentityUser { Username = "parity-user", DisplayName = "Parity User" };
         await users.CreateAsync(user);
-        await roles.CreateAsync(new FurionIdentityRole { Name = "Auditor" });
-        await users.AddToRoleAsync(user, "Auditor");
+        var role = new FurionIdentityRole { Name = "Auditor" };
+        await roles.CreateAsync(role);
 
-        var names = await roleStore.GetRolesAsync(user.Id, "t1", cancellationToken);
+        _ = await administration.AssignUserRolesAsync(user.Id, string.Empty, [role.Id], cancellationToken);
+        var names = await roleStore.GetRolesAsync(user.Id, string.Empty, cancellationToken);
 
         await Assert.That(names).Contains("Auditor");
     }

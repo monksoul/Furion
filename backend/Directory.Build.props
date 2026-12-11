@@ -14,7 +14,7 @@
     <NuGetAudit Condition="'$(NuGetAudit)' == ''">true</NuGetAudit>
     <NeutralLanguage>zh-CN</NeutralLanguage>
     <SatelliteResourceLanguages>zh-Hans;zh-CN;en</SatelliteResourceLanguages>
-    <Version>6.0.0-preview.12</Version>
+    <Version>6.0.0-preview.13</Version>
     <AssemblyVersion>6.0.0.0</AssemblyVersion>
     <FileVersion>6.0.0.0</FileVersion>
     <Company>百签科技（广东）有限公司</Company>
@@ -27,7 +27,7 @@
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageTags>Furion;plugin;plugins;ASP.NET;AspNetCore;minimal-api;extensible;brain;runtime</PackageTags>
-    <PackageOutputPath>$(MSBuildThisFileDirectory)../nupkgs</PackageOutputPath>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)artifacts/nupkgs</PackageOutputPath>
   </PropertyGroup>
 
 </Project>

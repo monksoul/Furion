@@ -58,7 +58,7 @@ public sealed class FurionExternalLoginStateProtectorTests
         {
             if (Directory.Exists(directory))
             {
-                Directory.Delete(directory, recursive: true);
+                TestHelpers.TryDeleteDirectory(directory, wait: true);
             }
         }
     }

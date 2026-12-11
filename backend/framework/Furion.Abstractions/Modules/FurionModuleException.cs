@@ -107,7 +107,7 @@ public sealed class FurionModuleException : FurionException
     /// <param name="moduleName">模块类型全名</param>
     /// <param name="reason">冲突原因</param>
     /// <returns>模块异常</returns>
-    public static FurionModuleException Conflict(string moduleName, string reason) => new(ConflictCode, $"Module '{moduleName}' ordering declaration conflicts with the platform gate order: {reason}");
+    public static FurionModuleException Conflict(string moduleName, string reason) => new(ConflictCode, $"Module '{moduleName}' conflicts with the platform boundary: {reason}");
 
     /// <summary>
     /// 模块缺少公共无参构造器

@@ -1151,7 +1151,7 @@ public sealed class FurionDeveloperPluginResolverTests : IDisposable
     {
         if (Directory.Exists(path))
         {
-            Directory.Delete(path, recursive: true);
+            TestHelpers.TryDeleteDirectory(path, wait: true);
         }
     }
 

@@ -24,10 +24,7 @@ public sealed class FurionContractEnumTests
     /// <remarks>
     /// 这些成员是登记过的例外。
     /// </remarks>
-    private static readonly string[] s_exemptEnums =
-    [
-        "Furion.Plugins.Packaging.FurionPackageTrustPolicy (no zero member)"
-    ];
+    private static readonly string[] s_exemptEnums = [];
 
     /// <summary>
     /// 验证公开枚举零值成员是 Unknown 且例外与登记表一致

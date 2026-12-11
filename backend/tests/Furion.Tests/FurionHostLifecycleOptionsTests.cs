@@ -104,9 +104,9 @@ public sealed class FurionHostLifecycleOptionsTests
         var options = new FurionHostLifecycleOptions();
         options.Validate();
 
-        await Assert.That(() => options.LaunchTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
-        await Assert.That(() => options.PreparedTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
-        await Assert.That(() => options.ReadinessTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
-        await Assert.That(() => options.ShutdownWaitTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => options.LaunchTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<NotSupportedException>();
+        await Assert.That(() => options.PreparedTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<NotSupportedException>();
+        await Assert.That(() => options.ReadinessTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<NotSupportedException>();
+        await Assert.That(() => options.ShutdownWaitTimeout = TimeSpan.FromSeconds(1)).ThrowsExactly<NotSupportedException>();
     }
 }

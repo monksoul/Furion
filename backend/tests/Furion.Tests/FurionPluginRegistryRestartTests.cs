@@ -235,7 +235,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -283,7 +283,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -309,7 +309,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -343,7 +343,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -375,7 +375,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -403,7 +403,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -428,7 +428,7 @@ public sealed class FurionPluginRegistryRestartTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -578,7 +578,7 @@ public sealed class FurionPluginRegistryRestartTests
         {
             try
             {
-                Directory.Delete(directory, recursive: true);
+                TestHelpers.TryDeleteDirectory(directory, wait: true);
             }
             catch (IOException)
             {

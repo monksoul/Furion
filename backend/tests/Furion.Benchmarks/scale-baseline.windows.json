@@ -1,32 +1,32 @@
 {
-  "CapturedAt": "2026-12-07",
-  "Source": "Microsoft Windows 10.0.26300 X64/X64, .NET 11.0.0, 16 CPU",
+  "CapturedAt": "2026-12-10",
+  "Source": "Microsoft Windows 10.0.26300 X64/X64, .NET 11.0.1, 16 CPU",
   "ToleranceFactor": 3,
   "Scenarios": {
     "event-bus": {
-      "ElapsedSeconds": 1.3205724,
-      "OperationsPerSecond": 22717.42162716713,
-      "AllocatedBytes": 67376912,
-      "ResidentBytes": 3248432,
+      "ElapsedSeconds": 1.6674092,
+      "OperationsPerSecond": 17991.984211194227,
+      "AllocatedBytes": 76744416,
+      "ResidentBytes": 3243616,
       "Gen2": 0
     },
     "request-tracker": {
-      "ElapsedSeconds": 0.1115383,
-      "OperationsPerSecond": 896553.0225940327,
+      "ElapsedSeconds": 0.0962283,
+      "OperationsPerSecond": 1039195.3302718638,
       "AllocatedBytes": 25323896,
       "ResidentBytes": 280,
       "Gen2": 0
     },
     "event-concurrency-latency": {
-      "ElapsedSeconds": 0.3466348,
-      "OperationsPerSecond": 57697.61143428184,
-      "AllocatedBytes": 295394400,
-      "ResidentBytes": 3884032,
-      "Gen2": 3,
-      "P99Ms": 1.998
+      "ElapsedSeconds": 0.2518437,
+      "OperationsPerSecond": 79414.33516105426,
+      "AllocatedBytes": 299308720,
+      "ResidentBytes": 3882656,
+      "Gen2": 4,
+      "P99Ms": 1.6106
     },
     "idle-cpu": {
-      "ElapsedSeconds": 1.1199016,
+      "ElapsedSeconds": 1.1263435,
       "OperationsPerSecond": 0,
       "AllocatedBytes": 4376,
       "ResidentBytes": 320,
@@ -34,19 +34,19 @@
       "CpuPercent": 0
     },
     "alc-recycling": {
-      "ElapsedSeconds": 0.3093134,
-      "OperationsPerSecond": 32.329669519652235,
-      "AllocatedBytes": 64920,
+      "ElapsedSeconds": 0.4349021,
+      "OperationsPerSecond": 22.993680646747855,
+      "AllocatedBytes": 65544,
       "ResidentBytes": 0,
       "Gen2": 50
     },
     "fault-injection-tail": {
-      "ElapsedSeconds": 10.454161,
-      "OperationsPerSecond": 331461.60653160024,
-      "AllocatedBytes": 26246016360,
-      "ResidentBytes": 27813736,
+      "ElapsedSeconds": 10.4446114,
+      "OperationsPerSecond": 331566.85944294685,
+      "AllocatedBytes": 26538130424,
+      "ResidentBytes": 27765880,
       "Gen2": 2,
-      "P99Ms": 0.0212
+      "P99Ms": 0.0211
     }
   }
 }

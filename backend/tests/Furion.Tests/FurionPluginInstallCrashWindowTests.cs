@@ -52,6 +52,45 @@ public sealed class FurionPluginInstallCrashWindowTests
     }
 
     /// <summary>
+    /// 验证记录已删而升级操作已登记时启动恢复旧版本
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task UpgradeCrashAfterRecordDeleteBeforeOperation_RestoresPreviousVersion(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        var environment = new TestHelpers.FakeEnvironment(context.TempDirectory);
+        const string pluginId = "crash-upgrade-restore";
+        var installPath = context.Storage.GetInstallPath(pluginId);
+        Directory.CreateDirectory(installPath);
+        var installed = new FurionPluginManifest
+        {
+            Id = pluginId,
+            Name = pluginId,
+            Version = "1.0.0",
+            Entry = pluginId + ".dll"
+        };
+        File.WriteAllText(Path.Combine(installPath, FurionDefaults.ManifestFileName), JsonSerializer.Serialize(installed));
+        File.WriteAllText(Path.Combine(installPath, pluginId + ".dll"), "old-entry");
+        await FurionPackageIntegrity.WriteFromDirectoryAsync(installPath, pluginId, context.Options, environment, cancellationToken);
+        await context.Store.SaveAsync(CreateRecord(pluginId, "1.0.0") with { InstallPath = installPath }, cancellationToken);
+
+        var backupId = context.Storage.Backup(pluginId);
+        await Assert.That(backupId).IsNotNull();
+        context.Ledger.RegisterOperation(pluginId, "upgrade", "2.0.0", backupId);
+        await context.Store.DeleteAsync(pluginId, cancellationToken);
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        var record = (await context.Store.LoadAsync(cancellationToken)).SingleOrDefault(candidate => candidate.PluginId == pluginId);
+        await Assert.That(record).IsNotNull()
+            .Because("an upgrade operation registered before the record was deleted must let startup restore the previous version");
+        await Assert.That(record!.Manifest.Version).IsEqualTo("1.0.0");
+        await Assert.That(Directory.Exists(installPath)).IsTrue();
+        await Assert.That(context.Ledger.GetRestarts()).Contains(restart => restart.PluginId == pluginId && restart.Reason == FurionDefaults.PendingRestartReasonUpgrade);
+    }
+
+    /// <summary>
     /// 验证记录缺失时保留升级备份
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

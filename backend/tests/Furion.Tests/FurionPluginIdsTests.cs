@@ -63,6 +63,18 @@ public sealed class FurionPluginIdsTests
         await Assert.That(FurionPluginIds.IsValid(pluginId)).IsFalse().Because("a Windows reserved device name cannot be used as an install directory name");
 
     /// <summary>
+    /// 验证大脑账本占用的数据目录名被识别为保留名
+    /// </summary>
+    /// <param name="name">数据目录名</param>
+    [Test]
+    [Arguments("records")]
+    [Arguments("management-audit")]
+    [Arguments("dp-keys")]
+    public async Task IsReservedDataDirectoryName_BrainOwnedDataDirectories_ReturnsTrue(string name) =>
+        await Assert.That(FurionPluginIds.IsReservedDataDirectoryName(name)).IsTrue()
+            .Because("the brain ledger owns these data directories and a plugin id must not collide with them");
+
+    /// <summary>
     /// 验证最大长度标识合法，超长一个字符非法
     /// </summary>
     [Test]

@@ -10,9 +10,15 @@ namespace Furion.Plugins.Packaging;
 /// <remarks>
 /// 决定未签名或不受信作者的包能否安装，宿主默认取 <c>Strict</c>。
 /// <c>Strict</c> 与 <c>Warn</c> 以外的取值会被拒绝。
+/// <c>Unknown</c> 表示未设置，校验阶段拒绝。
 /// </remarks>
 public enum FurionPackageTrustPolicy
 {
+    /// <summary>
+    /// 未设置，校验拒绝
+    /// </summary>
+    Unknown = 0,
+
     /// <summary>
     /// 拒绝未签名或不受信作者的包
     /// </summary>

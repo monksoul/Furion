@@ -27,6 +27,11 @@ internal static partial class FurionResidueDumper
     public const string LoadContextTypeName = "Furion.Plugins.Loading.FurionPluginLoadContext";
 
     /// <summary>
+    /// 装载上下文里归属插件标识的字段名
+    /// </summary>
+    public const string LoadContextPluginIdFieldName = "_pluginId";
+
+    /// <summary>
     /// 单次分析遍历对象图的上限
     /// </summary>
     private const long MaxVisitedObjects = 2_000_000;
@@ -500,8 +505,7 @@ internal static partial class FurionResidueDumper
 
         if (targets.Count == 0)
         {
-            return new FurionResidueFinding(FurionResidueVerdict.Clean, dumpPath, 0,
-                managementReport: managementReport);
+            return ClassifyNoLiveContexts(dumpPath, managementReport, pluginId);
         }
 
         if (pluginId is null)
@@ -523,6 +527,31 @@ internal static partial class FurionResidueDumper
                 "Live plugin load contexts were found but no GC root chain could be resolved within the traversal limit.")
             : new FurionResidueFinding(FurionResidueVerdict.LiveContexts, dumpPath, targets.Count, chains, causes,
                 managementReport);
+    }
+
+    /// <summary>
+    /// 没有存活装载上下文时的判定
+    /// </summary>
+    /// <remarks>
+    /// 转储里看不到目标插件不代表插件从未装载过，无法据此证明零残留。
+    /// </remarks>
+    /// <param name="dumpPath">全量转储路径</param>
+    /// <param name="managementReport">管理面残留报告原文</param>
+    /// <param name="pluginId">目标插件标识，为空时统计全部装载上下文</param>
+    /// <returns>不判定为零残留，返回无法归因</returns>
+    /// <exception cref="ArgumentNullException">dumpPath 为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">dumpPath 为空或只含空白时抛出</exception>
+    public static FurionResidueFinding ClassifyNoLiveContexts(string dumpPath, string? managementReport = null, string? pluginId = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dumpPath);
+        return new FurionResidueFinding(
+            FurionResidueVerdict.Inconclusive,
+            dumpPath,
+            0,
+            managementReport: managementReport,
+            failureReason: pluginId is null
+                ? "The dump contains no live plugin load context, but a dump without a target plugin id cannot prove that no plugin was ever loaded and unloaded; pass --plugin-id or use the management residue report."
+                : $"The dump contains no live load context of plugin '{pluginId}', but absence in one dump cannot prove the plugin was never loaded and unloaded; verify with a dump taken after activation and deactivation.");
     }
 
     /// <summary>

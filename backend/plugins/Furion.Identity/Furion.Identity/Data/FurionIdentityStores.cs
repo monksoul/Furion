@@ -15,7 +15,7 @@ namespace Furion.Identity.Data;
 /// 绑定按租户隔离。
 /// </remarks>
 /// <param name="db">身份域数据库上下文</param>
-internal sealed class EntityFrameworkExternalLoginStore(FurionIdentityDbContext db) : IFurionExternalLoginStore
+internal sealed class EntityFrameworkExternalLoginStore(FurionIdentityDbContext db) : IFurionExternalLoginStore, IFurionExternalLoginLookup
 {
     /// <inheritdoc />
     public async Task<int?> FindUserAsync(string providerId, string externalKey, string? tenantId, CancellationToken cancellationToken = default)

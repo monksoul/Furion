@@ -427,7 +427,7 @@ public sealed class FurionExternalProcessPluginTests
             await Registry.ShutdownAsync(CancellationToken.None);
             if (Directory.Exists(TempDirectory))
             {
-                Directory.Delete(TempDirectory, recursive: true);
+                TestHelpers.TryDeleteDirectory(TempDirectory, wait: true);
             }
         }
     }

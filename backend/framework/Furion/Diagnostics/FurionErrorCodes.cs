@@ -28,14 +28,15 @@ internal static class FurionErrorCodes
     /// <param name="pluginId">边界归属插件标识，空表示大脑自身异常</param>
     /// <param name="exception">已捕获的异常</param>
     /// <returns>完整错误码</returns>
+    /// <param name="logger">日志记录器，默认为空</param>
+    /// <returns>完整错误码</returns>
     /// <exception cref="ArgumentNullException">异常为空时抛出</exception>
-    /// <exception cref="ArgumentException">归属插件标识不合法时抛出</exception>
-    public static string Resolve(string? pluginId, FurionException exception)
+    public static string Resolve(string? pluginId, FurionException exception, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(exception);
         if (!string.IsNullOrWhiteSpace(exception.SourcePluginId))
         {
-            return FurionPluginNamespaces.Prefix(exception.SourcePluginId, exception.Code);
+            return PrefixOrShortCode(exception.SourcePluginId, exception.Code, "exception", logger);
         }
 
         if (string.IsNullOrWhiteSpace(pluginId) || IsFrameworkExceptionType(exception))
@@ -43,7 +44,26 @@ internal static class FurionErrorCodes
             return exception.Code;
         }
 
-        return FurionPluginNamespaces.Prefix(pluginId, exception.Code);
+        return PrefixOrShortCode(pluginId, exception.Code, "boundary", logger);
+    }
+
+    /// <summary>
+    /// 拼接归属前缀，归属非法时回退短码
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="code">业务短码</param>
+    /// <param name="source">归属来源</param>
+    /// <param name="logger">日志记录器</param>
+    /// <returns>完整错误码或短码</returns>
+    private static string PrefixOrShortCode(string pluginId, string code, string source, ILogger? logger)
+    {
+        if (FurionPluginIds.IsValid(pluginId))
+        {
+            return FurionPluginNamespaces.Prefix(pluginId, code);
+        }
+
+        logger?.LogWarning("The {Source} plugin id {PluginId} is not a valid plugin id; the error code {Code} is reported without a plugin prefix.", source, pluginId, code);
+        return code;
     }
 
     /// <summary>

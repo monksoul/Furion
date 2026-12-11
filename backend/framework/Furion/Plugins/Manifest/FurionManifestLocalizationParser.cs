@@ -119,7 +119,14 @@ internal static partial class FurionManifestLocalizationParser
                         break;
                     }
 
-                    localization = new FurionManifestLocalization { Name = property.Value.GetString(), Description = localization.Description, Endpoints = localization.Endpoints };
+                    var name = property.Value.GetString();
+                    if (string.IsNullOrWhiteSpace(name))
+                    {
+                        errors.Add($"Localization 'name' must not be blank in {fileName}.");
+                        break;
+                    }
+
+                    localization = new FurionManifestLocalization { Name = name, Description = localization.Description, Endpoints = localization.Endpoints };
                     break;
                 case "description":
                     if (property.Value.ValueKind is JsonValueKind.Null)
@@ -133,7 +140,14 @@ internal static partial class FurionManifestLocalizationParser
                         break;
                     }
 
-                    localization = new FurionManifestLocalization { Name = localization.Name, Description = property.Value.GetString(), Endpoints = localization.Endpoints };
+                    var description = property.Value.GetString();
+                    if (string.IsNullOrWhiteSpace(description))
+                    {
+                        errors.Add($"Localization 'description' must not be blank in {fileName}.");
+                        break;
+                    }
+
+                    localization = new FurionManifestLocalization { Name = localization.Name, Description = description, Endpoints = localization.Endpoints };
                     break;
                 case "endpoints":
                     localization = new FurionManifestLocalization { Name = localization.Name, Description = localization.Description, Endpoints = ParseEndpointLocalizations(property.Value, culture, baseManifest, errors) };
@@ -206,6 +220,11 @@ internal static partial class FurionManifestLocalizationParser
                 else
                 {
                     description = descriptionElement.GetString();
+                    if (string.IsNullOrWhiteSpace(description))
+                    {
+                        errors.Add($"Endpoint localization 'description' must not be blank in {fileName}.");
+                        description = null;
+                    }
                 }
             }
 

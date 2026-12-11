@@ -32,7 +32,7 @@ public sealed partial class ToolCommandTests
 
         foreach (var code in codes)
         {
-            var (_, command) = PluginCommand.ResolveHostRejectionRemediation(code);
+            var (_, command) = PluginCommand.ResolveHostRejectionRemediation(code, "install");
             if (command is null)
             {
                 failures.Add($"{code}: no remediation command is registered.");
@@ -46,11 +46,34 @@ public sealed partial class ToolCommandTests
             }
         }
 
-        var (_, unknown) = PluginCommand.ResolveHostRejectionRemediation("plugin.unknown_code");
+        var (_, unknown) = PluginCommand.ResolveHostRejectionRemediation("plugin.unknown_code", "install");
 
         await Assert.That(failures).IsEmpty().Because(string.Join(Environment.NewLine, failures));
         await Assert.That(unknown).IsNull()
             .Because("an unregistered rejection code must fall back to log inspection instead of inventing a command.");
+    }
+
+    /// <summary>
+    /// 验证系统插件拒绝时建议命令与当前子命令一致
+    /// </summary>
+    /// <param name="subcommand">当前插件子命令</param>
+    [Test]
+    [Arguments("install")]
+    [Arguments("upgrade")]
+    [Arguments("uninstall")]
+    [Arguments("enable")]
+    [Arguments("disable")]
+    [Arguments("reload")]
+    public async Task PluginCommand_SystemProtectedRejection_SuggestsMatchingSubcommand(string subcommand)
+    {
+        var (_, command) = PluginCommand.ResolveHostRejectionRemediation(FurionDefaults.PluginSystemProtectedCode, subcommand);
+
+        await Assert.That(command).IsNotNull();
+        var tokens = command!.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        await Assert.That(tokens.Length).IsGreaterThanOrEqualTo(2);
+        await Assert.That(tokens[0]).IsEqualTo("furion");
+        await Assert.That(tokens[1]).IsEqualTo(subcommand)
+            .Because("the remediation must match the rejected subcommand instead of always suggesting uninstall");
     }
 
     /// <summary>

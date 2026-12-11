@@ -38,7 +38,6 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddProblemDetails();
         services.TryAddSingleton<FurionRootRouteTable>();
-        services.AddHostedService<FurionRootRouteConflictHostedService>();
         services.TryAddTransient<FurionPluginCallRetryHandler>();
         services.AddHttpClient(FurionDefaults.PluginEndpointClientName)
             .AddHttpMessageHandler<FurionPluginCallRetryHandler>()

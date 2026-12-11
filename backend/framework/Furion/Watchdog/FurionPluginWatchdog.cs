@@ -273,9 +273,8 @@ internal static partial class FurionPluginWatchdog
         var handedOff = false;
         try
         {
-            var stallRegistered = FurionInvocationStallMonitor.Enter(pluginId, timeProvider.GetUtcNow());
             var handledStarted = new int[1];
-            var handlerState = new HttpHandlerStart(invoke, pluginId, stallRegistered, handledStarted);
+            var handlerState = new HttpHandlerStart(invoke, pluginId, timeProvider, handledStarted);
             var handlerTask = Task.Run(handlerState.Start, CancellationToken.None);
 
             if (handlerTask.IsCompleted || await WaitWithinTimeoutAsync(handlerTask, timeout, timeProvider))
@@ -816,15 +815,16 @@ internal static partial class FurionPluginWatchdog
     /// </summary>
     /// <param name="Invoke">被守卫的请求处理委托</param>
     /// <param name="PluginId">归属插件标识</param>
-    /// <param name="StallToken">同步段登记令牌</param>
+    /// <param name="TimeProvider">时钟</param>
     /// <param name="Started">首个 await 到达信号</param>
-    private readonly record struct HttpHandlerStart(Func<Task> Invoke, string PluginId, long StallToken, int[] Started)
+    private readonly record struct HttpHandlerStart(Func<Task> Invoke, string PluginId, TimeProvider TimeProvider, int[] Started)
     {
         /// <summary>
         /// 启动处理器并记录同步段离开
         /// </summary>
         public Task Start()
         {
+            var stallToken = FurionInvocationStallMonitor.Enter(PluginId, TimeProvider.GetUtcNow());
             Task inner;
             try
             {
@@ -833,7 +833,7 @@ internal static partial class FurionPluginWatchdog
             }
             finally
             {
-                FurionInvocationStallMonitor.Leave(PluginId, StallToken);
+                FurionInvocationStallMonitor.Leave(PluginId, stallToken);
             }
 
             return inner;

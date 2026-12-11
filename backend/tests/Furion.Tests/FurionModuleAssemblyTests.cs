@@ -734,14 +734,13 @@ public sealed class FurionModuleAssemblyTests
     }
 
     /// <summary>
-    /// 验证构建期每个模块各拿一份完整装配预算
+    /// 验证服务期模块共享同一份装配总预算
     /// </summary>
     /// <remarks>
-    /// 两个慢速模块各自等待接近预算一半的时长。
-    /// 每个模块都从自己的预算起点计时，两个模块都能完成。
+    /// 两个慢速模块各自等待 600 毫秒，总预算 1000 毫秒。第二个模块只能用剩余预算并超时。
     /// </remarks>
     [Test]
-    public async Task Engine_ModuleBudget_IsPerModule()
+    public async Task Engine_ModuleBudget_IsSharedAcrossModules()
     {
         var budget = TimeSpan.FromMilliseconds(1000);
         var builder = WebApplication.CreateBuilder(["--" + ModuleFixtureKeys.SlowBuilderMilliseconds + "=600"]);
@@ -752,15 +751,16 @@ public sealed class FurionModuleAssemblyTests
         };
 
         var stopwatch = Stopwatch.StartNew();
-        using var assembly = FurionModuleAssembler.RunServicePhase(
+        var exception = (await Assert.That(() => FurionModuleAssembler.RunServicePhase(
             builder.Services,
             options,
             new FurionModuleSeed(builder),
-            [Descriptor(typeof(SlowPhasedAlphaModule)), Descriptor(typeof(SlowPhasedBetaModule))]);
+            [Descriptor(typeof(SlowPhasedAlphaModule)), Descriptor(typeof(SlowPhasedBetaModule))])).ThrowsExactly<FurionModuleException>())!;
         stopwatch.Stop();
 
-        await Assert.That(stopwatch.Elapsed).IsGreaterThanOrEqualTo(TimeSpan.FromMilliseconds(1000))
-            .Because($"Both modules must receive a fresh budget; actual elapsed {stopwatch.Elapsed.TotalSeconds:0.##}s");
+        await Assert.That(exception.Code).IsEqualTo("module.failed");
+        await Assert.That(stopwatch.Elapsed).IsLessThan(TimeSpan.FromSeconds(5))
+            .Because($"the second module must spend only the remaining shared budget; actual elapsed {stopwatch.Elapsed.TotalSeconds:0.##}s");
     }
 
     /// <summary>
@@ -901,6 +901,7 @@ public sealed class FurionModuleAssemblyTests
     /// <summary>
     /// 验证百万级服务注册账按需扫描在 30 秒内完成
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
@@ -1001,6 +1002,7 @@ public sealed class FurionModuleAssemblyTests
     /// <summary>
     /// 验证模块发现与排序的每模块均摊成本随规模线性
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
@@ -1051,7 +1053,7 @@ public sealed class FurionModuleAssemblyTests
         }
         finally
         {
-            Directory.Delete(contentRoot, true);
+            TestHelpers.TryDeleteDirectory(contentRoot, wait: true);
         }
 
         await Assert.That(() => FurionApp.CreateApp((WebApplicationOptions)null!)).ThrowsExactly<ArgumentNullException>();

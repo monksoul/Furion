@@ -201,7 +201,7 @@ internal static class PluginCommand
 
             if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity)
             {
-                var (remediation, command) = ResolveHostRejectionRemediation(hostCode);
+                var (remediation, command) = ResolveHostRejectionRemediation(hostCode, subcommand);
                 CliOutput.WriteFailure(subcommand, new CliFailure(hostCode,
                     $"The host refused the {subcommand} request with HTTP {(int)response.StatusCode}.",
                     remediation, command,
@@ -301,14 +301,30 @@ internal static class PluginCommand
     /// 修复建议为英文一句话，有可执行命令时一并给出。
     /// </remarks>
     /// <param name="code">宿主返回的错误码</param>
+    /// <param name="subcommand">当前插件子命令</param>
     /// <returns>修复建议与可执行命令，无命令时为空</returns>
-    internal static (string Remediation, string? Command) ResolveHostRejectionRemediation(string? code) => code switch
+    internal static (string Remediation, string? Command) ResolveHostRejectionRemediation(string? code, string subcommand) => code switch
     {
-        FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", "furion upgrade --http <management-base> --allow-downgrade <package.fpkg>"),
-        FurionDefaults.PluginTrustUnsignedCode => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", "furion install --http <management-base> --allow-unsigned <package.fpkg>"),
-        FurionDefaults.PluginIdReservedCode => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", "furion install --http <management-base> --override-reserved-identity <package.fpkg>"),
-        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", "furion uninstall --http <management-base> --confirm-system <plugin-id>"),
+        FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", $"furion {subcommand} --http <management-base> --allow-downgrade <package.fpkg>"),
+        FurionDefaults.PluginTrustUnsignedCode => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", $"furion {subcommand} --http <management-base> --allow-unsigned <package.fpkg>"),
+        FurionDefaults.PluginIdReservedCode => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", $"furion {subcommand} --http <management-base> --override-reserved-identity <package.fpkg>"),
+        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", PluginSystemProtectedCommand(subcommand)),
         _ => ("Inspect the host logs for the attributed error code, then retry.", null)
+    };
+
+    /// <summary>
+    /// 生成系统插件拒绝时的修复命令
+    /// </summary>
+    /// <remarks>
+    /// 安装与升级带包路径参数，其余子命令带插件标识。
+    /// </remarks>
+    /// <param name="subcommand">当前插件子命令</param>
+    /// <returns>可执行的修复命令</returns>
+    private static string PluginSystemProtectedCommand(string subcommand) => subcommand switch
+    {
+        "install" or "upgrade" => $"furion {subcommand} --http <management-base> --confirm-system <package.fpkg>",
+        "uninstall" or "enable" or "disable" or "reload" => $"furion {subcommand} --http <management-base> --confirm-system <plugin-id>",
+        _ => $"furion {subcommand} --http <management-base>"
     };
 
     /// <summary>

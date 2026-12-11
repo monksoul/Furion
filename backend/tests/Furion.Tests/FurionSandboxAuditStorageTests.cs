@@ -49,7 +49,7 @@ public sealed class FurionSandboxAuditStorageTests
             var store = provider.GetRequiredService<FurionSandboxAuditStore>();
             _ = store.Record(new FurionSandboxAuditEntry(DateTimeOffset.UtcNow, "operator-1", "Plugins.Install", "demo", FurionSandboxAuditStore.SucceededOutcome, 200, "request-1"));
 
-            Directory.Delete(pluginDataPath, recursive: true);
+            TestHelpers.TryDeleteDirectory(pluginDataPath, wait: true);
 
             await Assert.That(store.Record(new FurionSandboxAuditEntry(DateTimeOffset.UtcNow, "operator-1", "Plugins.Uninstall", "demo", FurionSandboxAuditStore.SucceededOutcome, 204, "request-2"))).IsTrue()
                 .Because("the management audit must stay writable after the plugin data directory is removed.");

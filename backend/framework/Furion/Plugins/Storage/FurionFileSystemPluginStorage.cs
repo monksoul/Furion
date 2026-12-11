@@ -80,9 +80,10 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
         ArgumentNullException.ThrowIfNull(knownPluginIds);
         var swept = 0;
         var skipped = 0;
+        var unmanifested = 0;
         if (!Directory.Exists(_root))
         {
-            return new FurionStorageSweepResult(swept, skipped);
+            return new FurionStorageSweepResult(swept, skipped, Unmanifested: unmanifested);
         }
 
         foreach (var directory in Directory.EnumerateDirectories(_root, "*", SearchOption.TopDirectoryOnly))
@@ -101,6 +102,7 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
             if (!File.Exists(Path.Combine(directory, FurionDefaults.ManifestFileName)))
             {
                 skipped++;
+                unmanifested++;
                 continue;
             }
 
@@ -114,7 +116,7 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
             }
         }
 
-        return new FurionStorageSweepResult(swept, skipped);
+        return new FurionStorageSweepResult(swept, skipped, Unmanifested: unmanifested);
     }
 
     /// <summary>

@@ -2,7 +2,6 @@
 @using System.Net.Http.Headers
 @inject HttpClient Http
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
 
 <PageTitle>Blazor WASM plugin</PageTitle>
 
@@ -21,26 +20,37 @@
         var result = await Http.GetFromJsonAsync<BlazorData>(endpoint);
         message = result?.Message ?? "empty";
 
-        var token = await ReadTokenAsync();
-        if (!string.IsNullOrWhiteSpace(token))
+        var token = ReadTokenFromQuery();
+        if (string.IsNullOrWhiteSpace(token))
         {
-            Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            var secureEndpoint = new Uri(new Uri(Navigation.BaseUri), "blazor-secure");
-            var secure = await Http.GetFromJsonAsync<BlazorData>(secureEndpoint);
-            secureMessage = secure?.Message ?? "empty";
+            secureMessage = "unauthorized: log in via /furion/auth/login, then reopen this page with ?token=<access_token>";
+            return;
         }
+
+        Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var secureEndpoint = new Uri(new Uri(Navigation.BaseUri), "blazor-secure");
+        var secure = await Http.GetFromJsonAsync<BlazorData>(secureEndpoint);
+        secureMessage = secure?.Message ?? "empty";
     }
 
-    private async Task<string?> ReadTokenAsync()
+    private string? ReadTokenFromQuery()
     {
-        try
-        {
-            return await JS.InvokeAsync<string?>("localStorage.getItem", "furion-token");
-        }
-        catch (Exception)
+        var query = Navigation.ToAbsoluteUri(Navigation.Uri).Query;
+        if (string.IsNullOrEmpty(query))
         {
             return null;
         }
+
+        foreach (var pair in query.TrimStart('?').Split('&'))
+        {
+            var parts = pair.Split('=', 2);
+            if (parts.Length == 2 && string.Equals(parts[0], "token", StringComparison.Ordinal))
+            {
+                return Uri.UnescapeDataString(parts[1]);
+            }
+        }
+
+        return null;
     }
 
     private sealed record BlazorData(string Message);

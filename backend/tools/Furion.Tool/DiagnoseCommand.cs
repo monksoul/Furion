@@ -73,7 +73,7 @@ internal static class DiagnoseCommand
                 return CliExitCodes.InternalError;
             }
 
-            Console.Error.WriteLine("warning: the management endpoint did not answer within the diagnosis budget; continuing with the dump-based analysis only.");
+            CliOutput.WriteWarning("diagnose.management_timeout", "the management endpoint did not answer within the diagnosis budget; continuing with the dump-based analysis only.");
             findings = [];
             managementReport = null;
         }
@@ -118,7 +118,8 @@ internal static class DiagnoseCommand
             CliOutput.WriteFailure("diagnose", new CliFailure(
                 FurionDiagnoseCodes.DumpCollectFailed,
                 "Failed to collect the dump: " + exception.Message,
-                "On Linux, dump collection may need createdump permissions or elevated privileges; see the runtime diagnostics documentation."));
+                "On Linux, dump collection may need createdump permissions or elevated privileges; see the runtime diagnostics documentation.",
+                Details: BuildFindingsDetails(findings, managementReport)));
             return CliExitCodes.InternalError;
         }
 
@@ -143,7 +144,8 @@ internal static class DiagnoseCommand
             CliOutput.WriteFailure("diagnose", new CliFailure(
                 FurionDiagnoseCodes.DumpAnalyzeFailed,
                 "Failed to analyze the dump: " + exception.Message,
-                "The dump may be incomplete; rerun after the host has settled, or inspect the dump with a native debugger."));
+                "The dump may be incomplete; rerun after the host has settled, or inspect the dump with a native debugger.",
+                Details: BuildFindingsDetails(findings, managementReport)));
             return CliExitCodes.InternalError;
         }
 
@@ -413,10 +415,44 @@ internal static class DiagnoseCommand
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine("warning: the collected dump could not be deleted (" + exception.Message +
+            CliOutput.WriteWarning("diagnose.dump_delete_failed", "the collected dump could not be deleted (" + exception.Message +
                                     "); delete it manually: " + dumpPath);
         }
     }
+
+    /// <summary>
+    /// 构造失败信封里已采集的管理面结果
+    /// </summary>
+    /// <param name="findings">已采集的管理面发现</param>
+    /// <param name="managementReport">已采集的管理面报告</param>
+    /// <returns>没有内容时为空</returns>
+    internal static JsonElement? BuildFindingsDetails(IReadOnlyList<FurionDiagnosticFinding> findings, string? managementReport)
+    {
+        if (findings.Count == 0 && string.IsNullOrEmpty(managementReport))
+        {
+            return null;
+        }
+
+        return JsonSerializer.SerializeToElement(new
+        {
+            findings = findings.Select(static item => new
+            {
+                code = item.Code,
+                severity = item.Severity.ToString(),
+                target = item.Target,
+                message = item.Message,
+                remediation = item.Remediation
+            }),
+            managementReport
+        }, CliOutput.JsonOptions);
+    }
+
+    /// <summary>
+    /// 判断诊断 JSON 信封是否应报告成功
+    /// </summary>
+    /// <param name="finding">诊断结果</param>
+    /// <returns>退出码为成功时返回真</returns>
+    internal static bool ResolveJsonOk(FurionResidueFinding finding) => ResolveExitCode(finding) == CliExitCodes.Success;
 
     /// <summary>
     /// 按诊断结果给出退出码
@@ -462,7 +498,7 @@ internal static class DiagnoseCommand
         {
             var payload = new
             {
-                ok = true,
+                ok = ResolveJsonOk(finding),
                 command = "diagnose",
                 data = new
                 {

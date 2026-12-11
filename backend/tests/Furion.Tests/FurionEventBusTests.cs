@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Events.Records;
 using Furion.Plugins.Registry.Events;
 using System.Collections.Concurrent;
 
@@ -514,6 +515,44 @@ public sealed class FurionEventBusTests
     }
 
     /// <summary>
+    /// 验证交替分区重入被立即拒绝而不是等处理器超时
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PublishOrdered_AlternatingPartitionRecursion_IsRejectedWithoutStalling(CancellationToken cancellationToken)
+    {
+        var bus = CreateBus();
+        var observed = new TaskCompletionSource<FurionEventException>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bus.Subscribe<string>(async (payload, _) =>
+        {
+            if (payload == "outer")
+            {
+                await bus.PublishOrderedAsync("nested", "second", cancellationToken);
+            }
+            else if (payload == "nested")
+            {
+                try
+                {
+                    await bus.PublishOrderedAsync("again", "first", cancellationToken);
+                }
+                catch (FurionEventException exception)
+                {
+                    observed.TrySetResult(exception);
+                }
+            }
+        });
+
+        var started = Stopwatch.GetTimestamp();
+        await bus.PublishOrderedAsync("outer", "first", cancellationToken).WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        var exception = await observed.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+
+        await Assert.That(exception.Code).IsEqualTo("event.partition_reentrant");
+        await Assert.That(elapsed < TimeSpan.FromSeconds(2)).IsTrue()
+            .Because($"alternating partitions must be rejected without waiting for the handler timeout; actual {elapsed.TotalSeconds:0.##}s");
+    }
+
+    /// <summary>
     /// 验证按插件统计同时包含显式与隐式订阅
     /// </summary>
     [Test]
@@ -525,4 +564,27 @@ public sealed class FurionEventBusTests
 
         await Assert.That(bus.CountPluginSubscriptions("p1")).IsEqualTo(2);
     }
+
+    /// <summary>
+    /// 验证泛型事件订阅快照使用类型全名
+    /// </summary>
+    [Test]
+    public async Task GetSubscriptions_GenericEvent_UsesFullNameAsEventType()
+    {
+        var bus = CreateBus();
+        bus.Subscribe<GenericProbe<int>>((_, _) => Task.CompletedTask);
+        var fullName = typeof(GenericProbe<int>).FullName!;
+
+        var subscriptions = bus.GetSubscriptions(new FurionEventSubscriptionQuery { EventType = fullName });
+        var single = (await Assert.That(subscriptions).HasSingleItem())!;
+
+        await Assert.That(single.EventType).IsEqualTo(fullName)
+            .Because("the event type filter and the subscription snapshot must use the same type name");
+    }
+
+    /// <summary>
+    /// 泛型事件测试负载
+    /// </summary>
+    /// <param name="Value">负载值</param>
+    private sealed record GenericProbe<T>(T Value);
 }

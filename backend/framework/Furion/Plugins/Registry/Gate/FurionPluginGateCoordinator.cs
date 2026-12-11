@@ -229,7 +229,10 @@ internal sealed class FurionPluginGateCoordinator
         finally
         {
             _gateHeld.Value = previousHeld;
-            _gate.Release();
+            if (_gate.CurrentCount == 0)
+            {
+                _gate.Release();
+            }
         }
     }
 }

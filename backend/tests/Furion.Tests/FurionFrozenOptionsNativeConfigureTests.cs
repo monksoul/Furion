@@ -44,6 +44,25 @@ public sealed class FurionFrozenOptionsNativeConfigureTests
     }
 
     /// <summary>
+    /// 验证原生配置被拒后再次读取仍被拒
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task HostConfigure_RejectedOnce_SubsequentReadsStillReject(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var builder = WebApplication.CreateBuilder();
+        builder.AddFurion();
+        builder.Services.Configure<FurionPluginHostOptions>(configured => configured.StartupTimeout = TimeSpan.FromSeconds(1));
+        using var app = builder.Build();
+        var monitor = app.Services.GetRequiredService<IOptionsMonitor<FurionPluginHostOptions>>();
+
+        await Assert.That(() => monitor.CurrentValue).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(() => monitor.CurrentValue).ThrowsExactly<InvalidOperationException>()
+            .Because("a rejected native configuration must keep rejecting instead of being marked validated");
+    }
+
+    /// <summary>
     /// 验证未登记原生 <c>Configure</c> 时冻结选项按 <c>AddFurion</c> 配置生效
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

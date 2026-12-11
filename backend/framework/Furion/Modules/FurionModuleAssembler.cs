@@ -67,7 +67,6 @@ internal static class FurionModuleAssembler
         {
             foreach (var descriptor in plan.Descriptors)
             {
-                moduleStart = buildTimeProvider.GetTimestamp();
                 var delta = new FurionModuleDeltaServiceCollection(services);
                 IFurionModule? instance = null;
                 GuardModule(descriptor.PluginId, descriptor.ModuleTypeName, "construction", RemainingBudget(descriptor.ModuleTypeName, "construction"), logger, buildTimeProvider, () => instance = constructorCache.Create(descriptor.ModuleType));
@@ -126,14 +125,6 @@ internal static class FurionModuleAssembler
         if (pending is IDisposable pendingDisposable)
         {
             TryDispose(pendingDisposable);
-        }
-
-        for (var index = plan.Executors.Count - 1; index >= 0; index--)
-        {
-            if (plan.Executors[index].Instance is IDisposable disposable)
-            {
-                TryDispose(disposable);
-            }
         }
 
         plan.Release();
@@ -203,24 +194,23 @@ internal static class FurionModuleAssembler
                 : throw FurionModuleException.TimedOut(moduleName, stage, moduleTimeout);
         }
 
-        try
-        {
-            var hostPipeline = new FurionHostModulePipeline(app);
-            foreach (var executor in assembly.Plan.Executors)
-            {
-                var context = new FurionModuleAppContext(null, hostPipeline, assembly.Options, hostLoggerFactory);
-                GuardModule(executor.PluginId, executor.ModuleTypeName, nameof(IFurionModule.ConfigureApp), RemainingBudget(executor.ModuleTypeName, nameof(IFurionModule.ConfigureApp)), moduleLogger, moduleTimeProvider, () => executor.Instance.ConfigureApp(context));
-            }
-
-            var snapshot = app.Services.GetRequiredService<IFurionModuleSnapshot>();
-            moduleLogger.LogDebug("Module assembly completed for {Count} module(s).", snapshot.GetModules().Count);
-        }
-        finally
+        app.Lifetime.ApplicationStopped.Register(() =>
         {
             assembly.Release();
+            assembly.Dispose();
+        });
+
+        var hostPipeline = new FurionHostModulePipeline(app);
+        foreach (var executor in assembly.Plan.Executors)
+        {
+            var context = new FurionModuleAppContext(null, hostPipeline, assembly.Options, hostLoggerFactory);
+            GuardModule(executor.PluginId, executor.ModuleTypeName, nameof(IFurionModule.ConfigureApp), RemainingBudget(executor.ModuleTypeName, nameof(IFurionModule.ConfigureApp)), moduleLogger, moduleTimeProvider, () => executor.Instance.ConfigureApp(context));
         }
 
-        app.Lifetime.ApplicationStopped.Register(assembly.Dispose);
+        var snapshot = app.Services.GetRequiredService<IFurionModuleSnapshot>();
+        moduleLogger.LogDebug("Module assembly completed for {Count} module(s).", snapshot.GetModules().Count);
+        assembly.Release();
+
         FurionRestartReadinessHost.SignalPrepared(app.Logger);
         WaitForPreviousInstanceExit(app);
     }

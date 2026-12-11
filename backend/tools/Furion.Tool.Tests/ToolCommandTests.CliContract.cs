@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using System.Text.Json;
+
 namespace Furion.Tool.Tests;
 
 /// <summary>
@@ -170,5 +172,31 @@ public sealed partial class ToolCommandTests
 
         await Assert.That(lines[0]).Contains("\"ok\":true");
         await Assert.That(lines[1]).Contains("\"error\"");
+    }
+
+    /// <summary>
+    /// 验证 JSON 模式下警告写成结构化行而不是人类文本
+    /// </summary>
+    [Test]
+    public async Task JsonMode_Warnings_AreStructuredNotHuman()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        var originalError = Console.Error;
+        using var writer = new StringWriter();
+        Console.SetError(writer);
+        try
+        {
+            CliOutput.WriteWarning("diagnose.management_timeout", "budget exhausted");
+        }
+        finally
+        {
+            Console.SetError(originalError);
+            CliAmbient.Globals = CliGlobals.Default;
+        }
+
+        var line = writer.ToString().Trim();
+        using var document = JsonDocument.Parse(line);
+        await Assert.That(document.RootElement.GetProperty("warning").GetProperty("code").GetString()).IsEqualTo("diagnose.management_timeout");
+        await Assert.That(line).DoesNotContain("warning:");
     }
 }

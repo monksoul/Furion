@@ -162,7 +162,7 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
     /// </summary>
     /// <remarks>
     /// 反序列化失败时改名保留并记日志，不阻断其余记录。
-    /// 文件读取失败原样上抛，不把记录当成损坏。
+    /// 文件读取失败跳过该记录并记警告，不改名，也不阻断其余记录。
     /// </remarks>
     /// <returns>插件记录清单</returns>
     /// <exception cref="IOException">记录文件读取失败时抛出</exception>
@@ -203,6 +203,10 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
                 {
                     _logger.LogError(moveException, "Plugin record file {File} is unreadable and could not be quarantined; it is skipped for this load. ErrorCode={ErrorCode}.", Path.GetFileName(file), FurionDefaults.PluginStoreUnreadableCode);
                 }
+            }
+            catch (Exception readException) when (readException is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(readException, "Plugin record file {File} could not be read and is skipped for this load. ErrorCode={ErrorCode}.", Path.GetFileName(file), FurionDefaults.PluginStoreUnreadableCode);
             }
         }
 

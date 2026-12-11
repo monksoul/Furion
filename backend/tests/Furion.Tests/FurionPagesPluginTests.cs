@@ -423,7 +423,7 @@ public sealed class FurionPagesPluginTests
             using var client = CreateClient(app);
             var index = await TestWait.ForSuccessAsync(client, "/furion/sample-blazor/", cancellationToken: cancellationToken);
             await Assert.That(index).Contains("Furion Blazor WASM sample");
-            await Assert.That(index).Contains("<base href=\"./\"");
+            await Assert.That(index).Contains("<base href=\"/\"");
 
             var api = await TestWait.ForSuccessAsync(client, "/furion/sample-blazor/blazor-data", cancellationToken: cancellationToken);
             await Assert.That(api).Contains("hello-from-blazor-plugin-api");

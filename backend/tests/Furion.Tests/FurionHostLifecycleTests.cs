@@ -74,6 +74,44 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
+    /// 验证交接提交后就绪失败不允许再次拉起
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RestartAsync_ReadinessFailsAfterPrepared_DoesNotAllowSecondLaunch(CancellationToken cancellationToken)
+    {
+        var launches = 0;
+        var control = new FakeProcessControl
+        {
+            FailAfterLaunched = true,
+            Start = _ =>
+            {
+                launches++;
+                return true;
+            }
+        };
+        var restarter = new FurionHostLifecycle(
+            new FakeHostApplicationLifetime(),
+            new FurionEventBus(NullLogger<FurionEventBus>.Instance),
+            NullLogger<FurionHostLifecycle>.Instance,
+            null,
+            control);
+
+        var first = await restarter.RestartAsync(cancellationToken);
+
+        await Assert.That(first.Restarted).IsFalse();
+        await Assert.That(first.HandoverCommitted).IsTrue();
+        await Assert.That(launches).IsEqualTo(1);
+
+        var second = await restarter.RestartAsync(cancellationToken);
+
+        await Assert.That(second.Restarted).IsFalse();
+        await Assert.That(second.HandoverCommitted).IsTrue();
+        await Assert.That(launches).IsEqualTo(1).Because("a committed handover must not allow a second launch");
+        await Assert.That(second.FailureReason).Contains("already in progress");
+    }
+
+    /// <summary>
     /// 验证进程路径缺失时如实返回失败原因
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -647,6 +685,11 @@ public sealed class FurionHostLifecycleTests
         /// <inheritdoc />
         public TimeSpan StopDelay { get; set; }
 
+        /// <summary>
+        /// 拉起后是否按就绪失败返回
+        /// </summary>
+        public bool FailAfterLaunched { get; set; }
+
         /// <inheritdoc />
         public Task<(bool Success, string? FailureReason)> TryStartAsync(ProcessStartInfo startInfo, Action? onLaunched = null, FurionHostLifecycleOptions? lifecycleOptions = null, CancellationToken cancellationToken = default)
         {
@@ -654,6 +697,10 @@ public sealed class FurionHostLifecycleTests
             if (started)
             {
                 onLaunched?.Invoke();
+                if (FailAfterLaunched)
+                {
+                    return Task.FromResult((false, (string?)"The new instance did not report readiness."));
+                }
             }
 
             return Task.FromResult((started, (string?)null));

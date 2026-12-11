@@ -534,6 +534,81 @@ public sealed class ThrowingAppModule : IFurionModule
 }
 
 /// <summary>
+/// 可释放的应用期模块
+/// </summary>
+/// <remarks>
+/// 记录是否在装配计划释放时被释放。
+/// </remarks>
+public sealed class DisposableAppModule : IFurionModule, IDisposable
+{
+    /// <summary>
+    /// 已释放标记
+    /// </summary>
+    private static int s_disposed;
+
+    /// <summary>
+    /// 是否已释放
+    /// </summary>
+    public static bool Disposed => Volatile.Read(ref s_disposed) == 1;
+
+    /// <summary>
+    /// 重置释放标记
+    /// </summary>
+    public static void ResetDisposed() => Interlocked.Exchange(ref s_disposed, 0);
+
+    /// <summary>
+    /// 应用期无动作
+    /// </summary>
+    /// <param name="context">模块应用期上下文</param>
+    public void ConfigureApp(FurionModuleAppContext context) => _ = context;
+
+    /// <inheritdoc />
+    public void Dispose() => Interlocked.Exchange(ref s_disposed, 1);
+}
+
+/// <summary>
+/// 首次应用期失败、重试成功的模块
+/// </summary>
+/// <remarks>
+/// <c>FailModule</c> 等于本类型名时，第一次应用期抛出 <see cref="InvalidOperationException" />，之后成功。
+/// </remarks>
+public sealed class ThrowingOnceAppModule : IFurionModule
+{
+    /// <summary>
+    /// 武装后的应用期调用次数
+    /// </summary>
+    private static int s_configureAppCalls;
+
+    /// <summary>
+    /// 武装后的应用期调用次数
+    /// </summary>
+    public static int ConfigureAppCalls => Volatile.Read(ref s_configureAppCalls);
+
+    /// <summary>
+    /// 重置调用次数
+    /// </summary>
+    public static void ResetConfigureAppCalls() => Interlocked.Exchange(ref s_configureAppCalls, 0);
+
+    /// <summary>
+    /// 首次抛应用期异常，之后成功
+    /// </summary>
+    /// <param name="context">模块应用期上下文</param>
+    /// <exception cref="InvalidOperationException">武装后的第一次调用时抛出</exception>
+    public void ConfigureApp(FurionModuleAppContext context)
+    {
+        if (context.Configuration.GetValue<string>(ModuleFixtureKeys.FailModule) != nameof(ThrowingOnceAppModule))
+        {
+            return;
+        }
+
+        if (Interlocked.Increment(ref s_configureAppCalls) == 1)
+        {
+            throw new InvalidOperationException("Module fixture first app failure.");
+        }
+    }
+}
+
+/// <summary>
 /// 在构造期挂死的模块
 /// </summary>
 /// <remarks>
@@ -890,70 +965,5 @@ public sealed class LedgerBetaModule : IFurionModule
 
         context.Services.AddSingleton<ILedgerBetaService, LedgerBetaService>();
         context.Services.AddSingleton<ILedgerSharedService, LedgerSharedBetaService>();
-    }
-}
-
-/// <summary>
-/// 服务期失败释放测试的计数
-/// </summary>
-public static class ModuleFixtureReleaseProbe
-{
-    /// <summary>
-    /// 已释放的模块实例数
-    /// </summary>
-    public static int DisposeCount { get; private set; }
-
-    /// <summary>
-    /// 记录一次释放
-    /// </summary>
-    public static void RecordDispose() => DisposeCount++;
-
-    /// <summary>
-    /// 清空计数
-    /// </summary>
-    public static void Reset() => DisposeCount = 0;
-}
-
-/// <summary>
-/// 可释放的首个模块
-/// </summary>
-/// <remarks>
-/// 构建期不做任何事，释放时把计数加一。
-/// </remarks>
-[FurionModule(After = [typeof(AlphaModule)])]
-public sealed class DisposableFirstModule : IFurionModule, IDisposable
-{
-    /// <summary>
-    /// 构建期不注册任何服务
-    /// </summary>
-    /// <param name="context">模块构建期上下文</param>
-    public void ConfigureBuilder(FurionModuleBuilderContext context)
-    {
-    }
-
-    /// <inheritdoc />
-    public void Dispose() => ModuleFixtureReleaseProbe.RecordDispose();
-}
-
-/// <summary>
-/// 按配置键失败的后继模块
-/// </summary>
-/// <remarks>
-/// <c>FailModule</c> 等于本类型名时构建期抛出异常。
-/// </remarks>
-[FurionModule(After = [typeof(DisposableFirstModule)])]
-public sealed class FailingSecondModule : IFurionModule
-{
-    /// <summary>
-    /// 按配置键触发构建期异常
-    /// </summary>
-    /// <param name="context">模块构建期上下文</param>
-    /// <exception cref="InvalidOperationException"><c>FailModule</c> 配置为本类型名时抛出</exception>
-    public void ConfigureBuilder(FurionModuleBuilderContext context)
-    {
-        if (context.Configuration.GetValue<string>(ModuleFixtureKeys.FailModule) == nameof(FailingSecondModule))
-        {
-            throw new InvalidOperationException("Second module failed.");
-        }
     }
 }

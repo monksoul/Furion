@@ -118,4 +118,19 @@ public sealed class FurionResidueDumperTests
             TestHelpers.TryDeleteDirectory(Path.GetDirectoryName(path)!);
         }
     }
+
+    /// <summary>
+    /// 验证没有存活装载上下文时不判定为零残留
+    /// </summary>
+    [Test]
+    public async Task ClassifyNoLiveContexts_ReportsInconclusive()
+    {
+        var all = FurionResidueDumper.ClassifyNoLiveContexts("dump.dmp");
+        var targeted = FurionResidueDumper.ClassifyNoLiveContexts("dump.dmp", "report", "demo");
+
+        await Assert.That(all.Verdict).IsEqualTo(FurionResidueVerdict.Inconclusive);
+        await Assert.That(targeted.Verdict).IsEqualTo(FurionResidueVerdict.Inconclusive);
+        await Assert.That(targeted.FailureReason).Contains("demo");
+        await Assert.That(all.FailureReason).Contains("plugin id");
+    }
 }

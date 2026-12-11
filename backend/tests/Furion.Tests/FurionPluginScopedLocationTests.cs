@@ -16,7 +16,8 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 插件按根视角写本地地址，边界补插件前缀。
-/// 外部绝对地址、协议相对地址与已就位地址保持原样。
+/// 外部绝对地址保持原样。
+/// 协议相对地址按本地路径前置斜杠中和，不跳出站点。
 /// 宿主请求基址参与拼接且不重复前置。
 /// </remarks>
 public sealed class FurionPluginScopedLocationTests
@@ -41,17 +42,18 @@ public sealed class FurionPluginScopedLocationTests
     }
 
     /// <summary>
-    /// 验证外部地址与协议相对地址不被改写
+    /// 验证外部绝对地址保留、协议相对地址被中和
     /// </summary>
     [Test]
-    public async Task ExternalAndProtocolRelativeLocations_ArePreserved()
+    public async Task ExternalLocation_Preserved_ProtocolRelativeLocation_Neutralized()
     {
         var context = CreateContext();
         context.Response.Headers.Location = new StringValues(["https://example.com/x", "//cdn.example.com/y"]);
 
         FurionPluginScopedLocationMiddleware.RewriteLocation(context, CreatePluginMetadata());
 
-        await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/x,//cdn.example.com/y");
+        await Assert.That(context.Response.Headers.Location.ToString()).IsEqualTo("https://example.com/x,/furion/acs-orders/cdn.example.com/y")
+            .Because("a protocol-relative location must be neutralized into a local path and never leave the site");
     }
 
     /// <summary>

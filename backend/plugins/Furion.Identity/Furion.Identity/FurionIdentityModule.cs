@@ -133,7 +133,8 @@ internal sealed class FurionIdentityModule : IFurionModule
                 sp.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>(),
                 sp.GetService<TimeProvider>(),
                 sp.GetService<IFurionTenant>(),
-                sp.GetRequiredService<IServiceScopeFactory>()));
+                sp.GetRequiredService<IServiceScopeFactory>(),
+                sp.GetService<IHttpContextAccessor>()));
         services.TryAddSingleton<IFurionUserDirectory>(static sp => sp.GetRequiredService<FurionUserDirectory>());
         services.TryAddSingleton<IFurionUserDirectoryAdministration>(static sp => sp.GetRequiredService<FurionUserDirectory>());
     }
@@ -193,6 +194,7 @@ internal sealed class FurionIdentityModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPasswordValidator<FurionIdentityUser>, FurionIdentityPasswordHardLimitValidator>());
         services.TryAddScoped<IFurionRoleStore, EntityFrameworkRoleStore>();
         services.TryAddScoped<IFurionExternalLoginStore, EntityFrameworkExternalLoginStore>();
+        services.TryAddScoped<IFurionExternalLoginLookup, EntityFrameworkExternalLoginStore>();
         services.TryAddScoped<IFurionTenantMembershipStore, EntityFrameworkTenantMembershipStore>();
     }
 }

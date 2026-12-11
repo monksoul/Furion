@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Identity.Security;
 using System.ComponentModel.DataAnnotations;
 
 namespace Furion.Identity.Models;
@@ -15,8 +16,8 @@ namespace Furion.Identity.Models;
 /// <param name="Password">口令，8 到 128 个字符</param>
 public sealed record CreateUserRequest(
     [Required]
-    [StringLength(32, MinimumLength = 3)]
-    [RegularExpression("^[a-zA-Z][a-zA-Z0-9._-]*$")]
+    [StringLength(FurionIdentityUsernamePolicy.MaximumLength, MinimumLength = FurionIdentityUsernamePolicy.MinimumLength)]
+    [RegularExpression(FurionIdentityUsernamePolicy.Pattern)]
     string Username,
 
     [Required]

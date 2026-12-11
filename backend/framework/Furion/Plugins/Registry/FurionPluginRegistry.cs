@@ -483,6 +483,7 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
 
         var operations = _ledger.GetOperations();
         await ReconcileInterruptedUpgradesAsync(operations, cancellationToken).ConfigureAwait(false);
+        await RestoreOperationsWithoutRecordsAsync(operations, cancellationToken).ConfigureAwait(false);
         if (operations.Count > 0)
         {
             foreach (var operation in operations)
@@ -595,6 +596,87 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
                 pluginId,
                 installed.Version,
                 record.Manifest.Version);
+        }
+    }
+
+    /// <summary>
+    /// 用升级备份恢复已丢失记录的插件
+    /// </summary>
+    /// <remarks>
+    /// 记录删除后崩溃时，仅凭备份和升级操作登记恢复旧版本。
+    /// 恢复后登记升级待重启，安装目录与记录都回到旧版本。
+    /// </remarks>
+    /// <param name="operations">中断的安装操作</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    private async Task RestoreOperationsWithoutRecordsAsync(
+        IReadOnlyList<(string PluginId, string Operation, string TargetVersion, string? BackupId)> operations,
+        CancellationToken cancellationToken)
+    {
+        foreach (var operation in operations)
+        {
+            if (operation.BackupId is null
+                || !string.Equals(operation.Operation, "upgrade", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            lock (_sync)
+            {
+                if (_records.ContainsKey(operation.PluginId))
+                {
+                    continue;
+                }
+            }
+
+            try
+            {
+                _storage.RestoreBackup(operation.PluginId, operation.BackupId);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(exception, "Restoring the previous copy of plugin {PluginId} from backup {BackupId} failed; the backup is kept for manual recovery.", operation.PluginId, operation.BackupId);
+                continue;
+            }
+
+            var installPath = _storage.GetInstallPath(operation.PluginId);
+            var manifestPath = Path.Combine(installPath, FurionDefaults.ManifestFileName);
+            if (!File.Exists(manifestPath))
+            {
+                _logger.LogWarning("The restored copy of plugin {PluginId} has no manifest; manual inspection is required.", operation.PluginId);
+                continue;
+            }
+
+            FurionPluginManifest manifest;
+            try
+            {
+                manifest = FurionPluginManifestParser.Parse(await File.ReadAllTextAsync(manifestPath, cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FurionSerializationException)
+            {
+                _logger.LogWarning(exception, "The restored manifest of plugin {PluginId} could not be read; manual inspection is required.", operation.PluginId);
+                continue;
+            }
+
+            var recovered = new FurionPluginRecord
+            {
+                PluginId = operation.PluginId,
+                Manifest = manifest,
+                State = FurionPluginState.Enabled,
+                InstallPath = installPath,
+                InstalledAtUtc = _timeProvider.GetUtcNow(),
+                Entry = manifest.Entry
+            };
+            await _store.SaveAsync(recovered, cancellationToken).ConfigureAwait(false);
+            lock (_sync)
+            {
+                _records[operation.PluginId] = recovered;
+            }
+
+            _ledger.RegisterRestart(operation.PluginId, manifest.Version, FurionDefaults.PendingRestartReasonUpgrade);
+            _logger.LogWarning(
+                "Restored plugin {PluginId} to version {Version} from the previous copy after an interrupted upgrade deleted its record; the upgrade is staged for a host restart.",
+                operation.PluginId,
+                manifest.Version);
         }
     }
 

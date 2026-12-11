@@ -2,7 +2,7 @@
   "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
   "id": "furion-sandbox",
   "name": "Furion Sandbox",
-  "version": "6.0.0-preview.12",
+  "version": "6.0.0-preview.13",
   "description": "Furion 管理控制台插件，提供插件运维界面与管理面端点。",
   "author": "百小僧",
   "company": "百签科技（广东）有限公司",

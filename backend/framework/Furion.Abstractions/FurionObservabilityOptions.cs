@@ -191,5 +191,13 @@ public sealed class FurionObservabilityOptions
     /// 创建独立快照
     /// </summary>
     /// <returns>分组配置的副本</returns>
-    internal FurionObservabilityOptions Snapshot() => (FurionObservabilityOptions)MemberwiseClone();
+    internal FurionObservabilityOptions Snapshot()
+    {
+        var snapshot = (FurionObservabilityOptions)MemberwiseClone();
+        var frozen = snapshot._frozen;
+        snapshot._frozen = false;
+        snapshot.LogCaptureCategoryPrefixes = LogCaptureCategoryPrefixes is null ? [] : [.. LogCaptureCategoryPrefixes];
+        snapshot._frozen = frozen;
+        return snapshot;
+    }
 }

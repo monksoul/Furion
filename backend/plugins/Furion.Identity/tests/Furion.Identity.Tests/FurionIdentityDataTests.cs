@@ -6,10 +6,12 @@ using Furion.Identity.Data;
 using Furion.Identity.Security;
 using Furion.Identity.Tests.Support;
 using Furion.Tenancy;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using System.Security.Claims;
 
 namespace Furion.Identity.Tests;
 
@@ -107,6 +109,179 @@ public sealed class FurionIdentityDataTests
         var entry = (await Assert.That(await audit.GetRecentAsync(10, cancellationToken)).HasSingleItem())!;
         await Assert.That(entry.Outcome).IsEqualTo(FurionAuthAuditOutcome.Revoked);
         await Assert.That(entry.UserId).IsEqualTo(userId);
+    }
+
+    /// <summary>
+    /// 验证真实 EF 审计存储与角色写入不互相阻塞
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task UserDirectory_AssignRoles_WithEfAuditStore_DoesNotBlockAndRecordsRevocation(CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "furion-identity-role-audit-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            var options = new DbContextOptionsBuilder<FurionIdentityDbContext>()
+                .UseSqlite($"Data Source={path};Default Timeout=1;Pooling=False")
+                .Options;
+            int userId;
+            int roleId;
+            await using (var seed = new FurionIdentityDbContext(options))
+            {
+                await seed.Database.MigrateAsync(cancellationToken);
+                var user = new FurionIdentityUser { Username = "furion", IsEnabled = true };
+                var role = new FurionIdentityRole { Name = "viewer" };
+                seed.Users.Add(user);
+                seed.Roles.Add(role);
+                await seed.SaveChangesAsync(cancellationToken);
+                userId = user.Id;
+                roleId = role.Id;
+            }
+
+            var factory = new TestDbContextFactory(options);
+            using var services = new ServiceCollection()
+                .AddSingleton<IDbContextFactory<FurionIdentityDbContext>>(factory)
+                .AddScoped<IFurionAuthAuditStore>(static provider => new EntityFrameworkAuthAuditStore(
+                    provider.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>().CreateDbContext()))
+                .BuildServiceProvider();
+            var directory = new FurionUserDirectory(factory, scopeFactory: services.GetRequiredService<IServiceScopeFactory>());
+
+            await Assert.That(await directory.AssignUserRolesAsync(userId, null, [roleId], cancellationToken)).IsTrue();
+
+            using var verifyScope = services.CreateScope();
+            var registeredAudit = verifyScope.ServiceProvider.GetService<IFurionAuthAuditStore>();
+            await Assert.That(registeredAudit).IsNotNull().Because("the test registers an EF audit store in a scope");
+            var viaStore = await registeredAudit!.GetRecentAsync(10, cancellationToken);
+            var viaDb = await CountAuditsAsync(options, userId, cancellationToken);
+            await Assert.That(viaDb).IsEqualTo(viaStore.Count)
+                .Because($"direct database count must match the registered audit store; db={viaDb}, store={viaStore.Count}");
+
+            await using var verify = new FurionIdentityDbContext(options);
+            var audits = await verify.AuthAudits.Where(audit => audit.UserId == userId).ToListAsync(cancellationToken);
+            var entry = (await Assert.That(audits).HasSingleItem())!;
+            await Assert.That(entry.Outcome).IsEqualTo(FurionAuthAuditOutcome.Revoked)
+                .Because("the revocation audit must be written after the role transaction commits");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            TryDelete(path);
+            TryDelete(path + "-wal");
+            TryDelete(path + "-shm");
+        }
+    }
+
+    /// <summary>
+    /// 统计用户吊销审计条数
+    /// </summary>
+    /// <param name="options">数据库上下文选项</param>
+    /// <param name="userId">用户标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>审计条数</returns>
+    private static async Task<int> CountAuditsAsync(DbContextOptions<FurionIdentityDbContext> options, int userId, CancellationToken cancellationToken)
+    {
+        await using var db = new FurionIdentityDbContext(options);
+        return await db.AuthAudits.CountAsync(audit => audit.UserId == userId, cancellationToken);
+    }
+
+    /// <summary>
+    /// 验证给全局管理员分配租户角色不触发最后管理员守卫
+    /// </summary>
+    /// <remarks>
+    /// 租户段角色替换不删除全局管理员分配。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task UserDirectory_AssignTenantRolesToGlobalAdmin_Succeeds(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateDatabaseAsync(cancellationToken);
+        int userId;
+        int administratorRoleId;
+        int viewerRoleId;
+        await using (var seed = new FurionIdentityDbContext(database.Options))
+        {
+            var user = new FurionIdentityUser { Username = "global-admin", IsEnabled = true };
+            var administrator = new FurionIdentityRole { Name = FurionIdentityBootstrapper.BuiltInAdminRoleName };
+            var viewer = new FurionIdentityRole { Name = "viewer" };
+            seed.Users.Add(user);
+            seed.Roles.AddRange(administrator, viewer);
+            await seed.SaveChangesAsync(cancellationToken);
+            seed.UserRoles.Add(new FurionIdentityUserRole { UserId = user.Id, RoleId = administrator.Id, TenantId = string.Empty });
+            await seed.SaveChangesAsync(cancellationToken);
+            userId = user.Id;
+            administratorRoleId = administrator.Id;
+            viewerRoleId = viewer.Id;
+        }
+
+        var directory = new FurionUserDirectory(new TestDbContextFactory(database.Options));
+
+        await Assert.That(await directory.AssignUserRolesAsync(userId, "tenant-a", [viewerRoleId], cancellationToken)).IsTrue();
+
+        await using var verify = new FurionIdentityDbContext(database.Options);
+        await Assert.That(await verify.UserRoles.AnyAsync(
+            link => link.UserId == userId && link.RoleId == administratorRoleId && link.TenantId == string.Empty,
+            cancellationToken)).IsTrue().Because("replacing tenant-scoped roles must not remove the global administrator assignment");
+        await Assert.That(await verify.UserRoles.AnyAsync(
+            link => link.UserId == userId && link.RoleId == viewerRoleId && link.TenantId == "tenant-a",
+            cancellationToken)).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证未持有权限的调用者经契约分配高权限角色被拒绝
+    /// </summary>
+    /// <remarks>
+    /// 提权判定在写入前执行，不依赖控制器。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task UserDirectory_AssignRolesFromUnprivilegedCaller_ThrowsEscalation(CancellationToken cancellationToken)
+    {
+        await using var database = await CreateDatabaseAsync(cancellationToken);
+        int userId;
+        int roleId;
+        await using (var seed = new FurionIdentityDbContext(database.Options))
+        {
+            var user = new FurionIdentityUser { Username = "target-user", IsEnabled = true };
+            var role = new FurionIdentityRole { Name = "elevated" };
+            seed.Users.Add(user);
+            seed.Roles.Add(role);
+            await seed.SaveChangesAsync(cancellationToken);
+            seed.RolePermissions.Add(new FurionIdentityRolePermission { RoleId = role.Id, Permission = "system.manage" });
+            await seed.SaveChangesAsync(cancellationToken);
+            userId = user.Id;
+            roleId = role.Id;
+        }
+
+        var accessor = new HttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "caller")], "test"))
+            }
+        };
+        var directory = new FurionUserDirectory(new TestDbContextFactory(database.Options), httpContextAccessor: accessor);
+
+        var exception = (await Assert.That(() => directory.AssignUserRolesAsync(userId, null, [roleId], cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo("role.assignment_escalation");
+        await using var verify = new FurionIdentityDbContext(database.Options);
+        await Assert.That(await verify.UserRoles.AnyAsync(link => link.UserId == userId, cancellationToken)).IsFalse();
+    }
+
+    /// <summary>
+    /// 删除临时文件，失败时忽略
+    /// </summary>
+    /// <param name="path">文件路径</param>
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _ = exception;
+        }
     }
 
     /// <summary>

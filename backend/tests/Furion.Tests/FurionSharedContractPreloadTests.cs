@@ -51,7 +51,7 @@ public sealed class FurionSharedContractPreloadTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -81,7 +81,7 @@ public sealed class FurionSharedContractPreloadTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -126,8 +126,8 @@ public sealed class FurionSharedContractPreloadTests
         }
         finally
         {
-            Directory.Delete(ownerDirectory, recursive: true);
-            Directory.Delete(probeDirectory, recursive: true);
+            TestHelpers.TryDeleteDirectory(ownerDirectory, wait: true);
+            TestHelpers.TryDeleteDirectory(probeDirectory, wait: true);
         }
     }
 
@@ -256,9 +256,9 @@ public sealed class FurionSharedContractPreloadTests
         }
         finally
         {
-            Directory.Delete(ownerA, recursive: true);
-            Directory.Delete(ownerB, recursive: true);
-            Directory.Delete(probe, recursive: true);
+            TestHelpers.TryDeleteDirectory(ownerA, wait: true);
+            TestHelpers.TryDeleteDirectory(ownerB, wait: true);
+            TestHelpers.TryDeleteDirectory(probe, wait: true);
         }
     }
 }

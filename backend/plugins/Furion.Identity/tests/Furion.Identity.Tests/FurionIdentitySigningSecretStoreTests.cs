@@ -41,6 +41,31 @@ public sealed class FurionIdentitySigningSecretStoreTests
     }
 
     /// <summary>
+    /// 验证落盘的签名密钥已加密且重复解析能还原
+    /// </summary>
+    [Test]
+    public async Task Resolve_GeneratedSecretFile_IsEnvelopeEncrypted()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var secret = FurionIdentitySigningSecretStore.Resolve("furion-identity", directory, configured: null, logger: null);
+            var path = Path.Combine(directory, FurionIdentitySigningSecretStore.FileName);
+            var stored = (await File.ReadAllTextAsync(path)).Trim();
+
+            await Assert.That(stored).IsNotEqualTo(secret).Because("the signing secret must not be stored as plain base64 text");
+            await Assert.That(stored).StartsWith("v1:", StringComparison.Ordinal).Because("the signing secret file must use the protected envelope format");
+
+            var again = FurionIdentitySigningSecretStore.Resolve("furion-identity", directory, configured: null, logger: null);
+            await Assert.That(again).IsEqualTo(secret);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 验证显式配置的密钥被采用
     /// </summary>
     [Test]
@@ -149,7 +174,9 @@ public sealed class FurionIdentitySigningSecretStoreTests
             await Assert.That(exceptions).IsEmpty().Because("concurrent first start must converge without exceptions");
             await Assert.That(secrets.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(1).Because("every caller must use the single persisted signing secret");
             var stored = File.ReadAllText(Path.Combine(directory, FurionIdentitySigningSecretStore.FileName)).Trim();
-            await Assert.That(secrets[0]).IsEqualTo(stored);
+            await Assert.That(stored).StartsWith("v1:", StringComparison.Ordinal).Because("the persisted signing secret must be encrypted at rest");
+            var reloaded = FurionIdentitySigningSecretStore.Resolve("furion-identity", directory, configured: null, logger: null);
+            await Assert.That(reloaded).IsEqualTo(secrets[0]).Because("every caller must use the single persisted signing secret");
         }
         finally
         {

@@ -30,7 +30,7 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     private readonly string _tempDirectory = TestHelpers.CreateTempDirectory();
 
     /// <inheritdoc />
-    public void Dispose() => Directory.Delete(_tempDirectory, recursive: true);
+    public void Dispose() => TestHelpers.TryDeleteDirectory(_tempDirectory, wait: true);
 
     /// <summary>
     /// 验证解包拒绝符号链接条目

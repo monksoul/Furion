@@ -308,14 +308,14 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证用户存储的角色读取与移除按租户隔离
+    /// 验证用户角色写面按租户替换且不影响其他租户
     /// </summary>
     /// <remarks>
     /// 全局分配的空串角色对所有租户可见，其他租户的分配不可见也不可被本租户移除。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task UserStoreRoles_AreTenantScoped(CancellationToken cancellationToken)
+    public async Task UserRoleWriter_ReplacesScopedLinksWithoutTouchingOtherTenants(CancellationToken cancellationToken)
     {
         using var context = CreateContext();
         context.Users.Add(new FurionIdentityUser { Id = 7, Username = "scoped-user", DisplayName = "Scoped", TenantId = "a" });
@@ -329,16 +329,13 @@ public sealed class EntityFrameworkStoreContractTests
             new FurionIdentityUserRole { UserId = 7, RoleId = 2, TenantId = "b" },
             new FurionIdentityUserRole { UserId = 7, RoleId = 3, TenantId = "b" });
         await context.SaveChangesAsync(cancellationToken);
-        var user = await context.Users.FindAsync([7], cancellationToken) ?? throw new InvalidOperationException("Seeded user was not found.");
-        var store = new FurionIdentityUserStore(context);
+        var roleStore = new EntityFrameworkRoleStore(context);
 
-        await Assert.That(await store.GetRolesAsync(user, cancellationToken)).IsEquivalentTo(["global", "tenant-a"], CollectionOrdering.Matching);
-        await Assert.That(await store.IsInRoleAsync(user, "TENANT-A", cancellationToken)).IsTrue();
-        await Assert.That(await store.IsInRoleAsync(user, "TENANT-B", cancellationToken)).IsFalse();
+        await Assert.That(await roleStore.GetRolesAsync(7, "a", cancellationToken)).IsEquivalentTo(["global", "tenant-a"], CollectionOrdering.Matching);
 
-        await store.RemoveFromRoleAsync(user, "TENANT-A", cancellationToken);
+        await FurionIdentityUserRoleWriter.ReplaceAsync(context, 7, "a", [], TimeProvider.System, audit: null, cancellationToken);
 
-        await Assert.That(await store.GetRolesAsync(user, cancellationToken)).IsEquivalentTo(["global"], CollectionOrdering.Matching);
+        await Assert.That(await roleStore.GetRolesAsync(7, "a", cancellationToken)).IsEquivalentTo(["global"], CollectionOrdering.Matching);
         await Assert.That(await context.UserRoles.AnyAsync(link => link.UserId == 7 && link.RoleId == 2 && link.TenantId == "b", cancellationToken)).IsTrue();
         await Assert.That(await context.UserRoles.AnyAsync(link => link.UserId == 7 && link.RoleId == 3, cancellationToken)).IsTrue();
     }
@@ -430,21 +427,18 @@ public sealed class EntityFrameworkStoreContractTests
     }
 
     /// <summary>
-    /// 验证原生按角色查用户接口直接拒绝
+    /// 验证原生用户存储不实现按角色写用户接口
     /// </summary>
     /// <remarks>
-    /// 原生签名不含租户，不得返回全部租户的用户。
+    /// 角色写面只经 <see cref="IFurionUserDirectoryAdministration" />，原生角色接口无法表达租户与撤销规则。
     /// </remarks>
-    /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task UserStore_GetUsersInRole_IsRejectedBecauseTenantIsNotExpressible(CancellationToken cancellationToken)
+    public async Task UserStore_DoesNotExposeNativeRoleStore()
     {
-        using var context = CreateContext();
-        var store = new FurionIdentityUserStore(context);
+        var exposesNativeRoleStore = typeof(IUserRoleStore<FurionIdentityUser>).IsAssignableFrom(typeof(FurionIdentityUserStore));
 
-        var error = (await Assert.That(async () => await store.GetUsersInRoleAsync("ADMIN", cancellationToken)).ThrowsExactly<NotSupportedException>())!;
-
-        await Assert.That(error.Message).Contains("IFurionUserDirectory");
+        await Assert.That(exposesNativeRoleStore).IsFalse()
+            .Because("role writes must go through IFurionUserDirectoryAdministration so tenant, revocation, and last-administrator rules apply");
     }
 }
 

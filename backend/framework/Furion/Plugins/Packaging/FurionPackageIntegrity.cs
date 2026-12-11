@@ -235,7 +235,7 @@ internal static class FurionPackageIntegrity
 
         foreach (var registered in table.Keys)
         {
-            if (string.Equals(registered, FurionDefaults.ManifestFileName, StringComparison.Ordinal) ||
+            if (string.Equals(registered, FurionDefaults.ManifestFileName, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(registered, entryFile, StringComparison.Ordinal))
             {
                 continue;
@@ -274,6 +274,16 @@ internal static class FurionPackageIntegrity
     ];
 
     /// <summary>
+    /// 路径比较口径
+    /// </summary>
+    /// <remarks>
+    /// Windows 不区分大小写，其他平台区分。
+    /// </remarks>
+    private static StringComparison PathComparison => OperatingSystem.IsWindows()
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
+
+    /// <summary>
     /// 查找未登记的可装载文件
     /// </summary>
     /// <remarks>
@@ -300,7 +310,7 @@ internal static class FurionPackageIntegrity
 
             var relative = Path.GetRelativePath(fullRoot, file).Replace('\\', '/');
             var registered = table.ContainsKey(relative)
-                || table.Keys.Any(key => string.Equals(key, relative, StringComparison.OrdinalIgnoreCase));
+                || table.Keys.Any(key => string.Equals(key, relative, PathComparison));
             if (!registered)
             {
                 return relative;
@@ -325,7 +335,7 @@ internal static class FurionPackageIntegrity
         if (!table.TryGetValue(normalized, out var expected))
         {
             var actualKey =
-                table.Keys.FirstOrDefault(key => string.Equals(key, normalized, StringComparison.OrdinalIgnoreCase));
+                table.Keys.FirstOrDefault(key => string.Equals(key, normalized, PathComparison));
             if (actualKey is null)
             {
                 mismatch = normalized;

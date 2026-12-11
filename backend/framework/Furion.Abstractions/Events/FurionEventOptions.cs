@@ -87,7 +87,7 @@ public sealed class FurionEventOptions
             throw new ArgumentOutOfRangeException(nameof(HandlerTimeout), "The event handler timeout must be greater than zero.");
         }
 
-        if (CaptureSampleRate is < 0 or > 1)
+        if (double.IsNaN(CaptureSampleRate) || CaptureSampleRate is < 0 or > 1)
         {
             throw new ArgumentOutOfRangeException(nameof(CaptureSampleRate), "The event capture sample rate must be between 0 and 1.");
         }

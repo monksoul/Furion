@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Manifest;
+using Furion.Plugins.Runtime;
 using Furion.Web.Endpoints;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
@@ -123,4 +124,22 @@ public sealed class FurionRootRouteConflictTests
         /// <inheritdoc />
         public override IChangeToken GetChangeToken() => NullChangeToken.Singleton;
     }
+
+    /// <summary>
+    /// 验证根槽冲突校验排在插件启动之后
+    /// </summary>
+    [Test]
+    public async Task RootConflictValidation_StartsAfterPluginStartupHost()
+    {
+        using var app = TestHelpers.CreateApp();
+        var hosted = app.App.Services.GetServices<IHostedService>().ToArray();
+
+        var startupIndex = Array.FindIndex(hosted, static service => service is FurionPluginStartupHost);
+        var conflictIndex = Array.FindIndex(hosted, static service => service is FurionRootRouteConflictHostedService);
+
+        await Assert.That(startupIndex).IsGreaterThanOrEqualTo(0);
+        await Assert.That(conflictIndex).IsGreaterThan(startupIndex)
+            .Because("the root-slot conflict check must run after plugins are activated so that the route table is populated");
+    }
+
 }

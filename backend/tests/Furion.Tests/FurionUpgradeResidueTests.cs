@@ -128,7 +128,7 @@ public sealed class FurionUpgradeResidueTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 

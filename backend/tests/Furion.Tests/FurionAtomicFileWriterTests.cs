@@ -37,6 +37,6 @@ public sealed class FurionAtomicFileWriterTests
         await Assert.That(File.Exists(staleFile)).IsFalse()
             .Because("one hour past the injected clock makes the file stale");
 
-        Directory.Delete(directory, recursive: true);
+        TestHelpers.TryDeleteDirectory(directory, wait: true);
     }
 }

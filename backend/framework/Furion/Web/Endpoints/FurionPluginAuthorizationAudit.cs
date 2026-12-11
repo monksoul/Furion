@@ -81,14 +81,25 @@ internal static class FurionPluginAuthorizationAudit
 /// </remarks>
 /// <param name="endpointSources">已注册的端点数据源</param>
 /// <param name="options">大脑配置</param>
+/// <param name="lifetime">宿主生命周期</param>
 /// <param name="logger">日志记录器</param>
 internal sealed class FurionPluginAuthorizationAuditHost(
     IEnumerable<EndpointDataSource> endpointSources,
     FurionOptions options,
+    IHostApplicationLifetime lifetime,
     ILogger<FurionPluginAuthorizationAuditHost> logger) : IHostedService
 {
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
+    {
+        lifetime.ApplicationStarted.Register(() => Audit());
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 应用启动完成后审计端点授权标注
+    /// </summary>
+    private void Audit()
     {
         logger.LogDebug(
             "Auditing plugin endpoint authorization defaults; Furion:Security:RequirePluginAuthorization is {RequirePluginAuthorization}.",
@@ -97,7 +108,7 @@ internal sealed class FurionPluginAuthorizationAuditHost(
         if (gaps.Count == 0)
         {
             logger.LogDebug("Every plugin endpoint and hub is explicitly authorized, anonymous or permission-gated.");
-            return Task.CompletedTask;
+            return;
         }
 
         foreach (var gap in gaps)
@@ -111,7 +122,6 @@ internal sealed class FurionPluginAuthorizationAuditHost(
         logger.LogWarning(
             "{Count} plugin endpoint(s) or hub(s) have no authorization annotation. Set Furion:Security:RequirePluginAuthorization to require login for them.",
             gaps.Count);
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />

@@ -75,6 +75,9 @@ public sealed class FurionProductionSafetyTests
 
         await Assert.That(exception.Reason).Contains("configuration protection key ring");
         await Assert.That(exception.Reason).Contains("external login state key ring");
+        await Assert.That(typeof(FurionStartupRefusedException).GetProperty("Code")).IsNotNull()
+            .Because("the refusal must expose the documented brain.startup_refused_unsafe_defaults error code");
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.BrainStartupRefusedCode);
     }
 
     /// <summary>
@@ -197,7 +200,7 @@ public sealed class FurionProductionSafetyTests
         {
             try
             {
-                Directory.Delete(root, recursive: true);
+                TestHelpers.TryDeleteDirectory(root, wait: true);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {

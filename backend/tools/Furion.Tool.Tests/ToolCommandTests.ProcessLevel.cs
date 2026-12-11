@@ -18,6 +18,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证真实进程 --help 列出全部子命令
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task ProcessLevel_Help_ListsAllSubcommands(CancellationToken cancellationToken)
@@ -34,6 +35,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证真实进程的 JSON 失败信封是单行且可解析
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task ProcessLevel_JsonFailure_EmitsSingleLineEnvelope(CancellationToken cancellationToken)
@@ -51,6 +53,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证真实进程错误输出不回显管理面令牌
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task ProcessLevel_ErrorOutput_DoesNotEchoToken(CancellationToken cancellationToken)

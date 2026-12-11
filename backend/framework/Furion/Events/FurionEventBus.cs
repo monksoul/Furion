@@ -137,7 +137,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <remarks>
     /// 处理器内对同一分区再次有序发布会被拒绝。
     /// </remarks>
-    private readonly AsyncLocal<string?> _currentOrderingPartition = new();
+    private readonly AsyncLocal<HashSet<string>?> _currentOrderingPartitions = new();
 
     /// <summary>
     /// 当前调用链的事件发布深度
@@ -300,7 +300,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
                 continue;
             }
 
-            Collect(results, list, type.ToString(), query);
+            Collect(results, list, type.FullName ?? type.Name, query);
         }
 
         Collect(results, _all, "*", query);
@@ -486,10 +486,11 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <param name="propagateSubscriberCancellation">订阅方取消是否传播，默认假</param>
     /// <param name="concurrent">是否并行投递匹配的订阅者，默认真</param>
     /// <param name="orderingPartitionKey">有序投递分区键，无序发布为空，默认空</param>
+    /// <param name="orderingChain">调用链上已在投递的有序分区键，无序发布为空</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <exception cref="ArgumentNullException">事件类型或事件负载为空时抛出</exception>
     /// <exception cref="FurionEventException">宿主专属事件被非宿主发布、发布深度超限时抛出</exception>
-    internal async Task PublishFromAsync(Type eventType, object payload, string? targetPluginId, string? targetTenantId, string publisherPluginId, bool propagateSubscriberCancellation = false, bool concurrent = true, string? orderingPartitionKey = null, CancellationToken cancellationToken = default)
+    internal async Task PublishFromAsync(Type eventType, object payload, string? targetPluginId, string? targetTenantId, string publisherPluginId, bool propagateSubscriberCancellation = false, bool concurrent = true, string? orderingPartitionKey = null, IReadOnlySet<string>? orderingChain = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(eventType);
         ArgumentNullException.ThrowIfNull(payload);
@@ -514,7 +515,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         }
 
         _publishDepth.Value = depth;
-        var delivery = PublishCoreAsync(eventType, payload, targetPluginId, targetTenantId, _tenant.TenantId, publisherPluginId, propagateSubscriberCancellation, concurrent, orderingPartitionKey, cancellationToken);
+        var delivery = PublishCoreAsync(eventType, payload, targetPluginId, targetTenantId, _tenant.TenantId, publisherPluginId, propagateSubscriberCancellation, concurrent, orderingPartitionKey, orderingChain, cancellationToken);
         if (delivery.IsCompletedSuccessfully)
         {
             _publishDepth.Value = depth - 1;
@@ -557,7 +558,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(partitionKey);
         var key = publisherPluginId + PartitionSeparator + partitionKey;
-        if (string.Equals(_currentOrderingPartition.Value, key, StringComparison.Ordinal))
+        if (_currentOrderingPartitions.Value?.Contains(key) == true)
         {
             throw FurionEventException.PartitionReentrant(partitionKey);
         }
@@ -565,7 +566,8 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         for (var attempt = 1; ; attempt++)
         {
             var partition = _partitions.GetOrAdd(key, _ => new FurionEventPartition(partitionKey, publisherPluginId, _options.MaxPartitionQueueDepth));
-            if (partition.TryEnqueue(ct => PublishFromAsync(eventType, payload, null, null, publisherPluginId, propagateSubscriberCancellation: true, concurrent: false, orderingPartitionKey: key, ct), out var delivery, cancellationToken))
+            var inheritedChain = _currentOrderingPartitions.Value;
+            if (partition.TryEnqueue(ct => PublishFromAsync(eventType, payload, null, null, publisherPluginId, propagateSubscriberCancellation: true, concurrent: false, orderingPartitionKey: key, orderingChain: inheritedChain, ct), out var delivery, cancellationToken))
             {
                 try
                 {

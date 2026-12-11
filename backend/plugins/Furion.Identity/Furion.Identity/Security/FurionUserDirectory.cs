@@ -4,6 +4,7 @@
 
 using Furion.Identity.Data;
 using Furion.Tenancy;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -45,20 +46,27 @@ internal sealed class FurionUserDirectory : IFurionUserDirectory, IFurionUserDir
     private readonly IServiceScopeFactory? _scopeFactory;
 
     /// <summary>
+    /// 请求上下文访问器，空时不校验调用者权限
+    /// </summary>
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+
+    /// <summary>
     /// 创建用户角色目录
     /// </summary>
     /// <param name="factory">数据库上下文工厂</param>
     /// <param name="timeProvider">时钟，默认空时用系统时钟</param>
     /// <param name="tenant">租户上下文，默认空时不做租户限制</param>
     /// <param name="scopeFactory">作用域工厂，默认空时不写审计</param>
+    /// <param name="httpContextAccessor">请求上下文访问器，默认空时不校验调用者权限</param>
     /// <exception cref="ArgumentNullException">数据库上下文工厂为空时抛出</exception>
-    public FurionUserDirectory(IDbContextFactory<FurionIdentityDbContext> factory, TimeProvider? timeProvider = null, IFurionTenant? tenant = null, IServiceScopeFactory? scopeFactory = null)
+    public FurionUserDirectory(IDbContextFactory<FurionIdentityDbContext> factory, TimeProvider? timeProvider = null, IFurionTenant? tenant = null, IServiceScopeFactory? scopeFactory = null, IHttpContextAccessor? httpContextAccessor = null)
     {
         ArgumentNullException.ThrowIfNull(factory);
         _factory = factory;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _tenant = tenant;
         _scopeFactory = scopeFactory;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     /// <summary>
@@ -180,6 +188,22 @@ internal sealed class FurionUserDirectory : IFurionUserDirectory, IFurionUserDir
         if (!string.IsNullOrEmpty(tenantId) && validRoles.Any(role => string.Equals(role.Name, FurionIdentityBootstrapper.BuiltInAdminRoleName, StringComparison.OrdinalIgnoreCase)))
         {
             throw FurionIdentityException.RoleHostDomainRequired();
+        }
+
+        if (_httpContextAccessor?.HttpContext is { } httpContext)
+        {
+            if (httpContext.User.Identity?.IsAuthenticated != true)
+            {
+                throw FurionIdentityException.RoleAssignmentEscalation();
+            }
+
+            var grantedRoleIds = validRoles.Select(role => role.Id).ToArray();
+            var grantedPermissions = await db.RolePermissions.AsNoTracking()
+                .Where(link => grantedRoleIds.Contains(link.RoleId))
+                .Select(link => link.Permission)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+            FurionIdentityEscalationGuard.EnsurePermissionsGrantable(httpContext.User, grantedPermissions);
         }
 
         using var auditScope = _scopeFactory?.CreateScope();

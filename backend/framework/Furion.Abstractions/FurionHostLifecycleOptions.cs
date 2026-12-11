@@ -143,12 +143,12 @@ public sealed class FurionHostLifecycleOptions
     /// <summary>
     /// 配置冻结后拒绝写入
     /// </summary>
-    /// <exception cref="InvalidOperationException">配置已通过校验时抛出</exception>
+    /// <exception cref="NotSupportedException">配置已通过校验时抛出</exception>
     private void ThrowIfFrozen()
     {
         if (Volatile.Read(ref _frozen) != 0)
         {
-            throw new InvalidOperationException("The host lifecycle options are frozen after validation.");
+            throw new NotSupportedException("Host lifecycle options are frozen after validation; change them only during host configuration.");
         }
     }
 

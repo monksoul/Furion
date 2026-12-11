@@ -32,7 +32,7 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
     /// <remarks>
     /// 超长用户名直接拒绝，不进入限流与数据库查询。
     /// </remarks>
-    private const int MaxUsernameLength = 32;
+    private const int MaxUsernameLength = FurionIdentityUsernamePolicy.MaximumLength;
 
     /// <summary>
     /// 登录口令长度上限
@@ -164,7 +164,7 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
         var clientAddress = context.HttpContext?.Connection.RemoteIpAddress?.ToString();
         if (await _throttle.IsLockedAsync(login.Username, clientAddress, cancellationToken).ConfigureAwait(false))
         {
-            if (_throttle is not FurionIdentityLoginThrottle throttle || throttle.ShouldAuditLockout(login.Username, clientAddress))
+            if (_throttle.ShouldAuditLockout(login.Username, clientAddress))
             {
                 await RecordAuditAsync(context, login.Username, null, FurionAuthAuditOutcome.LockedOut, cancellationToken).ConfigureAwait(false);
             }

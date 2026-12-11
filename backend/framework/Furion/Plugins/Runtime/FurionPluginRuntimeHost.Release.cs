@@ -56,4 +56,61 @@ internal sealed partial class FurionPluginRuntimeHost
             await releasedBus.RemoveAllAsync(pluginId).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// 降级保留的运行时
+    /// </summary>
+    private readonly ConcurrentDictionary<string, (FurionPluginRuntime Runtime, ILogger Logger)> _degradedRuntimes = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 宿主停止释放回调是否已注册
+    /// </summary>
+    private int _degradedReleaseWired;
+
+    /// <summary>
+    /// 降级保留的运行时数量
+    /// </summary>
+    internal int DegradedRuntimeCount => _degradedRuntimes.Count;
+
+    /// <summary>
+    /// 保留降级运行时并注册宿主停止释放
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="runtime">插件运行时</param>
+    /// <param name="logger">日志记录器</param>
+    private void RetainDegradedRuntime(string pluginId, FurionPluginRuntime runtime, ILogger logger)
+    {
+        _degradedRuntimes[pluginId] = (runtime, logger);
+        if (Interlocked.Exchange(ref _degradedReleaseWired, 1) != 0)
+        {
+            return;
+        }
+
+        _services.GetService<IHostApplicationLifetime>()?.ApplicationStopped.Register(DisposeDegradedRuntimes);
+    }
+
+    /// <summary>
+    /// 宿主停止时释放降级运行时
+    /// </summary>
+    /// <remarks>
+    /// 单个运行时释放失败只记警告，不影响其余运行时。
+    /// </remarks>
+    internal void DisposeDegradedRuntimes()
+    {
+        foreach (var entry in _degradedRuntimes)
+        {
+            try
+            {
+                ReleaseRuntimeAsync(entry.Value.Runtime, entry.Key, entry.Value.Logger).GetAwaiter().GetResult();
+            }
+            catch (Exception exception)
+            {
+                entry.Value.Logger.LogWarning(exception,
+                    "Releasing the degraded runtime of plugin {PluginId} while the host stops did not complete.",
+                    entry.Key);
+            }
+        }
+
+        _degradedRuntimes.Clear();
+    }
 }

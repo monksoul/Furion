@@ -25,7 +25,7 @@ public sealed class FurionPluginPackageLayoutTests : IDisposable
     private readonly string _installPath = TestHelpers.CreateTempDirectory();
 
     /// <inheritdoc />
-    public void Dispose() => Directory.Delete(_installPath, recursive: true);
+    public void Dispose() => TestHelpers.TryDeleteDirectory(_installPath, wait: true);
 
     /// <summary>
     /// 验证无入口声明时判定为空

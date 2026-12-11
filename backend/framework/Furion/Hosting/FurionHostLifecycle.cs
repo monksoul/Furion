@@ -111,6 +111,11 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     private int _stopping;
 
     /// <summary>
+    /// 交接已提交的标记
+    /// </summary>
+    private int _handoverCommitted;
+
+    /// <summary>
     /// 初始化宿主受管生命周期实现
     /// </summary>
     /// <param name="lifetime">宿主应用生命周期</param>
@@ -139,26 +144,47 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     {
         if (Interlocked.Exchange(ref _stopping, 1) == 1)
         {
-            return new FurionRestartResult(false, "A managed restart is already in progress.");
+            return new FurionRestartResult(false, "A managed restart is already in progress.")
+            {
+                HandoverCommitted = Volatile.Read(ref _handoverCommitted) == 1
+            };
         }
 
+        var handoverCommitted = false;
         try
         {
             await _eventBus.PublishAsync(new FurionHostRestartingEvent(_timeProvider.GetUtcNow(), "managed"), cancellationToken);
-            var (started, failureReason) = await TryStartSelfAsync(ScheduleStop, cancellationToken).ConfigureAwait(false);
+            var (started, failureReason) = await TryStartSelfAsync(() =>
+            {
+                handoverCommitted = true;
+                Volatile.Write(ref _handoverCommitted, 1);
+                ScheduleStop();
+            }, cancellationToken).ConfigureAwait(false);
             if (!started)
             {
+                if (handoverCommitted)
+                {
+                    _logger.LogError(
+                        "Managed restart handover committed but the new instance readiness was not confirmed; the current instance stops and the restart must not be retried: {Reason}",
+                        failureReason);
+                    return new FurionRestartResult(false, failureReason) { HandoverCommitted = true };
+                }
+
                 Interlocked.Exchange(ref _stopping, 0);
-                _logger.LogError("Managed restart aborted: {Reason}", failureReason);
+                _logger.LogError("Managed restart aborted before handover: {Reason}", failureReason);
                 return new FurionRestartResult(false, failureReason);
             }
 
             _logger.LogInformation("Managed restart initiated; the new instance reported readiness and the current instance stops.");
-            return new FurionRestartResult(true, null);
+            return new FurionRestartResult(true, null) { HandoverCommitted = true };
         }
         catch
         {
-            Interlocked.Exchange(ref _stopping, 0);
+            if (!handoverCommitted)
+            {
+                Interlocked.Exchange(ref _stopping, 0);
+            }
+
             throw;
         }
     }

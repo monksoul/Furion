@@ -54,6 +54,19 @@ public sealed class FurionErrorCodeAttributionTests
     }
 
     /// <summary>
+    /// 验证非法归属回退到无前缀短码而不抛错
+    /// </summary>
+    [Test]
+    public async Task Resolve_InvalidSourcePluginId_FallsBackToShortCode()
+    {
+        var invalidOwner = new AttributedException("tenant.invalid", "bad id/with spaces");
+        var invalidBoundary = new PluginDefinedException("orders_conflict");
+
+        await Assert.That(FurionErrorCodes.Resolve("demo", invalidOwner)).IsEqualTo("tenant.invalid");
+        await Assert.That(FurionErrorCodes.Resolve("bad id/with spaces", invalidBoundary)).IsEqualTo("orders_conflict");
+    }
+
+    /// <summary>
     /// 插件自定义的测试异常类型
     /// </summary>
     /// <param name="code">业务短码</param>

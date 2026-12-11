@@ -329,6 +329,21 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
+    /// 验证大脑账本占用的数据目录名不能用作插件标识
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    [Test]
+    [Arguments("management-audit")]
+    [Arguments("dp-keys")]
+    public async Task Parse_BrainOwnedDataDirectoryName_IsRejected(string pluginId)
+    {
+        var json = FullManifestJson().Replace("\"id\": \"config\"", $"\"id\": \"{pluginId}\"", StringComparison.Ordinal);
+
+        await Assert.That(() => FurionPluginManifestParser.Parse(json)).ThrowsExactly<FurionPluginPackageException>()
+            .Because("a plugin id must not collide with a brain-owned data directory");
+    }
+
+    /// <summary>
     /// 验证端点路径缺失时收集校验错误
     /// </summary>
     [Test]

@@ -157,13 +157,14 @@ internal static class TestHelpers
     /// 限时等到可回收的装载上下文卸载
     /// </summary>
     /// <remarks>
-    /// 超时不抛出，只打印诊断。
+    /// 超时打印诊断后抛出异常，调用方不得把超时当作已回收。
     /// </remarks>
     /// <param name="reference">指向装载上下文或其对象的弱引用</param>
     /// <param name="timeout">总等待上限，默认 30 秒</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <exception cref="ArgumentNullException">目标弱引用为空时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
+    /// <exception cref="InvalidOperationException">超时仍未回收时抛出</exception>
     internal static async Task WaitForUnloadAsync(WeakReference reference, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reference);
@@ -197,6 +198,9 @@ internal static class TestHelpers
                     ? "WaitForUnload: unloading fired but the context object was not collected before the timeout (GC scheduling)."
                     : "WaitForUnload: unloading did not fire before the timeout; a strong root may still reference the plugin.");
                 TestContext.Current!.Output.WriteLine("WaitForUnload static probe: " + DescribeStaticReferences(reference));
+                throw new InvalidOperationException(hook?.Unloaded.IsCompletedSuccessfully is true
+                    ? "WaitForUnload: unloading fired but the context object was not collected before the timeout."
+                    : "WaitForUnload: unloading did not fire before the timeout; a strong root may still reference the plugin.");
             }
         }
         finally

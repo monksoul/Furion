@@ -23,6 +23,7 @@ internal sealed class FurionStartupModule : IFurionModule
         services.TryAddSingleton<FurionStartupNoticeCollector>();
         services.AddHostedService<FurionDeveloperPluginResolutionHost>();
         services.AddHostedService<FurionPluginStartupHost>();
+        services.AddHostedService<FurionRootRouteConflictHostedService>();
         services.AddHostedService<FurionPluginAuthorizationAuditHost>();
         services.AddHostedService<FurionPendingCleanupSweeper>();
     }

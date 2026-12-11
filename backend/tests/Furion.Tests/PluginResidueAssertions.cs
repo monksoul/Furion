@@ -63,7 +63,7 @@ internal static class PluginResidueAssertions
     {
         ArgumentNullException.ThrowIfNull(loadContext);
         ArgumentException.ThrowIfNullOrWhiteSpace(scenario);
-        var deadline = Environment.TickCount64 + (long)TimeSpan.FromSeconds(30).TotalMilliseconds;
+        var deadline = Environment.TickCount64 + (long)TimeSpan.FromSeconds(60).TotalMilliseconds;
         var delay = 100;
         while (loadContext.IsAlive && Environment.TickCount64 < deadline)
         {

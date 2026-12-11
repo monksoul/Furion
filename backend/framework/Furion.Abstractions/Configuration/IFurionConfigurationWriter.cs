@@ -83,7 +83,7 @@ public interface IFurionConfigurationWriter
     /// </summary>
     /// <remarks>
     /// 列在机密键集合里的相对键即使不符合机密键命名规则也按机密落盘，重启后仍可解密读回。
-    /// 内置实现整节一次替换并只通知一次，接口默认实现逐键补写机密标记，可能多次通知。
+    /// 实现必须整节一次替换并在同一次落盘里写入机密标记，不得先写明文再补标记。
     /// </remarks>
     /// <param name="section">节路径，相对当前插件的配置节，默认空表示插件节本身</param>
     /// <param name="values">节里的相对键值，值为空表示不写这个键</param>
@@ -92,27 +92,8 @@ public interface IFurionConfigurationWriter
     /// <returns>实际改动的键数量</returns>
     /// <exception cref="ArgumentNullException">键值集合或机密键集合为 null 时抛出</exception>
     /// <exception cref="ArgumentException">机密键集合为空或节路径为空白时抛出</exception>
+    /// <exception cref="NotSupportedException">实现未覆盖本方法时抛出</exception>
     /// <exception cref="FurionConfigurationException">节路径或相对键非法、命中受保护键或配置源未挂载时抛出</exception>
-    async Task<int> ReplaceSectionWithSecretsAsync(string? section, IReadOnlyDictionary<string, string?> values, IReadOnlyCollection<string> secretKeys, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-        ArgumentNullException.ThrowIfNull(secretKeys);
-        if (secretKeys.Count == 0)
-        {
-            throw new ArgumentException("At least one secret key is required.", nameof(secretKeys));
-        }
-
-        var changed = await ReplaceSectionAsync(section, values, cancellationToken).ConfigureAwait(false);
-        var sectionPrefix = string.IsNullOrWhiteSpace(section) ? string.Empty : section.TrimEnd(':') + ":";
-        foreach (var secretKey in secretKeys)
-        {
-            if (!string.IsNullOrWhiteSpace(secretKey) && values.TryGetValue(secretKey, out var value) &&
-                await SetAsync(sectionPrefix + secretKey, value, isSecret: true, cancellationToken).ConfigureAwait(false))
-            {
-                changed++;
-            }
-        }
-
-        return changed;
-    }
+    Task<int> ReplaceSectionWithSecretsAsync(string? section, IReadOnlyDictionary<string, string?> values, IReadOnlyCollection<string> secretKeys, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("The configuration writer implementation must replace the section and persist secret markers in one write; implement ReplaceSectionWithSecretsAsync instead of relying on a plaintext intermediate write.");
 }

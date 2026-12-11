@@ -33,6 +33,7 @@ public static class FurionApplicationBuilderExtensions
     /// <exception cref="NotSupportedException">宿主缺少服务器服务时抛出</exception>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
+    /// <exception cref="FurionModuleException">模块图发现、排序或装配失败时抛出</exception>
     [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
     [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
     public static WebApplicationBuilder AddFurion(this WebApplicationBuilder builder) => builder.AddFurion(null);
@@ -52,6 +53,7 @@ public static class FurionApplicationBuilderExtensions
     /// <exception cref="NotSupportedException">宿主缺少服务器服务时抛出</exception>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
+    /// <exception cref="FurionModuleException">模块图发现、排序或装配失败时抛出</exception>
     [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
     [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
     public static WebApplicationBuilder AddFurion(this WebApplicationBuilder builder, Action<FurionOptions>? configure)
@@ -72,6 +74,7 @@ public static class FurionApplicationBuilderExtensions
     /// <exception cref="NotSupportedException">宿主缺少服务器服务时抛出</exception>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
+    /// <exception cref="FurionModuleException">模块图发现、排序或装配失败时抛出</exception>
     internal static IServiceCollection AddFurion(this IServiceCollection services, Action<FurionOptions>? configure, FurionModuleSeed? seed)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -108,6 +111,7 @@ public static class FurionApplicationBuilderExtensions
     /// <exception cref="NotSupportedException">宿主缺少服务器服务时抛出</exception>
     /// <exception cref="ArgumentException">路由前缀或选项取值非法时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">分组选项取值非法时抛出</exception>
+    /// <exception cref="FurionModuleException">模块图发现、排序或装配失败时抛出</exception>
     private static IServiceCollection AddFurionCore(IServiceCollection services, Action<FurionOptions>? configure, FurionModuleSeed? seed)
     {
         if (seed?.Builder.Configuration is IConfigurationBuilder configurationBuilder &&
@@ -182,11 +186,17 @@ public static class FurionApplicationBuilderExtensions
     /// <param name="app">宿主 Web 应用</param>
     /// <returns>宿主 Web 应用</returns>
     /// <exception cref="ArgumentNullException">宿主 Web 应用为空时抛出</exception>
+    /// <exception cref="FurionModuleException">应用期模块装配失败时抛出</exception>
     [RequiresAssemblyFiles("Furion loads plugin assemblies from disk at runtime; single-file deployment is not supported.")]
     [RequiresDynamicCode("Furion instantiates plugins through reflection and expression trees; Native AOT is not supported.")]
     public static WebApplication UseFurion(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
+        if (app.Services.GetService<FurionModuleComposition>() is null)
+        {
+            throw new InvalidOperationException("Furion is not configured on this host; call builder.AddFurion() before app.UseFurion().");
+        }
+
         var properties = ((IApplicationBuilder)app).Properties;
         if (properties.ContainsKey(UseFurionMarkerKey))
         {

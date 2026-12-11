@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace Furion.Tool.Tests;
 
@@ -251,5 +252,60 @@ public sealed partial class ToolCommandTests
 
         await Assert.That(exitCode).IsEqualTo(CliExitCodes.InternalError)
             .Because("an inconclusive diagnosis without warnings is a collection failure, not a residue finding");
+    }
+
+    /// <summary>
+    /// 验证未签名包打包后提示 Strict 拒绝与签名命令
+    /// </summary>
+    [Test]
+    public async Task Pack_Unsigned_RemindsStrictRejectionAndSigningCommand()
+    {
+        CliAmbient.Globals = new CliGlobals(false, CliVerbosity.Quiet, false);
+        using var staging = CreateStagingCopy(static _ => { });
+        var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-unsigned-");
+        var outputPath = Path.Combine(outputDirectory.FullName, "probe.fpkg");
+        var originalOut = Console.Out;
+        using var writer = new StringWriter();
+        Console.SetOut(writer);
+        int exitCode;
+        try
+        {
+            exitCode = await PackCommand.RunAsync(["--source", staging.Source, "--output", outputPath]);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            outputDirectory.Delete(recursive: true);
+        }
+
+        var output = writer.ToString();
+        await Assert.That(exitCode).IsEqualTo(CliExitCodes.Success);
+        await Assert.That(output).Contains("Strict")
+            .Because("an unsigned package must warn that a Strict-trust host rejects it");
+        await Assert.That(output).Contains("--key-file")
+            .Because("the warning must name the signing switch instead of leaving the user stuck");
+    }
+
+    /// <summary>
+    /// 验证诊断失败信封保留已采集的管理面发现
+    /// </summary>
+    [Test]
+    public async Task Diagnose_FailureDetails_KeepCollectedManagementFindings()
+    {
+        FurionDiagnosticFinding[] findings =
+        [
+            new(FurionDiagnoseCodes.ManagementUnreachable, FurionDiagnosticSeverity.Warning, "management",
+                "management endpoint unreachable", "pass --http")
+        ];
+
+        var details = DiagnoseCommand.BuildFindingsDetails(findings, """{"verdict":"Unknown"}""");
+
+        await Assert.That(details).IsNotNull()
+            .Because("a dump failure must not throw away management findings that were already collected");
+        using var document = JsonDocument.Parse(details!.Value.GetRawText());
+        await Assert.That(document.RootElement.GetProperty("findings")[0].GetProperty("code").GetString())
+            .IsEqualTo(FurionDiagnoseCodes.ManagementUnreachable);
+        await Assert.That(document.RootElement.GetProperty("managementReport").GetString())
+            .IsEqualTo("""{"verdict":"Unknown"}""");
     }
 }

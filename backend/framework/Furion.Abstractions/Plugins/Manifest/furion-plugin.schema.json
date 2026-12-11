@@ -272,7 +272,7 @@
     },
     "endpoint": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": false,
       "required": ["method", "path"],
       "oneOf": [
         { "required": ["handler"] },
@@ -387,7 +387,7 @@
     },
     "signature": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": false,
       "required": ["algorithm", "fingerprint", "signer", "signedAtUtc", "publicKey", "value"],
       "properties": {
         "version": { "type": "integer", "const": 4, "default": 4, "description": "签名协议版本，运行时只接受 4；缺省为 4" },
@@ -408,7 +408,7 @@
     },
     "process": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": false,
       "required": ["command"],
       "properties": {
         "command": {
@@ -469,7 +469,7 @@
     },
     "processPort": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": false,
       "required": ["as"],
       "properties": {
         "as": { "type": "string", "minLength": 1, "description": "端口环境变量名，宿主分配回环端口后注入该变量" }

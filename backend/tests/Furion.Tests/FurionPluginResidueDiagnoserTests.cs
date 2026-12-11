@@ -527,7 +527,7 @@ public sealed class FurionPluginResidueDiagnoserTests
             _ = diagnoser.RecordStaleBackup("plugin.refresh");
             await Assert.That(diagnoser.Find("plugin.refresh")).IsNotNull();
 
-            Directory.Delete(backupPath, recursive: true);
+            TestHelpers.TryDeleteDirectory(backupPath, wait: true);
             diagnoser.RefreshStaleBackupReports();
 
             await Assert.That(diagnoser.Find("plugin.refresh")).IsNull();

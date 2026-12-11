@@ -590,6 +590,18 @@ internal sealed class FurionPluginReclamationCoordinator
     }
 
     /// <summary>
+    /// 按文件回收结果决定待重启原因
+    /// </summary>
+    /// <remarks>
+    /// 装载上下文未回收才需要重启。目录被占用由周期清扫重试，不需要重启。
+    /// </remarks>
+    /// <param name="outcome">回收结果</param>
+    /// <returns>待重启原因，不需要重启时为空</returns>
+    internal static string? RestartReasonForFileOutcome(FurionReclamationOutcome outcome) => outcome == FurionReclamationOutcome.ContextNotReclaimed
+        ? FurionDefaults.PendingRestartReasonUnload
+        : null;
+
+    /// <summary>
     /// 按回收结果登记清理清单或待重启
     /// </summary>
     /// <param name="pluginId">插件标识</param>
@@ -616,10 +628,14 @@ internal sealed class FurionPluginReclamationCoordinator
         }
 
         RegisterCleanup(pluginId, eraseData);
-        _ledger.RegisterRestart(pluginId, version, FurionDefaults.PendingRestartReasonUnload);
+        if (RestartReasonForFileOutcome(outcome) is { } restartReason)
+        {
+            _ledger.RegisterRestart(pluginId, version, restartReason);
+        }
+
         if (outcome == FurionReclamationOutcome.Timeout)
         {
-            _logger.LogWarning("Files of uninstalled plugin {PluginId} remained after the bounded reclamation window; cleanup is deferred to the periodic sweeper.", pluginId);
+            _logger.LogWarning("Files of uninstalled plugin {PluginId} remained after the bounded reclamation window; cleanup is deferred to the periodic sweeper and no host restart is required for the file lock.", pluginId);
         }
     }
 }

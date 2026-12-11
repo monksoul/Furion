@@ -255,7 +255,7 @@ internal sealed class FurionPluginScopedLocationMiddleware
 
         if (value.StartsWith("//", StringComparison.Ordinal))
         {
-            return value;
+            value = value[1..];
         }
 
         var virtualPath = value.StartsWith("~/", StringComparison.Ordinal);

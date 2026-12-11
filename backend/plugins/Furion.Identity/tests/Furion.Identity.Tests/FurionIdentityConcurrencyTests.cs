@@ -8,9 +8,11 @@ using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using System.Data.Common;
 
 namespace Furion.Identity.Tests;
 
@@ -235,6 +237,74 @@ public sealed class FurionIdentityConcurrencyTests
     }
 
     /// <summary>
+    /// 验证两个并发删除请求不会把启用用户数归零
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task DeleteAsync_TwoLastEnabledUsersConcurrently_KeepsAtLeastOneEnabled(CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "furion-identity-delete-guard-" + Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(directory);
+        var databasePath = Path.Combine(directory, "identity.db");
+        try
+        {
+            await using (var seed = CreateContext(databasePath))
+            {
+                var accounts = CreateAccountService(seed);
+                _ = await accounts.CreateAsync("first-guard", "First Guard", null, "Passw0rd!", null, cancellationToken);
+                _ = await accounts.CreateAsync("second-guard", "Second Guard", null, "Passw0rd!", null, cancellationToken);
+            }
+
+            using var countBarrier = new CountdownEvent(2);
+            await using var first = CreateContext(databasePath, new CountBarrierInterceptor(countBarrier));
+            await using var second = CreateContext(databasePath, new CountBarrierInterceptor(countBarrier));
+            var firstStore = new FurionIdentityUserStore(first);
+            var secondStore = new FurionIdentityUserStore(second);
+            var firstUser = await first.Users.SingleAsync(user => user.Username == "first-guard", cancellationToken);
+            var secondUser = await second.Users.SingleAsync(user => user.Username == "second-guard", cancellationToken);
+
+            var results = await Task.WhenAll(
+                firstStore.DeleteAsync(firstUser, cancellationToken),
+                secondStore.DeleteAsync(secondUser, cancellationToken));
+
+            await Assert.That(results.Count(result => result.Succeeded)).IsLessThanOrEqualTo(1)
+                .Because("only one of two concurrent deletes may pass the last-enabled-user guard");
+
+            await using var verify = CreateContext(databasePath);
+            await Assert.That(await verify.Users.CountAsync(user => user.IsEnabled, cancellationToken)).IsGreaterThanOrEqualTo(1)
+                .Because("concurrent deletes must not remove every enabled user");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 让两个并发删除先一起完成启用用户计数，再继续删除
+    /// </summary>
+    /// <param name="countBarrier">计数屏障，两个计数都完成后放行</param>
+    private sealed class CountBarrierInterceptor(CountdownEvent countBarrier) : DbCommandInterceptor
+    {
+        /// <inheritdoc />
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("COUNT(*)", StringComparison.OrdinalIgnoreCase))
+            {
+                countBarrier.Signal();
+                await Task.Run(countBarrier.Wait, cancellationToken).WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>
     /// 删除临时目录，失败时忽略
     /// </summary>
     /// <param name="directory">目录路径</param>
@@ -287,6 +357,21 @@ public sealed class FurionIdentityConcurrencyTests
         var context = new FurionIdentityDbContext(options);
         context.Database.Migrate();
         return context;
+    }
+
+    /// <summary>
+    /// 创建指向库文件并安装命令拦截器的上下文
+    /// </summary>
+    /// <param name="databasePath">库文件路径</param>
+    /// <param name="interceptor">命令拦截器</param>
+    /// <returns>数据库上下文</returns>
+    private static FurionIdentityDbContext CreateContext(string databasePath, IInterceptor interceptor)
+    {
+        var options = new DbContextOptionsBuilder<FurionIdentityDbContext>()
+            .UseSqlite($"Data Source={databasePath}")
+            .AddInterceptors(interceptor)
+            .Options;
+        return new FurionIdentityDbContext(options);
     }
 
     /// <summary>

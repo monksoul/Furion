@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Modules.Activation;
+using Furion.Plugins.Runtime;
 using Furion.Tests.ModuleFixtures;
 
 namespace Furion.Tests;
@@ -274,6 +275,25 @@ public sealed class FurionModuleContractTests
         await Assert.That(duplicate.Message).Contains("AsmOne, AsmTwo");
         await Assert.That(conflict.Code).IsEqualTo("module.conflict");
         await Assert.That(conflict.Message).Contains("the platform gate owns this position");
+    }
+
+    /// <summary>
+    /// 验证插件模块引用宿主模块按平台边界冲突归因
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ConflictOnHostModuleReference_DescribesPlatformBoundary(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var descriptor = new FurionModuleDescriptor(typeof(ThrowingModule), "demo", FurionModuleSource.Plugin, null);
+        var hostType = typeof(FurionModuleContractTests);
+        var hostTypes = new HashSet<string>(StringComparer.Ordinal) { hostType.FullName! };
+
+        var exception = (await Assert.That(() => FurionPluginRuntimeHost.ThrowIfHostModule(descriptor, hostType, hostTypes, "After", "demo")).ThrowsExactly<FurionModuleException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo("module.conflict");
+        await Assert.That(exception.Message).Contains("platform boundary");
+        await Assert.That(exception.Message).DoesNotContain("platform gate order");
     }
 
     /// <summary>

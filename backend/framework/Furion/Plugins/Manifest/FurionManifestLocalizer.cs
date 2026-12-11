@@ -47,7 +47,8 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
     /// <remarks>
     /// 文化名非法的覆盖文件不列出。
     /// </remarks>
-    /// <exception cref="ArgumentNullException">插件安装目录为空时抛出</exception>
+    /// <exception cref="ArgumentNullException">插件安装目录为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件安装目录为空或只含空白时抛出</exception>
     public IReadOnlyList<string> GetAvailableCultures(string installPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(installPath);
@@ -320,6 +321,7 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
             Signature = baseManifest.Signature,
             Licensing = baseManifest.Licensing,
             SharedContracts = baseManifest.SharedContracts,
+            AdministrationContracts = baseManifest.AdministrationContracts,
             TargetFrameworks = baseManifest.TargetFrameworks,
             MountAt = baseManifest.MountAt,
             Process = baseManifest.Process,

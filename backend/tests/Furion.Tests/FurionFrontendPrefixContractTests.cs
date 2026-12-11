@@ -85,35 +85,56 @@ public sealed class FurionFrontendPrefixContractTests
         var expected = "/" + manifest.GetFrontendPrefixBody("/furion");
 
         var identity = new FrontendPrefixProbe("/" + manifest.GetPublicPrefixBody("/furion"), "static");
-        await Assert.That(identity.FrontendPrefix).IsEqualTo(expected);
+        await Assert.That(((IFurionPluginIdentity)identity).FrontendPrefix).IsEqualTo(expected);
 
         var bare = new FrontendPrefixProbe("/" + manifest.GetPublicPrefixBody("/furion"), null);
-        await Assert.That(bare.FrontendPrefix).IsEqualTo(bare.PublicPrefix);
+        await Assert.That(((IFurionPluginIdentity)bare).FrontendPrefix).IsEqualTo(bare.PublicPrefix);
     }
 
     /// <summary>
-    /// 只暴露前缀两要素的身份探针
+    /// 验证根槽接口默认实现不追加前端基路径
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task InterfaceDefaultFrontendPrefix_RootSlotIgnoresBasePath(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var manifest = new FurionPluginManifest
+        {
+            Id = "root-demo",
+            Name = "Root Demo",
+            Version = "1.0.0",
+            Entry = "RootDemo.dll",
+            MountAt = FurionPluginMountSlot.Root,
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", BasePath = "static" }
+        };
+        var expected = "/" + manifest.GetFrontendPrefixBody("/furion");
+
+        var identity = new FrontendPrefixProbe("/", "static", FurionPluginMountSlot.Root);
+
+        await Assert.That(((IFurionPluginIdentity)identity).FrontendPrefix).IsEqualTo(expected)
+            .Because("only the plugin mount slot appends the frontend base path");
+    }
+
+    /// <summary>
+    /// 只暴露前缀两要素与挂载槽的身份探针
     /// </summary>
     /// <param name="publicPrefix">后端公开前缀</param>
     /// <param name="basePath">前端基路径</param>
-    private sealed class FrontendPrefixProbe(string publicPrefix, string? basePath) : IFurionPluginIdentity
+    /// <param name="mount">挂载槽位</param>
+    private sealed class FrontendPrefixProbe(string publicPrefix, string? basePath, FurionPluginMountSlot mount = FurionPluginMountSlot.Plugin) : IFurionPluginIdentity
     {
         /// <inheritdoc />
         public string PluginId => "demo";
 
         /// <inheritdoc />
-        public FurionPluginMountSlot Mount => FurionPluginMountSlot.Plugin;
+        public FurionPluginMountSlot Mount => mount;
 
         /// <inheritdoc />
         public string? BasePath => basePath;
 
         /// <inheritdoc />
         public string PublicPrefix { get; } = publicPrefix;
-
-        /// <inheritdoc />
-        public string FrontendPrefix => string.IsNullOrEmpty(BasePath)
-            ? PublicPrefix
-            : PublicPrefix.TrimEnd('/') + "/" + BasePath.Trim('/');
 
         /// <inheritdoc />
         public bool IsInstalled => true;

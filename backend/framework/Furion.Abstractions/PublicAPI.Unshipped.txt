@@ -90,6 +90,7 @@ const Furion.Events.FurionEventException.PartitionReentrantCode = "event.partiti
 const Furion.FurionDefaults.ApiRoutePrefix = "/api" -> string!
 const Furion.FurionDefaults.BearerPrefix = "Bearer " -> string!
 const Furion.FurionDefaults.BrainId = "furion" -> string!
+const Furion.FurionDefaults.BrainStartupRefusedCode = "brain.startup_refused_unsafe_defaults" -> string!
 const Furion.FurionDefaults.ConfigurationSectionName = "Furion" -> string!
 const Furion.FurionDefaults.ControllerRouteConflictCode = "route.controller_conflict" -> string!
 override Furion.Configuration.FurionConfigurationEntry.Equals(object? obj) -> bool
@@ -187,6 +188,7 @@ const Furion.FurionDefaults.HostPipelineServiceForbiddenCode = "plugin.host_pipe
 const Furion.FurionDefaults.LoggingConfigurationSectionName = "Logging" -> string!
 const Furion.FurionDefaults.ManifestFileName = "furion-plugin.json" -> string!
 static readonly Furion.FurionDefaults.MaxConfigurationKeyLength -> int
+static readonly Furion.FurionDefaults.MaxManifestAdministrationContracts -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionEntries -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionsTotalBytes -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionValueBytes -> int
@@ -961,6 +963,7 @@ Furion.Plugins.Packaging.FurionPackageTrustDenial.PluginId.get -> string!
 Furion.Plugins.Packaging.FurionPackageTrustDenial.Signer.get -> string!
 Furion.Plugins.Packaging.FurionPackageTrustPolicy
 Furion.Plugins.Packaging.FurionPackageTrustPolicy.Strict = 1 -> Furion.Plugins.Packaging.FurionPackageTrustPolicy
+Furion.Plugins.Packaging.FurionPackageTrustPolicy.Unknown = 0 -> Furion.Plugins.Packaging.FurionPackageTrustPolicy
 Furion.Plugins.Packaging.FurionPackageTrustPolicy.Warn = 2 -> Furion.Plugins.Packaging.FurionPackageTrustPolicy
 Furion.Plugins.Packaging.FurionPackageTrustStatus
 Furion.Plugins.Packaging.FurionPackageTrustStatus.Trusted = 2 -> Furion.Plugins.Packaging.FurionPackageTrustStatus
@@ -1614,7 +1617,6 @@ Furion.FurionHostLifecycleOptions.ShutdownWaitTimeout.set -> void
 Furion.FurionOptions.HostLifecycle.get -> Furion.FurionHostLifecycleOptions!
 Furion.FurionOptions.HostLifecycle.set -> void
 const Furion.FurionDefaults.PluginAdministrationReentrantCode = "plugin.administration_reentrant" -> string!
-const Furion.FurionDefaults.BrainStartupRefusedCode = "brain.startup_refused_unsafe_defaults" -> string!
 const Furion.FurionDefaults.PluginContractIncompatibleCode = "plugin.contract_incompatible" -> string!
 const Furion.FurionDefaults.PluginContractMissingCode = "plugin.contract_missing" -> string!
 const Furion.FurionDefaults.PluginStoreUnreadableCode = "plugin.store_unreadable" -> string!

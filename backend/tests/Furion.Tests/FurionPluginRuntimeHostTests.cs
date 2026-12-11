@@ -8,6 +8,7 @@ using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
+using System.Diagnostics.Metrics;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 
@@ -1575,17 +1576,45 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
     }
 
     /// <summary>
-    /// 验证缓存驱逐不完整时仍请求卸载
+    /// 验证待重启登记记录装载上下文未回收指标
+    /// </summary>
+    [Test]
+    public async Task RecordUnloadRestartPending_RecordsLeakedMetric()
+    {
+        var total = 0;
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, meterListener) =>
+            {
+                if (instrument.Meter.Name == FurionMetrics.MeterName
+                    && instrument.Name == "furion.plugin.unload_context_leaked")
+                {
+                    meterListener.EnableMeasurementEvents(instrument);
+                }
+            }
+        };
+        listener.SetMeasurementEventCallback<int>((_, measurement, _, _) => Interlocked.Add(ref total, measurement));
+        listener.Start();
+
+        FurionPluginRuntimeHost.RecordUnloadRestartPending(FurionDefaults.PendingRestartReasonUpgrade);
+        await Assert.That(total).IsEqualTo(0)
+            .Because("an upgrade restart does not mean the unload context stayed alive");
+        FurionPluginRuntimeHost.RecordUnloadRestartPending(FurionDefaults.PendingRestartReasonUnload);
+        FurionPluginRuntimeHost.RecordUnloadRestartPending(FurionDefaults.PendingRestartReasonDisable);
+        await Assert.That(total).IsEqualTo(2);
+    }
+
+    /// <summary>
+    /// 验证缓存驱逐不完整时不请求卸载
     /// </summary>
     /// <remarks>
-    /// 驱逐不完整只推迟资源释放，装载上下文是否可回收交由有界回收判定。
-    /// 停用阶段不能因此跳过协作式卸载请求。
+    /// 驱逐不完整时宿主无法判定装载上下文可安全释放，插件登记待重启并保留运行时。
     /// </remarks>
     [Test]
-    public async Task IncompleteCacheEviction_StillRequestsUnload()
+    public async Task IncompleteCacheEviction_DoesNotRequestUnload()
     {
-        await Assert.That(FurionPluginRuntimeHost.ShouldUnloadAfterIncompleteEviction(true)).IsTrue()
-            .Because("an incomplete cache eviction must not skip the cooperative unload request");
+        await Assert.That(FurionPluginRuntimeHost.ShouldUnloadAfterIncompleteEviction(true)).IsFalse()
+            .Because("an incomplete cache eviction must keep the runtime until the host restarts instead of requesting unload");
         await Assert.That(FurionPluginRuntimeHost.ShouldUnloadAfterIncompleteEviction(false)).IsTrue();
     }
 
@@ -1659,7 +1688,7 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
         {
             try
             {
-                Directory.Delete(Path, true);
+                TestHelpers.TryDeleteDirectory(Path, wait: true);
             }
             catch (IOException)
             {
@@ -1711,5 +1740,28 @@ public sealed class BackgroundStormPlugin : IFurionPlugin
 
         /// <inheritdoc />
         public FurionPluginManifest? Manifest => null;
+    }
+
+    /// <summary>
+    /// 验证退役归因先读取废弃调用数再清空
+    /// </summary>
+    [Test]
+    public async Task DrainAbandonedInvocationCount_ReadsBeforeClearing()
+    {
+        var pluginId = "drain-" + Guid.NewGuid().ToString("N");
+        FurionAbandonedInvocationCensus.Increment(pluginId);
+        FurionAbandonedInvocationCensus.Increment(pluginId);
+        try
+        {
+            var count = FurionPluginRuntimeHost.DrainAbandonedInvocationCount(pluginId);
+
+            await Assert.That(count).IsEqualTo(2)
+                .Because("retirement must attribute the in-flight abandoned invocations before clearing the census");
+            await Assert.That(FurionAbandonedInvocationCensus.Count(pluginId)).IsEqualTo(0);
+        }
+        finally
+        {
+            FurionAbandonedInvocationCensus.Clear(pluginId);
+        }
     }
 }

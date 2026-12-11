@@ -188,6 +188,11 @@ public static partial class FurionDefaults
     public static readonly int MaxManifestExtensionsTotalBytes = 32 * 1024;
 
     /// <summary>
+    /// 清单 <c>administrationContracts</c> 最大条目数
+    /// </summary>
+    public static readonly int MaxManifestAdministrationContracts = 64;
+
+    /// <summary>
     /// 外部登录防伪绑定 Cookie 名
     /// </summary>
     /// <remarks>

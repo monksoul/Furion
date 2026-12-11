@@ -111,6 +111,12 @@ public sealed class FurionIdentitySetupService(
             throw FurionIdentityException.UserValidationFailed("The username and password are required.");
         }
 
+        if (!FurionIdentityUsernamePolicy.IsValid(username))
+        {
+            throw FurionIdentityException.UserValidationFailed(
+                $"The username must be {FurionIdentityUsernamePolicy.MinimumLength} to {FurionIdentityUsernamePolicy.MaximumLength} characters, start with a letter, and contain only letters, digits, dots, underscores, and hyphens.");
+        }
+
         await using var lease = await AcquireLockAsync(cancellationToken).ConfigureAwait(false);
         if (await db.Users.AsNoTracking().AnyAsync(cancellationToken).ConfigureAwait(false))
         {

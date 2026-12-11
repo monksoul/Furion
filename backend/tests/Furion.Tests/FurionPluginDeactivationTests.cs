@@ -235,7 +235,7 @@ public sealed class FurionPluginDeactivationTests
         {
             try
             {
-                Directory.Delete(Path, true);
+                TestHelpers.TryDeleteDirectory(Path, wait: true);
             }
             catch (IOException)
             {

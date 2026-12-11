@@ -76,17 +76,67 @@ public sealed class HostControllerTests
 
         var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
         await Assert.That(objectResult.StatusCode).IsEqualTo(202);
-        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(1);
-        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[0]).Contains("accepted");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")).IsEmpty()
+            .Because("a restart must write exactly one audit entry, at its final outcome, instead of an accepted placeholder");
 
         lifecycle.Pending.SetResult(new FurionRestartResult(true, null));
         await TestWait.WaitUntilAsync(
-            () => loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count >= 2,
+            () => loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count >= 1,
             TimeSpan.FromSeconds(5),
             cancellationToken);
 
-        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(2);
-        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[1]).Contains("restarted");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(1);
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")[0]).Contains("restarted");
+    }
+
+    /// <summary>
+    /// 验证慢重启的最终审计保留请求结束前的操作者与追踪标识
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_SlowLifecycle_CapturesOperatorAndTraceBeforeRequestEnds(CancellationToken cancellationToken)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "furion-sandbox-restart-identity-" + Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(directory);
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var lifecycle = new StubHostLifecycle { Pending = new TaskCompletionSource<FurionRestartResult>(TaskCreationOptions.RunContinuationsAsynchronously) };
+            var context = new DefaultHttpContext
+            {
+                TraceIdentifier = "trace-1",
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "operator-1")], "test"))
+            };
+            var accessor = new HttpContextAccessor { HttpContext = context };
+            var controller = new HostController(lifecycle, accessor, loggerFactory: null, auditStore: store);
+
+            var result = await controller.Restart(cancellationToken);
+            await Assert.That((await Assert.That(result).IsTypeOf<ObjectResult>())!.StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
+
+            accessor.HttpContext = null;
+            lifecycle.Pending.SetResult(new FurionRestartResult(true, null));
+            await TestWait.WaitUntilAsync(
+                () => store.Recent().Any(entry => entry.Outcome == FurionSandboxAuditStore.SucceededOutcome),
+                TimeSpan.FromSeconds(5),
+                cancellationToken);
+
+            var final = store.Recent().First(entry => entry.Outcome == FurionSandboxAuditStore.SucceededOutcome);
+            await Assert.That(final.Operator).IsEqualTo("operator-1")
+                .Because("the background final audit must use the operator captured at request time");
+            await Assert.That(final.RequestId).IsEqualTo("trace-1")
+                .Because("the background final audit must keep the request trace id after the HttpContext is recycled");
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _ = exception;
+            }
+        }
     }
 
     /// <summary>
@@ -138,7 +188,8 @@ public sealed class HostControllerTests
 
             var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
             await Assert.That(objectResult.StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
-            await Assert.That(store.Recent()).Contains(entry => entry.Outcome == "Accepted" && entry.Action == "Host.Restart");
+            await Assert.That(store.Recent()).DoesNotContain(entry => entry.Outcome == "Accepted")
+                .Because("the accepted placeholder is not part of the audit outcome vocabulary");
 
             lifecycle.Pending.SetResult(new FurionRestartResult(true, null));
             await TestWait.WaitUntilAsync(
@@ -146,6 +197,8 @@ public sealed class HostControllerTests
                 TimeSpan.FromSeconds(5),
                 cancellationToken);
 
+            await Assert.That(store.Recent().Count(entry => entry.Outcome == FurionSandboxAuditStore.SucceededOutcome)).IsEqualTo(1)
+                .Because("one restart request must produce exactly one persisted audit entry");
             var final = store.Recent().First(entry => entry.Outcome == FurionSandboxAuditStore.SucceededOutcome);
             await Assert.That(final.Action).IsEqualTo("Host.Restart");
             await Assert.That(final.Target).IsEqualTo("host");

@@ -37,6 +37,45 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
+    /// 验证空白名称覆盖被拒绝
+    /// </summary>
+    [Test]
+    public async Task ParseLocalization_BlankName_Rejected()
+    {
+        var manifest = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0" };
+
+        var exception = (await Assert.That(() => FurionManifestLocalizationParser.ParseLocalization("""{"name":"   "}""", "zh-Hans", manifest)).ThrowsExactly<FurionPluginPackageException>())!;
+
+        await Assert.That((IReadOnlyList<string>)exception.Details!).Contains(detail => detail.Contains("must not be blank", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证空白描述覆盖被拒绝
+    /// </summary>
+    [Test]
+    public async Task ParseLocalization_BlankDescription_Rejected()
+    {
+        var manifest = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0" };
+
+        var exception = (await Assert.That(() => FurionManifestLocalizationParser.ParseLocalization("""{"description":"   "}""", "zh-Hans", manifest)).ThrowsExactly<FurionPluginPackageException>())!;
+
+        await Assert.That((IReadOnlyList<string>)exception.Details!).Contains(detail => detail.Contains("must not be blank", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证空白端点描述覆盖被拒绝
+    /// </summary>
+    [Test]
+    public async Task ParseLocalization_BlankEndpointDescription_Rejected()
+    {
+        var manifest = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0", Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/list", Handler = "Demo:List" }] };
+
+        var exception = (await Assert.That(() => FurionManifestLocalizationParser.ParseLocalization("""{"endpoints":[{"method":"GET","path":"/list","description":"   "}]}""", "zh-Hans", manifest)).ThrowsExactly<FurionPluginPackageException>())!;
+
+        await Assert.That((IReadOnlyList<string>)exception.Details!).Contains(detail => detail.Contains("must not be blank", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// 验证覆盖文件变化后本地化结果重新读取
     /// </summary>
     [Test]
@@ -59,7 +98,7 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -92,7 +131,7 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -117,7 +156,7 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -240,7 +279,7 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -318,7 +357,38 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
+        }
+    }
+
+    /// <summary>
+    /// 验证本地化合并保留管理契约清单
+    /// </summary>
+    [Test]
+    public async Task Localizer_ResolveWithOverlay_PreservesAdministrationContracts()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var manifest = new FurionPluginManifest
+            {
+                Id = "demo",
+                Name = "demo-name",
+                Version = "1.0.0",
+                Entry = "Demo.dll",
+                AdministrationContracts = ["Acme.Contracts.IAuditStore"]
+            };
+            File.WriteAllText(Path.Combine(directory, "furion-plugin.en.json"), """{"name":"Demo"}""");
+            var localizer = CreateLocalizer();
+
+            var resolved = localizer.Resolve(directory, manifest, "en");
+
+            await Assert.That(resolved.Name).IsEqualTo("Demo");
+            await Assert.That(resolved.AdministrationContracts).IsEquivalentTo(["Acme.Contracts.IAuditStore"], CollectionOrdering.Matching);
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -342,7 +412,7 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -462,7 +532,7 @@ public sealed class FurionManifestLocalizationTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 

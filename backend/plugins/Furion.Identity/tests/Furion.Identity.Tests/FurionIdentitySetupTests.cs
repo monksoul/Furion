@@ -465,6 +465,29 @@ public sealed class FurionIdentitySetupTests
     }
 
     /// <summary>
+    /// 验证超过登录入口长度上限的用户名在建号前被拒绝
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task InitializeAsync_UsernameLongerThanLoginLimit_IsRejected(CancellationToken cancellationToken)
+    {
+        using var fixture = new SetupFixture();
+        var clock = new FakeTimeProvider(s_start);
+        await using var db = fixture.CreateContext(clock);
+        var service = fixture.CreateService(db, clock);
+        _ = await service.GetStatusAsync(cancellationToken);
+        var token = fixture.ReadTokenFile().Token;
+        var username = new string('a', 33);
+
+        var exception = (await Assert.That(() => service.InitializeAsync(token, username, string.Empty, ValidPassword, cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo("user.validation_failed");
+        await using var verifyDb = fixture.CreateContext(clock);
+        await Assert.That(await verifyDb.Users.CountAsync(cancellationToken)).IsEqualTo(0);
+        await Assert.That(File.Exists(fixture.TokenPath)).IsTrue().Because("a rejected username must keep the one-time setup token for a retry");
+    }
+
+    /// <summary>
     /// 验证口令策略失败后可以用同一令牌重试成功
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

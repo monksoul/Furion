@@ -285,7 +285,7 @@ public sealed class FurionAuthenticationEntryTests
             await _provider.DisposeAsync();
             if (Directory.Exists(_contentRoot))
             {
-                Directory.Delete(_contentRoot, recursive: true);
+                TestHelpers.TryDeleteDirectory(_contentRoot, wait: true);
             }
         }
     }

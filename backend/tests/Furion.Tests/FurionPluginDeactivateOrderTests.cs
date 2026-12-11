@@ -159,4 +159,46 @@ public sealed class FurionPluginDeactivateOrderTests
         using var target = entry.Open();
         target.Write(content, 0, content.Length);
     }
+
+    /// <summary>
+    /// 验证停止超时保留的降级运行时在宿主停止时释放
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Disable_StopTimesOut_DegradedRuntimeReleasedOnHostStop(CancellationToken cancellationToken)
+    {
+        var gate = TestHelpers.CreateTempDirectory();
+        Environment.SetEnvironmentVariable("FURION_TESTPLUGIN_STOP_GATE", gate);
+        try
+        {
+            var pluginId = "degraded-release";
+            using var app = TestHelpers.CreateApp(configure: options =>
+                options.PluginHost = new FurionPluginHostOptions { ShutdownTimeout = TimeSpan.FromMilliseconds(200), PackageTrustPolicy = FurionPackageTrustPolicy.Warn });
+            await app.StartAsync(cancellationToken: cancellationToken);
+            using var package = CreatePackage(pluginId);
+            await app.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+
+            var disabling = app.Registry.DisableAsync(pluginId, cancellationToken: cancellationToken);
+            await Assert.That(await WaitForFileAsync(Path.Combine(gate, "entered-stop.txt"), TimeSpan.FromSeconds(30), cancellationToken)).IsTrue()
+                .Because("the fixture plugin never entered its gated stop phase");
+            await disabling.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+
+            await Assert.That(app.RuntimeHost.DegradedRuntimeCount).IsEqualTo(1)
+                .Because("a timed-out stop must retain the runtime for shutdown release instead of dropping it");
+
+            var installPath = app.Registry.Find(pluginId)!.InstallPath;
+            File.WriteAllText(Path.Combine(gate, "release-stop"), "release");
+            await Assert.That(await WaitForFileAsync(Path.Combine(installPath, "stopped.txt"), TimeSpan.FromSeconds(30), cancellationToken)).IsTrue();
+            await app.App.StopAsync(cancellationToken);
+
+            await Assert.That(File.Exists(Path.Combine(installPath, "disposed.txt"))).IsTrue()
+                .Because("the host stop callback must dispose the retained entry and resources");
+            await Assert.That(app.RuntimeHost.DegradedRuntimeCount).IsEqualTo(0);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FURION_TESTPLUGIN_STOP_GATE", null);
+            TestHelpers.TryDeleteDirectory(gate);
+        }
+    }
 }

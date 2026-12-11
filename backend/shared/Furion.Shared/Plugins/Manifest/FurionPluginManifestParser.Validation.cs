@@ -622,6 +622,12 @@ internal static partial class FurionPluginManifestParser
             }
         }
 
+        if (manifest.AdministrationContracts.Count > FurionDefaults.MaxManifestAdministrationContracts)
+        {
+            errors.Add(
+                $"Field 'administrationContracts' has {manifest.AdministrationContracts.Count} entries, at most {FurionDefaults.MaxManifestAdministrationContracts} are allowed.");
+        }
+
         foreach (var contract in manifest.AdministrationContracts)
         {
             if (string.IsNullOrWhiteSpace(contract))

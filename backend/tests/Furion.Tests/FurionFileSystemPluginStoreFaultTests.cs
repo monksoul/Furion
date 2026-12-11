@@ -65,32 +65,33 @@ public sealed class FurionFileSystemPluginStoreFaultTests
     }
 
     /// <summary>
-    /// 验证记录文件读不出来时原样上抛且不改名
+    /// 验证单条记录读不出来时跳过并继续装载其余记录
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task LoadAsync_RecordFileUnreadable_PropagatesAndKeepsFile(CancellationToken cancellationToken)
+    public async Task LoadAsync_RecordFileUnreadable_SkipsFileAndLoadsOtherRecords(CancellationToken cancellationToken)
     {
         var store = CreateStore(out var directory);
         var records = Path.Combine(directory, "furion-data", "records");
         await store.SaveAsync(Record("demo", "1.0.0"), cancellationToken);
+        await store.SaveAsync(Record("other", "1.0.0"), cancellationToken);
         var path = Path.Combine(records, "demo.json");
-        Exception? failure;
+
+        IReadOnlyList<FurionPluginRecord> loaded;
         if (OperatingSystem.IsWindows())
         {
             using var hold = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
-            failure = await CaptureLoadFailureAsync(store, cancellationToken);
+            loaded = await store.LoadAsync(cancellationToken);
         }
         else
         {
             File.Delete(path);
             File.CreateSymbolicLink(path, path);
-            failure = await CaptureLoadFailureAsync(store, cancellationToken);
+            loaded = await store.LoadAsync(cancellationToken);
         }
 
-        await Assert.That(failure).IsNotNull();
-        await Assert.That(failure is IOException).IsTrue();
-        await Assert.That(File.Exists(path)).IsTrue();
+        await Assert.That(loaded.Select(static record => record.PluginId)).IsEquivalentTo(["other"], CollectionOrdering.Matching)
+            .Because("one unreadable record must not block the remaining records from loading");
         await Assert.That(File.Exists(path + ".invalid")).IsFalse();
     }
 
@@ -139,23 +140,4 @@ public sealed class FurionFileSystemPluginStoreFaultTests
         InstallPath = "C:\\somewhere\\demo",
         InstalledAtUtc = DateTimeOffset.UnixEpoch
     };
-
-    /// <summary>
-    /// 执行装载并取回失败异常
-    /// </summary>
-    /// <param name="store">插件记录存储</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>装载成功返回空，失败返回异常</returns>
-    private static async Task<Exception?> CaptureLoadFailureAsync(FurionFileSystemPluginStore store, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await store.LoadAsync(cancellationToken);
-            return null;
-        }
-        catch (Exception exception)
-        {
-            return exception;
-        }
-    }
 }

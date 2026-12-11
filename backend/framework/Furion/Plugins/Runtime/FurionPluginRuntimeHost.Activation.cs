@@ -108,6 +108,7 @@ internal sealed partial class FurionPluginRuntimeHost
             var grantsPluginAdministration = record.Manifest.MountAt is FurionPluginMountSlot.Admin;
             dynamicServices.SetPluginAdministrationAccess(pluginId, grantsPluginAdministration);
             var administrationBoundary = _services.GetService<FurionPluginAdministrationBoundary>();
+            var hostLifetimes = _services.GetService<FurionHostServiceLifetimes>();
             var pluginServices = new FurionPluginServiceScope(
                 pluginId,
                 () => dynamicServices.GetPluginProvider(pluginId),
@@ -116,6 +117,8 @@ internal sealed partial class FurionPluginRuntimeHost
                 _crossPluginResolver.Resolve,
                 grantsHostPlatformServices,
                 grantPluginAdministration: grantsPluginAdministration,
+                blockHostScopedFallback: true,
+                isHostScoped: hostLifetimes is null ? null : hostLifetimes.IsScoped,
                 crossPluginCanResolve: _crossPluginResolver.CanResolve,
                 isProtectedAdministrationContract: administrationBoundary is null ? null : type => administrationBoundary.IsProtectedFor(pluginId, type));
 

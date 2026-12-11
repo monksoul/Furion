@@ -345,6 +345,14 @@ internal sealed class LoginSchemeHost : IDisposable
         /// </summary>
         public int ResetCount { get; private set; }
 
+        /// <summary>
+        /// 锁定是否写审计
+        /// </summary>
+        public bool AuditLockouts { get; set; } = true;
+
+        /// <inheritdoc />
+        public bool ShouldAuditLockout(string username, string? clientAddress) => AuditLockouts;
+
         /// <inheritdoc />
         public Task<bool> IsLockedAsync(string username, string? clientAddress, CancellationToken cancellationToken = default) =>
             Task.FromResult(Locked);

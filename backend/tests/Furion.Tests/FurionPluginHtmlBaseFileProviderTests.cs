@@ -71,6 +71,25 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
+    /// 验证深链回退复用入口页的注入缓存
+    /// </summary>
+    [Test]
+    public async Task DeepLinkFallback_ReusesEntryCacheEntry()
+    {
+        var file = new CountingFileProvider("<html><head><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        _ = Read(provider.GetFileInfo("/demo/index.html"));
+        _ = Read(provider.GetFileInfo("/demo/Page/About"));
+
+        await Assert.That(file.ReadCount).IsEqualTo(1)
+            .Because("deep links of the same SPA entry must reuse the injected entry cache instead of re-reading and re-encoding per subpath");
+        await Assert.That(provider.CachedHtmlEntryCount).IsEqualTo(1);
+    }
+
+    /// <summary>
     /// 验证入口 HTML 基地址随挂载槽位变化
     /// </summary>
     /// <param name="mount">挂载槽位</param>

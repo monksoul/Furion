@@ -257,13 +257,14 @@ internal sealed partial class FurionPluginRegistry
             try
             {
                 var orphans = _storage.SweepOrphanInstalls(knownInstalls);
-                if (orphans.Swept > 0 || orphans.Skipped > 0)
+                if (orphans.Swept > 0 || orphans.Skipped > 0 || orphans.Unmanifested > 0)
                 {
                     _logger.Log(
                         orphans.Skipped > 0 ? LogLevel.Warning : LogLevel.Information,
-                        "Plugin orphan install sweep finished: removed={SweptCount}, skipped={SkippedCount}.",
+                        "Plugin orphan install sweep finished: removed={SweptCount}, skipped={SkippedCount}, unmanifested={UnmanifestedCount}.",
                         orphans.Swept,
-                        orphans.Skipped);
+                        orphans.Skipped,
+                        orphans.Unmanifested);
                 }
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

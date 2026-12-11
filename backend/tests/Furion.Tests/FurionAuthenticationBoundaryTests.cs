@@ -55,6 +55,39 @@ public sealed class FurionAuthenticationBoundaryTests
     }
 
     /// <summary>
+    /// 验证第三方登录插件能解析只读外部身份查询契约，但解析不到写面存储契约
+    /// </summary>
+    [Test]
+    public async Task PluginCode_CanResolveExternalLoginLookup_ButNotStore()
+    {
+        var boundary = new FurionPluginAdministrationBoundary();
+        boundary.Register("furion-identity", [typeof(IFurionExternalLoginStore).FullName!]);
+        var store = new StubExternalLoginStore();
+        var lookup = (IFurionExternalLoginLookup)store;
+        var root = new ServiceCollection()
+            .AddSingleton<IFurionExternalLoginStore>(store)
+            .AddSingleton<IFurionExternalLoginLookup>(lookup)
+            .BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        using var provider = new FurionRequestServiceProvider(
+            root,
+            registry,
+            isProtectedAdministrationContract: boundary.IsProtectedFor);
+
+        object? lookupFromPlugin = null;
+        object? storeFromPlugin = store;
+        await FurionPluginCallbackContext.RunAsync(() =>
+        {
+            FurionAmbientPluginContext.Run("github-auth", () => lookupFromPlugin = provider.GetService(typeof(IFurionExternalLoginLookup)));
+            FurionAmbientPluginContext.Run("github-auth", () => storeFromPlugin = provider.GetService(typeof(IFurionExternalLoginStore)));
+            return Task.CompletedTask;
+        });
+
+        await Assert.That(lookupFromPlugin).IsSameReferenceAs(lookup).Because("a login plugin must be able to read external login bindings");
+        await Assert.That(storeFromPlugin).IsNull().Because("only the owning plugin may write external login bindings");
+    }
+
+    /// <summary>
     /// 验证插件代码解析宿主控制面服务为空而宿主照常
     /// </summary>
     [Test]
@@ -168,6 +201,24 @@ public sealed class FurionAuthenticationBoundaryTests
         public void Dispose()
         {
         }
+    }
+
+    /// <summary>
+    /// 外部身份绑定存储替身
+    /// </summary>
+    private sealed class StubExternalLoginStore : IFurionExternalLoginStore, IFurionExternalLoginLookup
+    {
+        /// <inheritdoc />
+        public Task<int?> FindUserAsync(string providerId, string externalKey, string? tenantId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<int?>(null);
+
+        /// <inheritdoc />
+        public Task LinkAsync(int userId, string providerId, string externalKey, string? tenantId, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        /// <inheritdoc />
+        public Task UnlinkAsync(int userId, string providerId, string? tenantId, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 
     /// <summary>

@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Diagnose;
+
 namespace Furion.Tool.Tests;
 
 /// <summary>
@@ -29,5 +31,25 @@ public sealed partial class ToolCommandTests
             .Because("the report must name the plugin that needs attention.");
         await Assert.That(output).Contains("restart")
             .Because("the report must explain that a host restart clears the pending residue.");
+    }
+
+    /// <summary>
+    /// 验证发现残留或无法下结论时诊断 JSON 不报告成功
+    /// </summary>
+    [Test]
+    public async Task ResolveJsonOk_ResidueAndInconclusive_AreNotOk()
+    {
+        var clean = new FurionResidueFinding(FurionResidueVerdict.Clean, "dump.dmp", 0);
+        var residue = new FurionResidueFinding(FurionResidueVerdict.LiveContexts, "dump.dmp", 1);
+        var inconclusive = new FurionResidueFinding(FurionResidueVerdict.Inconclusive, "dump.dmp", 0,
+            failureReason: "cannot verify");
+        var failed = new FurionResidueFinding(FurionResidueVerdict.Failed, "dump.dmp", 0,
+            failureReason: "analysis failed");
+
+        await Assert.That(DiagnoseCommand.ResolveJsonOk(clean)).IsTrue();
+        await Assert.That(DiagnoseCommand.ResolveJsonOk(residue)).IsFalse()
+            .Because("residue findings must not be reported as ok:true");
+        await Assert.That(DiagnoseCommand.ResolveJsonOk(inconclusive)).IsFalse();
+        await Assert.That(DiagnoseCommand.ResolveJsonOk(failed)).IsFalse();
     }
 }

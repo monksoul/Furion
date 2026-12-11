@@ -69,7 +69,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -91,7 +91,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -124,7 +124,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -146,7 +146,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -175,7 +175,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -255,7 +255,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 
@@ -274,7 +274,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestHelpers.TryDeleteDirectory(root, wait: true);
         }
     }
 
@@ -293,7 +293,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestHelpers.TryDeleteDirectory(root, wait: true);
         }
     }
 
@@ -332,7 +332,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestHelpers.TryDeleteDirectory(root, wait: true);
         }
     }
 
@@ -371,7 +371,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(root, recursive: true);
+            TestHelpers.TryDeleteDirectory(root, wait: true);
         }
     }
 
@@ -428,7 +428,7 @@ public sealed class FurionPluginLoadContextResolutionTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
         }
     }
 

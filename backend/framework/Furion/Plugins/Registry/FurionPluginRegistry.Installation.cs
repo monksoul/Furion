@@ -234,14 +234,15 @@ internal sealed partial class FurionPluginRegistry
                         _ = await ActivateRecordAsync(replaced, CancellationToken.None);
                     }
                 });
+                _ledger.RegisterOperation(manifest.Id, "upgrade", manifest.Version);
                 await UninstallCoreAsync(replaced, removeData: false, publishUninstalledEvent: false, eraseInstall: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                backupId = _storage.Backup(manifest.Id);
+                _ledger.RegisterOperation(manifest.Id, "upgrade", manifest.Version, backupId);
                 _ = _reclamation.TryGetHandle(manifest.Id, out reclamationTail, out unloadedContext);
                 if (unloadedContext is null)
                 {
                     _ = _reclamation.TryGetContext(manifest.Id, out unloadedContext);
                 }
-                backupId = _storage.Backup(manifest.Id);
-                _ledger.RegisterOperation(manifest.Id, "upgrade", manifest.Version, backupId);
             }
 
             rollbacks.Add(async () => await _storage.DeleteAsync(manifest.Id, CancellationToken.None));

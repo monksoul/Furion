@@ -46,4 +46,15 @@ public interface IFurionIdentityLoginThrottle
     /// <exception cref="ArgumentNullException">用户名为 null 时抛出</exception>
     /// <exception cref="ArgumentException">用户名为空或只含空白时抛出</exception>
     Task ResetAsync(string username, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 判断本次锁定是否需要写审计
+    /// </summary>
+    /// <remarks>
+    /// 默认每次锁定都写，实现可按锁窗口去重时返回假。
+    /// </remarks>
+    /// <param name="username">用户名</param>
+    /// <param name="clientAddress">客户端地址，未知时为空</param>
+    /// <returns>需要写审计时返回真</returns>
+    bool ShouldAuditLockout(string username, string? clientAddress) => true;
 }

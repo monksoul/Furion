@@ -94,6 +94,27 @@ public sealed class FurionPackageIntegrityFullTests
     }
 
     /// <summary>
+    /// 验证大小写敏感平台上大小写变体的未登记可装载文件被拒绝
+    /// </summary>
+    [Test]
+    public async Task Verify_ExtraLoadableFile_CaseVariantOnCaseSensitivePlatform_Rejected()
+    {
+        Skip.Unless(OperatingSystem.IsLinux(), "Case-sensitive filesystem semantics are only exercised on Linux.");
+
+        using var context = new FullIntegrityContext();
+        var installPath = context.CreateInstall(
+            "furion-plugin.json", "{}",
+            "demo.dll", "entry");
+        var table = TableOf(installPath, "furion-plugin.json", "demo.dll");
+        await File.WriteAllTextAsync(Path.Combine(installPath, "Demo.dll"), "extra");
+
+        var ok = FurionPackageIntegrity.Verify(installPath, "demo.dll", table, out var mismatch);
+
+        await Assert.That(ok).IsFalse();
+        await Assert.That(mismatch).IsEqualTo("Demo.dll");
+    }
+
+    /// <summary>
     /// 按磁盘文件计算哈希表
     /// </summary>
     /// <param name="installPath">安装目录</param>
@@ -150,6 +171,6 @@ public sealed class FurionPackageIntegrityFullTests
         }
 
         /// <inheritdoc />
-        public void Dispose() => Directory.Delete(Environment.ContentRootPath, recursive: true);
+        public void Dispose() => TestHelpers.TryDeleteDirectory(Environment.ContentRootPath, wait: true);
     }
 }

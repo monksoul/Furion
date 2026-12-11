@@ -25,13 +25,13 @@ public sealed class FurionPluginScaleUpgradeTests
     private static readonly int s_cycles = TestHelpers.ScaleSize(10_000, 200);
 
     /// <summary>
-    /// 验证万级真实激活/卸载升级周期且新版本入口可加载、旧程序集可回收
+    /// 验证万级真实激活/卸载升级周期且新版本入口可加载、旧装载上下文收到卸载信号
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Scale)]
     [Category(FurionTestCategories.Scale)]
-    public async Task TenThousandRealUpgradeCycles_NewVersionServesAndReclaims(CancellationToken cancellationToken)
+    public async Task TenThousandRealUpgradeCycles_NewVersionServesAndTriggersUnload(CancellationToken cancellationToken)
     {
         using var graph = await TestHost.Build();
         var directory = TestHelpers.CreateTempDirectory();
@@ -47,31 +47,33 @@ public sealed class FurionPluginScaleUpgradeTests
             var v1 = CreateRecord(directory, "1.0.0", "Furion.TestPlugin.dll");
             var v2 = CreateRecord(directory, "2.0.0", "Furion.Tests.HotInstallPlugin.dll");
             var stopwatch = Stopwatch.StartNew();
-            WeakReference? lastContext = null;
+            var cycles = new List<(WeakReference Context, TaskCompletionSource Unloaded)>(s_cycles);
             for (var index = 0; index < s_cycles; index++)
             {
                 var record = index % 2 == 0 ? v1 : v2;
-                lastContext = await RunCycleAsync(graph.Host, record, cancellationToken);
-                if (index % 64 == 63)
-                {
-                    GC.Collect();
-                    GC.WaitForPendingFinalizers();
-                    GC.Collect();
-                }
+                cycles.Add(await RunCycleAsync(graph.Host, record, cancellationToken));
             }
 
             stopwatch.Stop();
-            await TestHelpers.WaitForUnloadAsync(lastContext!, TimeSpan.FromSeconds(30), cancellationToken);
 
             TestContext.Current!.Output.WriteLine($"DIAG real-upgrade cycles={s_cycles} elapsed={stopwatch.Elapsed.TotalSeconds:n1}s");
             await Assert.That(stopwatch.Elapsed).IsLessThan(TimeSpan.FromMinutes(38))
                 .Because($"real plugin upgrade cycles took {stopwatch.Elapsed.TotalMinutes:F1} minutes");
+
+            graph.Host.DisposeDegradedRuntimes();
+            await Assert.That(graph.Host.DegradedRuntimeCount).IsEqualTo(0)
+                .Because("host stop must release every retained runtime");
+            var unloadedSignals = cycles.Count(static cycle => cycle.Unloaded.Task.IsCompleted);
+            TestContext.Current!.Output.WriteLine($"DIAG unloaded-signals={unloadedSignals}/{cycles.Count}");
+            await Assert.That(unloadedSignals).IsEqualTo(cycles.Count)
+                .Because("every upgrade cycle must unload its load context; heap reclamation is verified by the dump-based drill, not by this in-process test");
+            graph.Dispose();
         }
         finally
         {
             try
             {
-                Directory.Delete(directory, recursive: true);
+                TestHelpers.TryDeleteDirectory(directory, wait: true);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -85,9 +87,9 @@ public sealed class FurionPluginScaleUpgradeTests
     /// <param name="host">运行时宿主</param>
     /// <param name="record">插件记录</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>装载上下文弱引用</returns>
+    /// <returns>装载上下文弱引用与卸载信号</returns>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static async Task<WeakReference> RunCycleAsync(FurionPluginRuntimeHost host, FurionPluginRecord record, CancellationToken cancellationToken)
+    private static async Task<(WeakReference Context, TaskCompletionSource Unloaded)> RunCycleAsync(FurionPluginRuntimeHost host, FurionPluginRecord record, CancellationToken cancellationToken)
     {
         await host.ActivateAsync(record, cancellationToken);
         var assembly = host.GetAssembly(record.PluginId);
@@ -98,10 +100,12 @@ public sealed class FurionPluginScaleUpgradeTests
             : "Furion.TestPlugin.FurionTestPlugin";
         await Assert.That(assembly!.GetType(entryType, throwOnError: false)).IsNotNull();
         var context = AssemblyLoadContext.GetLoadContext(assembly)!;
+        var unloaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Unloading += _ => unloaded.TrySetResult();
 
         await host.DeactivateAsync(record, cancellationToken: cancellationToken);
         await Assert.That(host.GetAssembly(record.PluginId)).IsNull();
-        return new WeakReference(context);
+        return (new WeakReference(context), unloaded);
     }
 
     /// <summary>

@@ -21,6 +21,7 @@ public sealed partial class ToolCommandTests
     /// <summary>
     /// 验证管理面预算超时后仍继续分析显式转储
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Timeout(FurionTestTimeouts.Extended)]
     public async Task SlowManagementEndpoint_StillAnalyzesExplicitDump(CancellationToken cancellationToken)

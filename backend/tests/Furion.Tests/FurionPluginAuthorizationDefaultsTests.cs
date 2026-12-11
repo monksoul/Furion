@@ -34,9 +34,13 @@ public sealed class FurionPluginAuthorizationDefaultsTests
             Endpoint("/furion/acme/secure", "GET /furion/acme/secure", new FurionPluginEndpointMetadata("acme"), new AuthorizeAttribute { Policy = FurionDefaults.FurionPolicyName }),
             Endpoint("/furion/acme/hub", "hub /furion/acme/hub", new FurionPluginEndpointMetadata("acme"), new HubMetadata(typeof(FakeHub)))
         ]);
-        var host = new FurionPluginAuthorizationAuditHost([source], options, logger);
+        var lifetime = new TestApplicationLifetime();
+        var host = new FurionPluginAuthorizationAuditHost([source], options, lifetime, logger);
 
         await host.StartAsync(CancellationToken.None);
+        await Assert.That(logger.Warnings).IsEmpty()
+            .Because("the audit must wait until the application started so that endpoint sources are populated.");
+        lifetime.NotifyStarted();
 
         await Assert.That(logger.Warnings.Any(message => message.Contains("/furion/acme/list", StringComparison.Ordinal))).IsTrue()
             .Because("an untagged plugin endpoint must be reported at startup.");
@@ -119,4 +123,46 @@ public sealed class FurionPluginAuthorizationDefaultsTests
     /// 测试用 hub
     /// </summary>
     private sealed class FakeHub : Hub;
+
+    /// <summary>
+    /// 可在测试中主动触发 ApplicationStarted 的宿主生命周期
+    /// </summary>
+    private sealed class TestApplicationLifetime : IHostApplicationLifetime
+    {
+        /// <summary>
+        /// 启动完成令牌
+        /// </summary>
+        private readonly CancellationTokenSource _started = new();
+
+        /// <summary>
+        /// 停止中令牌
+        /// </summary>
+        private readonly CancellationTokenSource _stopping = new();
+
+        /// <summary>
+        /// 已停止令牌
+        /// </summary>
+        private readonly CancellationTokenSource _stopped = new();
+
+        /// <inheritdoc />
+        public CancellationToken ApplicationStarted => _started.Token;
+
+        /// <inheritdoc />
+        public CancellationToken ApplicationStopping => _stopping.Token;
+
+        /// <inheritdoc />
+        public CancellationToken ApplicationStopped => _stopped.Token;
+
+        /// <inheritdoc />
+        public void StopApplication()
+        {
+            _stopping.Cancel();
+            _stopped.Cancel();
+        }
+
+        /// <summary>
+        /// 触发应用启动完成回调
+        /// </summary>
+        public void NotifyStarted() => _started.Cancel();
+    }
 }

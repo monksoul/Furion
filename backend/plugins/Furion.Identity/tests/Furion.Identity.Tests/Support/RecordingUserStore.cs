@@ -13,9 +13,9 @@ namespace Furion.Identity.Tests.Support;
 /// </summary>
 /// <remarks>
 /// 逐方法委托给真实的 EF 用户存储，只统计写操作次数。
-/// 必须实现四个 Identity 用户存储接口，否则用户管理器判定能力不受支持。
+/// 必须实现三个 Identity 用户存储接口，否则用户管理器判定能力不受支持。
 /// </remarks>
-internal sealed class RecordingUserStore : IUserStore<FurionIdentityUser>, IUserPasswordStore<FurionIdentityUser>, IUserLockoutStore<FurionIdentityUser>, IUserRoleStore<FurionIdentityUser>
+internal sealed class RecordingUserStore : IUserStore<FurionIdentityUser>, IUserPasswordStore<FurionIdentityUser>, IUserLockoutStore<FurionIdentityUser>
 {
     /// <summary>
     /// 被装饰的真实存储
@@ -117,19 +117,4 @@ internal sealed class RecordingUserStore : IUserStore<FurionIdentityUser>, IUser
 
     /// <inheritdoc />
     public Task SetLockoutEndDateAsync(FurionIdentityUser user, DateTimeOffset? lockoutEnd, CancellationToken cancellationToken) => _inner.SetLockoutEndDateAsync(user, lockoutEnd, cancellationToken);
-
-    /// <inheritdoc />
-    public Task AddToRoleAsync(FurionIdentityUser user, string normalizedRoleName, CancellationToken cancellationToken) => _inner.AddToRoleAsync(user, normalizedRoleName, cancellationToken);
-
-    /// <inheritdoc />
-    public Task RemoveFromRoleAsync(FurionIdentityUser user, string normalizedRoleName, CancellationToken cancellationToken) => _inner.RemoveFromRoleAsync(user, normalizedRoleName, cancellationToken);
-
-    /// <inheritdoc />
-    public Task<IList<string>> GetRolesAsync(FurionIdentityUser user, CancellationToken cancellationToken) => _inner.GetRolesAsync(user, cancellationToken);
-
-    /// <inheritdoc />
-    public Task<bool> IsInRoleAsync(FurionIdentityUser user, string normalizedRoleName, CancellationToken cancellationToken) => _inner.IsInRoleAsync(user, normalizedRoleName, cancellationToken);
-
-    /// <inheritdoc />
-    public Task<IList<FurionIdentityUser>> GetUsersInRoleAsync(string normalizedRoleName, CancellationToken cancellationToken) => _inner.GetUsersInRoleAsync(normalizedRoleName, cancellationToken);
 }
