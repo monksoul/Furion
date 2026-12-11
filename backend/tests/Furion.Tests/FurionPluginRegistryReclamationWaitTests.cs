@@ -206,7 +206,7 @@ public sealed class FurionPluginRegistryReclamationWaitTests
     }
 
     /// <summary>
-    /// 验证文件锁超时不登记重启，只有装载上下文未回收才登记
+    /// 验证文件锁超时不登记重启，仅未回收时登记
     /// </summary>
     [Test]
     public async Task RestartReasonForFileOutcome_TimeoutDoesNotRequireRestart()

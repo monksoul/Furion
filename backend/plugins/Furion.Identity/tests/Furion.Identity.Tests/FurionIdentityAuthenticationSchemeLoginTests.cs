@@ -92,7 +92,7 @@ public sealed class FurionIdentityAuthenticationSchemeLoginTests
     }
 
     /// <summary>
-    /// 验证锁定期到期后失败计数清零，单次失败不会立即再次锁定
+    /// 验证锁定期到期后单次失败不立即重锁
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

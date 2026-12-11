@@ -25,7 +25,7 @@ public sealed class FurionPluginScaleUpgradeTests
     private static readonly int s_cycles = TestHelpers.ScaleSize(10_000, 200);
 
     /// <summary>
-    /// 验证万级真实激活/卸载升级周期且新版本入口可加载、旧装载上下文收到卸载信号
+    /// 验证万级升级周期的新旧入口与卸载信号
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

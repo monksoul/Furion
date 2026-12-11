@@ -99,7 +99,7 @@ public sealed class FurionApplicationBuilderFailureTests
     }
 
     /// <summary>
-    /// 验证未调用 AddFurion 时 UseFurion 给出可读错误
+    /// 验证未注册大脑时 UseFurion 报出可读错误
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]

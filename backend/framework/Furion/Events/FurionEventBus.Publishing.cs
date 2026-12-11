@@ -26,7 +26,7 @@ internal sealed partial class FurionEventBus
     /// <param name="propagateSubscriberCancellation">订阅方取消是否传播，默认假</param>
     /// <param name="concurrent">是否并行投递匹配的订阅者，默认真</param>
     /// <param name="orderingPartitionKey">有序投递分区键，无序发布为空，默认空</param>
-    /// <param name="orderingChain">调用链上已在投递的有序分区键，无序发布为空</param>
+    /// <param name="orderingChain">调用链上已在投递的有序分区键，默认空表示无序发布</param>
     /// <param name="cancellationToken">取消令牌</param>
     private async Task PublishCoreAsync(Type eventType, object payload, string? targetPluginId, string? targetTenantId, string? publishTenantId, string? publisherPluginId, bool propagateSubscriberCancellation = false, bool concurrent = true, string? orderingPartitionKey = null, IReadOnlySet<string>? orderingChain = null, CancellationToken cancellationToken = default)
     {
@@ -120,7 +120,7 @@ internal sealed partial class FurionEventBus
     /// <param name="propagateSubscriberCancellation">订阅方取消是否传播</param>
     /// <param name="publisherPluginId">发布方插件标识，失败记录的归属方</param>
     /// <param name="orderingPartitionKey">有序投递分区键，无序发布为空，默认空</param>
-    /// <param name="orderingChain">调用链上已在投递的有序分区键，无序发布为空</param>
+    /// <param name="orderingChain">调用链上已在投递的有序分区键，默认空表示无序发布</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <exception cref="OperationCanceledException">发布方取消，或订阅方取消需要传播时抛出</exception>
     private async Task InvokeSafelyAsync(FurionEventSubscription subscription, object payload, bool propagateSubscriberCancellation, string? publisherPluginId, string? orderingPartitionKey = null, IReadOnlySet<string>? orderingChain = null, CancellationToken cancellationToken = default)

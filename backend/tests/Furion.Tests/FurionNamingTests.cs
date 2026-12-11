@@ -12,6 +12,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 公开符号的命名按角色表达语义。
+/// 公开特性类型以 Attribute 结尾。
 /// </remarks>
 public sealed class FurionNamingTests
 {
@@ -89,5 +90,23 @@ public sealed class FurionNamingTests
     {
         await Assert.That(FurionDefaults.PluginFurionNotRemovableCode).IsEqualTo("plugin.furion_not_removable");
         await Assert.That(typeof(FurionDefaults).GetField("PluginBrainNotRemovableCode", BindingFlags.Public | BindingFlags.Static)).IsNull();
+    }
+
+    /// <summary>
+    /// 验证契约程序集的公开特性都以 Attribute 结尾
+    /// </summary>
+    [Test]
+    public async Task PublicAttributes_AllEndWithAttributeSuffix()
+    {
+        var attributeTypes = typeof(FurionDefaults).Assembly.GetExportedTypes()
+            .Where(static type => type.IsSubclassOf(typeof(Attribute)))
+            .ToArray();
+        var missingSuffix = attributeTypes
+            .Where(static type => !type.Name.EndsWith("Attribute", StringComparison.Ordinal))
+            .Select(static type => type.FullName ?? type.Name)
+            .ToArray();
+
+        await Assert.That(attributeTypes).IsNotEmpty();
+        await Assert.That(missingSuffix).IsEmpty().Because("every public attribute type in the contracts assembly must end with the Attribute suffix");
     }
 }

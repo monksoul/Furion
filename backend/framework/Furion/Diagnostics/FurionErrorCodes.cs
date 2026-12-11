@@ -28,7 +28,7 @@ internal static class FurionErrorCodes
     /// <param name="pluginId">边界归属插件标识，空表示大脑自身异常</param>
     /// <param name="exception">已捕获的异常</param>
     /// <returns>完整错误码</returns>
-    /// <param name="logger">日志记录器，默认为空</param>
+    /// <param name="logger">日志记录器，默认空</param>
     /// <returns>完整错误码</returns>
     /// <exception cref="ArgumentNullException">异常为空时抛出</exception>
     public static string Resolve(string? pluginId, FurionException exception, ILogger? logger = null)

@@ -16,7 +16,7 @@ namespace Furion.Tests;
 public sealed class FurionManifestSchemaContractTests
 {
     /// <summary>
-    /// 验证 schema 对解析器拒绝未知成员的节点同样禁止未知成员
+    /// 验证解析器拒绝的节点同样禁止未知成员
     /// </summary>
     [Test]
     public async Task Schema_DisallowsUnknownMembersWhereParserDoes()
@@ -35,7 +35,7 @@ public sealed class FurionManifestSchemaContractTests
     }
 
     /// <summary>
-    /// 验证超过 schema 上限的管理契约数量被解析器拒绝
+    /// 验证超过上限的管理契约数量被解析器拒绝
     /// </summary>
     [Test]
     public async Task Parse_AdministrationContractsExceedSchemaLimit_Rejected()

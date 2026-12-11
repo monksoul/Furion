@@ -19,7 +19,7 @@ namespace Furion.Identity.Security;
 /// <remarks>
 /// 显式配置优先，未配置且文件不存在时生成 32 个随机字节并持久化。
 /// 重启后继续使用同一密钥，换密钥后旧令牌失效。
-/// 共享冲突时先按 2 秒窗口重试，仍失败则抛错，不静默重建。
+/// 共享冲突时在 2 秒内重试，仍失败抛出异常，不静默重建。
 /// </remarks>
 internal static class FurionIdentitySigningSecretStore
 {

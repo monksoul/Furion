@@ -7,13 +7,8 @@ using Furion.Plugins.Registry;
 namespace Furion.Watchdog;
 
 /// <summary>
-/// 插件看门狗的限时执行面
+/// 插件看门狗的超时守卫与放弃计数
 /// </summary>
-/// <remarks>
-/// 看门狗限制插件代码的运行时长。
-/// 限时执行的方法把插件异常、取消与超时归一为结局返回，不抛回宿主。
-/// 同步激活的守卫把非契约异常包装为操作异常抛出。
-/// </remarks>
 internal static partial class FurionPluginWatchdog
 {
     /// <summary>
@@ -429,4 +424,36 @@ internal static partial class FurionPluginWatchdog
             throw new ArgumentOutOfRangeException(nameof(call), "The guard timeout must be positive.");
         }
     }
+
+    /// <summary>
+    /// 记录一次在途放弃调用，达到上限时隔离
+    /// </summary>
+    /// <remarks>
+    /// 放弃发生时调用，被放弃任务结束后由观察方递减。
+    /// 隔离只判定一次，重复达到上限不重复记日志与广播。
+    /// </remarks>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="phase">被放弃调用所在的阶段</param>
+    /// <param name="logger">日志记录器</param>
+    private static void RecordAbandonedInFlight(string pluginId, string phase, ILogger logger)
+    {
+        var abandonedInFlight = FurionAbandonedInvocationCensus.Increment(pluginId);
+        if (abandonedInFlight < FurionAbandonedInvocationCensus.Cap
+            || !FurionInvocationTimeoutQuarantine.Quarantine(pluginId))
+        {
+            return;
+        }
+
+        logger.LogError(
+            "Plugin {PluginId} has {AbandonedCount} abandoned {Phase} calls still in flight (cap {Cap}); the plugin is quarantined: endpoint requests fail fast, event deliveries to its handlers are skipped and no new health checks are started until the host restarts.",
+            pluginId, abandonedInFlight, phase, FurionAbandonedInvocationCensus.Cap);
+        _ = FurionWatchdogObservation.QuarantinedAsync(pluginId, FurionDefaults.WatchdogTimeoutCode, phase);
+    }
+
+    /// <summary>
+    /// 记录一次被放弃调用真正结束
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    internal static void ReleaseAbandonedInFlight(string pluginId) =>
+        FurionAbandonedInvocationCensus.Decrement(pluginId);
 }

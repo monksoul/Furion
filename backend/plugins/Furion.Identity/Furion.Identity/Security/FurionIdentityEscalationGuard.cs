@@ -19,6 +19,7 @@ internal static class FurionIdentityEscalationGuard
     /// </summary>
     /// <param name="principal">调用者身份</param>
     /// <param name="grantedPermissions">待授予的权限码</param>
+    /// <exception cref="ArgumentNullException">调用者身份或待授予权限为空时抛出</exception>
     /// <exception cref="FurionIdentityException">调用者缺少任一权限时抛出</exception>
     public static void EnsurePermissionsGrantable(ClaimsPrincipal principal, IEnumerable<string> grantedPermissions)
     {

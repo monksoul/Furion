@@ -94,7 +94,7 @@ public sealed class FurionPackageIntegrityFullTests
     }
 
     /// <summary>
-    /// 验证大小写敏感平台上大小写变体的未登记可装载文件被拒绝
+    /// 验证大小写敏感平台上未登记的大小写变体文件被拒绝
     /// </summary>
     [Test]
     public async Task Verify_ExtraLoadableFile_CaseVariantOnCaseSensitivePlatform_Rejected()

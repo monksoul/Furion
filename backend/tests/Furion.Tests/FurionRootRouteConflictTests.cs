@@ -126,7 +126,7 @@ public sealed class FurionRootRouteConflictTests
     }
 
     /// <summary>
-    /// 验证根槽冲突校验排在插件启动之后
+    /// 验证根槽冲突校验晚于插件启动
     /// </summary>
     [Test]
     public async Task RootConflictValidation_StartsAfterPluginStartupHost()

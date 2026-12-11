@@ -121,7 +121,7 @@ public sealed class FurionFrontendPrefixContractTests
     /// </summary>
     /// <param name="publicPrefix">后端公开前缀</param>
     /// <param name="basePath">前端基路径</param>
-    /// <param name="mount">挂载槽位</param>
+    /// <param name="mount">挂载槽位，默认 <see cref="FurionPluginMountSlot.Plugin" /></param>
     private sealed class FrontendPrefixProbe(string publicPrefix, string? basePath, FurionPluginMountSlot mount = FurionPluginMountSlot.Plugin) : IFurionPluginIdentity
     {
         /// <inheritdoc />

@@ -570,7 +570,7 @@ public sealed class DisposableAppModule : IFurionModule, IDisposable
 /// 首次应用期失败、重试成功的模块
 /// </summary>
 /// <remarks>
-/// <c>FailModule</c> 等于本类型名时，第一次应用期抛出 <see cref="InvalidOperationException" />，之后成功。
+/// <c>FailModule</c> 等于本类型名时，首次应用期抛出 <see cref="InvalidOperationException" />，后续成功。
 /// </remarks>
 public sealed class ThrowingOnceAppModule : IFurionModule
 {
@@ -590,7 +590,7 @@ public sealed class ThrowingOnceAppModule : IFurionModule
     public static void ResetConfigureAppCalls() => Interlocked.Exchange(ref s_configureAppCalls, 0);
 
     /// <summary>
-    /// 首次抛应用期异常，之后成功
+    /// 首次调用抛出应用期异常，后续调用成功
     /// </summary>
     /// <param name="context">模块应用期上下文</param>
     /// <exception cref="InvalidOperationException">武装后的第一次调用时抛出</exception>

@@ -28,7 +28,7 @@ internal static class ParallelRendezvous
     private static int s_arrived;
 
     /// <summary>
-    /// 同测试类本轮到达方数
+    /// 同测试类单次到达方数
     /// </summary>
     private static int s_roundSize;
 
@@ -48,7 +48,7 @@ internal static class ParallelRendezvous
     private static int s_crossClassArrived;
 
     /// <summary>
-    /// 跨测试类本轮到达方数
+    /// 跨测试类单次到达方数
     /// </summary>
     private static int s_crossClassRoundSize;
 
@@ -56,7 +56,7 @@ internal static class ParallelRendezvous
     /// 到达并等待另一测试类的一方
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>本轮已到达方数</returns>
+    /// <returns>本次已到达方数</returns>
     /// <exception cref="TimeoutException">10 秒内另一测试类未到达时抛出</exception>
     internal static async Task<int> ArriveCrossClassAsync(CancellationToken cancellationToken)
     {
@@ -94,7 +94,7 @@ internal static class ParallelRendezvous
     /// 到达并等待另一方
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>本轮已到达方数</returns>
+    /// <returns>本次已到达方数</returns>
     /// <exception cref="TimeoutException">10 秒内另一方未到达时抛出</exception>
     internal static async Task<int> ArriveAsync(CancellationToken cancellationToken)
     {

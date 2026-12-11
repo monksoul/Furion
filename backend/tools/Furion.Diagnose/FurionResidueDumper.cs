@@ -536,8 +536,8 @@ internal static partial class FurionResidueDumper
     /// 转储里看不到目标插件不代表插件从未装载过，无法据此证明零残留。
     /// </remarks>
     /// <param name="dumpPath">全量转储路径</param>
-    /// <param name="managementReport">管理面残留报告原文</param>
-    /// <param name="pluginId">目标插件标识，为空时统计全部装载上下文</param>
+    /// <param name="managementReport">管理面残留报告原文，默认空</param>
+    /// <param name="pluginId">目标插件标识，默认空时统计全部装载上下文</param>
     /// <returns>不判定为零残留，返回无法归因</returns>
     /// <exception cref="ArgumentNullException">dumpPath 为 null 时抛出</exception>
     /// <exception cref="ArgumentException">dumpPath 为空或只含空白时抛出</exception>

@@ -486,7 +486,7 @@ internal sealed partial class FurionEventBus : IFurionEventBus
     /// <param name="propagateSubscriberCancellation">订阅方取消是否传播，默认假</param>
     /// <param name="concurrent">是否并行投递匹配的订阅者，默认真</param>
     /// <param name="orderingPartitionKey">有序投递分区键，无序发布为空，默认空</param>
-    /// <param name="orderingChain">调用链上已在投递的有序分区键，无序发布为空</param>
+    /// <param name="orderingChain">调用链上已在投递的有序分区键，默认空表示无序发布</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <exception cref="ArgumentNullException">事件类型或事件负载为空时抛出</exception>
     /// <exception cref="FurionEventException">宿主专属事件被非宿主发布、发布深度超限时抛出</exception>

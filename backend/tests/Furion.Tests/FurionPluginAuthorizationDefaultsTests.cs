@@ -125,7 +125,7 @@ public sealed class FurionPluginAuthorizationDefaultsTests
     private sealed class FakeHub : Hub;
 
     /// <summary>
-    /// 可在测试中主动触发 ApplicationStarted 的宿主生命周期
+    /// 可主动触发 ApplicationStarted 的宿主生命周期
     /// </summary>
     private sealed class TestApplicationLifetime : IHostApplicationLifetime
     {

@@ -55,7 +55,7 @@ public sealed class FurionAuthenticationBoundaryTests
     }
 
     /// <summary>
-    /// 验证第三方登录插件能解析只读外部身份查询契约，但解析不到写面存储契约
+    /// 验证外部登录插件只能解析只读查询契约
     /// </summary>
     [Test]
     public async Task PluginCode_CanResolveExternalLoginLookup_ButNotStore()
