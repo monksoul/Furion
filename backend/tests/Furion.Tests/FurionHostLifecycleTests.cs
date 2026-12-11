@@ -112,6 +112,45 @@ public sealed class FurionHostLifecycleTests
     }
 
     /// <summary>
+    /// 验证交接提交后的异常返回不可重试结果
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RestartAsync_ExceptionAfterHandover_ReturnsNonRetryableResult(CancellationToken cancellationToken)
+    {
+        var launches = 0;
+        var control = new FakeProcessControl
+        {
+            Start = _ =>
+            {
+                launches++;
+                return true;
+            },
+            ThrowAfterLaunched = new TimeoutException("Readiness signal timed out.")
+        };
+        var restarter = new FurionHostLifecycle(
+            new FakeHostApplicationLifetime(),
+            new FurionEventBus(NullLogger<FurionEventBus>.Instance),
+            NullLogger<FurionHostLifecycle>.Instance,
+            null,
+            control);
+
+        var first = await restarter.RestartAsync(cancellationToken);
+
+        await Assert.That(first.Restarted).IsFalse();
+        await Assert.That(first.HandoverCommitted).IsTrue();
+        await Assert.That(first.FailureReason).Contains("handover committed");
+        await Assert.That(launches).IsEqualTo(1);
+
+        var second = await restarter.RestartAsync(cancellationToken);
+
+        await Assert.That(second.Restarted).IsFalse();
+        await Assert.That(second.HandoverCommitted).IsTrue();
+        await Assert.That(second.FailureReason).Contains("already in progress");
+        await Assert.That(launches).IsEqualTo(1);
+    }
+
+    /// <summary>
     /// 验证进程路径缺失时如实返回失败原因
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -690,6 +729,11 @@ public sealed class FurionHostLifecycleTests
         /// </summary>
         public bool FailAfterLaunched { get; set; }
 
+        /// <summary>
+        /// 拉起后抛出的异常，为空时不抛
+        /// </summary>
+        public Exception? ThrowAfterLaunched { get; set; }
+
         /// <inheritdoc />
         public Task<(bool Success, string? FailureReason)> TryStartAsync(ProcessStartInfo startInfo, Action? onLaunched = null, FurionHostLifecycleOptions? lifecycleOptions = null, CancellationToken cancellationToken = default)
         {
@@ -697,6 +741,11 @@ public sealed class FurionHostLifecycleTests
             if (started)
             {
                 onLaunched?.Invoke();
+                if (ThrowAfterLaunched is not null)
+                {
+                    throw ThrowAfterLaunched;
+                }
+
                 if (FailAfterLaunched)
                 {
                     return Task.FromResult((false, (string?)"The new instance did not report readiness."));

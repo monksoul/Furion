@@ -79,7 +79,7 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
   const taskT = useTranslations('task');
-  const statusPresentation = residuePresentation(report.status, false);
+  const statusPresentation = residuePresentation(report.status, report.staleBackup);
   return (
     <VStack gap={3}>
       <VStack gap={1}>

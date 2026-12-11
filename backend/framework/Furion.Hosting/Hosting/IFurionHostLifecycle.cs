@@ -19,9 +19,10 @@ public interface IFurionHostLifecycle
     /// </summary>
     /// <remarks>
     /// 优雅停机用原生 <see cref="Microsoft.Extensions.Hosting.IHostApplicationLifetime" />。
+    /// 交接提交后的失败通过返回结果表达，不抛出。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>重启结果</returns>
-    /// <exception cref="OperationCanceledException">发布重启事件或启动、准备等待期间取消时抛出</exception>
+    /// <exception cref="OperationCanceledException">发布重启事件或交接提交前的启动、准备等待取消时抛出</exception>
     Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken = default);
 }

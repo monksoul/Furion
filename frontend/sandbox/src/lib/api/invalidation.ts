@@ -2,7 +2,7 @@ import { mutate } from 'swr';
 import { apiKeys } from '@/lib/api/keys';
 import { refreshAllSurfaces } from '@/lib/api/refresh-all';
 
-/** 生命周期动作后等待后台落账的刷新时点：3s / 8s / 15s / 25s */
+/** 生命周期动作后等待后台落账的刷新时点，3 秒、8 秒、15 秒、25 秒 */
 const SETTLE_REFRESH_DELAYS = [3000, 8000, 15_000, 25_000];
 const settleTimers = new Map<string, ReturnType<typeof setTimeout>[]>();
 

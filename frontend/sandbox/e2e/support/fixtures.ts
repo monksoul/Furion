@@ -171,10 +171,19 @@ const api: Array<[string, unknown]> = [
         statusCode: 403,
         requestId: '0HN7A1B2C3D4E:00000002',
       },
+      {
+        timestampUtc: now,
+        operator: 'furion',
+        action: 'Host.Restart',
+        target: null,
+        outcome: 'Faulted',
+        statusCode: 202,
+        requestId: '0HN7A1B2C3D4E:00000003',
+      },
     ],
   ],
   ['/plugins/trusted-authors', []],
-  ['/host/restart', { restarted: true, failureReason: null }],
+  ['/host/restart', { restarted: true, failureReason: null, handoverCommitted: false }],
   [
     '/health',
     {

@@ -48,5 +48,13 @@ export function readTenantId(claims: JwtPayload | null): string | null {
   return readStringList(claims['tenant_id'])[0] ?? null;
 }
 
+/** 读取强制改密声明 */
+export function readMustChangePassword(claims: JwtPayload | null): boolean {
+  if (claims === null) return false;
+  const value = claims['furion:must_change_password'];
+  if (typeof value === 'boolean') return value;
+  return typeof value === 'string' && value.toLowerCase() === 'true';
+}
+
 /** 由完整权限码派生控制台能力 */
 export { deriveCapabilities } from '@/lib/authz';

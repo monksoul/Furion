@@ -170,6 +170,80 @@ describe('初始化表单校验', () => {
     expect(await screen.findByText(zhCN.validation.setupPasswordMismatch)).toBeInTheDocument();
     expect(mockedReplace).not.toHaveBeenCalled();
   });
+
+  it('用户名不符合后端规则时在字段上提示且不发初始化请求', async () => {
+    const requested = stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: STATUS_PATH, body: STATUS_READY },
+    ]);
+    renderSetup();
+    await waitForForm();
+    await userEvent.type(screen.getByLabelText(/^初始化令牌/), 'token-value');
+    await userEvent.type(screen.getByLabelText(/^管理员用户名/), '1bad');
+    await userEvent.type(screen.getByLabelText(/^口令/), 'Valid1!Password');
+    await userEvent.type(screen.getByLabelText(/^确认口令/), 'Valid1!Password');
+    await submitSetup();
+
+    expect(await screen.findByText(zhCN.validation.usernameFormat)).toBeInTheDocument();
+    expect(requested.some((url) => url.includes(INITIALIZE_PATH))).toBe(false);
+  });
+
+  it('用户名过短时提示最少字符数', async () => {
+    stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: STATUS_PATH, body: STATUS_READY },
+    ]);
+    renderSetup();
+    await waitForForm();
+    await userEvent.type(screen.getByLabelText(/^初始化令牌/), 'token-value');
+    await userEvent.type(screen.getByLabelText(/^管理员用户名/), 'ab');
+    await userEvent.type(screen.getByLabelText(/^口令/), 'Valid1!Password');
+    await userEvent.type(screen.getByLabelText(/^确认口令/), 'Valid1!Password');
+    await submitSetup();
+
+    expect(await screen.findByText(zhCN.validation.usernameTooShort)).toBeInTheDocument();
+  });
+
+  it('显示名超过后端上限时提示', async () => {
+    stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: STATUS_PATH, body: STATUS_READY },
+    ]);
+    renderSetup();
+    await waitForForm();
+    await userEvent.type(screen.getByLabelText(/^初始化令牌/), 'token-value');
+    await userEvent.type(screen.getByLabelText(/^管理员用户名/), 'furion');
+    await userEvent.type(screen.getByLabelText(/^显示名/), 'a'.repeat(65));
+    await userEvent.type(screen.getByLabelText(/^口令/), 'Valid1!Password');
+    await userEvent.type(screen.getByLabelText(/^确认口令/), 'Valid1!Password');
+    await submitSetup();
+
+    expect(await screen.findByText(zhCN.validation.displayNameTooLong)).toBeInTheDocument();
+  });
+
+  it('后端原生校验错误按字段回填提示', async () => {
+    const requested = stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: STATUS_PATH, body: STATUS_READY },
+      {
+        path: INITIALIZE_PATH,
+        status: 400,
+        body: {
+          title: 'One or more validation errors occurred.',
+          status: 400,
+          errors: { Username: ['The username is invalid.'] },
+        },
+      },
+    ]);
+    renderSetup();
+    await waitForForm();
+    await fillSetup();
+    await submitSetup();
+
+    expect(await screen.findByText(zhCN.validation.usernameFormat)).toBeInTheDocument();
+    expect(mockedReplace).not.toHaveBeenCalled();
+    expect(requested.some((url) => url.includes(INITIALIZE_PATH))).toBe(true);
+  });
 });
 
 describe('初始化提交', () => {

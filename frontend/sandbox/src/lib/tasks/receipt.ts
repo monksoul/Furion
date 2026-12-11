@@ -147,7 +147,7 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
     return receipt('accepted', 'task.receipt.installUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
   }
 
-  const staged = restartOf(evidence, ['upgrade']);
+  const staged = restartOf(evidence, ['upgrade', 'contract']);
   if (staged !== null) {
     return receipt('pending-restart', 'task.receipt.upgradeStaged', {
       nextStepKey: 'task.receipt.restartHost',
@@ -163,7 +163,13 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
   }
   const versionAfter = evidence.row?.version ?? evidence.detail?.identity.version ?? null;
   if (evidence.versionBefore !== null && versionAfter !== null && versionAfter !== evidence.versionBefore) {
-    return receipt('completed', 'task.receipt.upgraded', { targetVersion: versionAfter });
+    if (state === 'enabled' || state === null) {
+      return receipt('completed', 'task.receipt.upgraded', { targetVersion: versionAfter });
+    }
+    return receipt('completed', 'task.receipt.upgradedInactive', {
+      nextStepKey: 'task.receipt.enableToRun',
+      targetVersion: versionAfter,
+    });
   }
   return receipt('accepted', 'task.receipt.upgradeUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
 }
@@ -205,7 +211,7 @@ export function buildLifecycleReceipt(
       detail: failedDetail,
     });
   }
-  const pending = restartOf(evidence, ['unload']);
+  const pending = restartOf(evidence, ['unload', 'contract']);
   if (pending !== null) {
     return receipt('pending-restart', 'task.receipt.reloadedPendingRestart', {
       nextStepKey: 'task.receipt.restartHost',
@@ -225,14 +231,16 @@ function buildUninstallReceipt(evidence: OperationEvidence): OperationReceipt {
   if (deadLetter !== undefined) {
     return receipt('cleanup-blocked', 'task.receipt.cleanupBlocked', { nextStepKey: 'task.receipt.manualCleanup' });
   }
-  if (evidence.pendingCleanup.includes(evidence.pluginId)) {
-    return receipt('pending-cleanup', 'task.receipt.cleanupPending', { nextStepKey: 'task.receipt.restartOrWait' });
-  }
   const pending = restartOf(evidence, ['unload', 'disable']);
   if (pending !== null) {
     return receipt('pending-restart', 'task.receipt.uninstalledPendingRestart', {
       nextStepKey: 'task.receipt.restartHost',
       reason: pending.reason,
+    });
+  }
+  if (evidence.pendingCleanup.includes(evidence.pluginId)) {
+    return receipt('pending-cleanup', 'task.receipt.cleanupPending', {
+      nextStepKey: 'task.receipt.waitBackgroundCleanup',
     });
   }
   const residue = residueOf(evidence);
@@ -265,7 +273,9 @@ function buildUninstallReceipt(evidence: OperationEvidence): OperationReceipt {
     return receipt('completed', 'task.receipt.uninstalledNoLoadContext');
   }
   if (residue.status === 'clean') {
-    return receipt('completed', 'task.receipt.uninstalled', { caveatKey: 'task.receipt.caveatClean' });
+    return receipt('completed', 'task.receipt.uninstalled', {
+      caveatKey: residue.staleBackup ? 'task.receipt.caveatStaleBackup' : 'task.receipt.caveatClean',
+    });
   }
   return receipt('accepted', 'task.receipt.uninstallResidueUnknown', {
     nextStepKey: 'task.receipt.checkResidueThenRestart',

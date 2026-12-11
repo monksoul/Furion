@@ -70,6 +70,23 @@ describe('生命周期错误码映射', () => {
     );
   });
 });
+
+describe('身份自助改密错误码', () => {
+  it('并发冲突与存储写入失败映射到专用文案', () => {
+    const concurrent = new ApiError({
+      status: 409,
+      code: 'furion-identity.user.concurrent_update',
+      message: 'conflict',
+    });
+    expect(errorMessageKey(concurrent)).toBe('errors.concurrentUpdate.message');
+    expect(errorNextStepKey(concurrent)).toBe('errors.concurrentUpdate.next');
+
+    const store = new ApiError({ status: 500, code: 'user.store_write_failed', message: 'failed' });
+    expect(errorMessageKey(store)).toBe('errors.storeWriteFailed.message');
+    expect(errorNextStepKey(store)).toBe('errors.storeWriteFailed.next');
+  });
+});
+
 describe('新增协作契约错误码', () => {
   it('隔离态插件映射为需先重启宿主的专用文案', () => {
     const error = new ApiError({ status: 400, code: 'plugin.activation_quarantined', message: 'quarantined' });

@@ -33,6 +33,8 @@ export class ApiError extends Error {
   readonly identity: IdentityDenial | null;
   readonly details: unknown;
   readonly body: string | null;
+  /** JSON 错误体原文 */
+  readonly payload: unknown;
   /** 后端随响应给出的备注 */
   readonly note: string | null;
   /** 限流响应声明的等待毫秒数 */
@@ -48,6 +50,7 @@ export class ApiError extends Error {
     identity?: IdentityDenial | null;
     details?: unknown;
     body?: string | null;
+    payload?: unknown;
     note?: string | null;
     retryAfterMs?: number | null;
   }) {
@@ -61,6 +64,7 @@ export class ApiError extends Error {
     this.identity = init.identity ?? null;
     this.details = init.details;
     this.body = init.body ?? null;
+    this.payload = init.payload ?? null;
     this.note = init.note ?? null;
     this.retryAfterMs = init.retryAfterMs ?? null;
   }

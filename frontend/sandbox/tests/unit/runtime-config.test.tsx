@@ -136,8 +136,7 @@ describe('运行时配置视图', () => {
     const calls = stubSettings([
       {
         match: (call) => call.url.includes('section=Ghost'),
-        body: { code: 'configuration.invalid_key', detail: 'unknown section' },
-        status: 400,
+        body: { entries: [], storage: 'file' },
       },
       { match: () => true, body: SETTINGS },
     ]);
@@ -148,6 +147,22 @@ describe('运行时配置视图', () => {
     ).toBeInTheDocument();
     expect(await screen.findByText('Logging:LogLevel:Default')).toBeInTheDocument();
     expect(calls.some((call) => call.url.includes('/settings') && !call.url.includes('section='))).toBe(true);
+  });
+
+  it('配置节请求返回 400 时显示可重试错误而不是未知节提示', async () => {
+    queryState.params = new URLSearchParams('section=Bad');
+    stubSettings([
+      {
+        match: (call) => call.url.includes('section=Bad'),
+        body: { code: 'configuration.invalid_key', detail: 'invalid key' },
+        status: 400,
+      },
+      { match: () => true, body: SETTINGS },
+    ]);
+    renderConsole(<ConfigView />);
+
+    expect(await screen.findByText(zhCN.errors.configInvalidKey.message)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.runtime.configSectionUnknown.replace('{section}', 'Bad'))).toBeNull();
   });
 
   it('键名搜索跨节过滤，无匹配时显示搜索空态', async () => {

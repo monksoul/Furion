@@ -68,8 +68,8 @@ describe('残留诊断对话框', () => {
     stubApi([{ path: '/plugins/residue', body: [CLEAN_WITH_BACKUP] }]);
     renderDialog();
 
-    expect(await screen.findByText('已回收')).toBeInTheDocument();
-    expect(screen.getByText('旧副本待清理')).toBeInTheDocument();
+    expect((await screen.findAllByText('旧副本待清理')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('已回收')).not.toBeInTheDocument();
     expect(screen.getByText('下次启动时自动删除旧副本，无需重启。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });

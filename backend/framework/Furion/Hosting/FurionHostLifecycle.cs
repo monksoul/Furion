@@ -139,7 +139,10 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
     }
 
     /// <inheritdoc />
-    /// <exception cref="OperationCanceledException">发布重启事件或启动、准备等待期间取消时抛出</exception>
+    /// <remarks>
+    /// 交接提交后的失败通过返回结果的 <see cref="FurionRestartResult.HandoverCommitted" /> 表达，不抛出。
+    /// </remarks>
+    /// <exception cref="OperationCanceledException">发布重启事件或交接提交前的启动、准备等待取消时抛出</exception>
     public async Task<FurionRestartResult> RestartAsync(CancellationToken cancellationToken)
     {
         if (Interlocked.Exchange(ref _stopping, 1) == 1)
@@ -178,14 +181,21 @@ internal sealed class FurionHostLifecycle : IFurionHostLifecycle
             _logger.LogInformation("Managed restart initiated; the new instance reported readiness and the current instance stops.");
             return new FurionRestartResult(true, null) { HandoverCommitted = true };
         }
-        catch
+        catch (Exception exception)
         {
             if (!handoverCommitted)
             {
                 Interlocked.Exchange(ref _stopping, 0);
+                throw;
             }
 
-            throw;
+            _logger.LogError(
+                exception,
+                "Managed restart handover committed but readiness was not confirmed; the current instance stops and the restart must not be retried.");
+            return new FurionRestartResult(false, "Managed restart handover committed but readiness was not confirmed: " + exception.Message)
+            {
+                HandoverCommitted = true
+            };
         }
     }
 

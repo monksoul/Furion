@@ -63,3 +63,12 @@ export type Workspace = (typeof WORKSPACES)[number];
 
 /** 管理控制台插件自身的标识 */
 export const SANDBOX_PLUGIN_ID = 'furion-sandbox';
+
+/** 用户名最小长度 */
+export const MIN_USERNAME_LENGTH = 3;
+
+/** 用户名最大长度 */
+export const MAX_USERNAME_LENGTH = 32;
+
+/** 用户名字符规则 */
+export const USERNAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9._-]*$/;

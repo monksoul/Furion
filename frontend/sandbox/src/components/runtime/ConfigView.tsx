@@ -9,7 +9,6 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
-import { ApiError } from '@/lib/errors';
 import { useSettings } from '@/lib/api/hooks';
 import { useDesktop } from '@/lib/media';
 import { useQueryParams } from '@/lib/query';
@@ -35,11 +34,11 @@ export function ConfigView() {
 
   useEffect(() => {
     if (sectionParam === null || forceAll) return;
-    if (settings.error instanceof ApiError && settings.error.status === 400) {
-      setUnknownSection(sectionParam);
-      setForceAll(true);
-    }
-  }, [forceAll, sectionParam, settings.error]);
+    if (settings.isLoading || settings.data === undefined) return;
+    if (settings.data.entries.length > 0) return;
+    setUnknownSection(sectionParam);
+    setForceAll(true);
+  }, [forceAll, sectionParam, settings.data, settings.isLoading]);
 
   useEffect(() => {
     setForceAll(false);

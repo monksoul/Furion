@@ -61,7 +61,7 @@ const CAPABILITY_OF: Record<PluginActionKind, keyof PluginActionCapabilities> = 
 /** 各动作允许的插件状态 */
 const ALLOWED_STATES: Partial<Record<PluginActionKind, readonly string[]>> = {
   enable: ['installed', 'disabled', 'failed'],
-  disable: ['enabled'],
+  disable: ['enabled', 'failed'],
   reload: ['enabled'],
 };
 
@@ -98,7 +98,10 @@ function resolveOne(
   }
   if (context.isBusy === true) return { status: 'disabled', reason: 'busy' };
   const allowed = ALLOWED_STATES[action];
-  const stateAllowed = allowed !== undefined ? allowed.includes(context.state) : isInstalledState(context.state);
+  const stateAllowed =
+    allowed !== undefined
+      ? allowed.includes(context.state)
+      : isInstalledState(context.state) || context.state === 'unknown';
   if (!stateAllowed) return { status: 'disabled', reason: 'state' };
   return { status: 'available', reason: null };
 }

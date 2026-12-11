@@ -9,10 +9,15 @@ using Furion.Sandbox.Security;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Security.Claims;
+using System.Text.Json;
 
 namespace Furion.Sandbox.Tests;
 
@@ -20,8 +25,9 @@ namespace Furion.Sandbox.Tests;
 /// 宿主生命周期控制器测试
 /// </summary>
 /// <remarks>
-/// 重启受理回 202，立即失败回 503 并带出原因。
-/// 两种结果都要留下管理审计。
+/// 重启受理回 202，失败回 503 并带出原因。
+/// 202 之后的后台失败不改变响应。
+/// 每次请求只落一条管理审计。
 /// </remarks>
 public sealed class FurionSandboxHostControllerTests
 {
@@ -32,7 +38,7 @@ public sealed class FurionSandboxHostControllerTests
     [Test]
     public async Task Restart_Succeeded_Returns202(CancellationToken cancellationToken)
     {
-        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(true, null) });
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(true, null) { HandoverCommitted = true } });
 
         var result = await controller.Restart(cancellationToken);
 
@@ -41,6 +47,9 @@ public sealed class FurionSandboxHostControllerTests
         var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
         await Assert.That(body.Restarted).IsTrue();
         await Assert.That(body.FailureReason).IsNull();
+        await Assert.That(body.HandoverCommitted).IsTrue();
+        var json = JsonSerializer.Serialize(body, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await Assert.That(json).Contains("\"handoverCommitted\":true");
     }
 
     /// <summary>
@@ -50,7 +59,7 @@ public sealed class FurionSandboxHostControllerTests
     [Test]
     public async Task Restart_Failed_Returns503WithReason(CancellationToken cancellationToken)
     {
-        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") });
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") { HandoverCommitted = true } });
 
         var result = await controller.Restart(cancellationToken);
 
@@ -59,6 +68,27 @@ public sealed class FurionSandboxHostControllerTests
         var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
         await Assert.That(body.Restarted).IsFalse();
         await Assert.That(body.FailureReason).IsEqualTo("process path unavailable");
+        await Assert.That(body.HandoverCommitted).IsTrue()
+            .Because("a failure after handover must tell the caller not to retry");
+    }
+
+    /// <summary>
+    /// 验证准备信号前失败时响应标记交接未提交
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_FailedBeforeHandover_Returns503WithHandoverNotCommitted(CancellationToken cancellationToken)
+    {
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") });
+
+        var result = await controller.Restart(cancellationToken);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(objectResult.StatusCode).IsEqualTo(503);
+        var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
+        await Assert.That(body.Restarted).IsFalse();
+        await Assert.That(body.HandoverCommitted).IsFalse()
+            .Because("a failure before handover is retryable");
     }
 
     /// <summary>
@@ -76,6 +106,10 @@ public sealed class FurionSandboxHostControllerTests
 
         var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
         await Assert.That(objectResult.StatusCode).IsEqualTo(202);
+        var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
+        await Assert.That(body.Restarted).IsTrue();
+        await Assert.That(body.HandoverCommitted).IsFalse()
+            .Because("the 202 path returns before handover is confirmed");
         await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit")).IsEmpty()
             .Because("a restart must write exactly one audit entry, at its final outcome, instead of an accepted placeholder");
 
@@ -155,7 +189,210 @@ public sealed class FurionSandboxHostControllerTests
         await Assert.That(objectResult.StatusCode).IsEqualTo(503);
         var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxHostRestartResult>())!;
         await Assert.That(body.FailureReason).IsEqualTo("boom");
-        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsGreaterThanOrEqualTo(1);
+        await Assert.That(body.HandoverCommitted).IsFalse()
+            .Because("an immediate exception happens before handover");
+        await Assert.That(loggerFactory.Messages("Furion.Sandbox.Administration.Audit").Count).IsEqualTo(1)
+            .Because("one restart request must write exactly one audit entry");
+    }
+
+    /// <summary>
+    /// 验证没有审计存储时不会抑制过滤器的请求级审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_WithAuditFilterAndNoControllerStore_StillWritesRequestAudit(CancellationToken cancellationToken)
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var context = CreateAuditHttpContext(store);
+            var controller = new HostController(
+                new StubHostLifecycle { Result = new FurionRestartResult(true, null) },
+                new HttpContextAccessor { HttpContext = context },
+                loggerFactory: null,
+                auditStore: null);
+
+            _ = await ExecuteRestartWithAuditFilterAsync(controller, context, cancellationToken);
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1)
+                .Because("the filter still audits the request when the controller has no store to record it");
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.SucceededOutcome);
+            await Assert.That(entries[0].StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证成功重启经审计过滤器只落一条成功审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_WithAuditFilter_Success_WritesSingleSucceededAudit(CancellationToken cancellationToken)
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var context = CreateAuditHttpContext(store);
+            var controller = new HostController(
+                new StubHostLifecycle { Result = new FurionRestartResult(true, null) },
+                new HttpContextAccessor { HttpContext = context },
+                loggerFactory: null,
+                auditStore: store);
+
+            _ = await ExecuteRestartWithAuditFilterAsync(controller, context, cancellationToken);
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1)
+                .Because("one restart request must produce exactly one audit entry");
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.SucceededOutcome);
+            await Assert.That(entries[0].StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
+            await Assert.That(entries[0].Action).IsEqualTo("Host.Restart");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证立即失败的重启经审计过滤器只落一条 503 失败审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_WithAuditFilter_ImmediateFailure_WritesSingleFaultedAudit(CancellationToken cancellationToken)
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var context = CreateAuditHttpContext(store);
+            var controller = new HostController(
+                new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") },
+                new HttpContextAccessor { HttpContext = context },
+                loggerFactory: null,
+                auditStore: store);
+
+            var result = await ExecuteRestartWithAuditFilterAsync(controller, context, cancellationToken);
+
+            var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+            await Assert.That(objectResult.StatusCode).IsEqualTo(StatusCodes.Status503ServiceUnavailable);
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1)
+                .Because("one restart request must produce exactly one audit entry");
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.FaultedOutcome);
+            await Assert.That(entries[0].StatusCode).IsEqualTo(StatusCodes.Status503ServiceUnavailable);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证立即异常的重启经审计过滤器只落一条 503 失败审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_WithAuditFilter_ImmediateException_WritesSingleFaultedAudit(CancellationToken cancellationToken)
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var context = CreateAuditHttpContext(store);
+            var controller = new HostController(
+                new StubHostLifecycle { Throw = new InvalidOperationException("boom") },
+                new HttpContextAccessor { HttpContext = context },
+                loggerFactory: null,
+                auditStore: store);
+
+            var result = await ExecuteRestartWithAuditFilterAsync(controller, context, cancellationToken);
+
+            var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+            await Assert.That(objectResult.StatusCode).IsEqualTo(StatusCodes.Status503ServiceUnavailable);
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1)
+                .Because("one restart request must produce exactly one audit entry");
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.FaultedOutcome);
+            await Assert.That(entries[0].StatusCode).IsEqualTo(StatusCodes.Status503ServiceUnavailable);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证 202 后后台失败经审计过滤器只落一条失败审计
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_WithAuditFilter_SlowFailure_WritesSingleFaultedAudit(CancellationToken cancellationToken)
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var context = CreateAuditHttpContext(store);
+            var lifecycle = new StubHostLifecycle
+            {
+                Pending = new TaskCompletionSource<FurionRestartResult>(TaskCreationOptions.RunContinuationsAsynchronously)
+            };
+            var controller = new HostController(
+                lifecycle,
+                new HttpContextAccessor { HttpContext = context },
+                loggerFactory: null,
+                auditStore: store);
+
+            var result = await ExecuteRestartWithAuditFilterAsync(controller, context, cancellationToken);
+            var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+            await Assert.That(objectResult.StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
+            var acceptedEntries = store.Recent().Count;
+
+            lifecycle.Pending.SetResult(new FurionRestartResult(false, "handover committed but readiness unconfirmed")
+            {
+                HandoverCommitted = true
+            });
+            await TestWait.WaitUntilAsync(
+                () => store.Recent().Count > acceptedEntries,
+                TimeSpan.FromSeconds(5),
+                cancellationToken);
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1)
+                .Because("one restart request must produce exactly one audit entry, at the final outcome");
+            await Assert.That(acceptedEntries).IsEqualTo(0)
+                .Because("the accepted placeholder is not part of the audit outcome vocabulary");
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.FaultedOutcome);
+            await Assert.That(entries[0].StatusCode).IsEqualTo(StatusCodes.Status202Accepted);
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证成功重启响应序列化带交接提交标记
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Restart_Succeeded_ResponseSerializesHandoverCommitted(CancellationToken cancellationToken)
+    {
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(true, null) { HandoverCommitted = true } });
+
+        var result = await controller.Restart(cancellationToken);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        var json = JsonSerializer.Serialize(objectResult.Value, objectResult.Value!.GetType(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await Assert.That(json).Contains("\"handoverCommitted\":true")
+            .Because("the restart response must carry the handover state as a JSON field");
     }
 
     /// <summary>
@@ -253,6 +490,82 @@ public sealed class FurionSandboxHostControllerTests
         };
 
         return new HostController(lifecycle, new HttpContextAccessor { HttpContext = context }, loggerFactory, auditStore);
+    }
+
+    /// <summary>
+    /// 审计过滤器下的重启动作
+    /// </summary>
+    /// <param name="controller">宿主生命周期控制器</param>
+    /// <param name="httpContext">请求上下文</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>动作结果</returns>
+    private static async Task<IActionResult> ExecuteRestartWithAuditFilterAsync(HostController controller, DefaultHttpContext httpContext, CancellationToken cancellationToken)
+    {
+        IActionResult? actionResult = null;
+        var descriptor = new ControllerActionDescriptor { ControllerName = "Host", ActionName = "Restart" };
+        descriptor.RouteValues["controller"] = "Host";
+        descriptor.RouteValues["action"] = "Restart";
+        var actionContext = new ActionContext(httpContext, new RouteData(), descriptor);
+        var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), controller);
+        await new FurionSandboxAuditAttribute().OnActionExecutionAsync(executing, async () =>
+        {
+            actionResult = await controller.Restart(cancellationToken).ConfigureAwait(false);
+            return new ActionExecutedContext(actionContext, [], controller) { Result = actionResult };
+        }).ConfigureAwait(false);
+        return actionResult!;
+    }
+
+    /// <summary>
+    /// 带审计存储与操作者的请求上下文
+    /// </summary>
+    /// <param name="store">审计存储</param>
+    /// <returns>请求上下文</returns>
+    private static DefaultHttpContext CreateAuditHttpContext(FurionSandboxAuditStore store)
+    {
+        var services = new ServiceCollection().AddSingleton(store).BuildServiceProvider();
+        return new DefaultHttpContext
+        {
+            RequestServices = services,
+            TraceIdentifier = "trace-restart",
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "operator-1")], "test")),
+            Request = { Method = HttpMethods.Post }
+        };
+    }
+
+    /// <summary>
+    /// 临时目录路径
+    /// </summary>
+    /// <remarks>
+    /// 用完由调用方删除。
+    /// </remarks>
+    /// <returns>目录路径</returns>
+    private static string CreateTempDirectory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "furion-sandbox-restart-filter-" + Guid.NewGuid().ToString("N"));
+        _ = Directory.CreateDirectory(directory);
+        return directory;
+    }
+
+    /// <summary>
+    /// 临时目录删除
+    /// </summary>
+    /// <remarks>
+    /// IO 与权限异常不抛出。
+    /// </remarks>
+    /// <param name="directory">目录路径</param>
+    private static void DeleteDirectory(string directory)
+    {
+        try
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _ = exception;
+        }
     }
 
     /// <summary>

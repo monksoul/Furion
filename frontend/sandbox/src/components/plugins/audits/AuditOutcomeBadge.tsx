@@ -30,9 +30,13 @@ export interface AuditOutcomeBadgeProps {
 /** 审计结果标签 */
 export function AuditOutcomeBadge({ outcome, statusCode }: AuditOutcomeBadgeProps) {
   const t = useTranslations('plugins.audits');
-  if (statusCode === 202) return <StatusLabel label={t('outcomeAccepted')} tone="neutral" />;
-  if (!isKnownOutcome(outcome)) return <StatusLabel label={t('outcomeUnknown')} tone="neutral" />;
-  const label =
-    outcome === 'Succeeded' ? t('outcomeSucceeded') : outcome === 'Denied' ? t('outcomeDenied') : t('outcomeFaulted');
-  return <StatusLabel label={label} tone={OUTCOME_TONES[outcome]} />;
+  if (isKnownOutcome(outcome)) {
+    const label =
+      outcome === 'Succeeded' ? t('outcomeSucceeded') : outcome === 'Denied' ? t('outcomeDenied') : t('outcomeFaulted');
+    return <StatusLabel label={label} tone={OUTCOME_TONES[outcome]} />;
+  }
+  if (outcome === 'Accepted' || statusCode === 202) {
+    return <StatusLabel label={t('outcomeAccepted')} tone="neutral" />;
+  }
+  return <StatusLabel label={t('outcomeUnknown')} tone="neutral" />;
 }

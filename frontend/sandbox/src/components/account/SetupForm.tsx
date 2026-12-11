@@ -104,6 +104,7 @@ export function SetupForm({ providerId, loginHref }: SetupFormProps) {
           <TextInput
             label={t('setup.usernameLabel')}
             placeholder={t('setup.usernamePlaceholder')}
+            description={t('setup.usernameHint')}
             value={field.value}
             onChange={field.onChange}
             isRequired
@@ -121,7 +122,7 @@ export function SetupForm({ providerId, loginHref }: SetupFormProps) {
       <Controller
         control={form.control}
         name="displayName"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <TextInput
             label={t('setup.displayNameLabel')}
             placeholder={t('setup.displayNamePlaceholder')}
@@ -131,6 +132,11 @@ export function SetupForm({ providerId, loginHref }: SetupFormProps) {
             isDisabled={submitting}
             autoComplete="nickname"
             width="100%"
+            status={
+              fieldState.error
+                ? { type: 'error', message: t(fieldState.error.message ?? 'validation.displayNameTooLong') }
+                : undefined
+            }
           />
         )}
       />

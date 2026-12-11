@@ -355,6 +355,69 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
+    /// 验证控制器已记录审计时过滤器跳过重复记录
+    /// </summary>
+    [Test]
+    public async Task ControllerOwnedAudit_IsSkippedByFilter()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            context.Items[FurionSandboxAuditAttribute.ControllerAuditOwnedItemKey] = true;
+            var actionContext = CreateActionContext(context);
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object()) { Result = new OkObjectResult(null) };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            await Assert.That(store.Recent().Count).IsEqualTo(0)
+                .Because("the controller records the restart audit itself");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证审计标记只作用于当前请求
+    /// </summary>
+    [Test]
+    public async Task ControllerOwnedAudit_DoesNotAffectOtherRequests()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var ownedContext = CreateHttpContext(store, "operator-1", "POST");
+            ownedContext.Items[FurionSandboxAuditAttribute.ControllerAuditOwnedItemKey] = true;
+            var ownedActionContext = CreateActionContext(ownedContext);
+            await filter.OnActionExecutionAsync(
+                new ActionExecutingContext(ownedActionContext, [], new Dictionary<string, object?>(), new object()),
+                () => Task.FromResult(new ActionExecutedContext(ownedActionContext, [], new object()) { Result = new OkObjectResult(null) }));
+
+            var otherContext = CreateHttpContext(store, "operator-2", "POST");
+            var otherActionContext = CreateActionContext(otherContext);
+            await filter.OnActionExecutionAsync(
+                new ActionExecutingContext(otherActionContext, [], new Dictionary<string, object?>(), new object()),
+                () => Task.FromResult(new ActionExecutedContext(otherActionContext, [], new object()) { Result = new OkObjectResult(null) }));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1)
+                .Because("the skip marker is per request and must not suppress other requests");
+            await Assert.That(entries[0].Operator).IsEqualTo("operator-2");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 生成一条审计记录
     /// </summary>
     /// <param name="action">动作名</param>

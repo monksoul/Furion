@@ -51,7 +51,7 @@ describe('插件动作可用性矩阵', () => {
   it.each([
     ['installed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
     ['disabled', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
-    ['failed', 'enable', 'available', { disable: 'disabled', reload: 'disabled' }],
+    ['failed', 'enable', 'available', { disable: 'available', reload: 'disabled' }],
   ] as const)('%s 状态的动作约束', (state, action, expected, others) => {
     const matrix = resolvePluginActions(context({ state }));
     expect(matrix[action]).toEqual({ status: expected, reason: null });
@@ -63,11 +63,13 @@ describe('插件动作可用性矩阵', () => {
     expect(matrix.uninstall.status).toBe('available');
   });
 
-  it('未识别状态不能发起任何生命周期动作', () => {
+  it('未识别状态仍可升级与卸载，其余动作禁用', () => {
     const matrix = resolvePluginActions(context({ state: 'unknown' }));
-    for (const action of PLUGIN_ACTIONS) {
-      expect(matrix[action]).toEqual({ status: 'disabled', reason: 'state' });
-    }
+    expect(matrix.upgrade).toEqual({ status: 'available', reason: null });
+    expect(matrix.uninstall).toEqual({ status: 'available', reason: null });
+    expect(matrix.enable).toEqual({ status: 'disabled', reason: 'state' });
+    expect(matrix.disable).toEqual({ status: 'disabled', reason: 'state' });
+    expect(matrix.reload).toEqual({ status: 'disabled', reason: 'state' });
     expect(primaryPluginAction(matrix)).toBeNull();
   });
 

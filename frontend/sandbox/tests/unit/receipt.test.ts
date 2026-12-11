@@ -76,6 +76,26 @@ describe('升级回执', () => {
     expect(receipt.targetVersion).toBe('2.0.0');
   });
 
+  it('版本变化但目标未运行时给出启用下一步', () => {
+    const receipt = buildPackageReceipt('upgrade', evidence({ row: disabledRow, versionBefore: '1.0.0' }));
+    expect(receipt.outcome).toBe('completed');
+    expect(receipt.messageKey).toBe('task.receipt.upgradedInactive');
+    expect(receipt.nextStepKey).toBe('task.receipt.enableToRun');
+  });
+
+  it('版本未变且存在 contract 待重启时结论为待重启', () => {
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({
+        row: { ...enabledRow, version: '1.0.0' },
+        versionBefore: '1.0.0',
+        pendingRestarts: [{ pluginId: 'demo', version: '2.0.0', reason: 'contract' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.reason).toBe('contract');
+  });
+
   it('版本未变且存在 upgrade 待重启时结论为待重启', () => {
     const receipt = buildPackageReceipt(
       'upgrade',
@@ -146,8 +166,23 @@ describe('卸载回执', () => {
     expect(receipt.nextStepKey).toBe('task.receipt.manualCleanup');
   });
 
-  it('待清理存在时结论为等待清理', () => {
-    expect(buildLifecycleReceipt('uninstall', evidence({ pendingCleanup: ['demo'] })).outcome).toBe('pending-cleanup');
+  it('待清理存在时结论为等待清理且不需要重启', () => {
+    const receipt = buildLifecycleReceipt('uninstall', evidence({ pendingCleanup: ['demo'] }));
+    expect(receipt.outcome).toBe('pending-cleanup');
+    expect(receipt.messageKey).toBe('task.receipt.cleanupPending');
+    expect(receipt.nextStepKey).toBe('task.receipt.waitBackgroundCleanup');
+  });
+
+  it('待重启与待清理同时存在时以待重启优先', () => {
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        pendingCleanup: ['demo'],
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
   });
 
   it('unload 待重启存在时结论为待重启', () => {
@@ -157,6 +192,19 @@ describe('卸载回执', () => {
     );
     expect(receipt.outcome).toBe('pending-restart');
     expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
+  });
+
+  it('残留 clean 且带旧副本时给出旧副本限定', () => {
+    const receipt = buildLifecycleReceipt(
+      'uninstall',
+      evidence({
+        residues: [
+          { pluginId: 'demo', status: 'clean', staleBackup: true, leaks: [], probes: [], suspectedCauses: [] },
+        ],
+      }),
+    );
+    expect(receipt.outcome).toBe('completed');
+    expect(receipt.caveatKey).toBe('task.receipt.caveatStaleBackup');
   });
 
   it('无台账且无报告时结论为完成，但附报告缺失说明', () => {

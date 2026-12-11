@@ -11,6 +11,15 @@ import { useSession } from '@/stores/session';
 import { useTasks } from '@/stores/tasks';
 import { registerTaskController, releaseTaskController } from './controllers';
 import { probeRestartHealth } from './restart-polling';
+import {
+  acceptedRestartNotice,
+  readHandover,
+  readHandoverFromError,
+  restartAuthLostNotice,
+  restartNoHealthMessageKey,
+  restartTimeoutNotice,
+  type RestartHandover,
+} from './restart-handover';
 import { applyFailure, buildTaskRecord } from './task-updates';
 import type { TaskNotifications } from './use-task-notifications';
 import { reconcileOpenTasks } from './task-reconciliation';
@@ -40,8 +49,10 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
     const controller = registerTaskController(task.id);
 
     try {
-      let failureReason: string | null = null;
       let accepted = false;
+      let handover: RestartHandover = 'unknown';
+      let failureReason: string | null = null;
+      let retryable = false;
       try {
         const raw = await apiRequest<unknown>('host/restart', {
           method: 'POST',
@@ -50,18 +61,28 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
         });
         const parsed = RestartResultSchema.safeParse(raw);
         if (parsed.success) {
-          if (parsed.data.restarted) accepted = true;
-          else failureReason = parsed.data.failureReason;
+          handover = readHandover(parsed.data);
+          if (parsed.data.restarted) {
+            accepted = true;
+          } else if (parsed.data.failureReason !== null && parsed.data.failureReason !== undefined) {
+            failureReason = parsed.data.failureReason;
+            retryable = handover !== 'committed';
+          } else {
+            accepted = true;
+          }
         }
       } catch (error) {
         if (error instanceof ApiError && error.status === 503) {
+          handover = readHandoverFromError(error);
           failureReason = error.message;
+          retryable = handover === 'not-committed';
+          accepted = !retryable;
         } else if (!(error instanceof ApiError && error.status === 0)) {
           throw error;
         }
       }
 
-      if (failureReason !== null) {
+      if (failureReason !== null && retryable) {
         useTasks.getState().patch(task.id, {
           status: 'error',
           stage: 'stage.restartFailed',
@@ -84,7 +105,11 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
         return;
       }
 
-      useTasks.getState().patch(task.id, { status: 'waiting', stage: 'stage.waitingForHost' });
+      useTasks.getState().patch(task.id, {
+        status: 'waiting',
+        stage: 'stage.waitingForHost',
+        error: acceptedRestartNotice(handover),
+      });
       if (!canHealth) {
         useTasks.getState().patch(task.id, {
           status: 'accepted',
@@ -96,7 +121,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
             code: 'console.restart_unverified_no_health',
             traceId: null,
             message: 'This account lacks health.view, so host recovery cannot be verified.',
-            messageKey: accepted ? 'task.restartAcceptedNoHealth' : 'task.restartNoHealth',
+            messageKey: restartNoHealthMessageKey(handover),
             nextStepKey: 'task.restartNoHealthNext',
           },
         });
@@ -106,57 +131,36 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
         return;
       }
       const { lastStatus, sawOutage, authLost } = await probeRestartHealth(controller.signal);
-      const unconfirmed = lastStatus !== null && (!accepted || !sawOutage);
       if (lastStatus === null) {
         if (authLost) {
           useTasks.getState().patch(task.id, {
             status: 'accepted',
             stage: 'stage.accepted',
             finishedAt: Date.now(),
-            error: {
-              status: null,
-              code: 'console.restart_unverified',
-              traceId: null,
-              message: 'The session expired before the restart result could be verified.',
-              messageKey: 'task.restartAuthLost',
-              nextStepKey: 'task.restartAuthLostNext',
-            },
+            error: restartAuthLostNotice(handover),
           });
         } else {
+          const notice = restartTimeoutNotice(handover);
           useTasks.getState().patch(task.id, {
             status: 'error',
             stage: 'stage.restartTimeout',
             finishedAt: Date.now(),
-            error: {
-              status: null,
-              code: 'console.restart_timeout',
-              traceId: null,
-              message: 'The host did not answer health checks within 6 minutes.',
-              messageKey: 'task.restartTimeout',
-              nextStepKey: 'task.restartTimeoutNext',
-            },
+            error: notice,
           });
           notifyFailure(
             t('kindRestart'),
-            new ApiError({ status: 0, code: 'console.restart_timeout', message: 'timeout' }),
+            new ApiError({ status: 0, code: notice.code ?? 'console.restart_timeout', message: notice.message }),
             task.id,
           );
         }
-      } else if (unconfirmed) {
+      } else if (!accepted || !sawOutage) {
         useTasks.getState().patch(task.id, {
           status: 'accepted',
           stage: 'stage.accepted',
           finishedAt: Date.now(),
           resultState: lastStatus,
           resultPlugins: [],
-          error: {
-            status: null,
-            code: 'console.restart_unconfirmed',
-            traceId: null,
-            message: 'The restart request was accepted, but no restart signal was observed.',
-            messageKey: 'task.restartUnconfirmed',
-            nextStepKey: 'task.restartUnconfirmedNext',
-          },
+          error: acceptedRestartNotice(handover),
         });
       } else {
         useTasks.getState().patch(task.id, {
@@ -165,6 +169,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
           finishedAt: Date.now(),
           resultState: lastStatus,
           resultPlugins: [],
+          error: null,
         });
         toast({ type: 'info', uniqueID: 'task-success-' + task.id, body: t('toast.restart') });
       }

@@ -15,13 +15,18 @@ namespace Furion.Sandbox.Security;
 /// 管理写操作审计过滤器
 /// </summary>
 /// <remarks>
-/// 只记非 GET 请求，成功、拒绝与失败都落一条记录。
+/// 只记非 GET 请求，成功、拒绝与失败都落一条记录，控制器自行记录时跳过。
 /// 动作名取控制器与动作，目标优先取路由参数，其次取响应里的插件标识。
 /// 审计写失败不影响操作结果。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
 {
+    /// <summary>
+    /// 控制器记录本请求审计的标记键
+    /// </summary>
+    internal const string ControllerAuditOwnedItemKey = "Furion.Sandbox.ControllerAuditOwned";
+
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">过滤器上下文或后续委托为空时抛出</exception>
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
@@ -77,6 +82,11 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
     /// <param name="statusCode">状态码</param>
     private static void Record(ActionExecutingContext context, ActionExecutedContext? executed, string outcome, int statusCode)
     {
+        if (context.HttpContext.Items.ContainsKey(ControllerAuditOwnedItemKey))
+        {
+            return;
+        }
+
         var store = context.HttpContext.RequestServices.GetService<FurionSandboxAuditStore>();
         if (store is null)
         {

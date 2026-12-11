@@ -1,5 +1,11 @@
 import { getAccessToken } from '@/lib/auth/session';
-import { deriveCapabilities, readAccessTokenClaims, readPermissions, readTenantId } from '@/lib/auth/token';
+import {
+  deriveCapabilities,
+  readAccessTokenClaims,
+  readMustChangePassword,
+  readPermissions,
+  readTenantId,
+} from '@/lib/auth/token';
 import { grantsPermission, SANDBOX_PERMISSIONS } from '@/lib/authz';
 import { ApiError } from '@/lib/errors';
 import { apiRequest } from '@/lib/api/client';
@@ -29,6 +35,7 @@ export async function fetchSessionAccount(): Promise<Account> {
     tenantId: readTenantId(claims),
     sandboxVersion: SANDBOX_VERSION,
     permissions,
+    mustChangePassword: readMustChangePassword(claims),
     capabilities: deriveCapabilities(permissions),
     managingBlocked: await probeManagingBlocked(permissions),
   };

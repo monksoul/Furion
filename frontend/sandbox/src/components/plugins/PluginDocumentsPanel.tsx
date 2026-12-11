@@ -24,7 +24,7 @@ type DocumentEntry = {
   text: string | null;
 };
 
-/** 拦截 Markdown 文档中的站外链接，避免离开控制台 */
+/** 拦截 Markdown 文档中的站外链接并显示到新窗口 */
 function handleDocumentLink(href: string): false | void {
   if (href.startsWith('http://') || href.startsWith('https://')) {
     window.open(href, '_blank', 'noopener,noreferrer');

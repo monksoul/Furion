@@ -9,6 +9,8 @@ function onlyTask() {
   return useTasks.getState().tasks[0];
 }
 
+const HEALTHY = { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } };
+
 describe('受管重启任务', () => {
   beforeEach(() => {
     applyTestTokens();
@@ -23,50 +25,66 @@ describe('受管重启任务', () => {
     useTasks.setState({ tasks: [] });
   });
 
-  it('没有 202 且健康检查未中断时结论为已受理待确认', async () => {
+  it('202 且已确认交接：提示已交接并禁止立即重试', async () => {
     stubFetchRoutes([
-      { method: 'POST', path: 'host/restart', body: { restarted: false, failureReason: null } },
-      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } },
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 202,
+        body: { restarted: true, failureReason: null, handoverCommitted: true },
+      },
+      HEALTHY,
     ]);
     const { result } = renderTaskActions();
 
     act(() => {
       void result.current.startRestart();
     });
-    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 5000 });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 8000 });
 
     const task = onlyTask();
     expect(task?.stage).toBe('stage.accepted');
-    expect(task?.error?.code).toBe('console.restart_unconfirmed');
-    expect(task?.error?.messageKey).toBe('task.restartUnconfirmed');
     expect(task?.resultState).toBe('healthy');
-    expect(task?.receipt).toBeNull();
+    expect(task?.error?.code).toBe('console.restart_handover_committed');
+    expect(task?.error?.messageKey).toBe('task.restartHandoverCommitted');
+    expect(task?.error?.nextStepKey).toBe('task.restartHandoverCommittedNext');
+    expect(useUi.getState().taskTrayOpen).toBe(false);
   });
 
-  it('收到 202 但健康未中断时结论为已受理待确认', async () => {
+  it('202 仅受理：等待 /health 确认且禁止立即重试', async () => {
     stubFetchRoutes([
-      { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
-      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } },
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 202,
+        body: { restarted: true, failureReason: null, handoverCommitted: false },
+      },
+      HEALTHY,
     ]);
     const { result } = renderTaskActions();
 
     act(() => {
       void result.current.startRestart();
     });
-    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 5000 });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 8000 });
 
     const task = onlyTask();
-    expect(task?.stage).toBe('stage.accepted');
-    expect(task?.error?.code).toBe('console.restart_unconfirmed');
-    expect(task?.error?.messageKey).toBe('task.restartUnconfirmed');
-    expect(task?.resultState).toBe('healthy');
+    expect(task?.error?.code).toBe('console.restart_accepted');
+    expect(task?.error?.messageKey).toBe('task.restartAcceptedWaiting');
+    expect(task?.error?.nextStepKey).toBe('task.restartAcceptedWaitingNext');
+    expect(useUi.getState().taskTrayOpen).toBe(false);
   });
 
-  it('收到 202 且健康中断后恢复时判定重启成功', async () => {
+  it('202 后健康中断再恢复：判定重启成功并清除提示', async () => {
     stubFetchRoutes([
-      { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 202,
+        body: { restarted: true, failureReason: null, handoverCommitted: true },
+      },
       { path: 'health', status: 503, body: { code: 'test.unavailable' }, once: true },
-      { path: 'health', body: { status: 'healthy', totalDurationMs: 4, checks: [] } },
+      HEALTHY,
     ]);
     const { result } = renderTaskActions();
 
@@ -81,10 +99,15 @@ describe('受管重启任务', () => {
     expect(task?.error).toBeNull();
   });
 
-  it('缺少 health.view 时跳过健康轮询并按已受理未核对呈现', async () => {
+  it('缺少 health.view 时按已确认交代替换提示', async () => {
     signIn({ healthView: false });
     const requested = stubFetchRoutes([
-      { method: 'POST', path: 'host/restart', status: 202, body: { restarted: true, failureReason: null } },
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 202,
+        body: { restarted: true, failureReason: null, handoverCommitted: true },
+      },
     ]);
     const { result } = renderTaskActions();
 
@@ -95,17 +118,18 @@ describe('受管重启任务', () => {
 
     const task = onlyTask();
     expect(task?.error?.code).toBe('console.restart_unverified_no_health');
-    expect(task?.error?.messageKey).toBe('task.restartAcceptedNoHealth');
+    expect(task?.error?.messageKey).toBe('task.restartHandoverCommittedNoHealth');
+    expect(task?.error?.nextStepKey).toBe('task.restartNoHealthNext');
     expect(requested.some((entry) => entry.includes('/health'))).toBe(false);
   });
 
-  it('宿主返回 503 时任务失败并保留宿主给出的原因', async () => {
+  it('503 且 handoverCommitted=false：可重试失败', async () => {
     stubFetchRoutes([
       {
         method: 'POST',
         path: 'host/restart',
         status: 503,
-        body: { code: 'host.restart_failed', failureReason: 'address in use' },
+        body: { restarted: false, failureReason: 'address in use', handoverCommitted: false },
       },
     ]);
     const { result } = renderTaskActions();
@@ -120,6 +144,54 @@ describe('受管重启任务', () => {
     expect(task?.error?.code).toBe('console.restart_failed');
     expect(task?.error?.message).toBe('address in use');
     expect(task?.error?.messageKey).toBe('errors.restartFailed.message');
-    expect(useUi.getState().taskTrayOpen).toBe(true);
+    expect(task?.error?.nextStepKey).toBe('errors.restartFailed.next');
+  });
+
+  it('503 且 handoverCommitted=true：按已交接处理且不打开失败提示', async () => {
+    stubFetchRoutes([
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 503,
+        body: { restarted: false, failureReason: 'readiness timeout', handoverCommitted: true },
+      },
+      HEALTHY,
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 8000 });
+
+    const task = onlyTask();
+    expect(task?.stage).toBe('stage.accepted');
+    expect(task?.error?.code).toBe('console.restart_handover_committed');
+    expect(task?.error?.messageKey).toBe('task.restartHandoverCommitted');
+    expect(useUi.getState().taskTrayOpen).toBe(false);
+  });
+
+  it('503 缺少 handoverCommitted（旧宿主）：保守处理，不当作可重试失败', async () => {
+    stubFetchRoutes([
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 503,
+        body: { restarted: false, failureReason: 'legacy failure' },
+      },
+      HEALTHY,
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('accepted'), { timeout: 8000 });
+
+    const task = onlyTask();
+    expect(task?.error?.code).toBe('console.restart_handover_unknown');
+    expect(task?.error?.messageKey).toBe('task.restartHandoverUnknown');
+    expect(task?.error?.nextStepKey).toBe('task.restartHandoverUnknownNext');
+    expect(useUi.getState().taskTrayOpen).toBe(false);
   });
 });

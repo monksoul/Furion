@@ -19,11 +19,11 @@ namespace Furion.Sandbox.Controllers;
 /// <remarks>
 /// 控制器路由挂在统一前缀下，默认 <c>/furion/host</c>。
 /// 控制器级权限为 <c>host.restart</c>。
-/// 重启结果写管理审计，未提供日志工厂时不写。
+/// 重启结果写管理审计，未提供审计存储时不落盘。
 /// </remarks>
 /// <param name="lifecycle">宿主受管生命周期</param>
 /// <param name="httpContextAccessor">HTTP 上下文访问器</param>
-/// <param name="loggerFactory">日志工厂，默认空时不写管理审计</param>
+/// <param name="loggerFactory">日志工厂，默认空时不写管理日志</param>
 /// <param name="auditStore">管理操作审计存储，默认空时不落盘</param>
 [FurionController]
 [FurionSandboxAudit]
@@ -45,8 +45,8 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
     /// 受管重启宿主
     /// </summary>
     /// <remarks>
-    /// 重启在后台执行，最多 500 毫秒内按结果返回 202 或 503。
-    /// 未在 500 毫秒内完成时也先回 202。
+    /// 重启在后台执行，最多等待 500 毫秒。
+    /// 完成时返回 202 或 503，未完成时先返回 202。
     /// 202 之后的失败只写管理审计，由客户端轮询 <c>/health</c> 确认。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -56,6 +56,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
     {
         var operatorName = OperatorName ?? "unknown";
         var traceId = httpContextAccessor.HttpContext?.TraceIdentifier;
+        MarkRequestAuditOwned();
         var restartTask = Task.Run(() => lifecycle.RestartAsync(CancellationToken.None));
         var completed = await Task.WhenAny(restartTask, Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken)).ConfigureAwait(false);
         if (completed == restartTask)
@@ -68,7 +69,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
             catch (Exception exception)
             {
                 _audit?.LogError(exception, "Host administration restart failed for operator {Operator}.", operatorName);
-                RecordRestartAudit(FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status500InternalServerError, operatorName, traceId);
+                RecordRestartAudit(FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status503ServiceUnavailable, operatorName, traceId);
                 return new ObjectResult(new FurionSandboxHostRestartResult(false, exception.Message)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
             }
 
@@ -77,12 +78,17 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
                 "restart",
                 operatorName,
                 result.Restarted ? "restarted" : "failed");
-            RecordRestartAudit(result.Restarted ? FurionSandboxAuditStore.SucceededOutcome : FurionSandboxAuditStore.FaultedOutcome, StatusCodes.Status202Accepted, operatorName, traceId);
+            RecordRestartAudit(
+                result.Restarted ? FurionSandboxAuditStore.SucceededOutcome : FurionSandboxAuditStore.FaultedOutcome,
+                result.Restarted ? StatusCodes.Status202Accepted : StatusCodes.Status503ServiceUnavailable,
+                operatorName,
+                traceId);
             return result.Restarted
-                ? new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted }
-                : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason)) { StatusCode = StatusCodes.Status503ServiceUnavailable };
+                ? new ObjectResult(new FurionSandboxHostRestartResult(true, null) { HandoverCommitted = result.HandoverCommitted }) { StatusCode = StatusCodes.Status202Accepted }
+                : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason) { HandoverCommitted = result.HandoverCommitted }) { StatusCode = StatusCodes.Status503ServiceUnavailable };
         }
 
+        MarkRequestAuditOwned();
         _ = ObserveRestartAsync(restartTask, operatorName, traceId);
         return new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted };
     }
@@ -113,10 +119,10 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
     }
 
     /// <summary>
-    /// 落一条重启管理审计
+    /// 重启管理审计记录
     /// </summary>
     /// <remarks>
-    /// 202 之后的最终结果也落盘，不依赖易失日志。
+    /// 202 之后的最终结果也写入审计文件。
     /// </remarks>
     /// <param name="outcome">结果</param>
     /// <param name="statusCode">状态码</param>
@@ -124,7 +130,12 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
     /// <param name="traceId">请求开始时的追踪标识</param>
     private void RecordRestartAudit(string outcome, int statusCode, string operatorName, string? traceId)
     {
-        _ = auditStore?.Record(new FurionSandboxAuditEntry(
+        if (auditStore is null)
+        {
+            return;
+        }
+
+        _ = auditStore.Record(new FurionSandboxAuditEntry(
             DateTimeOffset.UtcNow,
             operatorName,
             "Host.Restart",
@@ -132,5 +143,19 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
             outcome,
             statusCode,
             traceId));
+    }
+
+    /// <summary>
+    /// 本请求审计由控制器记录的标记
+    /// </summary>
+    private void MarkRequestAuditOwned()
+    {
+        if (auditStore is null)
+        {
+            return;
+        }
+
+        var context = httpContextAccessor.HttpContext;
+        context?.Items[FurionSandboxAuditAttribute.ControllerAuditOwnedItemKey] = true;
     }
 }

@@ -8,7 +8,7 @@ let lastRefreshAt = 0;
 /** 同一时刻的总览挂载刷新与动作刷新合并为一次 */
 const REFRESH_DEDUPE_MS = 300;
 
-/** 与顶部刷新按钮一致的全量刷新；可排除刚卸载插件的详情与健康，避免 404 */
+/** 与顶部刷新按钮同口径的全量刷新，可排除刚卸载插件的详情与健康查询 */
 export async function refreshAllSurfaces(removedPluginId?: string): Promise<void> {
   const now = Date.now();
   if (now - lastRefreshAt < REFRESH_DEDUPE_MS) return;

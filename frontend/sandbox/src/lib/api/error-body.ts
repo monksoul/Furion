@@ -105,6 +105,7 @@ function jsonApiError(response: Response, value: Record<string, unknown>, retryA
     traceId: problem.traceId,
     kind: 'problem',
     details: value.details ?? validationErrors ?? null,
+    payload: value,
     note,
     retryAfterMs,
   });

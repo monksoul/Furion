@@ -5,8 +5,8 @@ import { stubApi } from '../support/api';
 
 const CURRENT_USER = { id: '1', username: 'furion', displayName: 'Administrator', email: null, roles: ['admin'] };
 
-function token(permissions: string[]): string {
-  const encoded = Buffer.from(JSON.stringify({ 'furion:permission': permissions })).toString('base64url');
+function token(permissions: string[], claims: Record<string, unknown> = {}): string {
+  const encoded = Buffer.from(JSON.stringify({ 'furion:permission': permissions, ...claims })).toString('base64url');
   return encoded + '.' + encoded + '.signature';
 }
 
@@ -68,5 +68,30 @@ describe('引导探测管理面权限', () => {
 
     expect(account.managingBlocked).toBe(false);
     expect(requested.some((url) => url.includes('/frontend'))).toBe(false);
+  });
+
+  it('令牌声明强制改密时写入账户状态', async () => {
+    signInWith(token(['*'], { 'furion:must_change_password': 'True' }));
+    stubApi([
+      { path: '/auth/me', body: CURRENT_USER },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+    ]);
+
+    const account = await fetchSessionAccount();
+
+    expect(account.mustChangePassword).toBe(true);
+    expect(account.managingBlocked).toBe(false);
+  });
+
+  it('未声明强制改密时账户状态为假', async () => {
+    signInWith(token(['*']));
+    stubApi([
+      { path: '/auth/me', body: CURRENT_USER },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+    ]);
+
+    const account = await fetchSessionAccount();
+
+    expect(account.mustChangePassword).toBe(false);
   });
 });

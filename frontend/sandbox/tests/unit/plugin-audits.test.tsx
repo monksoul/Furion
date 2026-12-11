@@ -151,17 +151,59 @@ describe('插件审计视图', () => {
     expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
   });
 
-  it('202 审计结果显示为已受理', async () => {
+  it('202 审计结果优先按 outcome 显示，不把失败标成已受理', async () => {
     stubApi([
       {
         path: '/plugins/audits',
-        body: [{ ...AUDITS[0], action: 'Host.Restart', statusCode: 202 }],
+        body: [
+          { ...AUDITS[0], action: 'Host.Restart', statusCode: 202 },
+          { ...AUDITS[1], statusCode: 202 },
+        ],
+      },
+    ]);
+    renderWithIntl(<AuditsView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.plugins.audits.outcomeSucceeded)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.audits.outcomeAccepted)).toBeNull();
+  });
+
+  it('旧宿主的已受理结果仍显示为已受理', async () => {
+    stubApi([
+      {
+        path: '/plugins/audits',
+        body: [{ ...AUDITS[0], outcome: 'Accepted', action: 'Host.Restart', statusCode: 202 }],
       },
     ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.plugins.audits.outcomeAccepted)).toBeInTheDocument();
-    expect(screen.queryByText(zhCN.plugins.audits.outcomeSucceeded)).toBeNull();
+  });
+
+  it('Host.Restart 失败按 outcome 显示且单请求单条审计', async () => {
+    stubApi([
+      {
+        path: '/plugins/audits',
+        body: [
+          {
+            timestampUtc: '2026-01-02T03:04:05Z',
+            operator: 'furion',
+            action: 'Host.Restart',
+            target: null,
+            outcome: 'Faulted',
+            statusCode: 202,
+            requestId: 'trace-restart-1',
+          },
+        ],
+      },
+    ]);
+    renderWithIntl(<AuditsView locale="zh-CN" />);
+
+    expect(await screen.findByText('Host.Restart')).toBeInTheDocument();
+    expect(screen.getAllByText('Host.Restart')).toHaveLength(1);
+    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+    expect(screen.getByText('202')).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.audits.outcomeAccepted)).toBeNull();
   });
 
   it('窄屏降级为列表，结果与复制入口仍可用', async () => {

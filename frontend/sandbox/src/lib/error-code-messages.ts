@@ -179,6 +179,8 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   'user.username_conflict': { message: 'errors.usernameConflict.message', next: 'errors.usernameConflict.next' },
   'user.current_password_incorrect': { message: 'errors.currentPassword.message', next: 'errors.currentPassword.next' },
   'user.password_policy': { message: 'errors.passwordPolicy.message', next: 'errors.passwordPolicy.next' },
+  'user.concurrent_update': { message: 'errors.concurrentUpdate.message', next: 'errors.concurrentUpdate.next' },
+  'user.store_write_failed': { message: 'errors.storeWriteFailed.message', next: 'errors.storeWriteFailed.next' },
   'setup.completed': { message: 'errors.setupCompleted.message', next: 'errors.setupCompleted.next' },
   'setup.token_invalid': { message: 'errors.setupTokenInvalid.message', next: 'errors.setupTokenInvalid.next' },
   'setup.concurrent': { message: 'errors.setupConcurrent.message', next: 'errors.setupConcurrent.next' },

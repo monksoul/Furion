@@ -39,6 +39,8 @@ export const RestartResultSchema = z
   .object({
     restarted: z.boolean(),
     failureReason: NullableText,
+    /** 旧宿主缺失时按未确认交接处理 */
+    handoverCommitted: z.boolean().optional(),
   })
   .loose();
 export type RestartResult = z.infer<typeof RestartResultSchema>;
@@ -67,6 +69,8 @@ export interface Account {
   tenantId: string | null;
   sandboxVersion: string;
   permissions: string[];
+  /** 是否必须先修改口令 */
+  mustChangePassword: boolean;
   capabilities: Capabilities;
   /** 令牌声明了管理权限、但宿主拒绝引导探测时为 true */
   managingBlocked: boolean;

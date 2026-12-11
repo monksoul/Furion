@@ -28,7 +28,11 @@ export const ALL_CAPABILITIES: Capabilities = {
   hostRestart: true,
 };
 
-export function signIn(capabilities: Partial<Capabilities> = {}, managingBlocked = false): Account {
+export function signIn(
+  capabilities: Partial<Capabilities> = {},
+  managingBlocked = false,
+  mustChangePassword = false,
+): Account {
   const account: Account = {
     user: {
       id: '1',
@@ -40,6 +44,7 @@ export function signIn(capabilities: Partial<Capabilities> = {}, managingBlocked
     tenantId: 'default',
     sandboxVersion: '6.0.0',
     permissions: [],
+    mustChangePassword,
     capabilities: { ...ALL_CAPABILITIES, ...capabilities },
     managingBlocked,
   };

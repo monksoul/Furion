@@ -419,11 +419,19 @@ describe('受信作者与操作结果契约', () => {
     expect(OperationResultSchema.safeParse({ plugins: ['demo'], state: 'uninstalled' }).success).toBe(false);
   });
 
-  it('宿主重启响应允许 failureReason 为 null', () => {
-    const ok = accepted(RestartResultSchema, { restarted: true, failureReason: null });
+  it('宿主重启响应允许 failureReason 为 null 并可选带交接状态', () => {
+    const ok = accepted(RestartResultSchema, { restarted: true, failureReason: null, handoverCommitted: true });
     expect(ok.restarted).toBe(true);
-    const failed = accepted(RestartResultSchema, { restarted: false, failureReason: 'port in use' });
+    expect(ok.handoverCommitted).toBe(true);
+    const failed = accepted(RestartResultSchema, {
+      restarted: false,
+      failureReason: 'port in use',
+      handoverCommitted: false,
+    });
     expect(failed.failureReason).toBe('port in use');
+    expect(failed.handoverCommitted).toBe(false);
+    const legacy = accepted(RestartResultSchema, { restarted: true, failureReason: null });
+    expect(legacy.handoverCommitted).toBeUndefined();
   });
 });
 

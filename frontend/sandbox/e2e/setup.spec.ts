@@ -86,6 +86,25 @@ test('初始化令牌错误时留在初始化页并提示', async ({ page }) => 
   await expect(page).toHaveURL(/\/zh-CN\/setup\//);
 });
 
+test('初始化用户名不符合后端规则时就地提示且不提交', async ({ page }) => {
+  await mockConsole(page, { authenticated: false });
+  await mockSetup(page, { setupRequired: true, setupAvailable: true });
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+
+  await page.goto('zh-CN/setup/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: '初始化管理员' })).toBeVisible();
+  await page.getByLabel(/^初始化令牌/).fill('setup-token-value');
+  await page.getByLabel(/^管理员用户名/).fill('1bad');
+  await page.getByLabel(/^口令/).fill('Valid1!Password');
+  await page.getByLabel(/^确认口令/).fill('Valid1!Password');
+  await page.getByRole('button', { name: '创建管理员' }).click();
+
+  await expect(page.getByText('用户名需以字母开头，只允许字母、数字、点、下划线和连字符。').first()).toBeVisible();
+  expect(requests.some((url) => url.includes('/setup/initialize'))).toBe(false);
+  await expect(page).toHaveURL(/\/zh-CN\/setup\//);
+});
+
 test('无需初始化时直接访问初始化页给出登录入口', async ({ page }) => {
   await mockConsole(page, { authenticated: false });
   await mockSetup(page);

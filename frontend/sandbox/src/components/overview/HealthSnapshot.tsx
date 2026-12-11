@@ -16,6 +16,7 @@ import { goToQueryUrl } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
 import { healthDotTone } from '@/lib/status-tone';
 import { useHealthLabel } from '@/hooks/use-health-label';
+import { useSession } from '@/stores/session';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { PageSection } from '@/components/common/PageSection';
@@ -35,6 +36,7 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
   const health = useHostHealth();
   const pluginHealth = usePluginHealthList();
   const base = useAdminBase(locale);
+  const canPlugins = useSession((state) => state.account?.capabilities.pluginsView === true);
   const failing = (pluginHealth.data?.items ?? []).filter((item) => item.status !== 'healthy');
 
   return (
@@ -91,17 +93,19 @@ export function HealthSnapshot({ locale }: HealthSnapshotProps) {
                 }
                 description={<StatusLabel label={healthLabel(item.status)} tone={healthDotTone(item.status)} />}
                 endContent={
-                  <Button
-                    label={t('openHealthDetail')}
-                    variant="ghost"
-                    size="sm"
-                    endContent={<Icon icon={ShieldCheck} size="sm" />}
-                    onClick={() =>
-                      goToQueryUrl(
-                        consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(item.pluginId)),
-                      )
-                    }
-                  />
+                  canPlugins ? (
+                    <Button
+                      label={t('openHealthDetail')}
+                      variant="ghost"
+                      size="sm"
+                      endContent={<Icon icon={ShieldCheck} size="sm" />}
+                      onClick={() =>
+                        goToQueryUrl(
+                          consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(item.pluginId)),
+                        )
+                      }
+                    />
+                  ) : undefined
                 }
               />
             ))}

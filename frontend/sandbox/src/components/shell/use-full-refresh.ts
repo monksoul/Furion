@@ -4,7 +4,7 @@ import { useCallback, useEffect } from 'react';
 import { refreshAllSurfaces } from '@/lib/api/refresh-all';
 import { useUi } from '@/stores/ui';
 
-/** 进入页面后等待后台落账的刷新时点：3s / 8s / 15s / 25s */
+/** 进入页面后等待后台落账的刷新时点，3 秒、8 秒、15 秒、25 秒 */
 const OVERVIEW_REFRESH_DELAYS = [3000, 8000, 15_000, 25_000];
 
 /** 全量刷新动作与进行状态 */

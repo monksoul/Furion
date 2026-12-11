@@ -25,6 +25,7 @@ const workspacePages = [
   'plugins?view=detail&id=demo',
   'plugins?view=trusted-authors',
   'plugins?view=attention',
+  'plugins?view=audits',
   'runtime',
   'runtime?view=config',
   'observe',
@@ -80,6 +81,16 @@ test('登录页无浏览器诊断且渲染凭据表单', async ({ page, diagnost
   await providersLoaded;
   expect(frontendRequests, '未登录页面匿名请求了 /frontend：' + frontendRequests.join(', ')).toEqual([]);
   expect(diagnostics, '登录页产生了浏览器诊断：\n' + diagnostics.join('\n')).toEqual([]);
+});
+
+test('审计视图按 outcome 单条呈现 Host.Restart 失败', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/plugins/?view=audits');
+
+  const restartRows = page.getByRole('row').filter({ hasText: 'Host.Restart' });
+  await expect(restartRows).toHaveCount(1);
+  await expect(restartRows.getByText('异常')).toBeVisible();
+  await expect(page.getByText('已受理')).toHaveCount(0);
 });
 
 test('深链刷新保持 query 视图', async ({ page }) => {
