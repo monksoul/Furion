@@ -317,13 +317,13 @@
     "FrameworkVersion": {
       "type": "parameter",
       "description": "Furion framework package version shared by Furion and Furion.Abstractions (both packages use the same version number).",
-      "defaultValue": "6.0.0-preview.15",
+      "defaultValue": "6.0.0-preview.16",
       "replaces": "Furion.Abstractions.Version"
     },
     "TUnitVersion": {
       "type": "parameter",
       "description": "TUnit package version used by the bundled test project",
-      "defaultValue": "1.91.0",
+      "defaultValue": "1.92.1",
       "replaces": "TUnitVersion"
     }
   }

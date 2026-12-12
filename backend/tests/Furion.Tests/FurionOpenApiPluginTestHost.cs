@@ -30,6 +30,7 @@ internal static class FurionOpenApiPluginTestHost
     public static async Task<WebApplication> StartHostAsync(string contentRoot, bool applicationSurface = false, bool explicitEndpointsApiExplorer = false, CancellationToken cancellationToken = default)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = contentRoot, ApplicationName = "Furion.TestSupport", EnvironmentName = "Test" });
+        builder.Logging.ClearProviders();
         if (applicationSurface)
         {
             builder.Configuration["Furion:Plugins:" + PluginId + ":ApiSurface"] = "application";

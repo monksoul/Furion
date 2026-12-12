@@ -8,6 +8,8 @@
     <Project Path="framework/Furion/Furion.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Furion.Tests.HttpClientPlugin/Furion.Tests.HttpClientPlugin.csproj" />
+    <Project Path="tests/Furion.Tests.CustomAuthPlugin/Furion.Tests.CustomAuthPlugin.csproj" />
     <Project Path="tests/Furion.Benchmarks/Furion.Benchmarks.csproj" />
     <Project Path="tests/Furion.Tests.ConsumerPlugin/Furion.Tests.ConsumerPlugin.csproj" />
     <Project Path="tests/Furion.Tests.ExternalProcessDemo/Furion.Tests.ExternalProcessDemo.csproj" />

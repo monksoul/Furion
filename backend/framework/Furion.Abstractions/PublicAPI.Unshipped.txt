@@ -230,7 +230,6 @@ const Furion.FurionDefaults.PluginDeveloperSourceNotManageableCode = "plugin.dev
 const Furion.FurionDefaults.PluginDowngradeDeniedCode = "plugin.downgrade_denied" -> string!
 const Furion.FurionDefaults.PluginEnablePendingRestartCode = "plugin.enable_pending_restart" -> string!
 const Furion.FurionDefaults.PluginEndpointClientName = "furion-http" -> string!
-const Furion.FurionDefaults.PluginEntryMissingCode = "plugin.entry_missing" -> string!
 const Furion.FurionDefaults.PluginEndpointInvalidRequestCode = "plugin.endpoint.invalid_request" -> string!
 const Furion.FurionDefaults.PluginHostSurfaceRegistrationIgnoredCode = "plugin.host_surface_registration_ignored" -> string!
 const Furion.FurionDefaults.PluginIdentityAttributionDeniedCode = "plugin.identity_attribution_denied" -> string!
@@ -1516,7 +1515,6 @@ static Furion.Plugins.Registry.FurionPluginOperationException.CrossPluginLifetim
 static Furion.Plugins.Registry.FurionPluginOperationException.DeveloperSourceNotManageable(string! pluginId) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.DowngradeDenied(string! pluginId, string! installedVersion) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.EnablePendingRestart(string! pluginId, string! reason) -> Furion.Plugins.Registry.FurionPluginOperationException!
-static Furion.Plugins.Registry.FurionPluginOperationException.EntryMissing(string! pluginId) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.HostPipelineServiceForbidden(string! pluginId, System.Type! serviceType) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.IdReserved() -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.IdReservedMountSlot(string! pluginId, Furion.Plugins.Manifest.FurionPluginMountSlot mount) -> Furion.Plugins.Registry.FurionPluginOperationException!

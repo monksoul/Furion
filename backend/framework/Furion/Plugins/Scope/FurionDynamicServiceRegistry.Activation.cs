@@ -141,11 +141,16 @@ internal sealed partial class FurionDynamicServiceRegistry
     private IServiceProvider BuildPlugin(string pluginId, List<ServiceDescriptor> descriptors)
     {
         var services = new ServiceCollection();
-        RegisterHostFallbacks(services, pluginId);
+        var hostSingletonTypes = RegisterHostFallbacks(services, pluginId);
         services.AddTransient(typeof(ILogger<>), typeof(Logger<>));
 
         foreach (var descriptor in descriptors)
         {
+            if (ShouldKeepHostSingleton(descriptor, hostSingletonTypes))
+            {
+                continue;
+            }
+
             if (descriptor.ServiceType.ContainsGenericParameters)
             {
                 services.Add(descriptor);
@@ -204,8 +209,10 @@ internal sealed partial class FurionDynamicServiceRegistry
     /// </summary>
     /// <param name="services">插件容器服务集合</param>
     /// <param name="pluginId">归属插件标识</param>
-    private void RegisterHostFallbacks(IServiceCollection services, string pluginId)
+    /// <returns>已由宿主单例提供服务的类型集合</returns>
+    private HashSet<Type> RegisterHostFallbacks(IServiceCollection services, string pluginId)
     {
+        var hostSingletonTypes = new HashSet<Type>();
         var grantHostPlatformServices = _hostPlatformGrants.ContainsKey(pluginId);
         var grantPluginAdministration = _pluginAdministrationGrants.ContainsKey(pluginId);
         var administrationBoundary = _root.GetService<FurionPluginAdministrationBoundary>();
@@ -215,6 +222,7 @@ internal sealed partial class FurionDynamicServiceRegistry
             var serviceType = fallback.ServiceType;
             if (TryCreateHostSingletonSupply(pluginId, fallback, grantHostPlatformServices, grantPluginAdministration, administrationBoundary) is { } hostInstance)
             {
+                hostSingletonTypes.Add(serviceType);
                 services.Add(ServiceDescriptor.Singleton(serviceType, hostInstance));
                 continue;
             }
@@ -238,6 +246,47 @@ internal sealed partial class FurionDynamicServiceRegistry
         {
             services.AddSingleton(hostLoggerFactory);
         }
+
+        return hostSingletonTypes;
+    }
+
+    /// <summary>
+    /// 判断插件登记是否让位于宿主单例服务
+    /// </summary>
+    /// <param name="descriptor">插件服务登记</param>
+    /// <param name="hostSingletonTypes">已由宿主单例提供服务的类型集合</param>
+    /// <returns>由宿主单例提供时返回真</returns>
+    private static bool ShouldKeepHostSingleton(ServiceDescriptor descriptor, HashSet<Type> hostSingletonTypes)
+    {
+        if (descriptor.IsKeyedService
+            || descriptor.ServiceType.ContainsGenericParameters
+            || !hostSingletonTypes.Contains(descriptor.ServiceType))
+        {
+            return false;
+        }
+
+        var implementationAssembly = ResolveImplementationAssembly(descriptor);
+        return implementationAssembly == descriptor.ServiceType.Assembly;
+    }
+
+    /// <summary>
+    /// 读取服务实现的程序集
+    /// </summary>
+    /// <param name="descriptor">插件服务登记</param>
+    /// <returns>实现程序集，无法判定时为空</returns>
+    private static Assembly? ResolveImplementationAssembly(ServiceDescriptor descriptor)
+    {
+        if (descriptor.ImplementationType is { } implementationType)
+        {
+            return implementationType.Assembly;
+        }
+
+        if (descriptor.ImplementationFactory is { } implementationFactory)
+        {
+            return implementationFactory.Method.DeclaringType?.Assembly;
+        }
+
+        return descriptor.ImplementationInstance?.GetType().Assembly;
     }
 
     /// <summary>

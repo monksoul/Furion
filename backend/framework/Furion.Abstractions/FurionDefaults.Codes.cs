@@ -145,11 +145,6 @@ public static partial class FurionDefaults
     public const string PluginEndpointInvalidRequestCode = "plugin.endpoint.invalid_request";
 
     /// <summary>
-    /// 插件缺少入口类型错误码
-    /// </summary>
-    public const string PluginEntryMissingCode = "plugin.entry_missing";
-
-    /// <summary>
     /// 插件降级被拒错误码
     /// </summary>
     public const string PluginDowngradeDeniedCode = "plugin.downgrade_denied";

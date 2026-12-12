@@ -1245,6 +1245,35 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
+    /// 验证宿主已有 HTTP 客户端工厂时插件复用宿主实例
+    /// </summary>
+    [Test]
+    public async Task ThirdPartyExtensions_AddHttpClient_UsesHostFactoryWhenHostProvidesIt()
+    {
+        var hostServices = new ServiceCollection().AddLogging().AddHttpClient();
+        using var hostRoot = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(hostRoot, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        NewView("demo", registry).AddHttpClient();
+
+        await Assert.That(registry.GetPluginService("demo", typeof(IHttpClientFactory)))
+            .IsSameReferenceAs(hostRoot.GetRequiredService<IHttpClientFactory>());
+    }
+
+    /// <summary>
+    /// 验证插件自有 HTTP 客户端工厂实现优先于宿主回退
+    /// </summary>
+    [Test]
+    public async Task ThirdPartyExtensions_AddHttpClient_PluginOwnedFactoryWins()
+    {
+        var hostServices = new ServiceCollection().AddLogging().AddHttpClient();
+        using var hostRoot = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(hostRoot, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        NewView("demo", registry).AddSingleton<IHttpClientFactory, PluginHttpClientFactory>();
+
+        await Assert.That(registry.GetPluginService("demo", typeof(IHttpClientFactory))).IsTypeOf<PluginHttpClientFactory>();
+    }
+
+    /// <summary>
     /// 验证封存后移除与清空抛出插件操作异常
     /// </summary>
     [Test]
@@ -1849,6 +1878,15 @@ public sealed class FurionDynamicServiceRegistryTests
         /// 宿主作用域依赖
         /// </summary>
         public HostScopedProbe Dependency { get; } = dependency;
+    }
+
+    /// <summary>
+    /// 插件自有 HTTP 客户端工厂
+    /// </summary>
+    public sealed class PluginHttpClientFactory : IHttpClientFactory
+    {
+        /// <inheritdoc />
+        public HttpClient CreateClient(string name) => new();
     }
 
     /// <summary>

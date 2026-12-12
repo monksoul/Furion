@@ -50,6 +50,7 @@ export function AppsView({ locale }: AppsViewProps) {
   const appId = params.get('app');
   const selected = appId === null ? undefined : apps.find((app) => app.pluginId === appId);
   const appUrl = selected?.url ?? null;
+  const canInstall = account?.capabilities.pluginsInstall === true;
   const [frameState, setFrameState] = useState<FrameState>('checking');
   const [frameStatus, setFrameStatus] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -59,6 +60,8 @@ export function AppsView({ locale }: AppsViewProps) {
 
   const clearSelection = (): void => setQueryValue('app', null, 'replace');
   const openPlugins = (): void => window.location.assign(consoleHref(base, locale, 'plugins'));
+  const installHref = consoleHref(base, locale, 'plugins?view=install');
+  const openInstall = (): void => window.location.assign(installHref);
   const openApp = (pluginId: string): void => setQueryValue('app', pluginId, 'push');
   const openPluginDetail = (pluginId: string): void =>
     window.location.assign(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(pluginId)));
@@ -112,7 +115,14 @@ export function AppsView({ locale }: AppsViewProps) {
   );
 
   const overview = (
-    <AppsOverview apps={apps} onOpenApp={openApp} onViewDetails={openPluginDetail} onOpenPlugins={openPlugins} />
+    <AppsOverview
+      apps={apps}
+      canInstall={canInstall}
+      onOpenApp={openApp}
+      onViewDetails={openPluginDetail}
+      onInstall={openInstall}
+      installHref={installHref}
+    />
   );
 
   let frameContent;

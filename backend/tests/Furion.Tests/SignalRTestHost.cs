@@ -29,7 +29,8 @@ internal static class SignalRTestHost
         TimeSpan? invocationTimeout = null,
         CancellationToken cancellationToken = default)
     {
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = contentRoot });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = contentRoot, EnvironmentName = "Test" });
+        builder.Logging.ClearProviders();
         builder.Configuration["Furion:Security:AllowEphemeralKeys"] = "true";
         builder.AddFurion(options =>
         {

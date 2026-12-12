@@ -73,7 +73,7 @@ internal interface IFurionPluginHost
     /// 获取插件入口实例
     /// </summary>
     /// <param name="pluginId">插件标识</param>
-    /// <returns>插件实例，未激活时为空</returns>
+    /// <returns>插件实例，未激活或无入口类型时为空</returns>
     object? GetPlugin(string pluginId);
 
     /// <summary>

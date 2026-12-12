@@ -1,15 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppWindow, ArrowRight, LayoutGrid } from 'lucide-react';
+import { AppWindow } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
-import { List, ListItem } from '@astryxdesign/core/List';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -24,12 +24,16 @@ import { PluginIcon } from '@/components/plugins/PluginRowItem';
 export interface AppsOverviewProps {
   /** 可用应用 */
   apps: readonly PluginApp[];
+  /** 是否可安装插件 */
+  canInstall: boolean;
   /** 打开应用 */
   onOpenApp: (pluginId: string) => void;
   /** 打开应用对应插件详情 */
   onViewDetails: (pluginId: string) => void;
-  /** 打开插件工作区 */
-  onOpenPlugins: () => void;
+  /** 打开插件安装视图 */
+  onInstall: () => void;
+  /** 插件安装视图地址 */
+  installHref: string;
 }
 
 /** 应用入口卡片属性 */
@@ -40,6 +44,29 @@ interface AppEntryCardProps {
   onOpen: () => void;
   /** 查看插件详情 */
   onViewDetails: () => void;
+}
+
+/** 安装插件卡片属性 */
+interface InstallAppCardProps {
+  /** 插件安装视图地址 */
+  href: string;
+}
+
+/** 安装插件卡片 */
+function InstallAppCard({ href }: InstallAppCardProps) {
+  const t = useTranslations('apps');
+  return (
+    <ClickableCard label={t('installTitle')} href={href} variant="muted" padding={4}>
+      <VStack width="100%" height="100%" gap={2} justify="center" align="center">
+        <Text type="display-1" color="primary">
+          {t('installGlyph')}
+        </Text>
+        <Text type="label" color="primary">
+          {t('installTitle')}
+        </Text>
+      </VStack>
+    </ClickableCard>
+  );
 }
 
 /** 应用入口卡片 */
@@ -64,7 +91,7 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
           </VStack>
         </HStack>
         {description !== null ? (
-          <Text type="body" color="secondary" maxLines={3}>
+          <Text type="body" color="secondary" maxLines={1}>
             {description}
           </Text>
         ) : detail.isLoading ? (
@@ -89,47 +116,43 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
 }
 
 /** 应用总览 */
-export function AppsOverview({ apps, onOpenApp, onViewDetails, onOpenPlugins }: AppsOverviewProps) {
+export function AppsOverview({
+  apps,
+  canInstall,
+  onOpenApp,
+  onViewDetails,
+  onInstall,
+  installHref,
+}: AppsOverviewProps) {
   const t = useTranslations('apps');
-  const common = useTranslations('common');
 
   return (
     <PageLayout title={t('homeTitle')} description={t('homeDescription')} isContentScrollable>
-      <VStack gap={0}>
-        <PageSection title={t('entriesTitle')} description={t('entriesDescription')} count={apps.length}>
-          {apps.length === 0 ? (
-            <EmptyState
-              title={t('noAppsTitle')}
-              description={t('noAppsDescription')}
-              icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
-              isCompact
-            />
-          ) : (
-            <Grid columns={{ minWidth: 360, max: 2, repeat: 'fill' }} gap={4}>
-              {apps.map((app) => (
-                <AppEntryCard
-                  key={app.pluginId}
-                  app={app}
-                  onOpen={() => onOpenApp(app.pluginId)}
-                  onViewDetails={() => onViewDetails(app.pluginId)}
-                />
-              ))}
-            </Grid>
-          )}
-        </PageSection>
-
-        <PageSection title={t('workspaceTitle')} description={t('workspaceDescription')}>
-          <List hasDividers density="compact">
-            <ListItem
-              startContent={<Icon icon={LayoutGrid} size="sm" color="accent" />}
-              label={common('openPlugins')}
-              description={t('workspaceActionDescription')}
-              endContent={<Icon icon={ArrowRight} size="sm" color="secondary" />}
-              onClick={onOpenPlugins}
-            />
-          </List>
-        </PageSection>
-      </VStack>
+      <PageSection title={t('entriesTitle')} description={t('entriesDescription')} count={apps.length}>
+        {apps.length === 0 ? (
+          <EmptyState
+            title={t('noAppsTitle')}
+            description={t('noAppsDescription')}
+            icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
+            actions={
+              canInstall ? <Button label={t('installTitle')} variant="secondary" onClick={onInstall} /> : undefined
+            }
+            isCompact
+          />
+        ) : (
+          <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={4}>
+            {canInstall ? <InstallAppCard href={installHref} /> : null}
+            {apps.map((app) => (
+              <AppEntryCard
+                key={app.pluginId}
+                app={app}
+                onOpen={() => onOpenApp(app.pluginId)}
+                onViewDetails={() => onViewDetails(app.pluginId)}
+              />
+            ))}
+          </Grid>
+        )}
+      </PageSection>
     </PageLayout>
   );
 }

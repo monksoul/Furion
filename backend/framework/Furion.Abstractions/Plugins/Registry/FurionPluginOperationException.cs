@@ -77,13 +77,6 @@ public sealed class FurionPluginOperationException : FurionException
     public static FurionPluginOperationException IdReservedMountSlot(string pluginId, FurionPluginMountSlot mount) => new(FurionDefaults.PluginIdReservedCode, $"Plugin id '{pluginId}' declares the privileged mount slot '{mount.ToString().ToLowerInvariant()}'; it can only be installed through the bundled host channel or signed by a config-trusted author.", new FurionReservedIdentityDenial(pluginId, FurionReservedIdentityDenial.ReservedMountSlot));
 
     /// <summary>
-    /// 插件程序集缺少入口类型
-    /// </summary>
-    /// <param name="pluginId">插件标识</param>
-    /// <returns>操作异常</returns>
-    public static FurionPluginOperationException EntryMissing(string pluginId) => new(FurionDefaults.PluginEntryMissingCode, $"Plugin '{pluginId}' does not export an IFurionPlugin entry type.");
-
-    /// <summary>
     /// 插件模块把宿主面管线服务注册进自有容器
     /// </summary>
     /// <remarks>

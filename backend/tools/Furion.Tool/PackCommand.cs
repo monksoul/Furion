@@ -196,7 +196,6 @@ internal static class PackCommand
         FurionPackCodes.IoOutputOverwritesSource => ("furion pack -s <staging> -o <name>.fpkg --allow-resign", null),
         FurionPackCodes.PackageManifestNotFound => (null, "{ \"id\": \"<plugin-id>\", \"name\": \"<plugin>\", \"version\": \"1.0.0\" }"),
         FurionPackCodes.PackageEntryMissingContract => (null, "<PackageReference Include=\"Furion.Abstractions\" Version=\"<FurionVersion>\" />"),
-        FurionPackCodes.PackageEntryNotPlugin => (null, "public sealed class MyPlugin : Furion.Plugins.IFurionPlugin"),
         FurionPackCodes.PackageEntryConstructorInvalid => (null, "public MyPlugin() { }"),
         FurionPackCodes.TargetFrameworkIncompatible => ("dotnet build -c Release", null),
         _ => (null, null)
@@ -218,7 +217,6 @@ internal static class PackCommand
         FurionPackCodes.PackageSourceNotStaging => "Pass the build output directory, not the project directory.",
         FurionPackCodes.PackageInvalidManifest => "Compare furion-plugin.json with the schema printed by 'furion schema'.",
         FurionPackCodes.PackageInvalid => "Pack the build output directory whose root contains furion-plugin.json and no unexpected entries.",
-        FurionPackCodes.PackageEntryNotPlugin => "Implement IFurionPlugin in the entry assembly and reference only Furion.Abstractions.",
         FurionPackCodes.PackageEntryConstructorInvalid => "Give the IFurionPlugin implementation a public parameterless constructor.",
         FurionPackCodes.PackageEntryMissingContract => "Reference Furion.Abstractions from the plugin project.",
         FurionPackCodes.PackageSharedContractMissing => "Remove the missing name from sharedContracts or put the contract assembly in the staging directory.",

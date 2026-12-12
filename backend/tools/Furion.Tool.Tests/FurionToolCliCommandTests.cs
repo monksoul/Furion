@@ -684,17 +684,18 @@ public sealed partial class FurionToolCliCommandTests
     /// <param name="mutateManifest">改动清单的回调</param>
     /// <param name="extraFile">额外写入的相对路径，可空</param>
     /// <param name="extraContent">额外文件内容，可空</param>
+    /// <param name="stagingFolder">暂存目录名，默认 contract-provider</param>
     /// <returns>可释放的暂存副本</returns>
-    private static StagingCopy CreateStagingCopy(Action<JsonObject> mutateManifest, string? extraFile = null, byte[]? extraContent = null)
+    private static StagingCopy CreateStagingCopy(Action<JsonObject> mutateManifest, string? extraFile = null, byte[]? extraContent = null, string stagingFolder = "contract-provider")
     {
         var root = FindBackendRoot();
         var (configuration, targetFramework) = ResolveBuildFlavor();
-        var source = Path.Combine(root, "tests", "Furion.Tests", "bin", configuration, targetFramework, "_plugin-staging", "contract-provider");
+        var source = Path.Combine(root, "tests", "Furion.Tests", "bin", configuration, targetFramework, "_plugin-staging", stagingFolder);
         if (!Directory.Exists(source))
         {
             throw new InvalidOperationException($"The plugin staging directory '{source}' does not exist; build backend/tests/Furion.Tests in the {configuration} configuration first.");
         }
-        var stagingRoot = Path.Combine(Path.GetTempPath(), "furion-pack-staging-" + Guid.NewGuid().ToString("N"), "_plugin-staging", "contract-provider");
+        var stagingRoot = Path.Combine(Path.GetTempPath(), "furion-pack-staging-" + Guid.NewGuid().ToString("N"), "_plugin-staging", stagingFolder);
         Directory.CreateDirectory(stagingRoot);
         foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
         {

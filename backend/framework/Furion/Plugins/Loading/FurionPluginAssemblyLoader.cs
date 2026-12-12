@@ -14,6 +14,7 @@ namespace Furion.Plugins.Loading;
 /// </summary>
 /// <remarks>
 /// 入口类型是程序集里第一个实现 <see cref="IFurionPlugin" /> 的非抽象类型。
+/// 没有入口类型时只装载程序集，生命周期由模块承担。
 /// 入口构造有时间上限，超时按失败处理，挂死的构造不会拖住宿主启动。
 /// 普通失败会卸载本次装载上下文，入口构造超时会保留到宿主重启。
 /// </remarks>
@@ -100,12 +101,12 @@ internal static class FurionPluginAssemblyLoader
     /// <param name="timeProvider">限时时钟，空使用系统时钟</param>
     /// <param name="mount">插件端点挂载槽位，默认 <see cref="FurionPluginMountSlot.Plugin" /></param>
     /// <param name="routePrefix">统一路由前缀，默认 /furion</param>
-    /// <returns>装载上下文、程序集、入口类型与实例</returns>
+    /// <returns>装载上下文、程序集、入口类型与实例，无入口类型时后两项为空</returns>
     /// <exception cref="ArgumentNullException">插件标识、安装目录或入口文件名为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识、安装目录或入口文件名为空或只含空白，或入口路径越出安装目录时抛出</exception>
     /// <exception cref="FileNotFoundException">入口程序集缺失时抛出</exception>
     /// <exception cref="FurionPluginActivationAttemptException">装载或入口构造失败时抛出，原始异常在内层</exception>
-    internal static (AssemblyLoadContext LoadContext, Assembly Assembly, Type PluginType, IFurionPlugin Instance) Load(
+    internal static (AssemblyLoadContext LoadContext, Assembly Assembly, Type? PluginType, IFurionPlugin? Instance) Load(
         string pluginId, string installPath, string entryFile, TimeSpan? activationTimeout = null,
         ILogger? logger = null, TimeProvider? timeProvider = null,
         FurionPluginMountSlot mount = FurionPluginMountSlot.Plugin, string routePrefix = FurionDefaults.RoutePrefix)
@@ -139,11 +140,11 @@ internal static class FurionPluginAssemblyLoader
 
             FurionSharedContracts.Preload(pluginId, Path.GetDirectoryName(entryPath)!);
             loadContext.PreloadRazorAssemblies();
-            var pluginType =
-                ScanPluginType(assembly, pluginId).FirstOrDefault(static type =>
-                    !type.IsAbstract && typeof(IFurionPlugin).IsAssignableFrom(type)) ??
-                throw FurionPluginOperationException.EntryMissing(pluginId);
-            var instance = CreateBoundedPluginInstance(pluginType, pluginId, activationTimeout, logger, timeProvider);
+            var pluginType = ScanPluginType(assembly, pluginId).FirstOrDefault(static type =>
+                !type.IsAbstract && typeof(IFurionPlugin).IsAssignableFrom(type));
+            var instance = pluginType is null
+                ? null
+                : CreateBoundedPluginInstance(pluginType, pluginId, activationTimeout, logger, timeProvider);
             return (loadContext, assembly, pluginType, instance);
         }
         catch (Exception ex)

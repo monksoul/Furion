@@ -1,0 +1,8 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "custom-auth-plugin",
+  "name": "Furion.Tests.CustomAuthPlugin",
+  "version": "1.0.0",
+  "description": "Custom authentication test plugin",
+  "entry": "Furion.Tests.CustomAuthPlugin.dll"
+}

@@ -21,16 +21,16 @@ internal sealed partial class FurionPluginRuntimeHost
     /// </remarks>
     /// <param name="loadContext">装载上下文</param>
     /// <param name="assembly">插件程序集</param>
-    /// <param name="instance">插件实例</param>
-    /// <param name="pluginType">插件入口类型</param>
+    /// <param name="instance">插件实例，无入口类型时为空</param>
+    /// <param name="pluginType">插件入口类型，无入口类型时为空</param>
     /// <param name="resources">受管可释放资源集合</param>
     /// <param name="manifest">插件清单</param>
     /// <param name="eventBus">绑定本插件归属的事件总线视图</param>
     private sealed class FurionPluginRuntime(
         AssemblyLoadContext loadContext,
         Assembly assembly,
-        IFurionPlugin instance,
-        Type pluginType,
+        IFurionPlugin? instance,
+        Type? pluginType,
         FurionPluginResourceLedger resources,
         FurionPluginManifest manifest,
         FurionOwnedEventBus eventBus)
@@ -46,14 +46,32 @@ internal sealed partial class FurionPluginRuntimeHost
         public Assembly Assembly { get; } = assembly;
 
         /// <summary>
-        /// 插件入口实例
+        /// 插件入口实例，无入口类型时为空
         /// </summary>
-        public IFurionPlugin Instance { get; } = instance;
+        public IFurionPlugin? Instance { get; } = instance;
 
         /// <summary>
-        /// 插件入口类型
+        /// 插件入口类型，无入口类型时为空
         /// </summary>
-        public Type PluginType { get; } = pluginType;
+        public Type? PluginType { get; } = pluginType;
+
+        /// <summary>
+        /// 启动插件入口
+        /// </summary>
+        /// <param name="context">插件上下文</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>启动任务</returns>
+        public Task StartAsync(IFurionPluginContext context, CancellationToken cancellationToken) =>
+            Instance?.StartAsync(context, cancellationToken) ?? Task.CompletedTask;
+
+        /// <summary>
+        /// 停止插件入口
+        /// </summary>
+        /// <param name="context">插件上下文</param>
+        /// <param name="cancellationToken">取消令牌</param>
+        /// <returns>停止任务</returns>
+        public Task StopAsync(IFurionPluginContext context, CancellationToken cancellationToken) =>
+            Instance?.StopAsync(context, cancellationToken) ?? Task.CompletedTask;
 
         /// <summary>
         /// 插件受管资源

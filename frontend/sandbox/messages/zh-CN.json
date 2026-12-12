@@ -334,10 +334,6 @@
     "assemblyLoadFailed": {
       "message": "插件程序集装载失败。",
       "next": "确认插件包与宿主目标框架匹配，并查看事件日志。"
-    },
-    "entryMissing": {
-      "message": "插件入口缺失或无法识别。",
-      "next": "确认插件包带有入口程序集，且清单 entry 正确。"
     }
   },
   "apps": {
@@ -349,15 +345,14 @@
     "frameHttpError": "插件地址返回 HTTP {status}，请检查插件部署或路由。",
     "frameNetworkError": "无法连接到插件地址，请检查网络或插件状态。",
     "homeTitle": "总览",
-    "homeDescription": "打开运行中的插件应用，或前往插件工作区管理插件。",
+    "homeDescription": "打开运行中的插件应用，或安装更多插件应用。",
     "entriesTitle": "应用入口",
     "entriesDescription": "运行中插件提供的应用入口；安装或启用更多插件后会自动出现。",
     "openApp": "打开",
     "versionLabel": "v{version}",
     "noDescription": "暂无简介",
-    "workspaceTitle": "插件工作区",
-    "workspaceDescription": "安装、启用或禁用插件应用。",
-    "workspaceActionDescription": "查看插件状态与安装入口。",
+    "installTitle": "安装插件",
+    "installGlyph": "+",
     "noAppsTitle": "暂无可打开的应用",
     "noAppsDescription": "安装并启用带公开地址的插件后，会出现在这里。",
     "unavailableTitle": "应用不可用",

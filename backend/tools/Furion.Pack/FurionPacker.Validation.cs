@@ -319,16 +319,8 @@ internal sealed partial class FurionPacker
                 FurionPackCodes.PackageEntryMissingContract);
         }
 
-        if (inspection.PluginTypes.Count == 0)
-        {
-            throw new FurionPackException(
-                $"No plugin entry type was found in '{entry}'. The host activates the first non-abstract class implementing Furion.Plugins.Registry.IFurionPlugin. " +
-                "Fix: add a public class implementing IFurionPlugin to the entry project, rebuild, and repack.",
-                FurionPackCodes.PackageEntryNotPlugin);
-        }
-
-        var first = inspection.PluginTypes[0];
-        if (!first.HasPublicParameterlessConstructor)
+        var first = inspection.PluginTypes.Count == 0 ? null : inspection.PluginTypes[0];
+        if (first is not null && !first.HasPublicParameterlessConstructor)
         {
             throw new FurionPackException(
                 $"Plugin entry type '{first.FullName}' has no public parameterless constructor, which the host needs to instantiate it. " +

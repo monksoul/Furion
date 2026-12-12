@@ -558,20 +558,16 @@ public sealed class FurionPluginRuntimeHostTests
     }
 
     /// <summary>
-    /// 验证入口文件与入口类型缺失时抛出异常
+    /// 验证入口程序集缺失时抛出异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Activate_MissingEntryAndMissingType_Throw(CancellationToken cancellationToken)
+    public async Task Activate_MissingEntryAssembly_Throws(CancellationToken cancellationToken)
     {
         using var graph = await TestHost.Build();
         var host = graph.Host;
 
         await Assert.That(() => host.ActivateAsync(CreateRecord(Path.GetTempPath()), cancellationToken)).ThrowsExactly<FileNotFoundException>();
-
-        using var dir = PreparePluginDirectory(entryAssembly: "Furion.Abstractions.dll");
-        var exception = (await Assert.That(() => host.ActivateAsync(CreateRecord(dir.Path, entry: "Furion.Abstractions.dll"), cancellationToken)).ThrowsExactly<FurionPluginOperationException>())!;
-        await Assert.That(exception.Code).IsEqualTo("plugin.entry_missing");
     }
 
     /// <summary>

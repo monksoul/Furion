@@ -45,11 +45,6 @@ internal static class FurionPackCodes
     public const string PackageEntryMissingContract = "plugin.package.entry_missing_contract";
 
     /// <summary>
-    /// 入口不是插件
-    /// </summary>
-    public const string PackageEntryNotPlugin = "plugin.package.entry_not_plugin";
-
-    /// <summary>
     /// 入口构造函数不合法
     /// </summary>
     public const string PackageEntryConstructorInvalid = "plugin.package.entry_constructor_invalid";

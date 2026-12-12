@@ -166,7 +166,7 @@ internal sealed partial class FurionPluginRuntimeHost
             var context = CreateContext(record, runtime, environment);
             var activationTimestamp = Stopwatch.GetTimestamp();
             startAttempted = true;
-            await FurionPluginWatchdog.RunLifecycleAsync(ct => runtime.Instance.StartAsync(context, ct), _options.PluginHost.StartupTimeout, pluginId, FurionDefaults.WatchdogStartupPhase, runtimeLogger, _timeProvider, cancellationToken).ConfigureAwait(false);
+            await FurionPluginWatchdog.RunLifecycleAsync(ct => runtime.StartAsync(context, ct), _options.PluginHost.StartupTimeout, pluginId, FurionDefaults.WatchdogStartupPhase, runtimeLogger, _timeProvider, cancellationToken).ConfigureAwait(false);
 
             _hostedBridges[pluginId] = hostedBridge;
             await hostedBridge.StartAsync(cancellationToken).ConfigureAwait(false);

@@ -521,13 +521,18 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
     /// <remarks>
     /// 入口可释放对象限时释放，超时或异常只记日志，不阻断卸载。
     /// </remarks>
-    /// <param name="instance">插件入口实例</param>
+    /// <param name="instance">插件入口实例，无入口类型时为空</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async ValueTask DisposePluginInstanceAsync(object instance, string pluginId, ILogger logger,
+    private async ValueTask DisposePluginInstanceAsync(IFurionPlugin? instance, string pluginId, ILogger logger,
         CancellationToken cancellationToken)
     {
+        if (instance is null)
+        {
+            return;
+        }
+
         var call = new FurionPluginGuardCall(pluginId, FurionDefaults.WatchdogDisposePhase,
             _options.PluginHost.ShutdownTimeout, logger, _timeProvider, CancellationToken: cancellationToken);
         await FurionPluginWatchdog.DisposeResourceAsync(instance, call);
@@ -667,7 +672,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                 var context = CreateContext(record, runtime);
                 try
                 {
-                    await FurionPluginWatchdog.RunLifecycleAsync(ct => runtime.Instance.StopAsync(context, ct),
+                    await FurionPluginWatchdog.RunLifecycleAsync(ct => runtime.StopAsync(context, ct),
                         _options.PluginHost.ShutdownTimeout, pluginId, FurionDefaults.WatchdogShutdownPhase, logger,
                         _timeProvider, CancellationToken.None);
                 }

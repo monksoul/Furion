@@ -74,7 +74,7 @@ describe('应用工作区', () => {
 
     expect(await screen.findByText(zhCN.apps.noAppsTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.apps.noAppsDescription)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: new RegExp(zhCN.common.openPlugins) })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.apps.installTitle })).toBeInTheDocument();
   });
 
   it('应用地址返回 HTTP 错误时显示错误态，不渲染空白 iframe', async () => {

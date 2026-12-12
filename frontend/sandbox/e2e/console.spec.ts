@@ -165,12 +165,15 @@ test('应用入口打开应用首页而不是默认插件', async ({ page }) => 
   await expect(page.getByText('Demo', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('示例插件', { exact: true })).toBeVisible();
   await expect(page.getByText('/furion/demo/', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: '插件工作区' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '安装插件', exact: true })).toBeVisible();
 
   const beforeRefresh = pluginRequests;
   await page.waitForTimeout(350);
   await page.getByRole('button', { name: '刷新' }).click();
   await expect.poll(() => pluginRequests).toBeGreaterThan(beforeRefresh);
+
+  await page.getByText('+', { exact: true }).click();
+  await expect(page).toHaveURL(/\/zh-CN\/plugins\/\?view=install/);
 });
 
 test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 打开并可切换', async ({ page }) => {

@@ -74,7 +74,6 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
     message: 'errors.assemblyLoadFailed.message',
     next: 'errors.assemblyLoadFailed.next',
   },
-  'plugin.entry_missing': { message: 'errors.entryMissing.message', next: 'errors.entryMissing.next' },
   'plugin.runtime_registration_closed': {
     message: 'errors.activationFailed.message',
     next: 'errors.activationFailed.next',
@@ -88,10 +87,6 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
     next: 'errors.activationFailed.next',
   },
   'plugin.package.entry_missing_contract': {
-    message: 'errors.packageInvalid.message',
-    next: 'errors.packageInvalid.next',
-  },
-  'plugin.package.entry_not_plugin': {
     message: 'errors.packageInvalid.message',
     next: 'errors.packageInvalid.next',
   },

@@ -113,12 +113,24 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Tool.Tests", "tools\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Tests.PinnedPlugin", "tests\Furion.Tests.PinnedPlugin\Furion.Tests.PinnedPlugin.csproj", "{9A1F0C42-5B7E-4A31-9D5C-6E2B8F3A1C77}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Tests.HttpClientPlugin", "tests\Furion.Tests.HttpClientPlugin\Furion.Tests.HttpClientPlugin.csproj", "{F271377A-F411-4607-91B6-9C1CE754F876}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Tests.CustomAuthPlugin", "tests\Furion.Tests.CustomAuthPlugin\Furion.Tests.CustomAuthPlugin.csproj", "{B0225F83-A312-40C1-8AD8-E60088481180}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F271377A-F411-4607-91B6-9C1CE754F876}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F271377A-F411-4607-91B6-9C1CE754F876}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F271377A-F411-4607-91B6-9C1CE754F876}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F271377A-F411-4607-91B6-9C1CE754F876}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B0225F83-A312-40C1-8AD8-E60088481180}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B0225F83-A312-40C1-8AD8-E60088481180}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B0225F83-A312-40C1-8AD8-E60088481180}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B0225F83-A312-40C1-8AD8-E60088481180}.Release|Any CPU.Build.0 = Release|Any CPU
 		{CF87D15E-AABE-4F17-94B7-E1F0FB5C95F6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{CF87D15E-AABE-4F17-94B7-E1F0FB5C95F6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CF87D15E-AABE-4F17-94B7-E1F0FB5C95F6}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -320,6 +332,8 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{F271377A-F411-4607-91B6-9C1CE754F876} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{B0225F83-A312-40C1-8AD8-E60088481180} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{CF87D15E-AABE-4F17-94B7-E1F0FB5C95F6} = {9A0CCAB9-4303-13B4-2371-F1B97FF5B728}
 		{E9AA7419-E0F0-4B9F-9B2D-26026BF432C4} = {9A0CCAB9-4303-13B4-2371-F1B97FF5B728}
 		{8DD9DFF6-3D48-45A1-8149-A967A7138722} = {0AB3BF05-4346-4AA6-1389-037BE0695223}

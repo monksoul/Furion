@@ -4,7 +4,6 @@
 
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
-using Furion.Plugins.Registry.Events;
 using Furion.Plugins.Residue;
 using Furion.Plugins.Runtime;
 using Furion.Web.Pipeline;
@@ -269,47 +268,22 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
-    /// 验证入口程序集未导出插件类型时按契约异常码隔离
+    /// 验证入口程序集没有 <c>IFurionPlugin</c> 时仍可启用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Activate_MissingEntryType_QuarantinesWithContractCode(CancellationToken cancellationToken)
+    public async Task Activate_WithoutEntryType_EnablesPlugin(CancellationToken cancellationToken)
     {
         using var furionApp = TestHelpers.CreateApp(configure: ConfigureShortTimeouts);
         var registry = furionApp.Registry;
-        var bus = furionApp.App.Services.GetRequiredService<FurionEventBus>();
-        var quarantined = new List<FurionPluginQuarantinedEvent>();
-        bus.Subscribe<FurionPluginQuarantinedEvent>((e, _) =>
-        {
-            lock (quarantined)
-            {
-                quarantined.Add(e);
-            }
 
-            return Task.CompletedTask;
-        }, FurionDefaults.BrainId);
-        var watchdogObservation = FurionWatchdogObservation.Attach(new FurionWatchdogMonitorStore(new FurionWatchdogOptions()), bus);
-        try
-        {
-            using var package = CreateNonPluginPackage();
-            var chain = await registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+        using var package = CreateNonPluginPackage();
+        var chain = await registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
 
-            await Assert.That((await Assert.That(chain).HasSingleItem())!.State).IsEqualTo(FurionPluginState.Failed);
-            await TestWait.WaitUntilAsync(() =>
-            {
-                lock (quarantined)
-                {
-                    return quarantined.Count == 1;
-                }
-            }, TimeSpan.FromSeconds(60), cancellationToken);
-            var quarantine = (await Assert.That(quarantined).HasSingleItem())!;
-            await Assert.That(quarantine.ReasonCode).IsEqualTo(FurionDefaults.PluginEntryMissingCode);
-            await Assert.That(quarantine.Phase).IsEqualTo(FurionDefaults.WatchdogStartupPhase);
-        }
-        finally
-        {
-            watchdogObservation.Dispose();
-        }
+        var record = (await Assert.That(chain).HasSingleItem())!;
+        await Assert.That(record.State).IsEqualTo(FurionPluginState.Enabled);
+        await Assert.That(furionApp.RuntimeHost.GetPlugin(record.PluginId)).IsNull();
+        await Assert.That(furionApp.RuntimeHost.GetAssembly(record.PluginId)).IsNotNull();
     }
 
     /// <summary>

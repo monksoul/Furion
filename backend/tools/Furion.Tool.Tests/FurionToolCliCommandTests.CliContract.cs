@@ -109,6 +109,30 @@ public sealed partial class FurionToolCliCommandTests
     }
 
     /// <summary>
+    /// 验证入口程序集没有 <c>IFurionPlugin</c> 时仍可打包
+    /// </summary>
+    [Test]
+    public async Task Pack_EntryWithoutPluginType_Succeeds()
+    {
+        CliAmbient.Globals = new CliGlobals(false, CliVerbosity.Quiet, false);
+        using var staging = CreateStagingCopy(static _ => { }, stagingFolder: "http-client-plugin");
+        var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-module-only-");
+        var outputPath = Path.Combine(outputDirectory.FullName, "probe.fpkg");
+        try
+        {
+            var (exitCode, _) = await RunPackAsync(staging.Source, outputPath);
+
+            await Assert.That(exitCode).IsEqualTo(CliExitCodes.Success);
+            await Assert.That(File.Exists(outputPath)).IsTrue()
+                .Because("the pack command must accept an entry assembly without an IFurionPlugin type.");
+        }
+        finally
+        {
+            outputDirectory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
     /// 验证签名缺少私钥时的修复建议使用命令行开关名
     /// </summary>
     [Test]

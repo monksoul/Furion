@@ -334,10 +334,6 @@
     "assemblyLoadFailed": {
       "message": "The plugin assembly could not be loaded.",
       "next": "Check that the package targets the host framework, then review the event log."
-    },
-    "entryMissing": {
-      "message": "The plugin entry is missing or unrecognized.",
-      "next": "Confirm the package contains its entry assembly and the manifest entry is correct."
     }
   },
   "apps": {
@@ -349,15 +345,14 @@
     "frameHttpError": "The app address returned HTTP {status}. Check the plugin deployment or route.",
     "frameNetworkError": "The app address could not be reached. Check the network or plugin state.",
     "homeTitle": "Overview",
-    "homeDescription": "Open running plugin apps, or manage plugins in the plugins workspace.",
+    "homeDescription": "Open running plugin apps or install more plugins.",
     "entriesTitle": "App launcher",
     "entriesDescription": "Entry points provided by running plugins. More apps appear when plugins are installed or enabled.",
     "openApp": "Open",
     "versionLabel": "v{version}",
     "noDescription": "No description",
-    "workspaceTitle": "Plugins workspace",
-    "workspaceDescription": "Install, enable, or disable plugin apps.",
-    "workspaceActionDescription": "Review plugin state and open the install view.",
+    "installTitle": "Install a plugin",
+    "installGlyph": "+",
     "noAppsTitle": "No apps to open",
     "noAppsDescription": "Plugins with a public address appear here after they are installed and enabled.",
     "unavailableTitle": "App unavailable",

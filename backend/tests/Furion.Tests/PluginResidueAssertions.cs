@@ -33,7 +33,6 @@ internal static class PluginResidueAssertions
         ArgumentNullException.ThrowIfNull(host);
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         Assert.NotNull(host.GetAssembly(pluginId));
-        Assert.NotNull(host.GetPlugin(pluginId));
         var context = AssemblyLoadContext.GetLoadContext(host.GetAssembly(pluginId)!)!;
         Fail.Unless(context.IsCollectible, "Plugin assemblies must be loaded into a collectible load context.");
         return new WeakReference(context);

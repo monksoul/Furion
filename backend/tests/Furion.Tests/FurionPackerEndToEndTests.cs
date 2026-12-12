@@ -386,6 +386,29 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
+    /// 验证入口程序集没有 <c>IFurionPlugin</c> 时仍可打包
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PackAsync_EntryWithoutPluginType_Succeeds(CancellationToken cancellationToken)
+    {
+        var stage = NewDirectory("stage-module-only");
+        var entrySource = Path.Combine(AppContext.BaseDirectory, "_plugin-staging", "http-client-plugin", "Furion.Tests.HttpClientPlugin.dll");
+        File.Copy(entrySource, Path.Combine(stage, EntryName), overwrite: true);
+        var manifest = TestHelpers.Manifest("module-only-plugin", entry: EntryName);
+        File.WriteAllText(Path.Combine(stage, "furion-plugin.json"), JsonSerializer.Serialize(manifest, s_camelOptions));
+        var output = NewOutputPath();
+
+        await new FurionPacker().PackAsync(new FurionPackOptions
+        {
+            SourceDirectory = stage,
+            OutputPath = output
+        }, cancellationToken);
+
+        await Assert.That(File.Exists(output)).IsTrue();
+    }
+
+    /// <summary>
     /// 验证签名时声明入口在暂存目录缺失会抛出打包异常
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -4,7 +4,9 @@
 
 using Furion.Modules;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net.WebSockets;
 
 namespace Furion.Tests.SignalRPlugin;
 
@@ -36,9 +38,39 @@ public sealed class SignalRPluginModule : IFurionModule
     /// <inheritdoc />
     public void ConfigureApp(FurionModuleAppContext context)
     {
+        context.App.UseWebSockets();
+        context.App.MapGet("/ws", EchoWebSocketAsync);
         context.App.MapHub<SpikeHub>("/chat");
         context.App.MapHub<SecureHub>("/secure");
         context.App.MapHub<PermissionHub>("/permission");
         context.App.MapHub<OptionsHub>("/options");
+    }
+
+    /// <summary>
+    /// 回显 WebSocket 消息
+    /// </summary>
+    /// <param name="context">HTTP 上下文</param>
+    /// <returns>处理任务</returns>
+    private static async Task EchoWebSocketAsync(HttpContext context)
+    {
+        if (!context.WebSockets.IsWebSocketRequest)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        var buffer = new byte[4096];
+        while (socket.State is WebSocketState.Open)
+        {
+            var result = await socket.ReceiveAsync(buffer, context.RequestAborted);
+            if (result.MessageType is WebSocketMessageType.Close)
+            {
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, context.RequestAborted);
+                return;
+            }
+
+            await socket.SendAsync(buffer.AsMemory(0, result.Count), result.MessageType, result.EndOfMessage, context.RequestAborted);
+        }
     }
 }

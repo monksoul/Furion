@@ -99,7 +99,7 @@ internal sealed partial class FurionPluginRuntimeHost
         try
         {
             var context = CreateContext(record, runtime);
-            await FurionPluginWatchdog.RunLifecycleAsync(ct => runtime.Instance.StopAsync(context, ct), _options.PluginHost.ShutdownTimeout, pluginId, FurionDefaults.WatchdogShutdownPhase, logger, _timeProvider, CancellationToken.None);
+            await FurionPluginWatchdog.RunLifecycleAsync(ct => runtime.StopAsync(context, ct), _options.PluginHost.ShutdownTimeout, pluginId, FurionDefaults.WatchdogShutdownPhase, logger, _timeProvider, CancellationToken.None);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
