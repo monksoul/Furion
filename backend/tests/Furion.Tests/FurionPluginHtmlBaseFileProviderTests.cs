@@ -112,6 +112,91 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
+    /// 验证模板默认根基址归一化为插件规范基址
+    /// </summary>
+    [Test]
+    public async Task EntryHtml_DefaultRootBase_IsNormalizedToPluginBase()
+    {
+        var file = new CountingFileProvider("<html><head><base href=\"/\"><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/demo/index.html"));
+
+        await Assert.That(html).Contains("<base href=\"/furion/demo/app/\">");
+        await Assert.That(html).DoesNotContain("<base href=\"/\">");
+    }
+
+    /// <summary>
+    /// 验证模板默认相对基址归一化为插件规范基址
+    /// </summary>
+    [Test]
+    public async Task EntryHtml_DefaultRelativeBase_IsNormalizedToPluginBase()
+    {
+        var file = new CountingFileProvider("<html><head><base href=\"./\"><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/demo/index.html"));
+
+        await Assert.That(html).Contains("<base href=\"/furion/demo/app/\">");
+        await Assert.That(html).DoesNotContain("<base href=\"./\">");
+    }
+
+    /// <summary>
+    /// 验证显式非默认基址保持不变
+    /// </summary>
+    [Test]
+    public async Task EntryHtml_ExplicitBase_IsPreserved()
+    {
+        var file = new CountingFileProvider("<html><head><base href=\"/custom/\"><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/demo/index.html"));
+
+        await Assert.That(html).Contains("<base href=\"/custom/\">");
+        await Assert.That(html).DoesNotContain("/furion/demo/app/");
+    }
+
+    /// <summary>
+    /// 验证归一化默认基址时保留其他属性
+    /// </summary>
+    [Test]
+    public async Task EntryHtml_DefaultBase_PreservesOtherAttributes()
+    {
+        var file = new CountingFileProvider("<html><head><base target=\"_blank\" href=\"/\" /><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/demo/index.html"));
+
+        await Assert.That(html).Contains("target=\"_blank\"");
+        await Assert.That(html).Contains("href=\"/furion/demo/app/\"");
+    }
+
+    /// <summary>
+    /// 验证无基址属性时补上规范基址
+    /// </summary>
+    [Test]
+    public async Task EntryHtml_BaseWithoutHref_GetsCanonicalBase()
+    {
+        var file = new CountingFileProvider("<html><head><base target=\"_blank\"><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry();
+        registry.Records.Add(CreateRecord(FurionPluginMountSlot.Plugin));
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/demo/index.html"));
+
+        await Assert.That(html).Contains("target=\"_blank\"");
+        await Assert.That(html).Contains("href=\"/furion/demo/app/\"");
+    }
+
+    /// <summary>
     /// 验证注入缓存按字节预算而非条数限制
     /// </summary>
     /// <remarks>

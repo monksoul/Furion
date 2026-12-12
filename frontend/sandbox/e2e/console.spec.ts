@@ -26,6 +26,7 @@ const workspacePages = [
   'plugins?view=trusted-authors',
   'plugins?view=attention',
   'plugins?view=audits',
+  'apps',
   'runtime',
   'runtime?view=config',
   'observe',
@@ -146,6 +147,177 @@ test('插件列表有依赖者时禁用重载并允许级联卸载', async ({ pa
   await expect(dialog.getByText('furion-identity', { exact: true })).toBeVisible();
   await expect(dialog.getByText('同时级联卸载依赖者')).toBeVisible();
   await dialog.getByRole('button', { name: '取消' }).click();
+});
+
+test('应用入口打开应用首页而不是默认插件', async ({ page }) => {
+  await mockConsole(page);
+  let pluginRequests = 0;
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/plugins')) pluginRequests += 1;
+  });
+  await openConsole(page, 'zh-CN/overview/');
+
+  await page.getByRole('link', { name: '应用', exact: true }).click();
+  await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
+  await expect(page.getByRole('heading', { name: '总览', level: 1 })).toBeVisible();
+  await expect(page.getByText('应用入口', { exact: true })).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await expect(page.getByText('Demo', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('示例插件', { exact: true })).toBeVisible();
+  await expect(page.getByText('/furion/demo/', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '插件工作区' })).toBeVisible();
+
+  const beforeRefresh = pluginRequests;
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: '刷新' }).click();
+  await expect.poll(() => pluginRequests).toBeGreaterThan(beforeRefresh);
+});
+
+test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 打开并可切换', async ({ page }) => {
+  await mockConsole(page);
+  await page.route('**/furion/plugins*', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        items: [
+          {
+            pluginId: 'demo',
+            name: 'Demo',
+            version: '1.0.0',
+            state: 'enabled',
+            source: 'installed',
+            slot: 'plugin',
+            system: false,
+            iconUrl: '/furion/icons/demo.svg',
+            publicPath: '/furion/demo',
+          },
+          {
+            pluginId: 'furion-openapi',
+            name: 'OpenAPI 文档',
+            version: '1.0.0',
+            state: 'enabled',
+            source: 'installed',
+            slot: 'plugin',
+            system: false,
+            iconUrl: null,
+            publicPath: '/furion/openapi',
+          },
+        ],
+      }),
+    }),
+  );
+  await page.route('**/furion/icons/demo.svg', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#2563eb"/></svg>',
+    }),
+  );
+  await page.route(/\/furion\/demo(?:\/.*)?$/, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><body><h1>Embedded Demo</h1></body></html>',
+    }),
+  );
+  await page.route(/\/furion\/openapi(?:\/.*)?$/, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><body><h1>Embedded OpenAPI</h1></body></html>',
+    }),
+  );
+
+  await openConsole(page, 'zh-CN/apps/?app=demo', { shellOnly: true });
+
+  await expect(page.getByRole('link', { name: '总览', exact: true })).toBeVisible();
+  await expect(page.locator('iframe[title="Demo"]')).toHaveAttribute('src', '/furion/demo/');
+  await expect(page.locator('iframe[title="Demo"]')).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Demo"]').getByRole('heading', { name: 'Embedded Demo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Demo' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Demo' }).locator('img')).toHaveAttribute(
+    'src',
+    '/furion/icons/demo.svg',
+  );
+  const sidebar = page.getByRole('navigation', { name: '主导航' }).last();
+  await expect(sidebar.getByRole('link', { name: 'Identity' })).toHaveCount(0);
+  await expect(sidebar.getByRole('link', { name: 'Furion Sandbox' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'OpenAPI 文档' }).click();
+  await expect(page).toHaveURL(/app=furion-openapi/);
+  await expect(page.locator('iframe[title="OpenAPI 文档"]')).toBeVisible();
+  await expect(
+    page.frameLocator('iframe[title="OpenAPI 文档"]').getByRole('heading', { name: 'Embedded OpenAPI' }),
+  ).toBeVisible();
+
+  await page.getByRole('link', { name: '应用', exact: true }).click();
+  await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
+  await expect(page.getByText('应用入口', { exact: true })).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+
+  await page.getByRole('link', { name: '管理' }).click();
+  await expect(page).toHaveURL(/\/zh-CN\/overview\//);
+  await expect(page.getByRole('link', { name: '插件', exact: true })).toBeVisible();
+});
+
+test('应用总览可以跳转到对应插件详情', async ({ page }) => {
+  await mockConsole(page);
+  await openConsole(page, 'zh-CN/apps/');
+
+  await page.getByRole('button', { name: '查看详情', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/zh-CN\/plugins\/\?view=detail&id=demo/);
+  await expect(page.getByRole('heading', { name: '插件', level: 1 })).toBeVisible();
+  await expect(page.getByText('示例插件', { exact: true })).toBeVisible();
+});
+
+test('应用 iframe 加载完成前显示加载态', async ({ page }) => {
+  await mockConsole(page);
+  await page.route(/\/furion\/demo(?:\/.*)?$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><body><h1>Embedded Demo</h1></body></html>',
+    });
+  });
+
+  await openConsole(page, 'zh-CN/apps/?app=demo', { shellOnly: true });
+  await expect(page.getByText('加载中', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('iframe[title="Demo"]')).toBeVisible();
+  await expect(page.getByText('加载中', { exact: true })).toHaveCount(0);
+  await expect(page.frameLocator('iframe[title="Demo"]').getByRole('heading', { name: 'Embedded Demo' })).toBeVisible();
+});
+
+test('应用页面顶部刷新只重载 iframe', async ({ page }) => {
+  await mockConsole(page);
+  let demoRequests = 0;
+  await page.route(/\/furion\/demo(?:\/.*)?$/, (route) => {
+    demoRequests += 1;
+    return route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html><body><h1>Embedded Demo</h1></body></html>',
+    });
+  });
+
+  await openConsole(page, 'zh-CN/apps/?app=demo', { shellOnly: true });
+  await expect(page.locator('iframe[title="Demo"]')).toBeVisible();
+  const beforeRefresh = demoRequests;
+  await page.getByRole('button', { name: '刷新' }).click();
+  await expect.poll(() => demoRequests).toBeGreaterThan(beforeRefresh);
+  await expect(page.locator('iframe[title="Demo"]')).toBeVisible();
+  await expect(page.frameLocator('iframe[title="Demo"]').getByRole('heading', { name: 'Embedded Demo' })).toBeVisible();
+});
+
+test('应用 iframe 地址返回 404 时显示错误态而不是空白', async ({ page }) => {
+  await mockConsole(page);
+  await page.route(/\/furion\/demo(?:\/.*)?$/, (route) =>
+    route.fulfill({
+      status: 404,
+      contentType: 'text/html',
+      body: '<!doctype html><html><body>Not Found</body></html>',
+    }),
+  );
+
+  await openConsole(page, 'zh-CN/apps/?app=demo', { shellOnly: true });
+  await expect(page.getByText('应用无法打开', { exact: true })).toBeVisible();
+  await expect(page.getByText(/HTTP 404/).first()).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
 });
 
 test('深链刷新保持 query 视图', async ({ page }) => {

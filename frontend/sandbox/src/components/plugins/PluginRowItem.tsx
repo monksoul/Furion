@@ -18,14 +18,15 @@ import type { PluginRow } from '@/lib/api/schemas';
 export interface PluginIconProps {
   /** 图标地址 */
   iconUrl: string | null;
-  /** 图标边长像素 */
-  size?: 32 | 40;
+  /** 图标边长，默认 32 */
+  size?: 16 | 20 | 24 | 32 | 40;
 }
 
 /** 插件图标 */
 export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
   const [failed, setFailed] = useState(false);
   const showImage = iconUrl !== null && !failed;
+  const fallbackSize = size === 40 ? 'lg' : 'sm';
   return (
     <HStack width={size} height={size} vAlign="center" justify="center">
       {showImage ? (
@@ -40,7 +41,7 @@ export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <Icon icon={Package} size={size === 40 ? 'lg' : 'sm'} color="secondary" />
+        <Icon icon={Package} size={fallbackSize} color="secondary" />
       )}
     </HStack>
   );

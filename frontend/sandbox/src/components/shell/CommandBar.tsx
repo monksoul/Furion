@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Bell, ListTodo, RefreshCw, Search } from 'lucide-react';
-import { TopNav, TopNavHeading } from '@astryxdesign/core/TopNav';
+import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
 import { Token } from '@astryxdesign/core/Token';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -10,6 +10,9 @@ import { IconButton } from '@astryxdesign/core/IconButton';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import type { AppLocale } from '@/lib/constants';
+import { refreshAppFrame } from '@/lib/apps';
+import { goToQueryUrl, useQueryParams } from '@/lib/query';
+import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { useAttention } from '@/hooks/use-attention';
 import { useDesktop } from '@/lib/media';
 import { BrandMark } from '@/components/common/BrandMark';
@@ -46,6 +49,18 @@ export function CommandBar({ locale }: CommandBarProps) {
   const setTaskTrayOpen = useUi((state) => state.setTaskTrayOpen);
   const tasks = useTasks((state) => state.tasks);
   const { isRefreshing, refreshAll } = useFullRefresh();
+  const selected = useSelectedWorkspace(locale);
+  const params = useQueryParams();
+  const canApps = account?.capabilities.pluginsView === true;
+  const appsHref = consoleHref(base, locale, 'apps');
+  const isAppFrame = selected === 'apps' && params.get('app') !== null;
+  const refresh = (): void => {
+    if (isAppFrame) {
+      refreshAppFrame();
+      return;
+    }
+    refreshAll();
+  };
   const attention = useAttention({
     plugins: account?.capabilities.pluginsView === true,
     health: account?.capabilities.healthView === true,
@@ -53,6 +68,7 @@ export function CommandBar({ locale }: CommandBarProps) {
 
   const taskCount = activeTaskCount(tasks);
   const overviewHref = consoleHref(base, locale, 'overview');
+  const managementHref = overviewHref;
   const displayName = account?.user.displayName ?? account?.user.username ?? t('userMenu');
 
   return (
@@ -65,6 +81,23 @@ export function CommandBar({ locale }: CommandBarProps) {
           headingHref={overviewHref}
           headerEndContent={<Token size="sm" label={app('free')} />}
         />
+      }
+      startContent={
+        <HStack gap={1}>
+          {canApps ? (
+            <TopNavItem
+              label={rail('apps')}
+              href={appsHref}
+              isSelected={selected === 'apps'}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                goToQueryUrl(appsHref);
+              }}
+            />
+          ) : null}
+          <TopNavItem label={rail('management')} href={managementHref} isSelected={selected !== 'apps'} />
+        </HStack>
       }
       endContent={
         <HStack gap={2} vAlign="center">
@@ -84,7 +117,7 @@ export function CommandBar({ locale }: CommandBarProps) {
               size="sm"
               isLoading={isRefreshing}
               icon={<Icon icon={RefreshCw} size="sm" />}
-              onClick={refreshAll}
+              onClick={refresh}
             />
           ) : null}
           {wide ? <LanguageMenu locale={locale} /> : null}

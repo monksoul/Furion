@@ -390,7 +390,7 @@ public sealed class FurionPagesPluginTests
 
             using var securityHeaderResponse = await client.GetAsync("/furion/pages-plugin/_framework/compressed.wasm", cancellationToken);
             await Assert.That((await Assert.That(securityHeaderResponse.Headers.GetValues("X-Content-Type-Options")).HasSingleItem())!).IsEqualTo("nosniff");
-            await Assert.That((await Assert.That(securityHeaderResponse.Headers.GetValues("X-Frame-Options")).HasSingleItem())!).IsEqualTo("DENY");
+            await Assert.That((await Assert.That(securityHeaderResponse.Headers.GetValues("X-Frame-Options")).HasSingleItem())!).IsEqualTo("SAMEORIGIN");
             await Assert.That((await Assert.That(securityHeaderResponse.Headers.GetValues("Referrer-Policy")).HasSingleItem())!).IsEqualTo("no-referrer");
             await Assert.That((await Assert.That(securityHeaderResponse.Headers.GetValues("Permissions-Policy")).HasSingleItem())!).Contains("geolocation=()");
 
@@ -423,7 +423,11 @@ public sealed class FurionPagesPluginTests
             using var client = CreateClient(app);
             var index = await TestWait.ForSuccessAsync(client, "/furion/sample-blazor/", cancellationToken: cancellationToken);
             await Assert.That(index).Contains("Furion Blazor WASM sample");
-            await Assert.That(index).Contains("<base href=\"/\"");
+            await Assert.That(index).Contains("<base href=\"/furion/sample-blazor/\"");
+            await Assert.That(index).DoesNotContain("<base href=\"/\"");
+
+            var frameworkScript = await TestWait.ForSuccessAsync(client, "/furion/sample-blazor/_framework/blazor.webassembly.js", cancellationToken: cancellationToken);
+            await Assert.That(frameworkScript).Contains("Blazor");
 
             var api = await TestWait.ForSuccessAsync(client, "/furion/sample-blazor/blazor-data", cancellationToken: cancellationToken);
             await Assert.That(api).Contains("hello-from-blazor-plugin-api");

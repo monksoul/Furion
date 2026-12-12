@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { isFrameDenied, pluginApps, pluginAppUrl } from '@/lib/apps';
+import type { PluginRow } from '@/lib/api/schemas';
+
+function row(overrides: Partial<PluginRow> = {}): PluginRow {
+  return {
+    pluginId: 'demo',
+    name: 'Demo',
+    version: '1.0.0',
+    state: 'enabled',
+    source: 'installed',
+    slot: 'plugin',
+    system: false,
+    iconUrl: null,
+    publicPath: '/furion/demo',
+    ...overrides,
+  };
+}
+
+function headers(values: Record<string, string>): Pick<Headers, 'get'> {
+  return { get: (name: string) => values[name.toLowerCase()] ?? null };
+}
+
+describe('插件应用地址', () => {
+  it('接受站内绝对路径与 HTTP(S) 地址', () => {
+    expect(pluginAppUrl('/furion/demo')).toBe('/furion/demo');
+    expect(pluginAppUrl('https://apps.example.com/demo')).toBe('https://apps.example.com/demo');
+  });
+
+  it('拒绝空值、根路径、协议相对与普通相对路径', () => {
+    expect(pluginAppUrl(null)).toBeNull();
+    expect(pluginAppUrl(undefined)).toBeNull();
+    expect(pluginAppUrl('   ')).toBeNull();
+    expect(pluginAppUrl('/')).toBeNull();
+    expect(pluginAppUrl('//evil.example.com/app')).toBeNull();
+    expect(pluginAppUrl('demo/app')).toBeNull();
+    expect(pluginAppUrl('javascript:alert(1)')).toBeNull();
+  });
+});
+
+describe('运行中插件应用', () => {
+  it('只保留已启用、非系统且有公开地址的插件', () => {
+    const apps = pluginApps([
+      row(),
+      row({ pluginId: 'disabled', state: 'disabled' }),
+      row({ pluginId: 'unaddressed', publicPath: null }),
+      row({ pluginId: 'installed', state: 'installed' }),
+      row({ pluginId: 'system', system: true }),
+    ]);
+
+    expect(apps).toHaveLength(1);
+    expect(apps[0]).toEqual({ pluginId: 'demo', name: 'Demo', version: '1.0.0', iconUrl: null, url: '/furion/demo/' });
+  });
+
+  it('优先使用引导载荷里的插件前端地址', () => {
+    const apps = pluginApps(
+      [row({ publicPath: '/' })],
+      [
+        {
+          pluginId: 'demo',
+          version: '1.0.0',
+          name: 'Demo',
+          description: null,
+          assetsBase: '/furion/demo/app',
+          frontend: { path: 'wwwroot', entry: 'index.html', icon: null, basePath: 'app', cachePolicy: null },
+        },
+      ],
+      '/furion',
+    );
+
+    expect(apps[0]?.url).toBe('/furion/demo/app/');
+  });
+
+  it('没有前端载荷时按插件槽位和 API 前缀拼地址', () => {
+    const apps = pluginApps([row({ publicPath: '/' })], [], '/furion');
+    expect(apps[0]?.url).toBe('/furion/demo/');
+  });
+
+  it('补充只在引导载荷中出现的插件前端', () => {
+    const apps = pluginApps(
+      [],
+      [
+        {
+          pluginId: 'only-frontend',
+          version: '1.0.0',
+          name: 'Only Frontend',
+          description: null,
+          assetsBase: '/furion/only-frontend/',
+          frontend: { path: 'wwwroot', entry: 'index.html', icon: null, basePath: null, cachePolicy: null },
+        },
+      ],
+      '/furion',
+    );
+
+    expect(apps).toEqual([
+      {
+        pluginId: 'only-frontend',
+        name: 'Only Frontend',
+        version: '1.0.0',
+        iconUrl: null,
+        url: '/furion/only-frontend/',
+      },
+    ]);
+  });
+
+  it('没有可打开应用时返回空数组', () => {
+    expect(pluginApps([])).toEqual([]);
+    expect(pluginApps([row({ publicPath: null }), row({ state: 'disabled' })])).toEqual([]);
+    expect(pluginApps([row({ system: true })])).toEqual([]);
+    expect(pluginApps([row({ publicPath: '/' })])).toEqual([]);
+  });
+});
+
+describe('iframe 嵌入限制', () => {
+  it('识别 X-Frame-Options 与 frame-ancestors', () => {
+    expect(isFrameDenied(headers({ 'x-frame-options': 'DENY' }))).toBe(true);
+    expect(isFrameDenied(headers({ 'x-frame-options': 'SAMEORIGIN' }))).toBe(false);
+    expect(isFrameDenied(headers({ 'content-security-policy': "frame-ancestors 'none'" }))).toBe(true);
+    expect(isFrameDenied(headers({ 'content-security-policy': "frame-ancestors 'self'" }))).toBe(false);
+    expect(isFrameDenied(headers({}))).toBe(false);
+  });
+});

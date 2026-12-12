@@ -431,6 +431,19 @@ describe('外壳顶栏与一级导航', () => {
     expect(await screen.findByRole('button', { name: zhCN.plugins.attention.title + ' 1' })).toBeInTheDocument();
   });
 
+  it('顶栏提供应用与管理两个一级入口', async () => {
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    const apps = await screen.findByRole('link', { name: zhCN.rail.apps });
+    expect(apps).toHaveAttribute('href', '/zh-CN/apps/');
+    const management = screen.getByRole('link', { name: zhCN.rail.management });
+    expect(management).toHaveAttribute('aria-current', 'page');
+  });
+
   it('窄屏保留命令入口与产品名，语言与刷新收进账户菜单', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
@@ -476,6 +489,77 @@ describe('外壳顶栏与一级导航', () => {
     }
     expect(screen.queryByRole('button', { name: new RegExp(zhCN.plugins.attention.title) })).toBeNull();
     expect(screen.queryByRole('button', { name: '帮助' })).toBeNull();
+  });
+
+  it('应用模式左侧只列运行中插件，返回管理后恢复工作区菜单', async () => {
+    stubApi([
+      {
+        path: '/plugins',
+        body: {
+          items: [
+            {
+              pluginId: 'demo',
+              name: 'Demo',
+              version: '1.0.0',
+              state: 'enabled',
+              source: 'installed',
+              slot: 'plugin',
+              system: false,
+              iconUrl: null,
+              publicPath: '/furion/demo',
+            },
+          ],
+        },
+      },
+      { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } },
+    ]);
+    window.history.replaceState({}, '', '/zh-CN/apps/?app=demo');
+    const { unmount } = renderWithIntl(
+      <LocationProvider>
+        <GlobalRail locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    const link = await screen.findByRole('link', { name: 'Demo' });
+    expect(link).toHaveAttribute('href', '/zh-CN/apps/?app=demo');
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText(zhCN.rail.appsSection)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.rail.plugins)).toBeInTheDocument();
+    const sectionOverview = screen.getByRole('link', { name: zhCN.rail.appsOverview });
+    expect(sectionOverview).not.toHaveAttribute('aria-current', 'page');
+    expect(sectionOverview).toHaveAttribute('href', '/zh-CN/apps/');
+    expect(screen.queryByRole('link', { name: zhCN.rail.plugins })).toBeNull();
+    unmount();
+
+    window.history.replaceState({}, '', '/zh-CN/plugins/');
+    renderWithIntl(
+      <LocationProvider>
+        <GlobalRail locale="zh-CN" />
+      </LocationProvider>,
+    );
+    expect(await screen.findByRole('link', { name: zhCN.rail.overview })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Demo' })).toBeNull();
+  });
+
+  it('应用模式没有可用应用时引导打开插件工作区', async () => {
+    stubApi([
+      { path: '/plugins', body: { items: [] } },
+      { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } },
+    ]);
+    window.history.replaceState({}, '', '/zh-CN/apps/');
+    renderWithIntl(
+      <LocationProvider>
+        <GlobalRail locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    const install = await screen.findByRole('link', { name: zhCN.common.openPlugins });
+    expect(install).toHaveAttribute('href', '/zh-CN/plugins/');
+    expect(screen.getByText(zhCN.rail.appsSection)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.rail.plugins)).toBeInTheDocument();
+    const sectionOverview = screen.getByRole('link', { name: zhCN.rail.appsOverview });
+    expect(sectionOverview).toHaveAttribute('href', '/zh-CN/apps/');
+    expect(sectionOverview).toHaveAttribute('aria-current', 'page');
   });
 
   it('折叠后切换折叠按钮文案', async () => {

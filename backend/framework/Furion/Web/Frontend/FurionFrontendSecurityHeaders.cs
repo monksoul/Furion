@@ -11,6 +11,7 @@ namespace Furion.Web.Frontend;
 /// </summary>
 /// <remarks>
 /// 插件前缀静态资源与根槽静态资源使用同一组响应头。
+/// 同源页面可嵌入前端界面，跨站嵌入被拒绝。
 /// </remarks>
 internal static class FurionFrontendSecurityHeaders
 {
@@ -33,7 +34,7 @@ internal static class FurionFrontendSecurityHeaders
     {
         ArgumentNullException.ThrowIfNull(response);
         response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
-        response.Headers[HeaderNames.XFrameOptions] = "DENY";
+        response.Headers[HeaderNames.XFrameOptions] = "SAMEORIGIN";
         response.Headers[ReferrerPolicyHeader] = "no-referrer";
         response.Headers[PermissionsPolicyHeader] = "camera=(), microphone=(), geolocation=()";
     }

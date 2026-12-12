@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Activity, Blocks, Info, LayoutDashboard, ServerCog, UserRound } from 'lucide-react';
+import { Activity, AppWindow, Blocks, Info, LayoutDashboard, LayoutGrid, ServerCog, UserRound } from 'lucide-react';
 import { SideNav, SideNavCollapseButton, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -10,11 +10,14 @@ import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import type { AppLocale } from '@/lib/constants';
 import { useHostHealth } from '@/lib/api/hooks';
+import { goToQueryUrl, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
+import { usePluginApps } from '@/hooks/use-plugin-apps';
 import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { useHealthLabel } from '@/hooks/use-health-label';
 import { healthDotTone } from '@/lib/status-tone';
+import { PluginIcon } from '@/components/plugins/PluginRowItem';
 
 /** 一级导航属性 */
 interface GlobalRailProps {
@@ -25,9 +28,11 @@ interface GlobalRailProps {
 /** 一级工作区导航 */
 export function GlobalRail({ locale }: GlobalRailProps) {
   const t = useTranslations('rail');
+  const common = useTranslations('common');
   const healthLabel = useHealthLabel();
   const base = useAdminBase(locale);
   const selected = useSelectedWorkspace(locale);
+  const params = useQueryParams();
   const account = useSession((state) => state.account);
   const collapsed = usePreferences((state) => state.railCollapsed);
   const setCollapsed = usePreferences((state) => state.setRailCollapsed);
@@ -35,11 +40,45 @@ export function GlobalRail({ locale }: GlobalRailProps) {
     account?.capabilities[capability] === true;
   const canHealth = can('healthView');
   const health = useHostHealth(canHealth);
+  const { apps, isLoading: appsLoading, isError: appsError } = usePluginApps(can('pluginsView'));
+  const selectedApp = selected === 'apps' ? params.get('app') : null;
+  const appsMode = selected === 'apps' && can('pluginsView');
 
   const navHref = (path: string): string => consoleHref(base, locale, path);
   const collapseLabel = collapsed ? t('expand') : t('collapse');
+  const pluginsHref = navHref('plugins');
 
   const healthStatus = health.data?.status ?? 'unknown';
+
+  const appsItems = appsLoading ? (
+    <SideNavItem label={t('appsLoading')} icon={<Icon icon={AppWindow} size="sm" />} isDisabled />
+  ) : (
+    <>
+      {appsError ? (
+        <SideNavItem label={t('appsUnavailable')} icon={<Icon icon={AppWindow} size="sm" />} isDisabled />
+      ) : null}
+      {apps.map((app) => {
+        const href = navHref('apps?app=' + encodeURIComponent(app.pluginId));
+        return (
+          <SideNavItem
+            key={app.pluginId}
+            label={app.name}
+            icon={<PluginIcon iconUrl={app.iconUrl} size={20} />}
+            isSelected={selectedApp === app.pluginId}
+            href={href}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              goToQueryUrl(href);
+            }}
+          />
+        );
+      })}
+      {apps.length === 0 ? (
+        <SideNavItem label={common('openPlugins')} icon={<Icon icon={LayoutGrid} size="sm" />} href={pluginsHref} />
+      ) : null}
+    </>
+  );
 
   return (
     <SideNav
@@ -54,52 +93,73 @@ export function GlobalRail({ locale }: GlobalRailProps) {
         </HStack>
       }
     >
-      <SideNavSection title={t('workspace')}>
-        <SideNavItem
-          label={t('overview')}
-          icon={<Icon icon={LayoutDashboard} size="sm" />}
-          isSelected={selected === 'overview'}
-          href={navHref('overview')}
-        />
-        {can('pluginsView') ? (
-          <SideNavItem
-            label={t('plugins')}
-            icon={<Icon icon={Blocks} size="sm" />}
-            isSelected={selected === 'plugins'}
-            href={navHref('plugins')}
-          />
-        ) : null}
-        {can('settingsView') || can('hostRestart') ? (
-          <SideNavItem
-            label={t('runtime')}
-            icon={<Icon icon={ServerCog} size="sm" />}
-            isSelected={selected === 'runtime'}
-            href={navHref('runtime')}
-          />
-        ) : null}
-        {can('observabilityView') ? (
-          <SideNavItem
-            label={t('observe')}
-            icon={<Icon icon={Activity} size="sm" />}
-            isSelected={selected === 'observe'}
-            href={navHref('observe')}
-          />
-        ) : null}
-      </SideNavSection>
-      <SideNavSection title={t('system')}>
-        <SideNavItem
-          label={t('account')}
-          icon={<Icon icon={UserRound} size="sm" />}
-          isSelected={selected === 'account'}
-          href={navHref('account')}
-        />
-        <SideNavItem
-          label={t('about')}
-          icon={<Icon icon={Info} size="sm" />}
-          isSelected={selected === 'about'}
-          href={navHref('about')}
-        />
-      </SideNavSection>
+      {appsMode ? (
+        <>
+          <SideNavSection title={t('appsSection')}>
+            <SideNavItem
+              label={t('appsOverview')}
+              icon={<Icon icon={LayoutDashboard} size="sm" />}
+              isSelected={selectedApp === null}
+              href={navHref('apps')}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                goToQueryUrl(navHref('apps'));
+              }}
+            />
+          </SideNavSection>
+          <SideNavSection title={t('plugins')}>{appsItems}</SideNavSection>
+        </>
+      ) : (
+        <>
+          <SideNavSection title={t('workspace')}>
+            <SideNavItem
+              label={t('overview')}
+              icon={<Icon icon={LayoutDashboard} size="sm" />}
+              isSelected={selected === 'overview'}
+              href={navHref('overview')}
+            />
+            {can('pluginsView') ? (
+              <SideNavItem
+                label={t('plugins')}
+                icon={<Icon icon={Blocks} size="sm" />}
+                isSelected={selected === 'plugins'}
+                href={navHref('plugins')}
+              />
+            ) : null}
+            {can('settingsView') || can('hostRestart') ? (
+              <SideNavItem
+                label={t('runtime')}
+                icon={<Icon icon={ServerCog} size="sm" />}
+                isSelected={selected === 'runtime'}
+                href={navHref('runtime')}
+              />
+            ) : null}
+            {can('observabilityView') ? (
+              <SideNavItem
+                label={t('observe')}
+                icon={<Icon icon={Activity} size="sm" />}
+                isSelected={selected === 'observe'}
+                href={navHref('observe')}
+              />
+            ) : null}
+          </SideNavSection>
+          <SideNavSection title={t('system')}>
+            <SideNavItem
+              label={t('account')}
+              icon={<Icon icon={UserRound} size="sm" />}
+              isSelected={selected === 'account'}
+              href={navHref('account')}
+            />
+            <SideNavItem
+              label={t('about')}
+              icon={<Icon icon={Info} size="sm" />}
+              isSelected={selected === 'about'}
+              href={navHref('about')}
+            />
+          </SideNavSection>
+        </>
+      )}
     </SideNav>
   );
 }

@@ -26,6 +26,7 @@ const consoleViews = [
   'zh-CN/plugins/?view=upgrade&id=demo',
   'zh-CN/plugins/?view=trusted-authors',
   'zh-CN/plugins/?view=attention',
+  'zh-CN/apps/',
   'zh-CN/runtime/',
   'zh-CN/runtime/?view=config',
   'zh-CN/observe/',
