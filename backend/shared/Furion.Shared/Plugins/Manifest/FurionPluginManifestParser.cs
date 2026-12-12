@@ -301,7 +301,7 @@ internal static partial class FurionPluginManifestParser
                     Permission =
                         string.IsNullOrEmpty(endpoint.Permission)
                             ? endpoint.Permission
-                            : FurionPluginNamespaces.Prefix(manifest.Id, endpoint.Permission),
+                            : FurionPluginCodeQualifier.Qualify(manifest.Id, endpoint.Permission),
                     Handler = endpoint.Handler,
                     File = endpoint.File,
                     Text = endpoint.Text,

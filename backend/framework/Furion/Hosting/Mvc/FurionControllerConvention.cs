@@ -650,7 +650,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
             return;
         }
 
-        model.Name = FurionPluginNamespaces.Prefix(pluginId, name);
+        model.Name = FurionPluginCodeQualifier.Qualify(pluginId, name);
     }
 
     /// <summary>
@@ -669,14 +669,14 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
         var actionPermission = action.Attributes.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
         if (!string.IsNullOrWhiteSpace(actionPermission))
         {
-            return FurionPluginNamespaces.Prefix(pluginId, actionPermission);
+            return FurionPluginCodeQualifier.Qualify(pluginId, actionPermission);
         }
 
         var controllerPermission =
             controller.Attributes.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
         return string.IsNullOrWhiteSpace(controllerPermission)
             ? null
-            : FurionPluginNamespaces.Prefix(pluginId, controllerPermission);
+            : FurionPluginCodeQualifier.Qualify(pluginId, controllerPermission);
     }
 
     /// <summary>

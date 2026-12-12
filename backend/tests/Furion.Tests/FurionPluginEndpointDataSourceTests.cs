@@ -379,7 +379,8 @@ public sealed class FurionPluginEndpointDataSourceTests
         await Assert.That(permission).IsNull();
         await Assert.That(metadata).Contains(static item => item is IAllowAnonymous);
         await Assert.That(metadata).Contains(static item => item is FurionPermissionAttribute);
-        await Assert.That(metadata).DoesNotContain(static item => item is AuthorizeAttribute { Policy: FurionDefaults.FurionPolicyName });
+        await Assert.That(metadata).DoesNotContain(static item => item is AuthorizeAttribute && item is not FurionPermissionAttribute)
+            .Because("an anonymous declaration must not gain a synthesized Furion policy.");
     }
 
     /// <summary>

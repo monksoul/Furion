@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Modules.Activation;
+using Furion.Plugins.Manifest;
 using Furion.Web.Endpoints;
 using Microsoft.Net.Http.Headers;
 
@@ -122,12 +123,12 @@ internal sealed class FurionPluginScopedLocationMiddleware
     }
 
     /// <summary>
-    /// 改写带边界标记的插件 Cookie 路径
+    /// 插件 Cookie 路径改写
     /// </summary>
     /// <remarks>
-    /// 只处理用 <see cref="FurionLinkBoundary"/> 显式声明边界的 Cookie。
-    /// 未带标记的 Cookie 内核不改写也不删属性。
-    /// 根槽插件的边界 Cookie 同样还原并移除 Domain。
+    /// 用 <see cref="FurionLinkBoundary"/> 显式声明边界的 Cookie 按标记改写。
+    /// 未带标记的 Cookie 把路径收进插件作用域，根槽保持宿主根。
+    /// <c>__Host-</c> 前缀的 Cookie 保持原样。
     /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="metadata">插件端点归属信息</param>
@@ -151,7 +152,8 @@ internal sealed class FurionPluginScopedLocationMiddleware
                 continue;
             }
 
-            var scoped = TryScopeBoundaryCookie(value, context, metadata);
+            var scoped = TryScopeBoundaryCookie(value, context, metadata)
+                ?? TryScopeCookiePath(value, metadata, context.Request.PathBase.Value);
             if (scoped is null)
             {
                 continue;
@@ -223,6 +225,69 @@ internal sealed class FurionPluginScopedLocationMiddleware
             }
         }
 
+        return string.Join(';', segments);
+    }
+
+    /// <summary>
+    /// 未声明边界 Cookie 的作用域路径
+    /// </summary>
+    /// <remarks>
+    /// 根槽插件的 Cookie 就是宿主根视角，不改写。
+    /// <c>__Host-</c> 前缀要求路径为根路径，改写会让浏览器拒收。
+    /// 未写路径时不改写。
+    /// </remarks>
+    /// <param name="cookie">响应 Set-Cookie 值</param>
+    /// <param name="metadata">插件端点归属信息</param>
+    /// <param name="pathBase">宿主请求基址，为空时不带基址</param>
+    /// <returns>改写后的值，无需改写时为空</returns>
+    private static string? TryScopeCookiePath(string cookie, FurionPluginEndpointMetadata metadata, string? pathBase)
+    {
+        if (metadata.Mount is FurionPluginMountSlot.Root)
+        {
+            return null;
+        }
+
+        var segments = cookie.Split(';').ToList();
+        var nameEquals = segments[0].IndexOf('=');
+        var name = (nameEquals < 0 ? segments[0] : segments[0][..nameEquals]).Trim();
+        if (name.Length == 0 || name.StartsWith("__Host-", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var pathIndex = -1;
+        string? path = null;
+        for (var index = 0; index < segments.Count; index++)
+        {
+            var equals = segments[index].IndexOf('=');
+            if (equals >= 0 && segments[index][..equals].Trim().Equals("Path", StringComparison.OrdinalIgnoreCase))
+            {
+                pathIndex = index;
+                path = segments[index][(equals + 1)..].Trim();
+            }
+        }
+
+        if (pathIndex < 0 || path is null || (path.Length > 0 && path[0] != '/'))
+        {
+            return null;
+        }
+
+        var scopeBody = metadata.ScopeRootBody();
+        var relative = path;
+        if (!string.IsNullOrEmpty(pathBase) && path.StartsWith(pathBase, StringComparison.OrdinalIgnoreCase))
+        {
+            relative = path[pathBase.Length..];
+        }
+
+        var relativeBody = relative.Trim('/');
+        if (relativeBody.Length > 0 && (relativeBody.Equals(scopeBody, StringComparison.OrdinalIgnoreCase)
+            || relativeBody.StartsWith(scopeBody + "/", StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        var prefix = (pathBase ?? string.Empty) + "/" + scopeBody;
+        segments[pathIndex] = "Path=" + (relativeBody.Length == 0 ? prefix : prefix + "/" + relativeBody);
         return string.Join(';', segments);
     }
 

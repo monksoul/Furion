@@ -27,7 +27,7 @@ public sealed class FurionContractSurfaceTests
         await Assert.That(attribute).IsAssignableTo<IAuthorizeData>()
             .Because("native authorization and API tooling discover authorization through IAuthorizeData.");
         var authorizeData = (IAuthorizeData)attribute;
-        await Assert.That(authorizeData.Policy).IsNull();
+        await Assert.That(authorizeData.Policy).IsEqualTo(FurionDefaults.FurionPolicyName);
         await Assert.That(authorizeData.Roles).IsNull();
         await Assert.That(authorizeData.AuthenticationSchemes).IsNull();
         await Assert.That(attribute.Permission).IsEqualTo("jobs.view");

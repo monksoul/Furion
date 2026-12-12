@@ -269,6 +269,10 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
         var entry = Path.Combine(backup, "demo.dll");
         File.WriteAllText(entry, "x");
         var versions = new Dictionary<string, string>(StringComparer.Ordinal) { ["demo"] = "1.0.0" };
+        var installPath = Path.Combine(root, "demo");
+        Directory.CreateDirectory(installPath);
+        File.WriteAllText(Path.Combine(installPath, FurionDefaults.ManifestFileName), JsonSerializer.Serialize(manifest));
+        File.WriteAllText(Path.Combine(installPath, "demo.dll"), "x");
 
         using (File.Open(entry, FileMode.Open, FileAccess.Read, FileShare.None))
         {
@@ -283,6 +287,28 @@ public sealed class FurionFileSystemPluginStorageTests : IDisposable
         var retry = storage.SweepUpgradeResidue(new HashSet<string>(StringComparer.Ordinal), versions);
         await Assert.That(retry.Swept).IsEqualTo(1);
         await Assert.That(Directory.Exists(backup)).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证恢复备份拒绝越界备份标识
+    /// </summary>
+    [Test]
+    public async Task RestoreBackup_TraversalBackupId_Rejected()
+    {
+        var storage = CreateStorage();
+
+        await Assert.That(() => storage.RestoreBackup("demo", "../escape")).ThrowsExactly<ArgumentException>();
+    }
+
+    /// <summary>
+    /// 验证丢弃备份拒绝越界备份标识
+    /// </summary>
+    [Test]
+    public async Task DiscardBackup_TraversalBackupId_Rejected()
+    {
+        var storage = CreateStorage();
+
+        await Assert.That(() => storage.DiscardBackup("../escape")).ThrowsExactly<ArgumentException>();
     }
 
     /// <summary>

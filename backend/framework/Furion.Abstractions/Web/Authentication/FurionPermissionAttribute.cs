@@ -11,9 +11,10 @@ namespace Furion.Web.Authentication;
 /// </summary>
 /// <remarks>
 /// 控制器或动作上标注，最小 API 用 <c>RequireFurionPermission</c>。
+/// 授权策略固定为 <c>Furion</c>，认证方案由宿主统一配置。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = false, Inherited = true)]
-public sealed class FurionPermissionAttribute : Attribute, IAuthorizeData
+public sealed class FurionPermissionAttribute : AuthorizeAttribute
 {
     /// <summary>
     /// 初始化端点权限声明
@@ -26,6 +27,7 @@ public sealed class FurionPermissionAttribute : Attribute, IAuthorizeData
         ArgumentException.ThrowIfNullOrWhiteSpace(permission);
         Permission = permission;
         DisplayName = displayName;
+        Policy = FurionDefaults.FurionPolicyName;
     }
 
     /// <summary>
@@ -42,25 +44,4 @@ public sealed class FurionPermissionAttribute : Attribute, IAuthorizeData
     /// 更详细的权限说明，缺省时不展示
     /// </summary>
     public string? Description { get; init; }
-
-    /// <inheritdoc />
-    string? IAuthorizeData.Policy
-    {
-        get => null;
-        set { }
-    }
-
-    /// <inheritdoc />
-    string? IAuthorizeData.Roles
-    {
-        get => null;
-        set { }
-    }
-
-    /// <inheritdoc />
-    string? IAuthorizeData.AuthenticationSchemes
-    {
-        get => null;
-        set { }
-    }
 }

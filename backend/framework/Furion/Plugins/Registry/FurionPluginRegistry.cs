@@ -535,6 +535,26 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
             var manifestPath = Path.Combine(record.InstallPath, FurionDefaults.ManifestFileName);
             if (!File.Exists(manifestPath))
             {
+                var interruptedUpgrade = operations.FirstOrDefault(operation =>
+                    string.Equals(operation.PluginId, pluginId, StringComparison.Ordinal)
+                    && string.Equals(operation.Operation, "upgrade", StringComparison.Ordinal));
+                if (interruptedUpgrade.PluginId is not null && interruptedUpgrade.BackupId is null)
+                {
+                    if (_storage.TryRestoreLatestBackup(pluginId, record.Manifest.Version))
+                    {
+                        _ledger.RegisterRestart(pluginId, record.Manifest.Version, FurionDefaults.PendingRestartReasonUpgrade);
+                        _logger.LogWarning(
+                            "Restored the previous copy of plugin {PluginId} because its install directory was missing after an interrupted upgrade; a pending restart entry is kept.",
+                            pluginId);
+                    }
+                    else
+                    {
+                        _logger.LogWarning(
+                            "Could not restore a usable backup of plugin {PluginId} after an interrupted upgrade; the record is left unchanged for the next startup.",
+                            pluginId);
+                    }
+                }
+
                 continue;
             }
 

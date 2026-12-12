@@ -90,7 +90,7 @@ public sealed class FurionPageHandlerAuthorizationTests
         RunProvider(model, pageModelType);
 
         var metadata = (await Assert.That(model.EndpointMetadata.OfType<FurionPluginEndpointMetadata>()).HasSingleItem())!;
-        await Assert.That(metadata.Permission).IsEqualTo(FurionPluginNamespaces.Prefix("demo", "shared.read"));
+        await Assert.That(metadata.Permission).IsEqualTo(FurionPluginCodeQualifier.Qualify("demo", "shared.read"));
         await Assert.That(model.EndpointMetadata.OfType<AuthorizeAttribute>().Any(static attribute => attribute.Policy == FurionDefaults.FurionPolicyName)).IsTrue();
     }
 

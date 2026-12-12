@@ -1608,6 +1608,9 @@ public sealed class FurionPluginRegistryTests
             Entry = "other.dll"
         }, cancellationToken);
         await testContext.InstallAsync(TestHelpers.Manifest("demo"));
+        var otherInstallPath = testContext.Storage.GetInstallPath("other");
+        Directory.CreateDirectory(otherInstallPath);
+        TestHelpers.WriteManifest(otherInstallPath, TestHelpers.Manifest("other"));
         var staged = StagePendingUpgrade(testContext, "demo", "2.0.0");
         var backupRoot = Path.Combine(testContext.TempDirectory, testContext.Options.PluginHost.InstallDirectory, ".backup");
         var backup = Path.Combine(backupRoot, "demo." + Guid.NewGuid().ToString("N"));

@@ -76,17 +76,17 @@ public sealed class FurionLinkBoundaryTests
     }
 
     /// <summary>
-    /// 验证未声明边界的 <c>Cookie</c> 不由内核改写
+    /// 验证未声明边界的 Cookie 路径收进插件作用域
     /// </summary>
     [Test]
-    public async Task CookiePath_WithoutBoundaryMarker_IsNotRewritten()
+    public async Task CookiePath_WithoutBoundaryMarker_IsScopedToPlugin()
     {
         var context = CreateContext();
         context.Response.Headers.SetCookie = "sid=abc; Path=/; HttpOnly";
 
         FurionPluginScopedLocationMiddleware.RewriteCookies(context, Metadata());
 
-        await Assert.That(context.Response.Headers[HeaderNames.SetCookie].ToString()).IsEqualTo("sid=abc; Path=/; HttpOnly");
+        await Assert.That(context.Response.Headers[HeaderNames.SetCookie].ToString()).IsEqualTo("sid=abc;Path=/host/furion/demo; HttpOnly");
     }
 
     /// <summary>

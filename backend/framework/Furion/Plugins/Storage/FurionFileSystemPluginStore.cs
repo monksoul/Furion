@@ -162,11 +162,9 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
     /// </summary>
     /// <remarks>
     /// 反序列化失败时改名保留并记日志，不阻断其余记录。
-    /// 文件读取失败跳过该记录并记警告，不改名，也不阻断其余记录。
+    /// 文件读取失败时跳过该记录并记警告，记录标为隔离，安装目录保留。
     /// </remarks>
     /// <returns>插件记录清单</returns>
-    /// <exception cref="IOException">记录文件读取失败时抛出</exception>
-    /// <exception cref="UnauthorizedAccessException">记录文件没有读取权限时抛出</exception>
     private IReadOnlyList<FurionPluginRecord> LoadCore()
     {
         if (!Directory.Exists(_directory))
@@ -206,7 +204,13 @@ internal sealed class FurionFileSystemPluginStore : IFurionPluginStore
             }
             catch (Exception readException) when (readException is IOException or UnauthorizedAccessException)
             {
-                _logger.LogWarning(readException, "Plugin record file {File} could not be read and is skipped for this load. ErrorCode={ErrorCode}.", Path.GetFileName(file), FurionDefaults.PluginStoreUnreadableCode);
+                var pluginId = Path.GetFileNameWithoutExtension(file);
+                if (FurionPluginIds.IsValid(pluginId))
+                {
+                    quarantined.Add(pluginId);
+                }
+
+                _logger.LogWarning(readException, "Plugin record file {File} could not be read and is skipped for this load; its install directory is kept. ErrorCode={ErrorCode}.", Path.GetFileName(file), FurionDefaults.PluginStoreUnreadableCode);
             }
         }
 

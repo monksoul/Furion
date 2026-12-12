@@ -60,7 +60,7 @@ internal static class FurionDeclarativeEndpointFactory
         builder.Metadata.Add(new HttpMethodMetadata([declaration.Method]));
         var permission = string.IsNullOrWhiteSpace(declaration.Permission)
             ? null
-            : FurionPluginNamespaces.Prefix(pluginId, declaration.Permission);
+            : FurionPluginCodeQualifier.Qualify(pluginId, declaration.Permission);
         builder.Metadata.Add(new FurionPluginEndpointMetadata(pluginId, permission, declaration.Anonymous == true,
             declaration.InteropOnly, declaration.InteropCallers.Count > 0 ? declaration.InteropCallers : null, mount,
             routePrefix));

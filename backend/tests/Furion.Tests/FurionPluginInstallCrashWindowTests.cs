@@ -133,11 +133,68 @@ public sealed class FurionPluginInstallCrashWindowTests
         using var context = CreateContext();
         await context.Store.SaveAsync(CreateRecord("crash-clean", "1.0.0"), cancellationToken);
         var backup = CreateBackup(context, "crash-clean", "1.0.0");
+        CreateInstalledCopy(context, "crash-clean", "1.0.0");
 
         await context.Registry.SweepPendingCleanupAsync(cancellationToken);
 
         await Assert.That(Directory.Exists(backup)).IsFalse()
             .Because("a backup matching the installed version is a finished upgrade leftover.");
+    }
+
+    /// <summary>
+    /// 验证安装目录缺失时版本匹配的备份被保留
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterBackupWithoutBackupIdIntent_KeepsBackupForRecovery(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-nointent", "1.0.0"), cancellationToken);
+        var backup = CreateBackup(context, "crash-nointent", "1.0.0");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue()
+            .Because("a version-matching backup is the only copy when the install directory disappeared in the crash window.");
+    }
+
+    /// <summary>
+    /// 验证安装目录缺失时版本匹配的备份不因重复清扫被删除
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task SweepAfterBackupWithMatchingRecordAndMissingInstall_KeepsBackupForRecovery(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-nopayload", "1.0.0"), cancellationToken);
+        var backup = CreateBackup(context, "crash-nopayload", "1.0.0");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        await Assert.That(Directory.Exists(backup)).IsTrue()
+            .Because("the second sweep must not delete the only remaining copy of a missing install directory.");
+    }
+
+    /// <summary>
+    /// 验证升级意图缺备份标识且安装目录缺失时用备份恢复
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Reconcile_UpgradeIntentWithoutBackupIdAndMissingInstall_RestoresPreviousCopy(CancellationToken cancellationToken)
+    {
+        using var context = CreateContext();
+        await context.Store.SaveAsync(CreateRecord("crash-restore", "1.0.0"), cancellationToken);
+        var backup = CreateBackup(context, "crash-restore", "1.0.0");
+        context.Ledger.RegisterOperation("crash-restore", "upgrade", "2.0.0");
+
+        await context.Registry.SweepPendingCleanupAsync(cancellationToken);
+
+        var installPath = context.Storage.GetInstallPath("crash-restore");
+        await Assert.That(File.Exists(Path.Combine(installPath, FurionDefaults.ManifestFileName))).IsTrue()
+            .Because("an interrupted upgrade whose install directory vanished must be rolled back to the backup copy.");
+        await Assert.That(Directory.Exists(backup)).IsFalse()
+            .Because("the restored backup is moved back into the install directory.");
     }
 
     /// <summary>
@@ -276,6 +333,29 @@ public sealed class FurionPluginInstallCrashWindowTests
         File.WriteAllText(Path.Combine(backup, FurionDefaults.ManifestFileName), JsonSerializer.Serialize(manifest));
         File.WriteAllText(Path.Combine(backup, pluginId + ".dll"), "backup-entry");
         return backup;
+    }
+
+    /// <summary>
+    /// 在安装根下构造已安装副本
+    /// </summary>
+    /// <param name="context">测试上下文</param>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="version">安装清单版本</param>
+    /// <returns>安装目录绝对路径</returns>
+    private static string CreateInstalledCopy(RegistryTestContext context, string pluginId, string version)
+    {
+        var installPath = context.Storage.GetInstallPath(pluginId);
+        Directory.CreateDirectory(installPath);
+        var manifest = new FurionPluginManifest
+        {
+            Id = pluginId,
+            Name = pluginId,
+            Version = version,
+            Entry = pluginId + ".dll"
+        };
+        File.WriteAllText(Path.Combine(installPath, FurionDefaults.ManifestFileName), JsonSerializer.Serialize(manifest));
+        File.WriteAllText(Path.Combine(installPath, pluginId + ".dll"), "installed-entry");
+        return installPath;
     }
 
     /// <summary>

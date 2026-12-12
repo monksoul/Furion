@@ -109,8 +109,8 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             return false;
         }
 
-        return HasPermission(user, FurionPluginNamespaces.Prefix(pluginId, FurionSandboxPermissions.TrustAuthors))
-            || HasPermission(user, FurionPluginNamespaces.Prefix(pluginId, FurionSandboxPermissions.ManagePlugins));
+        return HasPermission(user, FurionPluginCodeQualifier.Qualify(pluginId, FurionSandboxPermissions.TrustAuthors))
+            || HasPermission(user, FurionPluginCodeQualifier.Qualify(pluginId, FurionSandboxPermissions.ManagePlugins));
     }
 
     /// <summary>

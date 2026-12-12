@@ -7,7 +7,6 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Sandbox.Models;
 using Furion.Web.Authentication;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Reflection;
 
@@ -25,7 +24,6 @@ namespace Furion.Sandbox.Controllers;
 /// <param name="options">大脑配置，取统一路由前缀</param>
 [FurionController]
 [Route("frontend")]
-[Authorize(Policy = FurionDefaults.FurionPolicyName)]
 [FurionPermission(FurionSandboxPermissions.ViewPlugins, "View plugins")]
 public sealed class FrontendController(IFurionPluginQuery pluginQuery, FurionOptions options)
 {

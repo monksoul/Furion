@@ -20,13 +20,13 @@ public sealed class FurionPluginCodeCompositionTests
     [Test]
     public async Task PermissionAndErrorCode_ShareSameComposition()
     {
-        var permission = FurionPluginNamespaces.Prefix("acme-orders", "orders.read");
-        var errorCode = FurionPluginNamespaces.Prefix("acme-orders", "orders.read");
+        var permission = FurionPluginCodeQualifier.Qualify("acme-orders", "orders.read");
+        var errorCode = FurionPluginCodeQualifier.Qualify("acme-orders", "orders.read");
 
         await Assert.That(permission).IsEqualTo("acme-orders.orders.read");
         await Assert.That(errorCode).IsEqualTo(permission);
-        await Assert.That(FurionPluginNamespaces.Prefix("acme-orders", "acme-orders.orders.read")).IsEqualTo(permission);
-        await Assert.That(FurionPluginNamespaces.Prefix(null, "host.read")).IsEqualTo("host.read");
+        await Assert.That(FurionPluginCodeQualifier.Qualify("acme-orders", "acme-orders.orders.read")).IsEqualTo(permission);
+        await Assert.That(FurionPluginCodeQualifier.Qualify(null, "host.read")).IsEqualTo("host.read");
     }
 
     /// <summary>
@@ -39,8 +39,8 @@ public sealed class FurionPluginCodeCompositionTests
     [Arguments("acme--orders")]
     public async Task Qualify_RejectsInvalidPluginId(string pluginId)
     {
-        await Assert.That(() => FurionPluginNamespaces.Prefix(pluginId, "orders.read")).ThrowsExactly<ArgumentException>();
-        await Assert.That(() => FurionPluginNamespaces.Prefix(pluginId, "entry_missing")).ThrowsExactly<ArgumentException>();
+        await Assert.That(() => FurionPluginCodeQualifier.Qualify(pluginId, "orders.read")).ThrowsExactly<ArgumentException>();
+        await Assert.That(() => FurionPluginCodeQualifier.Qualify(pluginId, "entry_missing")).ThrowsExactly<ArgumentException>();
     }
 
     /// <summary>
@@ -49,7 +49,7 @@ public sealed class FurionPluginCodeCompositionTests
     [Test]
     public async Task Qualify_RejectsBlankCode()
     {
-        await Assert.That(() => FurionPluginNamespaces.Prefix("acme-orders", " ")).ThrowsExactly<ArgumentException>();
-        await Assert.That(() => FurionPluginNamespaces.Prefix("acme-orders", " ")).ThrowsExactly<ArgumentException>();
+        await Assert.That(() => FurionPluginCodeQualifier.Qualify("acme-orders", " ")).ThrowsExactly<ArgumentException>();
+        await Assert.That(() => FurionPluginCodeQualifier.Qualify("acme-orders", " ")).ThrowsExactly<ArgumentException>();
     }
 }

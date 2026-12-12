@@ -174,6 +174,6 @@ internal sealed class FurionPageApplicationModelProvider : IPageApplicationModel
     private static string? ResolvePermission(IReadOnlyList<object> attributes, string pluginId)
     {
         var permission = attributes.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
-        return string.IsNullOrWhiteSpace(permission) ? null : FurionPluginNamespaces.Prefix(pluginId, permission);
+        return string.IsNullOrWhiteSpace(permission) ? null : FurionPluginCodeQualifier.Qualify(pluginId, permission);
     }
 }

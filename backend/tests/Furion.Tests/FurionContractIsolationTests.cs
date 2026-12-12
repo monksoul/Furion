@@ -27,7 +27,7 @@ public sealed class FurionContractIsolationTests
     [Test]
     public async Task PublicContractAssemblies_DoNotFriendFirstPartyPlugins()
     {
-        var friends = GetInternalsVisibleTo(typeof(FurionPluginNamespaces).Assembly);
+        var friends = GetInternalsVisibleTo(typeof(FurionPluginCodeQualifier).Assembly);
 
         foreach (var plugin in s_firstPartyPlugins)
         {

@@ -124,14 +124,14 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
     /// </summary>
     /// <remarks>
     /// 归属无法解析、已安装记录缺失、备份清单读不出来时保留。
-    /// 备份版本与已安装版本不一致时保留，一致时按已完成升级的残留清理。
-    /// 备份清单缺失时按删除残留继续清理。
+    /// 安装目录缺失时保留备份。
+    /// 备份清单缺失按删除残留清理，版本不一致时保留，一致时按已完成升级的残留清理。
     /// </remarks>
     /// <param name="directory">备份目录</param>
     /// <param name="owner">备份归属插件标识，无法解析时为空</param>
     /// <param name="installedVersions">已安装记录里的插件版本</param>
     /// <returns>需要保留返回真</returns>
-    private static bool ShouldPreserveCrashWindowBackup(string directory, string? owner, IReadOnlyDictionary<string, string> installedVersions)
+    private bool ShouldPreserveCrashWindowBackup(string directory, string? owner, IReadOnlyDictionary<string, string> installedVersions)
     {
         if (owner is null || !installedVersions.TryGetValue(owner, out var installedVersion))
         {
@@ -142,6 +142,11 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
         if (!File.Exists(manifestPath))
         {
             return false;
+        }
+
+        if (!File.Exists(Path.Combine(_root, owner, FurionDefaults.ManifestFileName)))
+        {
+            return true;
         }
 
         try
@@ -505,6 +510,57 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
     }
 
     /// <inheritdoc />
+    public bool TryRestoreLatestBackup(string pluginId, string? expectedVersion = null)
+    {
+        if (!FurionPluginIds.IsValid(pluginId) || !Directory.Exists(_backupRoot))
+        {
+            return false;
+        }
+
+        try
+        {
+            var prefix = pluginId + ".";
+            var candidate = Directory.EnumerateDirectories(_backupRoot, prefix + "*", SearchOption.TopDirectoryOnly)
+                .Where(directory => File.Exists(Path.Combine(directory, FurionDefaults.ManifestFileName)))
+                .Where(directory => expectedVersion is null || MatchesBackupVersion(directory, expectedVersion))
+                .OrderByDescending(Directory.GetLastWriteTimeUtc)
+                .FirstOrDefault();
+            if (candidate is null)
+            {
+                return false;
+            }
+
+            var target = GetInstallPath(pluginId);
+            DeleteDirectoryWithRetries(target);
+            Directory.Move(candidate, target);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 备份清单版本一致性
+    /// </summary>
+    /// <param name="directory">备份目录</param>
+    /// <param name="expectedVersion">期望版本</param>
+    /// <returns>一致返回真，清单读不出来时返回假</returns>
+    private static bool MatchesBackupVersion(string directory, string expectedVersion)
+    {
+        try
+        {
+            var manifestPath = Path.Combine(directory, FurionDefaults.ManifestFileName);
+            return string.Equals(FurionPluginManifestParser.Parse(File.ReadAllText(manifestPath)).Version, expectedVersion, StringComparison.Ordinal);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FurionPluginPackageException)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
     public void RestoreBackup(string pluginId, string? backupId)
     {
         if (backupId is null)
@@ -512,7 +568,7 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
             return;
         }
 
-        var backupPath = Path.Combine(_backupRoot, backupId);
+        var backupPath = GetBackupPath(backupId);
         if (!Directory.Exists(backupPath))
         {
             return;
@@ -531,7 +587,7 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
             return;
         }
 
-        DeleteDirectoryWithRetries(Path.Combine(_backupRoot, backupId));
+        DeleteDirectoryWithRetries(GetBackupPath(backupId));
         TryDeleteEmptyBackupRoot();
     }
 

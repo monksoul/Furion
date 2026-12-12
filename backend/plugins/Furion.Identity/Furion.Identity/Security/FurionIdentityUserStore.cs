@@ -5,6 +5,7 @@
 using Furion.Identity.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System.Globalization;
 
 namespace Furion.Identity.Security;
@@ -259,8 +260,9 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
 
     /// <inheritdoc />
     /// <remarks>
-    /// 停用同一租户范围最后一个启用用户时返回失败结果。
-    /// 错误码为 <c>user.last_enabled_guard</c>。
+    /// 停用租户最后一个启用用户时返回 <c>user.last_enabled_guard</c>。
+    /// 更新资料时不写口令散列与失败计数。
+    /// 并发冲突返回 <c>user.concurrent_update</c> 或 <c>user.store_write_failed</c>。
     /// </remarks>
     /// <exception cref="ArgumentNullException">用户为空时抛出</exception>
     public async Task<IdentityResult> UpdateAsync(FurionIdentityUser user, CancellationToken cancellationToken)
@@ -268,6 +270,21 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
         ArgumentNullException.ThrowIfNull(user);
         EnsureNormalizedUsername(user);
         var entry = _db.Entry(user);
+        if (entry.State is EntityState.Detached)
+        {
+            var stored = await _db.Users.AsNoTracking()
+                .FirstOrDefaultAsync(candidate => candidate.Id == user.Id, cancellationToken)
+                .ConfigureAwait(false);
+            if (stored is null)
+            {
+                return ConcurrentUpdateFailure();
+            }
+
+            _db.Users.Attach(user);
+            entry = _db.Entry(user);
+            entry.OriginalValues.SetValues(stored);
+        }
+
         var originallyEnabled = entry.OriginalValues[nameof(FurionIdentityUser.IsEnabled)] is bool value ? value : user.IsEnabled;
         if (originallyEnabled && !user.IsEnabled)
         {
@@ -293,9 +310,185 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
             return IdentityResult.Success;
         }
 
-        _db.Users.Update(user);
-        return await SaveAsync(cancellationToken).ConfigureAwait(false);
+        var originalTokenVersion = entry.Property(candidate => candidate.TokenVersion).OriginalValue;
+        var profileChanges = ChangedProfileColumns(entry, user);
+        var credentialChanges = ChangedCredentialColumns(entry, user);
+        if (profileChanges.Count == 0 && credentialChanges.Count == 0)
+        {
+            return IdentityResult.Success;
+        }
+
+        var ownsTransaction = _db.Database.CurrentTransaction is null;
+        await using var transaction = ownsTransaction ? await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false) : null;
+        try
+        {
+            foreach (var column in profileChanges)
+            {
+                if (await UpdateProfileColumnAsync(column, user, originalTokenVersion, cancellationToken).ConfigureAwait(false) == 0)
+                {
+                    if (ownsTransaction)
+                    {
+                        await transaction!.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    return ConcurrentUpdateFailure();
+                }
+
+                entry.Property(column).OriginalValue = entry.Property(column).CurrentValue;
+            }
+
+            if (credentialChanges.Count > 0)
+            {
+                foreach (var column in credentialChanges)
+                {
+                    entry.Property(column).IsModified = true;
+                }
+
+                var saved = await SaveAsync(cancellationToken).ConfigureAwait(false);
+                if (!saved.Succeeded)
+                {
+                    if (ownsTransaction)
+                    {
+                        await transaction!.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                    }
+
+                    return saved;
+                }
+            }
+
+            if (ownsTransaction)
+            {
+                await transaction!.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return IdentityResult.Success;
+        }
+        catch (DbUpdateException)
+        {
+            if (ownsTransaction)
+            {
+                await transaction!.RollbackAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            return StoreWriteFailure();
+        }
     }
+
+    /// <summary>
+    /// 变化的资料列
+    /// </summary>
+    /// <param name="entry">用户实体跟踪项</param>
+    /// <param name="user">用户实体</param>
+    /// <returns>变化的资料列名</returns>
+    private static List<string> ChangedProfileColumns(EntityEntry<FurionIdentityUser> entry, FurionIdentityUser user)
+    {
+        var columns = new List<string>(5);
+        if (!string.Equals(user.Username, (string?)entry.OriginalValues[nameof(FurionIdentityUser.Username)], StringComparison.Ordinal))
+        {
+            columns.Add(nameof(FurionIdentityUser.Username));
+        }
+
+        if (!string.Equals(user.NormalizedUsername, (string?)entry.OriginalValues[nameof(FurionIdentityUser.NormalizedUsername)], StringComparison.Ordinal))
+        {
+            columns.Add(nameof(FurionIdentityUser.NormalizedUsername));
+        }
+
+        if (!string.Equals(user.DisplayName, (string?)entry.OriginalValues[nameof(FurionIdentityUser.DisplayName)], StringComparison.Ordinal))
+        {
+            columns.Add(nameof(FurionIdentityUser.DisplayName));
+        }
+
+        if (!string.Equals(user.Email, (string?)entry.OriginalValues[nameof(FurionIdentityUser.Email)], StringComparison.Ordinal))
+        {
+            columns.Add(nameof(FurionIdentityUser.Email));
+        }
+
+        if (user.IsEnabled != entry.Property(candidate => candidate.IsEnabled).OriginalValue)
+        {
+            columns.Add(nameof(FurionIdentityUser.IsEnabled));
+        }
+
+        return columns;
+    }
+
+    /// <summary>
+    /// 变化的凭据列
+    /// </summary>
+    /// <param name="entry">用户实体跟踪项</param>
+    /// <param name="user">用户实体</param>
+    /// <returns>变化的凭据列名</returns>
+    private static List<string> ChangedCredentialColumns(EntityEntry<FurionIdentityUser> entry, FurionIdentityUser user)
+    {
+        var columns = new List<string>(4);
+        if (!string.Equals(user.PasswordHash, entry.Property(candidate => candidate.PasswordHash).OriginalValue, StringComparison.Ordinal))
+        {
+            columns.Add(nameof(FurionIdentityUser.PasswordHash));
+        }
+
+        if (user.MustChangePassword != entry.Property(candidate => candidate.MustChangePassword).OriginalValue)
+        {
+            columns.Add(nameof(FurionIdentityUser.MustChangePassword));
+        }
+
+        if (user.LockoutEnd != entry.Property(candidate => candidate.LockoutEnd).OriginalValue)
+        {
+            columns.Add(nameof(FurionIdentityUser.LockoutEnd));
+        }
+
+        if (user.AccessFailedCount != entry.Property(candidate => candidate.AccessFailedCount).OriginalValue)
+        {
+            columns.Add(nameof(FurionIdentityUser.AccessFailedCount));
+        }
+
+        return columns;
+    }
+
+    /// <summary>
+    /// 单个资料列更新
+    /// </summary>
+    /// <remarks>
+    /// 令牌版本不一致时不写入。
+    /// </remarks>
+    /// <param name="column">资料列名</param>
+    /// <param name="user">用户实体</param>
+    /// <param name="originalTokenVersion">加载时的令牌版本</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>写入行数</returns>
+    /// <exception cref="ArgumentOutOfRangeException">列名不是可写资料列时抛出</exception>
+    private Task<int> UpdateProfileColumnAsync(string column, FurionIdentityUser user, int originalTokenVersion, CancellationToken cancellationToken)
+    {
+        var guarded = _db.Users
+            .Where(candidate => candidate.Id == user.Id && candidate.TokenVersion == originalTokenVersion);
+        return column switch
+        {
+            nameof(FurionIdentityUser.Username) => guarded.ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.Username, user.Username), cancellationToken),
+            nameof(FurionIdentityUser.NormalizedUsername) => guarded.ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.NormalizedUsername, user.NormalizedUsername), cancellationToken),
+            nameof(FurionIdentityUser.DisplayName) => guarded.ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.DisplayName, user.DisplayName), cancellationToken),
+            nameof(FurionIdentityUser.Email) => guarded.ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.Email, user.Email), cancellationToken),
+            nameof(FurionIdentityUser.IsEnabled) => guarded.ExecuteUpdateAsync(setters => setters.SetProperty(candidate => candidate.IsEnabled, user.IsEnabled), cancellationToken),
+            _ => throw new ArgumentOutOfRangeException(nameof(column), column, "The user column is not a profile column.")
+        };
+    }
+
+    /// <summary>
+    /// 并发更新失败结果
+    /// </summary>
+    /// <returns>失败结果</returns>
+    private static IdentityResult ConcurrentUpdateFailure() => IdentityResult.Failed(new IdentityError
+    {
+        Code = "user.concurrent_update",
+        Description = "The user was changed by another operation; reload it and retry."
+    });
+
+    /// <summary>
+    /// 存储写入失败结果
+    /// </summary>
+    /// <returns>失败结果</returns>
+    private static IdentityResult StoreWriteFailure() => IdentityResult.Failed(new IdentityError
+    {
+        Code = "user.store_write_failed",
+        Description = "The user could not be saved because of a storage conflict; retry the action."
+    });
 
     /// <summary>
     /// 按用户名刷新规范化列

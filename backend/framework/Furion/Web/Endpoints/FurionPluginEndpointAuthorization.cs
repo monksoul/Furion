@@ -72,7 +72,7 @@ internal static class FurionPluginEndpointAuthorization
     private static string? ResolvePermission(IList<object> metadata, string pluginId)
     {
         var permission = metadata.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
-        return string.IsNullOrWhiteSpace(permission) ? null : FurionPluginNamespaces.Prefix(pluginId, permission);
+        return string.IsNullOrWhiteSpace(permission) ? null : FurionPluginCodeQualifier.Qualify(pluginId, permission);
     }
 
     /// <summary>

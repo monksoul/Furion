@@ -223,10 +223,10 @@ public sealed class RedirectController : Controller
     }
 
     /// <summary>
-    /// 验证未声明边界的 Cookie 保持原样
+    /// 验证未声明边界的 Cookie 路径收进插件作用域
     /// </summary>
     [Test]
-    public async Task Cookie_WithoutBoundaryMarker_IsLeftUnchanged()
+    public async Task Cookie_WithoutBoundaryMarker_IsScopedToPlugin()
     {
         var context = CreateCookieContext("theme=dark; Path=/; Domain=example.com");
         var metadata = new FurionPluginEndpointMetadata("demo", PrefixBody: "furion/demo");
@@ -234,7 +234,7 @@ public sealed class RedirectController : Controller
         FurionPluginScopedLocationMiddleware.RewriteCookies(context, metadata);
 
         var cookie = context.Response.Headers.SetCookie.ToString();
-        await Assert.That(cookie).IsEqualTo("theme=dark; Path=/; Domain=example.com");
+        await Assert.That(cookie).IsEqualTo("theme=dark;Path=/furion/demo; Domain=example.com");
     }
 
     /// <summary>

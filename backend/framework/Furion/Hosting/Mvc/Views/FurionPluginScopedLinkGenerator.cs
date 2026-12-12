@@ -124,7 +124,7 @@ internal sealed class FurionPluginScopedLinkGenerator : LinkGenerator
 
         qualified = new RouteValuesAddress
         {
-            RouteName = FurionPluginNamespaces.Prefix(pluginId, routeName),
+            RouteName = FurionPluginCodeQualifier.Qualify(pluginId, routeName),
             ExplicitValues = named.ExplicitValues,
             AmbientValues = ambientValues ?? named.AmbientValues
         };

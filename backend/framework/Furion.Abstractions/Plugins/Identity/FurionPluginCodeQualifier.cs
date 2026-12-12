@@ -5,17 +5,17 @@
 namespace Furion.Plugins.Identity;
 
 /// <summary>
-/// 为业务短码拼接插件命名空间前缀
+/// 权限码与错误码的插件限定入口
 /// </summary>
 /// <remarks>
 /// 短码指不带插件前缀的业务编码。
-/// 插件异常与权限只写短码，大脑按归属插件标识补前缀。
-/// 短码已带插件前缀时不重复拼接。
+/// 插件异常与权限只写短码，大脑按归属插件标识限定完整码。
+/// 短码已带插件前缀时不重复限定。
 /// </remarks>
-public static class FurionPluginNamespaces
+public static class FurionPluginCodeQualifier
 {
     /// <summary>
-    /// 按归属插件标识拼接完整码
+    /// 完整码的插件限定
     /// </summary>
     /// <remarks>
     /// 归属插件标识为空或空白时直接返回原文。
@@ -26,7 +26,7 @@ public static class FurionPluginNamespaces
     /// <returns>完整码</returns>
     /// <exception cref="ArgumentNullException">短码为 null 时抛出</exception>
     /// <exception cref="ArgumentException">短码为空或只含空白，或插件标识不合法时抛出</exception>
-    public static string Prefix(string? pluginId, string code)
+    public static string Qualify(string? pluginId, string code)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         if (string.IsNullOrWhiteSpace(pluginId))

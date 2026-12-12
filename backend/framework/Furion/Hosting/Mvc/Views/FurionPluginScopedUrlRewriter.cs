@@ -78,7 +78,7 @@ internal sealed class FurionPluginScopedUrlRewriter : IUrlHelper
         var pluginId = CurrentPluginId();
         if (routeContext.RouteName is { Length: > 0 } routeName && pluginId is { Length: > 0 })
         {
-            routeContext.RouteName = FurionPluginNamespaces.Prefix(pluginId, routeName);
+            routeContext.RouteName = FurionPluginCodeQualifier.Qualify(pluginId, routeName);
             var scopedUrl = _inner.RouteUrl(routeContext);
             if (scopedUrl is not null)
             {
@@ -139,7 +139,7 @@ internal sealed class FurionPluginScopedUrlRewriter : IUrlHelper
         var pluginId = CurrentPluginId();
         if (routeName is { Length: > 0 } && pluginId is { Length: > 0 })
         {
-            var scopedLink = _inner.Link(FurionPluginNamespaces.Prefix(pluginId, routeName), values);
+            var scopedLink = _inner.Link(FurionPluginCodeQualifier.Qualify(pluginId, routeName), values);
             return scopedLink ?? _inner.Link(routeName, values);
         }
 

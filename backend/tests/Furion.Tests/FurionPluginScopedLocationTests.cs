@@ -165,10 +165,10 @@ public sealed class FurionPluginScopedLocationTests
     }
 
     /// <summary>
-    /// 验证未声明边界的插件 Cookie 保持原样
+    /// 验证未声明边界的插件 Cookie 根路径收进插件作用域
     /// </summary>
     [Test]
-    public async Task Cookies_PluginEndpoint_WithoutBoundaryMarker_KeepOriginalCookie()
+    public async Task Cookies_PluginEndpoint_RootPath_IsScopedToPluginPrefix()
     {
         var context = CreateContext();
         context.Request.PathBase = "/app";
@@ -176,7 +176,63 @@ public sealed class FurionPluginScopedLocationTests
 
         FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreatePluginMetadata());
 
-        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("session=abc; Path=/; HttpOnly");
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("session=abc;Path=/app/furion/acs-orders; HttpOnly");
+    }
+
+    /// <summary>
+    /// 验证未声明边界的插件 Cookie 本地绝对路径收进插件作用域
+    /// </summary>
+    [Test]
+    public async Task Cookies_PluginEndpoint_AbsoluteLocalPath_IsScopedToPluginPrefix()
+    {
+        var context = CreateContext();
+        context.Response.Headers.SetCookie = "theme=dark; Path=/account; HttpOnly";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreatePluginMetadata());
+
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("theme=dark;Path=/furion/acs-orders/account; HttpOnly");
+    }
+
+    /// <summary>
+    /// 验证已经落在插件作用域内的 Cookie 路径不重复前置
+    /// </summary>
+    [Test]
+    public async Task Cookies_PluginEndpoint_AlreadyScopedPath_IsIdempotent()
+    {
+        var context = CreateContext();
+        context.Response.Headers.SetCookie = "session=abc; Path=/furion/acs-orders/account";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreatePluginMetadata());
+
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("session=abc; Path=/furion/acs-orders/account");
+    }
+
+    /// <summary>
+    /// 验证 <c>__Host-</c> 前缀 Cookie 的根路径保持原样
+    /// </summary>
+    [Test]
+    public async Task Cookies_PluginEndpoint_HostPrefixedCookie_IsNotRewritten()
+    {
+        var context = CreateContext();
+        context.Response.Headers.SetCookie = "__Host-session=abc; Path=/; Secure";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreatePluginMetadata());
+
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("__Host-session=abc; Path=/; Secure");
+    }
+
+    /// <summary>
+    /// 验证管理槽 Cookie 根路径收进统一路由前缀
+    /// </summary>
+    [Test]
+    public async Task Cookies_AdminMount_RootPath_IsScopedToRoutePrefix()
+    {
+        var context = CreateContext();
+        context.Response.Headers.SetCookie = "sandbox=abc; Path=/";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, CreateMetadata(FurionPluginMountSlot.Admin));
+
+        await Assert.That(context.Response.Headers.SetCookie.ToString()).IsEqualTo("sandbox=abc;Path=/furion");
     }
 
     /// <summary>

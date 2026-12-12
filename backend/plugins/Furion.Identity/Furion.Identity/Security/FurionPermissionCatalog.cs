@@ -187,7 +187,7 @@ internal static class FurionPermissionCatalog
     /// <param name="entries">完整权限标识到目录条目的映射</param>
     private static void Add(string pluginId, string shortCode, string? displayName, string? description, Dictionary<string, Entry> entries)
     {
-        var full = FurionPluginNamespaces.Prefix(pluginId, shortCode);
+        var full = FurionPluginCodeQualifier.Qualify(pluginId, shortCode);
         if (entries.TryGetValue(full, out var existing))
         {
             existing.DisplayName ??= displayName;

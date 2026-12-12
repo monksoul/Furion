@@ -21,11 +21,11 @@ public sealed class FurionPermissionQualificationTests
     [Test]
     public async Task ThirdPartyPlugin_CanQualifyPermissionCode()
     {
-        await Assert.That(FurionPluginNamespaces.Prefix("acme-orders", "orders.read")).IsEqualTo("acme-orders.orders.read");
-        await Assert.That(FurionPluginNamespaces.Prefix("acme-orders", "acme-orders.orders.read")).IsEqualTo("acme-orders.orders.read");
-        await Assert.That(FurionPluginNamespaces.Prefix("acme-orders", "entry_missing")).IsEqualTo("acme-orders.entry_missing");
-        await Assert.That(FurionPluginNamespaces.Prefix(null, "host.read")).IsEqualTo("host.read");
-        await Assert.That(() => FurionPluginNamespaces.Prefix("acme-orders", " ")).ThrowsExactly<ArgumentException>();
+        await Assert.That(FurionPluginCodeQualifier.Qualify("acme-orders", "orders.read")).IsEqualTo("acme-orders.orders.read");
+        await Assert.That(FurionPluginCodeQualifier.Qualify("acme-orders", "acme-orders.orders.read")).IsEqualTo("acme-orders.orders.read");
+        await Assert.That(FurionPluginCodeQualifier.Qualify("acme-orders", "entry_missing")).IsEqualTo("acme-orders.entry_missing");
+        await Assert.That(FurionPluginCodeQualifier.Qualify(null, "host.read")).IsEqualTo("host.read");
+        await Assert.That(() => FurionPluginCodeQualifier.Qualify("acme-orders", " ")).ThrowsExactly<ArgumentException>();
     }
 }
 

@@ -13,7 +13,7 @@ namespace Furion.Diagnostics;
 /// <remarks>
 /// 完整错误码由归属插件标识与业务短码拼成。
 /// 框架自身异常保留短码，插件自定义异常按传入的归属拼码。
-/// 拼接规则与权限码共用 <see cref="FurionPluginNamespaces.Prefix"/>。
+/// 拼接规则与权限码共用 <see cref="FurionPluginCodeQualifier.Qualify"/>。
 /// </remarks>
 internal static class FurionErrorCodes
 {
@@ -59,7 +59,7 @@ internal static class FurionErrorCodes
     {
         if (FurionPluginIds.IsValid(pluginId))
         {
-            return FurionPluginNamespaces.Prefix(pluginId, code);
+            return FurionPluginCodeQualifier.Qualify(pluginId, code);
         }
 
         logger?.LogWarning("The {Source} plugin id {PluginId} is not a valid plugin id; the error code {Code} is reported without a plugin prefix.", source, pluginId, code);

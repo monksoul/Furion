@@ -71,11 +71,11 @@ internal sealed class FurionHubPermissionCache(string pluginId)
         var methodPermission = PermissionOf(method);
         if (!string.IsNullOrWhiteSpace(methodPermission))
         {
-            return FurionPluginNamespaces.Prefix(pluginId, methodPermission);
+            return FurionPluginCodeQualifier.Qualify(pluginId, methodPermission);
         }
 
         var hubPermission = PermissionOf(hubType);
-        return string.IsNullOrWhiteSpace(hubPermission) ? null : FurionPluginNamespaces.Prefix(pluginId, hubPermission);
+        return string.IsNullOrWhiteSpace(hubPermission) ? null : FurionPluginCodeQualifier.Qualify(pluginId, hubPermission);
     }
 
     /// <summary>

@@ -54,6 +54,19 @@ internal interface IFurionPluginStorage
     void RestoreBackup(string pluginId, string? backupId);
 
     /// <summary>
+    /// 最近一次升级备份恢复
+    /// </summary>
+    /// <remarks>
+    /// 安装目录缺失时调用，用备份恢复。
+    /// 只恢复清单版本与期望版本一致的备份。
+    /// 没有可用备份或备份不可移动时返回假。
+    /// </remarks>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="expectedVersion">期望的备份清单版本，默认空时不校验版本</param>
+    /// <returns>恢复成功返回真，没有可用备份或备份不可移动时返回假</returns>
+    bool TryRestoreLatestBackup(string pluginId, string? expectedVersion = null) => false;
+
+    /// <summary>
     /// 丢弃备份目录
     /// </summary>
     /// <remarks>

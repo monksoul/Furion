@@ -1600,8 +1600,8 @@ Furion.Modules.FurionModuleOptions.LogOrder.get -> bool
 Furion.Modules.FurionModuleOptions.LogOrder.set -> void
 Furion.FurionRequestSecurityOptions.SignatureReplayWindow.get -> System.TimeSpan
 Furion.FurionRequestSecurityOptions.SignatureReplayWindow.set -> void
-Furion.Plugins.Identity.FurionPluginNamespaces
-static Furion.Plugins.Identity.FurionPluginNamespaces.Prefix(string? pluginId, string! code) -> string!
+Furion.Plugins.Identity.FurionPluginCodeQualifier
+static Furion.Plugins.Identity.FurionPluginCodeQualifier.Qualify(string? pluginId, string! code) -> string!
 Furion.FurionRequestSecurityOptions.SignatureNonceCapacity.get -> int
 Furion.FurionRequestSecurityOptions.SignatureNonceCapacity.set -> void
 Furion.FurionRequestSecurityOptions.SignatureNoncePartitionCapacity.get -> int
