@@ -176,7 +176,7 @@ public sealed class StressTestHarnessResult
             new KeyValuePair<string, IEnumerable<string>>("P95 RT (ms)", [$"{Percentile95ResponseTime:N2}"]),
             new KeyValuePair<string, IEnumerable<string>>("P99 RT (ms)", [$"{Percentile99ResponseTime:N2}"]),
             new KeyValuePair<string, IEnumerable<string>>("P99.99 RT (ms)", [$"{Percentile9999ResponseTime:N2}"])
-        ], "Stress Test Harness Result")!;
+        ], "Stress Test Harness Result", colorTextEnabled: HttpRemoteOptions._logColorEnabled)!;
 
     /// <summary>
     ///     计算每秒查询率 (QPS)

@@ -249,7 +249,7 @@ public sealed class ProfilerDelegatingHandler(
         // 打印日志
         Log(logger, remoteOptions, StringUtility.FormatKeyValuesSummary(
             cookies.GroupBy(u => u.Name).ToDictionary(g => g.Key, g => g.Select(c => c.Value).AsEnumerable()),
-            "Cookie Container"), httpRemoteAnalyzer);
+            "Cookie Container", colorTextEnabled: HttpRemoteOptions._logColorEnabled), httpRemoteAnalyzer);
     }
 
     /// <summary>

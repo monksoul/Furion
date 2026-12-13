@@ -39,11 +39,12 @@ public static class StringUtility
     /// <param name="keyValues">键值集合</param>
     /// <param name="summary">摘要</param>
     /// <param name="skipEmptyValues">是否跳过值为空的项，默认值为：<c>false</c></param>
+    /// <param name="colorTextEnabled">是否启用带颜色文本，默认值为：<c>true</c></param>
     /// <returns>
     ///     <see cref="string" />
     /// </returns>
     public static string? FormatKeyValuesSummary(IEnumerable<KeyValuePair<string, IEnumerable<string>>> keyValues,
-        string? summary = null, bool skipEmptyValues = false)
+        string? summary = null, bool skipEmptyValues = false, bool colorTextEnabled = true)
     {
         // 空检查
         ArgumentNullException.ThrowIfNull(keyValues);
@@ -135,8 +136,9 @@ public static class StringUtility
 
         // 获取字符串
         var formatString = stringBuilder.ToString();
+        var summaryText = colorTextEnabled ? $"\e[36m\e[1m{summary}:\e[0m" : summary;
 
-        return hasSummary ? $"\e[36m\e[1m{summary}:\e[0m {Environment.NewLine}{formatString}" : formatString;
+        return hasSummary ? $"{summaryText} {Environment.NewLine}{formatString}" : formatString;
     }
 
     /// <summary>

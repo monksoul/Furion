@@ -164,7 +164,9 @@ public sealed class HttpDeclarativeBuilder
         var httpRequestBuilder = HttpRequestBuilder
             .Create(httpMethodAttribute.HttpMethod, httpMethodAttribute.RequestUri).WithProperty(
                 Constants.DECLARATIVE_METHOD_KEY,
-                $"\e[36m\e[3m{methodFriendlyString} | {declaringTypeFriendlyString}{(InterfaceType != declaringType ? $" | {InterfaceType.ToFriendlyString()}" : string.Empty)}\e[0m");
+                Helpers.GetColorText(
+                    $"{methodFriendlyString} | {declaringTypeFriendlyString}{(InterfaceType != declaringType ? $" | {InterfaceType.ToFriendlyString()}" : string.Empty)}",
+                    "cyan", italic: true));
 
         // 初始化 HttpDeclarativeParsingContext 实例
         var httpDeclarativeExtractorContext = new HttpDeclarativeParsingContext(Method, Args,

@@ -190,7 +190,7 @@ public sealed partial class FileTransferProgress
                     ? $"{EstimatedTimeRemaining.TotalSeconds:F2}"
                     : "Unknown"
             ])
-        ], "Transfer Progress")!;
+        ], "Transfer Progress", colorTextEnabled: HttpRemoteOptions._logColorEnabled)!;
 
     /// <inheritdoc cref="ToString" />
     public Task<string> ToStringAsync() => Task.FromResult(ToString());

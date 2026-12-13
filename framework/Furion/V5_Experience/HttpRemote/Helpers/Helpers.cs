@@ -656,6 +656,79 @@ internal static partial class Helpers
     }
 
     /// <summary>
+    ///     获取带颜色的文本
+    /// </summary>
+    /// <param name="text">文本</param>
+    /// <param name="color">颜色。可选值：blue、green、yellow、red、cyan 和 gray；其他值默认为灰色。默认值为：gray</param>
+    /// <param name="bold">是否加粗显示</param>
+    /// <param name="italic">是否斜体显示</param>
+    /// <returns>
+    ///     <see cref="string" />
+    /// </returns>
+    internal static string GetColorText(string? text, string? color = "gray", bool bold = false, bool italic = false)
+    {
+        // 检查是否启用日志输出的颜色文本
+        if (!HttpRemoteOptions._logColorEnabled)
+        {
+            return text!;
+        }
+
+        // 空检查 
+        if (string.IsNullOrEmpty(text))
+        {
+            return text!;
+        }
+
+        // 初始化 StringBuilder 实例
+        var stringBuilder = new StringBuilder();
+
+        switch (color)
+        {
+            case "blue":
+                stringBuilder.Append("\e[34m");
+                break;
+            case "green":
+                stringBuilder.Append("\e[32m");
+                break;
+            case "yellow":
+                stringBuilder.Append("\e[33m");
+                break;
+            case "red":
+                stringBuilder.Append("\e[31m");
+                break;
+            case "cyan":
+                stringBuilder.Append("\e[36m");
+                break;
+            default:
+                stringBuilder.Append("\e[90m");
+                break;
+        }
+
+        // 加粗处理
+        if (bold && !text.StartsWith("\e[1m", StringComparison.Ordinal))
+        {
+            stringBuilder.Append("\e[1m");
+        }
+
+        // 斜体处理
+        if (italic && !text.StartsWith("\e[3m", StringComparison.Ordinal))
+        {
+            stringBuilder.Append("\e[3m");
+        }
+
+        // 追加文本
+        stringBuilder.Append(text);
+
+        // 追加 ASNI 结尾符
+        if (!text.EndsWith("\e[0m", StringComparison.Ordinal))
+        {
+            stringBuilder.Append("\e[0m");
+        }
+
+        return stringBuilder.ToString();
+    }
+
+    /// <summary>
     ///     RFC 2027 编码正则表达式
     /// </summary>
     /// <returns>

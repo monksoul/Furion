@@ -55,11 +55,11 @@ public class MessagePackContentProcessor : HttpContentProcessorBase
             throw new InvalidOperationException("Please ensure the `MessagePack` package is installed.");
         }
 
-        // 查找方法：public static byte[] Serialize<T>(T, MessagePackSerializerOptions?, CancellationToken);
+        // 查找方法：public static byte[] Serialize<T>(T);
         var serializeMethod = messagePackSerializerType.GetMethods(BindingFlags.Public | BindingFlags.Static)
             .SingleOrDefault(u =>
                 u is { Name: "Serialize", IsGenericMethod: true } && u.ReturnType == typeof(byte[]) &&
-                u.GetParameters().Length == 3 && u.GetGenericArguments().Length == 1)!;
+                u.GetParameters().Length == 1 && u.GetGenericArguments().Length == 1)!;
 
         // 返回调用委托
         return CreateSerializerDelegate(serializeMethod);
@@ -109,6 +109,9 @@ public class MessagePackContentProcessor : HttpContentProcessorBase
         // 空检查
         ArgumentNullException.ThrowIfNull(serializeMethod);
 
+        // 获取方法参数数量
+        var parameterCount = serializeMethod.GetParameters().Length;
+
         return obj =>
         {
             // 获取对象类型
@@ -118,8 +121,7 @@ public class MessagePackContentProcessor : HttpContentProcessorBase
             var serializer = _serializerCache.GetOrAdd(objType, type =>
             {
                 // 创建 MessagePack 序列化器委托
-                return o => (byte[])serializeMethod.MakeGenericMethod(type)
-                    .Invoke(null, [o, null, CancellationToken.None])!;
+                return o => (byte[])serializeMethod.MakeGenericMethod(type).Invoke(null, [o])!;
             });
 
             return serializer(obj);

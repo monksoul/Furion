@@ -67,6 +67,20 @@ public sealed class HttpRemoteOptions
         TypeInfoResolver = new DefaultJsonTypeInfoResolver()
     };
 
+#if NET11_0_OR_GREATER
+    /// <summary>
+    ///     是否启用日志输出的颜色文本
+    /// </summary>
+    /// <remarks>默认值为：<c>false</c>。</remarks>
+    internal static volatile bool _logColorEnabled = false;
+#else
+    /// <summary>
+    ///     是否启用日志输出的颜色文本
+    /// </summary>
+    /// <remarks>默认值为：<c>true</c>。</remarks>
+    internal static volatile bool _logColorEnabled = true;
+#endif
+
     /// <summary>
     ///     默认请求内容类型
     /// </summary>
@@ -127,6 +141,16 @@ public sealed class HttpRemoteOptions
     ///     未注册日志服务时的备用日志输出委托
     /// </summary>
     public Action<string?>? FallbackLogger { get; set; } = Console.WriteLine;
+
+    /// <summary>
+    ///     是否启用日志输出的颜色文本
+    /// </summary>
+    /// <remarks>默认值为：<c>true</c>。</remarks>
+    public bool LogColorEnabled
+    {
+        get => _logColorEnabled;
+        set => _logColorEnabled = value;
+    }
 
     /// <summary>
     ///     自定义 HTTP 声明式 <see cref="IHttpDeclarativeExtractor" /> 集合提供器

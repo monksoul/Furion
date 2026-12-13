@@ -191,7 +191,8 @@ public static partial class HttpRemoteExtensions
         string? summary = "Request Headers") =>
         StringUtility.FormatKeyValuesSummary(
             (httpClient?.DefaultRequestHeaders).ConcatIgnoreNull(httpRequestMessage.Headers)
-            .ConcatIgnoreNull(httpRequestMessage.Content?.Headers), summary);
+            .ConcatIgnoreNull(httpRequestMessage.Content?.Headers), summary,
+            colorTextEnabled: HttpRemoteOptions._logColorEnabled);
 
     /// <summary>
     ///     分析 <see cref="HttpResponseMessage" /> 标头
@@ -207,7 +208,7 @@ public static partial class HttpRemoteExtensions
         string? summary = "Response Headers") =>
         StringUtility.FormatKeyValuesSummary(
             httpResponseMessage.Headers.ConcatIgnoreNull(httpResponseMessage.Content.Headers),
-            summary);
+            summary, colorTextEnabled: HttpRemoteOptions._logColorEnabled);
 
     /// <summary>
     ///     分析常规和 <see cref="HttpResponseMessage" /> 标头
@@ -259,14 +260,22 @@ public static partial class HttpRemoteExtensions
         IEnumerable<KeyValuePair<string, IEnumerable<string>>>? curlKeyValues =
             httpRequestMessage.Options.TryGetValue(new HttpRequestOptionsKey<string>(Constants.CURL_COMMAND_KEY),
                 out var curlCommand)
-                ? [new KeyValuePair<string, IEnumerable<string>>("cURL Command", [$"\e[36m\e[3m{curlCommand}\e[0m"])]
+                ?
+                [
+                    new KeyValuePair<string, IEnumerable<string>>("cURL Command",
+                        [Helpers.GetColorText(curlCommand, "cyan", italic: true)])
+                ]
                 : null;
 
         // 获取原始 JSON 命令
         IEnumerable<KeyValuePair<string, IEnumerable<string>>>? jsonKeyValues =
             httpRequestMessage.Options.TryGetValue(new HttpRequestOptionsKey<string>(Constants.JSON_COMMAND_KEY),
                 out var jsonCommand)
-                ? [new KeyValuePair<string, IEnumerable<string>>("JSON Command", [$"\e[36m\e[3m{jsonCommand}\e[0m"])]
+                ?
+                [
+                    new KeyValuePair<string, IEnumerable<string>>("JSON Command",
+                        [Helpers.GetColorText(jsonCommand, "cyan", italic: true)])
+                ]
                 : null;
 
         // 格式化常规条目
@@ -280,7 +289,7 @@ public static partial class HttpRemoteExtensions
                     [
                         httpResponseMessage.GetColoredText(
                             $"{(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}") +
-                        (!fromMemoryCache ? string.Empty : " \e[90m(from memory cache)\e[0m")
+                        (!fromMemoryCache ? string.Empty : $" {Helpers.GetColorText("(from memory cache)")}")
                     ]),
                     new KeyValuePair<string, IEnumerable<string>>("HTTP Version",
                         [httpResponseMessage.Version.ToString()]),
@@ -290,7 +299,7 @@ public static partial class HttpRemoteExtensions
                 }.ConcatIgnoreNull(httpClientKeyValues).ConcatIgnoreNull(declarativeKeyValues)
                 .ConcatIgnoreNull(curlKeyValues).ConcatIgnoreNull(jsonKeyValues)
                 .ConcatIgnoreNull(generalCustomKeyValues),
-            generalSummary, true);
+            generalSummary, true, colorTextEnabled: HttpRemoteOptions._logColorEnabled);
 
         // 格式化响应条目
         var responseEntry = httpResponseMessage.ProfilerHeaders(responseSummary);
@@ -360,10 +369,13 @@ public static partial class HttpRemoteExtensions
                     [
                         new KeyValuePair<string, IEnumerable<string>>(string.Empty,
                         [
-                            $"\e[36m\e[1m[Skipped: content too large ({httpContent.Headers.ContentLength.Value} bytes) > {maxAllowedSize}]\e[0m"
+                            Helpers.GetColorText(
+                                $"[Skipped: content too large ({httpContent.Headers.ContentLength.Value} bytes) > {maxAllowedSize}]",
+                                "cyan", true)
                         ])
                     ],
-                    $"{summary} ({httpContent.GetType().Name}, total: {httpContent.Headers.ContentLength.Value} bytes)");
+                    $"{summary} ({httpContent.GetType().Name}, total: {httpContent.Headers.ContentLength.Value} bytes)",
+                    colorTextEnabled: HttpRemoteOptions._logColorEnabled);
             }
 
             // 处理请求内容是 StreamContent 情况，尝试反射获取内部流
@@ -397,9 +409,10 @@ public static partial class HttpRemoteExtensions
                         [
                             new KeyValuePair<string, IEnumerable<string>>(string.Empty,
                             [
-                                $"\e[36m\e[1m[Skipped: {skipReasonForwardOnly}]\e[0m"
+                                Helpers.GetColorText($"[Skipped: {skipReasonForwardOnly}]", "cyan", true)
                             ])
-                        ], $"{summary} ({httpContent.GetType().Name}, Skipped: forward-only stream)");
+                        ], $"{summary} ({httpContent.GetType().Name}, Skipped: forward-only stream)",
+                        colorTextEnabled: HttpRemoteOptions._logColorEnabled);
                 }
             }
 
@@ -413,9 +426,11 @@ public static partial class HttpRemoteExtensions
                     [
                         new KeyValuePair<string, IEnumerable<string>>(string.Empty,
                         [
-                            "\e[36m\e[1m[Skipped: ResponseHeadersRead mode, content not buffered]\e[0m"
+                            Helpers.GetColorText("[Skipped: ResponseHeadersRead mode, content not buffered]", "cyan",
+                                true)
                         ])
-                    ], $"{summary} ({httpContent.GetType().Name}, Skipped: ResponseHeadersRead)");
+                    ], $"{summary} ({httpContent.GetType().Name}, Skipped: ResponseHeadersRead)",
+                    colorTextEnabled: HttpRemoteOptions._logColorEnabled);
             }
 
             try
@@ -464,8 +479,8 @@ public static partial class HttpRemoteExtensions
 
             // 构建最终用于输出的 boundary 字符串
             var boundaryOutput = string.IsNullOrEmpty(boundary)
-                ? "\e[36m\e[1m[Warning: Missing boundary in Content-Type]\e[0m"
-                : $"\e[90m{boundary}\e[0m";
+                ? Helpers.GetColorText("[Warning: Missing boundary in Content-Type]", "cyan", true)
+                : Helpers.GetColorText(boundary);
 
             // 初始化 StringBuilder 实例
             var stringBuilder = new StringBuilder();
@@ -532,7 +547,7 @@ public static partial class HttpRemoteExtensions
                 // 空检查
                 if (skipReason is not null)
                 {
-                    stringBuilder.AppendLine($"\e[36m\e[1m[Skipped: {skipReason}]\e[0m");
+                    stringBuilder.AppendLine(Helpers.GetColorText($"[Skipped: {skipReason}]", "cyan", true));
                     totalMultipartSize += part.Headers.ContentLength ?? 0;
 
                     continue;
@@ -553,7 +568,8 @@ public static partial class HttpRemoteExtensions
                     catch
                     {
                         stringBuilder.AppendLine(
-                            "\e[36m\e[1m[Skipped: Unable to determine or reset stream position]\e[0m");
+                            Helpers.GetColorText($"[Skipped: Unable to determine or reset stream position]", "cyan",
+                                true));
                         totalMultipartSize += part.Headers.ContentLength ?? 0;
 
                         continue;
@@ -582,7 +598,8 @@ public static partial class HttpRemoteExtensions
                     catch (Exception ex)
                     {
                         stringBuilder.AppendLine(
-                            $"\e[36m\e[1m[Skipped: Failed to read stream content - {ex.Message}]\e[0m");
+                            Helpers.GetColorText($"[Skipped: Failed to read stream content - {ex.Message}]", "cyan",
+                                true));
                     }
                     finally
                     {
@@ -634,7 +651,8 @@ public static partial class HttpRemoteExtensions
                 }
                 catch
                 {
-                    stringBuilder.AppendLine("\e[36m\e[1m[Skipped: part unreadable or exceeds size limit]\e[0m");
+                    stringBuilder.AppendLine(Helpers.GetColorText("[Skipped: part unreadable or exceeds size limit]",
+                        "cyan", true));
 
                     continue;
                 }
@@ -654,7 +672,7 @@ public static partial class HttpRemoteExtensions
                 catch (Exception ex)
                 {
                     stringBuilder.AppendLine(
-                        $"\e[36m\e[1m[Skipped: Failed to format part content - {ex.Message}]\e[0m");
+                        Helpers.GetColorText($"[Skipped: Failed to format part content - {ex.Message}]", "cyan", true));
                 }
             }
 
@@ -665,8 +683,9 @@ public static partial class HttpRemoteExtensions
             if (isResponse && httpResponseMessage!.StatusCode == HttpStatusCode.NotModified &&
                 totalMultipartSize == 0 && string.IsNullOrWhiteSpace(finalBody))
             {
-                finalBody =
-                    $"\e[36m\e[1m[Empty: {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}, no content returned by server]\e[0m";
+                finalBody = Helpers.GetColorText(
+                    $"[Empty: {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}, no content returned by server]",
+                    "cyan", true);
             }
 
             totalSizeInfo = totalMultipartSize.ToString();
@@ -693,8 +712,9 @@ public static partial class HttpRemoteExtensions
                 if (isResponse && httpResponseMessage!.StatusCode == HttpStatusCode.NotModified && totalRead == 0 &&
                     string.IsNullOrWhiteSpace(body))
                 {
-                    body =
-                        $"\e[36m\e[1m[Empty: {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}, no content returned by server]\e[0m";
+                    body = Helpers.GetColorText(
+                        $"[Empty: {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}, no content returned by server]",
+                        "cyan", true);
                 }
 
                 finalBody = body;
@@ -702,14 +722,15 @@ public static partial class HttpRemoteExtensions
             }
             catch (Exception ex)
             {
-                finalBody = $"\e[36m\e[1m[Skipped: Failed to format content - {ex.Message}]\e[0m";
+                finalBody = Helpers.GetColorText($"[Skipped: Failed to format content - {ex.Message}]", "cyan", true);
                 totalSizeInfo = "0";
             }
         }
 
         return StringUtility.FormatKeyValuesSummary(
             [new KeyValuePair<string, IEnumerable<string>>(string.Empty, [finalBody])],
-            $"{summary} ({httpContent.GetType().Name}, total: {totalSizeInfo} bytes)");
+            $"{summary} ({httpContent.GetType().Name}, total: {totalSizeInfo} bytes)",
+            colorTextEnabled: HttpRemoteOptions._logColorEnabled);
     }
 
     /// <summary>
@@ -776,7 +797,9 @@ public static partial class HttpRemoteExtensions
             if (isTruncated || bytesToShow > maxHexDumpBytes)
             {
                 bodyString +=
-                    $"\e[36m\e[1m... [Binary content, showing first {hexBytesToShow} bytes of {totalRead} total bytes]\e[0m";
+                    Helpers.GetColorText(
+                        $"... [Binary content, showing first {hexBytesToShow} bytes of {totalRead} total bytes]",
+                        "cyan", true);
             }
 
             return bodyString.TrimEnd('\r', '\n');
@@ -823,13 +846,13 @@ public static partial class HttpRemoteExtensions
         }
         else
         {
-            partialContent = $"\e[36m{partialContent}\e[0m";
+            partialContent = Helpers.GetColorText(partialContent, "cyan");
         }
 
         // 如果内容超长被截断，追加省略号提示
         return !isTruncated
             ? partialContent
-            : partialContent + $"\e[36m\e[1m ... [truncated, > {maxBytesLimit} bytes]\e[0m";
+            : partialContent + Helpers.GetColorText($" ... [truncated, > {maxBytesLimit} bytes]", "cyan", true);
     }
 
     /// <summary>
@@ -1027,46 +1050,17 @@ public static partial class HttpRemoteExtensions
         // 空检查
         ArgumentNullException.ThrowIfNull(httpResponseMessage);
 
-        // 初始化 StringBuilder 实例
-        var stringBuilder = new StringBuilder();
-
         // 获取响应状态码
         var statusCode = (int)httpResponseMessage.StatusCode;
 
-        switch (statusCode)
+        return Helpers.GetColorText(text, statusCode switch
         {
-            // 1xx 信息性状态码呈现蓝色
-            case >= 100 and < 200:
-                stringBuilder.Append("\e[34m");
-                break;
-            // 2xx 成功 和 304 未修改呈现绿色
-            case >= 200 and < 300 or 304:
-                stringBuilder.Append("\e[32m");
-                break;
-            // 3xx 重定向呈现黄色
-            case >= 300 and < 400:
-                stringBuilder.Append("\e[33m");
-                break;
-            // 4xx 客户端错误 和 5xx 服务端错误呈现红色
-            case >= 400 and < 600:
-                stringBuilder.Append("\e[31m");
-                break;
-            // 未知或自定义状态码呈现灰色
-            default:
-                stringBuilder.Append("\e[90m");
-                break;
-        }
-
-        // 加粗处理
-        if (bold)
-        {
-            stringBuilder.Append("\e[1m");
-        }
-
-        // 追加完整内容
-        stringBuilder.Append($"{text}\e[0m");
-
-        return stringBuilder.ToString();
+            >= 100 and < 200 => "blue",
+            >= 200 and < 300 or 304 => "green",
+            >= 300 and < 400 => "yellow",
+            >= 400 and < 600 => "red",
+            _ => "gray"
+        }, bold);
     }
 
     /// <summary>
