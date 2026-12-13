@@ -1,18 +1,22 @@
 {
   "name": "furion-sandbox-console",
-  "version": "6.0.0-preview.17",
+  "version": "6.0.0-preview.18",
   "private": true,
   "packageManager": "pnpm@11.22.0",
   "engines": {
     "node": "24.21.0"
   },
   "scripts": {
+    "predev": "pnpm --dir ../plugin-sdk build",
     "dev": "next dev --webpack",
+    "prebuild": "pnpm --dir ../plugin-sdk build",
     "build": "next build --webpack && node scripts/postbuild.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "pretypecheck": "pnpm --dir ../plugin-sdk build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --config eslint.config.mjs src scripts e2e playwright.config.ts --max-warnings=0",
+    "pretest": "pnpm --dir ../plugin-sdk build",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
@@ -24,11 +28,12 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.23",
-    "@astryxdesign/theme-neutral": "0.7.23",
-    "@hookform/resolvers": "7.0.13",
+    "@astryxdesign/core": "0.7.24",
+    "@astryxdesign/theme-neutral": "0.7.24",
+    "@furion/plugin-sdk": "workspace:*",
+    "@hookform/resolvers": "7.0.15",
     "@stylexjs/stylex": "0.19.2",
-    "lucide-react": "1.90.0",
+    "lucide-react": "1.91.0",
     "next": "16.5.1",
     "next-intl": "4.17.2",
     "react": "19.3.1",
@@ -40,8 +45,8 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.23",
-    "@astryxdesign/cli": "0.7.23",
+    "@astryxdesign/build": "0.7.24",
+    "@astryxdesign/cli": "0.7.24",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.7",
     "@eslint/js": "10.0.1",
@@ -58,7 +63,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "autoprefixer": "10.7.1",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "jsdom": "31.2.0",

@@ -67,4 +67,20 @@ public static class FurionPluginResidueSources
     /// 宿主认证面
     /// </summary>
     public const string Authentication = "authentication";
+
+    /// <summary>
+    /// 宿主单例上的实例缓存
+    /// </summary>
+    /// <remarks>
+    /// 静态字段扫描覆盖不到的那一类缓存，例如挂在宿主单例对象上的并发字典。
+    /// </remarks>
+    public const string HostCaches = "host-caches";
+
+    /// <summary>
+    /// 装载上下文之外的不可回收程序集副本
+    /// </summary>
+    /// <remarks>
+    /// 插件程序集被 <c>Assembly.LoadFile</c>、<c>Assembly.LoadFrom</c> 或默认上下文再装载一份时的持有源。
+    /// </remarks>
+    public const string NonCollectibleLoads = "non-collectible-loads";
 }

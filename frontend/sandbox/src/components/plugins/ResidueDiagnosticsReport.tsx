@@ -50,6 +50,10 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
       return t('residueSourceRuntime');
     case 'static-caches':
       return t('residueSourceStaticCaches');
+    case 'host-caches':
+      return t('residueSourceHostCaches');
+    case 'non-collectible-loads':
+      return t('residueSourceNonCollectibleLoads');
     case 'api-descriptions':
       return t('residueSourceApiDescriptions');
     case 'application-parts':

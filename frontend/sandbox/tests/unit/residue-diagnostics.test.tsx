@@ -122,6 +122,8 @@ describe('残留诊断对话框', () => {
         { source: 'event-subscriptions', status: 'clean' },
         { source: 'application-parts', status: 'clean' },
         { source: 'authentication', status: 'clean' },
+        { source: 'host-caches', status: 'clean' },
+        { source: 'non-collectible-loads', status: 'failed' },
         { source: 'static-caches', status: 'leak' },
       ],
       leaks: [
@@ -142,8 +144,11 @@ describe('残留诊断对话框', () => {
     expect(screen.getByText('事件订阅')).toBeInTheDocument();
     expect(screen.getByText('应用部件与动作描述符')).toBeInTheDocument();
     expect(screen.getByText('认证面')).toBeInTheDocument();
+    expect(screen.getByText('宿主实例缓存')).toBeInTheDocument();
+    expect(screen.getByText('不可回收的程序集副本')).toBeInTheDocument();
     expect(screen.getAllByText('静态缓存').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('发现残留')).toBeInTheDocument();
+    expect(screen.getByText('未完成')).toBeInTheDocument();
     expect(screen.getByText('3 条引用')).toBeInTheDocument();
     expect(screen.getByText('Clear the static cache before unloading.')).toBeInTheDocument();
     expect(screen.getByText('Demo.Cache.s_entries (3)')).toBeInTheDocument();

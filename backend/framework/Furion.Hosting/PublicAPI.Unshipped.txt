@@ -11,7 +11,9 @@ const Furion.Plugins.Residue.FurionPluginResidueSources.DynamicServices = "dynam
 const Furion.Plugins.Residue.FurionPluginResidueSources.Endpoints = "endpoints" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.EventSubscriptions = "event-subscriptions" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.HealthChecks = "health-checks" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.HostCaches = "host-caches" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.InFlightRequests = "in-flight-requests" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.NonCollectibleLoads = "non-collectible-loads" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.Runtime = "runtime" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.StaticCaches = "static-caches" -> string!
 Furion.Configuration.IFurionConfigurationAdministration

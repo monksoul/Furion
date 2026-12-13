@@ -22,6 +22,11 @@ internal static class FurionCacheReflection
     private static readonly ConcurrentDictionary<string, Type> s_resolvedTypes = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// 缓存键类型的实例字段，按类型缓存
+    /// </summary>
+    private static readonly ConcurrentDictionary<Type, FieldInfo[]> s_keyFields = new();
+
+    /// <summary>
     /// 实例公开与非公开成员绑定标记
     /// </summary>
     public const BindingFlags InstanceMembers = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
@@ -143,7 +148,7 @@ internal static class FurionCacheReflection
                 return OwnedByContext(keyMember.DeclaringType, context);
         }
 
-        foreach (var field in key.GetType().GetFields(InstanceMembers))
+        foreach (var field in s_keyFields.GetOrAdd(key.GetType(), static type => type.GetFields(InstanceMembers)))
         {
             switch (field.GetValue(key))
             {

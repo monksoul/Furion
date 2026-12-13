@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppWindow } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -19,7 +19,9 @@ import { isFrameDenied, APP_FRAME_REFRESH_EVENT } from '@/lib/apps';
 import { useAdminBase } from '@/lib/location';
 import { setQueryValue, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
+import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { useAppContextBridge } from '@/hooks/use-app-context-bridge';
 import { CapabilityGate } from '@/components/common/CapabilityGate';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
@@ -44,6 +46,7 @@ export function AppsView({ locale }: AppsViewProps) {
   const common = useTranslations('common');
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
+  const theme = usePreferences((state) => state.theme);
   const canView = account?.capabilities.pluginsView === true;
   const { apps, isLoading, isError, error, retry } = usePluginApps(canView);
   const params = useQueryParams();
@@ -55,8 +58,10 @@ export function AppsView({ locale }: AppsViewProps) {
   const [frameStatus, setFrameStatus] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const iframeLoaded = appUrl !== null && loadedUrl === appUrl;
   const showProgress = frameState === 'checking' || !iframeLoaded;
+  useAppContextBridge({ iframeRef, appUrl, locale, theme });
 
   const clearSelection = (): void => setQueryValue('app', null, 'replace');
   const openPlugins = (): void => window.location.assign(consoleHref(base, locale, 'plugins'));
@@ -174,6 +179,7 @@ export function AppsView({ locale }: AppsViewProps) {
             </Center>
           ) : null}
           <iframe
+            ref={iframeRef}
             key={selected?.pluginId + ':' + reloadKey}
             hidden={showProgress}
             loading="eager"

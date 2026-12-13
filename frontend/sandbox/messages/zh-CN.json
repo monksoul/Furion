@@ -632,6 +632,8 @@
       "residueSourceDiscoverySources": "发现源",
       "residueSourceRuntime": "运行时",
       "residueSourceStaticCaches": "静态缓存",
+      "residueSourceHostCaches": "宿主实例缓存",
+      "residueSourceNonCollectibleLoads": "不可回收的程序集副本",
       "residueSourceUnknown": "其他来源",
       "noPendingRestartsDescription": "没有等待重启的插件。",
       "noPendingCleanupDescription": "没有待清理的文件。",

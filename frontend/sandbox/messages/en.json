@@ -632,6 +632,8 @@
       "residueSourceDiscoverySources": "Discovery sources",
       "residueSourceRuntime": "Runtime",
       "residueSourceStaticCaches": "Static caches",
+      "residueSourceHostCaches": "Host instance caches",
+      "residueSourceNonCollectibleLoads": "Non-collectible assembly copies",
       "residueSourceUnknown": "Other source",
       "noPendingRestartsDescription": "No plugins are waiting for a restart.",
       "noPendingCleanupDescription": "No files are waiting for cleanup.",

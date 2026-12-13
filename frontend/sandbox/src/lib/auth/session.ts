@@ -101,6 +101,11 @@ export function accessTokenNeedsRefresh(): boolean {
   return accessToken === null || accessTokenExpiresAt - Date.now() < 30_000;
 }
 
+/** 当前访问令牌的到期时刻 */
+export function getAccessTokenExpiresAt(): number {
+  return accessTokenExpiresAt;
+}
+
 /** 用刷新令牌换一对新令牌 */
 async function requestRefresh(): Promise<RenewalOutcome> {
   const provider = readSessionField(SESSION_KEYS.provider);

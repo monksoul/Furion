@@ -1,9 +1,15 @@
 packages:
   - '.'
+  - '../plugin-sdk'
 allowBuilds:
   '@astryxdesign/cli': true
   '@astryxdesign/core': true
   '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
+minimumReleaseAgeExclude:
+  - '@astryxdesign/build@0.7.24'
+  - '@astryxdesign/cli@0.7.24'
+  - '@astryxdesign/core@0.7.24'
+  - '@astryxdesign/theme-neutral@0.7.24'
 minimumReleaseAgeExcludePrune: true

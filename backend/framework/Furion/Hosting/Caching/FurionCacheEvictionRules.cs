@@ -23,7 +23,7 @@ internal static class FurionCacheEvictionRules
     /// <remarks>
     /// 只供观测与排障，不参与判定。
     /// </remarks>
-    public const int RuleSetVersion = 11;
+    public const int RuleSetVersion = 12;
 
     /// <summary>
     /// 规则判为可执行的原因
@@ -101,6 +101,11 @@ internal static class FurionCacheEvictionRules
     public const string Mvc = "mvc";
 
     /// <summary>
+    /// 宿主单例实例缓存驱逐规则名
+    /// </summary>
+    public const string HostCaches = "host-caches";
+
+    /// <summary>
     /// 接口描述缓存驱逐规则名
     /// </summary>
     public const string ApiExplorer = "api-explorer";
@@ -129,7 +134,8 @@ internal static class FurionCacheEvictionRules
         new(Json, typeof(FurionJsonCacheAnchor), [FurionCacheAnchorTargets.MvcOptions, FurionCacheAnchorTargets.MvcJsonOptions, FurionCacheAnchorTargets.HttpJsonOptions, FurionCacheAnchorTargets.ReflectionEmitCachingMemberAccessor, FurionCacheAnchorTargets.DefaultJsonTypeInfoResolver], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(Metrics, typeof(FurionMetricsCacheAnchor), [FurionCacheAnchorTargets.Metrics], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(Mvc, typeof(FurionMvcCacheAnchor), [FurionCacheAnchorTargets.ParameterBindingMethodCache, FurionCacheAnchorTargets.CachedExpressionCompiler, FurionCacheAnchorTargets.ClientValidatorCache, FurionCacheAnchorTargets.ValidatorCache, FurionCacheAnchorTargets.TypeActivatorCache, FurionCacheAnchorTargets.TypeDescriptor, FurionCacheAnchorTargets.PropertyHelper], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
-        new(ApiExplorer, typeof(FurionApiExplorerCacheAnchor), [FurionCacheAnchorTargets.ApiDescriptionGroupCollectionProvider], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion)
+        new(ApiExplorer, typeof(FurionApiExplorerCacheAnchor), [FurionCacheAnchorTargets.ApiDescriptionGroupCollectionProvider], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
+        new(HostCaches, typeof(FurionHostCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion)
     ];
 
     /// <summary>

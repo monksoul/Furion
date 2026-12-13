@@ -228,7 +228,7 @@ public sealed class FurionUpgradeResidueTests
     /// 验证新副本激活被隔离时回滚旧版且不删除已恢复目录
     /// </summary>
     /// <remarks>
-    /// 升级包入口指向不导出插件类型的程序集。
+    /// 升级包入口插件的 <c>StartAsync</c> 抛异常。
     /// 新副本激活被隔离，旧版保持可用。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
@@ -247,7 +247,7 @@ public sealed class FurionUpgradeResidueTests
         var chain = await registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
         installPath = (await Assert.That(chain).HasSingleItem())!.InstallPath;
 
-        using var upgradePackage = CreateGhostEntryPackage("2.0.0");
+        using var upgradePackage = CreateFailingActivationPackage("2.0.0");
         var exception = (await Assert.That(async () => await registry.UpgradeAsync(upgradePackage, null, cancellationToken)).ThrowsExactly<FurionPluginOperationException>())!;
         await Assert.That(exception.Code).IsEqualTo("plugin.activation_failed");
 
@@ -794,31 +794,55 @@ public sealed class FurionUpgradeResidueTests
     }
 
     /// <summary>
-    /// 构建入口不导出插件类型的升级包
+    /// 构建激活期必失败的升级包
     /// </summary>
+    /// <remarks>
+    /// 入口插件的 <c>StartAsync</c> 抛异常，新副本激活被隔离。
+    /// </remarks>
     /// <param name="version">清单版本</param>
     /// <returns>包流</returns>
-    private static MemoryStream CreateGhostEntryPackage(string version)
+    private static MemoryStream CreateFailingActivationPackage(string version)
     {
-        var manifest = new FurionPluginManifest
+        var directory = TestHelpers.CreateTempDirectory();
+        try
         {
-            Id = PluginId,
-            Name = PluginId + "-name",
-            Version = version,
-            Entry = "Furion.TestPlugin.Dependency.dll"
-        };
-        var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            WriteEntry(zip, FurionDefaults.ManifestFileName, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(manifest)));
-            foreach (var file in new[] { "Furion.TestPlugin.dll", "Furion.TestPlugin.deps.json", "Furion.TestPlugin.Dependency.dll" })
-            {
-                WriteEntry(zip, file, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, file)));
-            }
-        }
+            var snippets = Path.Combine(directory, "snippets");
+            Directory.CreateDirectory(snippets);
+            File.WriteAllText(Path.Combine(snippets, "Plugin.cs"), """
+                public sealed class FailingPlugin : IFurionPlugin
+                {
+                    public System.Threading.Tasks.Task StartAsync(IFurionPluginContext context, System.Threading.CancellationToken cancellationToken = default) =>
+                        throw new System.InvalidOperationException("activation failure");
 
-        stream.Position = 0;
-        return stream;
+                    public System.Threading.Tasks.Task StopAsync(IFurionPluginContext context, System.Threading.CancellationToken cancellationToken = default) =>
+                        System.Threading.Tasks.Task.CompletedTask;
+                }
+                """);
+            File.Copy(typeof(IFurionPlugin).Assembly.Location, Path.Combine(directory, "Furion.Abstractions.dll"));
+            var entry = FurionTestPluginCompiler.Compile(directory, "upgrade-failing", ["snippets/**"]);
+
+            var manifest = new FurionPluginManifest
+            {
+                Id = PluginId,
+                Name = PluginId + "-name",
+                Version = version,
+                Entry = entry
+            };
+            var stream = new MemoryStream();
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                WriteEntry(zip, FurionDefaults.ManifestFileName, Encoding.UTF8.GetBytes(JsonSerializer.Serialize(manifest)));
+                WriteEntry(zip, entry, File.ReadAllBytes(Path.Combine(directory, entry)));
+                WriteEntry(zip, "Furion.Abstractions.dll", File.ReadAllBytes(typeof(IFurionPlugin).Assembly.Location));
+            }
+
+            stream.Position = 0;
+            return stream;
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory);
+        }
     }
 
     /// <summary>

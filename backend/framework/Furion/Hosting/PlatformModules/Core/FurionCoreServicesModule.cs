@@ -81,6 +81,8 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionApiDescriptionResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionApplicationPartResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionAuthenticationResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionHostCacheResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionNonCollectibleLoadResidueProbe>());
         services.TryAddSingleton<FurionPluginAdministrationBoundary>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionJsonCacheAnchor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionActivatorUtilitiesCacheAnchor>());
@@ -92,6 +94,7 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionEventListenerCacheAnchor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionDiagnosticsListenerCacheAnchor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionStaticCacheSweepAnchor>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionHostCacheAnchor>());
         services.TryAddSingleton<IFurionPluginRegistry>(static serviceProvider => new FurionPluginRegistry(
             new FurionPluginRegistryCore(
                 serviceProvider.GetRequiredService<IFurionPluginStore>(),
