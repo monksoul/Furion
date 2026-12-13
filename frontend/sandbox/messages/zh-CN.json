@@ -625,6 +625,7 @@
       "residueSourceEventSubscriptions": "事件订阅",
       "residueSourceApiDescriptions": "接口描述",
       "residueSourceApplicationParts": "应用部件与动作描述符",
+      "residueSourceAuthentication": "认证面",
       "residueSourceDynamicServices": "动态服务",
       "residueSourceInFlightRequests": "进行中的请求",
       "residueSourceHealthChecks": "健康检查",

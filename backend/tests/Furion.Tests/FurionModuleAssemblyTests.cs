@@ -92,7 +92,7 @@ public sealed class FurionModuleAssemblyTests
         (typeof(FurionCorsModule), [typeof(FurionRoutingModule)], [typeof(FurionAuthenticationModule), typeof(FurionAuthenticationGateModule)]),
         (typeof(FurionRateLimiterModule), [typeof(FurionRoutingModule), typeof(FurionCorsModule)], [typeof(FurionAuthenticationModule)]),
         (typeof(FurionTenantModule), [typeof(FurionRoutingModule), typeof(FurionAuthenticationModule)], [typeof(FurionAuthenticationGateModule), typeof(FurionPluginServiceScopeModule)]),
-        (typeof(FurionAuthenticationModule), [typeof(FurionRoutingModule), typeof(FurionPluginCallModule), typeof(FurionCoreServicesModule)], [typeof(FurionPluginServiceScopeModule)]),
+        (typeof(FurionAuthenticationModule), [typeof(FurionRoutingModule), typeof(FurionPluginCallModule), typeof(FurionCoreServicesModule), typeof(FurionRequestServicesModule)], [typeof(FurionPluginServiceScopeModule)]),
         (typeof(FurionAuthenticationGateModule), [typeof(FurionRoutingModule), typeof(FurionPluginCallModule), typeof(FurionCoreServicesModule), typeof(FurionAuthenticationModule)], [typeof(FurionPluginServiceScopeModule)]),
         (typeof(FurionPluginServiceScopeModule), [typeof(FurionRoutingModule), typeof(FurionRequestServicesModule), typeof(FurionCoreServicesModule)], []),
         (typeof(FurionStartupModule), [typeof(FurionCoreServicesModule), typeof(FurionControllersSetupModule)], []),
@@ -154,6 +154,7 @@ public sealed class FurionModuleAssemblyTests
             .ToDictionary(static item => item.ModuleTypeName, static item => item.Position);
 
         await Assert.That(order[typeof(FurionCorsModule).FullName!] < order[typeof(FurionRateLimiterModule).FullName!]).IsTrue().Because("CORS must run before rate limiting.");
+        await Assert.That(order[typeof(FurionRequestServicesModule).FullName!] < order[typeof(FurionAuthenticationModule).FullName!]).IsTrue().Because("Authentication resolves the plugin gate through the request service bridge.");
         await Assert.That(order[typeof(FurionAuthenticationModule).FullName!] < order[typeof(FurionRequestSignatureModule).FullName!]).IsTrue().Because("Authentication must run before request signature validation.");
         await Assert.That(order[typeof(FurionAuthenticationModule).FullName!] < order[typeof(FurionTenantModule).FullName!]).IsTrue().Because("Tenant resolution depends on the authenticated identity.");
         await Assert.That(order[typeof(FurionAuthenticationGateModule).FullName!] < order[typeof(FurionPluginInvocationGuardModule).FullName!]).IsTrue().Because("The authorization gate must run before the in-flight guard.");

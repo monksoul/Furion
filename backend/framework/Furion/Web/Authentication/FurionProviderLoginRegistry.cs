@@ -31,7 +31,11 @@ internal sealed class FurionProviderLoginRegistry
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
-        _entries[providerId] = new FurionAuthenticationProviderRegistration(providerId, displayName, supportsChallenge, loginRequestType);
+        _entries[providerId] = new FurionAuthenticationProviderRegistration(
+            providerId,
+            displayName,
+            supportsChallenge,
+            loginRequestType is null ? null : new WeakReference<Type>(loginRequestType));
     }
 
     /// <summary>

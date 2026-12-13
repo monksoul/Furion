@@ -10,5 +10,14 @@ namespace Furion.Web.Authentication;
 /// <param name="PluginId">认证方式插件标识</param>
 /// <param name="DisplayName">显示名</param>
 /// <param name="SupportsChallenge">是否支持跳转式认证</param>
-/// <param name="LoginRequestType">登录请求体类型，空表示任意 JSON</param>
-internal sealed record FurionAuthenticationProviderRegistration(string PluginId, string DisplayName, bool SupportsChallenge, Type? LoginRequestType);
+/// <param name="LoginRequestTypeReference">登录请求体类型的弱引用，空表示任意 JSON</param>
+internal sealed record FurionAuthenticationProviderRegistration(string PluginId, string DisplayName, bool SupportsChallenge, WeakReference<Type>? LoginRequestTypeReference)
+{
+    /// <summary>
+    /// 登录请求体类型，空表示任意 JSON
+    /// </summary>
+    public Type? LoginRequestType =>
+        LoginRequestTypeReference is { } reference && reference.TryGetTarget(out var loginRequestType)
+            ? loginRequestType
+            : null;
+}

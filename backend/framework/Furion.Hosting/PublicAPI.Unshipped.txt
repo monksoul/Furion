@@ -5,6 +5,7 @@ const Furion.Plugins.Packaging.FurionAuthorTrustEntry.ConfigSource = "config" ->
 const Furion.Plugins.Packaging.IFurionPackageSignature.AlgorithmName = "RSA-SHA256" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.ApiDescriptions = "api-descriptions" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.ApplicationParts = "application-parts" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.Authentication = "authentication" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.DiscoverySources = "discovery-sources" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.DynamicServices = "dynamic-services" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.Endpoints = "endpoints" -> string!

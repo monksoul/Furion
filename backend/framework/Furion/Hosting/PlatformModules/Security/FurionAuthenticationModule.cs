@@ -14,7 +14,7 @@ namespace Furion.Hosting.PlatformModules;
 /// 注册 FurionBearer 与 Furion.Provider 认证方案、Furion 授权策略。
 /// 不改动宿主默认认证方案，插件端点上的裸 Authorize 使用 FurionBearer 方案。
 /// </remarks>
-[FurionModule(After = [typeof(FurionRoutingModule), typeof(FurionPluginCallModule), typeof(FurionCoreServicesModule)], Before = [typeof(FurionPluginServiceScopeModule)])]
+[FurionModule(After = [typeof(FurionRoutingModule), typeof(FurionPluginCallModule), typeof(FurionCoreServicesModule), typeof(FurionRequestServicesModule)], Before = [typeof(FurionPluginServiceScopeModule)])]
 internal sealed class FurionAuthenticationModule : IFurionModule
 {
     /// <inheritdoc />

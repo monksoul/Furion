@@ -80,6 +80,7 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionStaticCacheResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionApiDescriptionResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionApplicationPartResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionAuthenticationResidueProbe>());
         services.TryAddSingleton<FurionPluginAdministrationBoundary>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionJsonCacheAnchor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionActivatorUtilitiesCacheAnchor>());

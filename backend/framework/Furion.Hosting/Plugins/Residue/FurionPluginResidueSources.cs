@@ -62,4 +62,9 @@ public static class FurionPluginResidueSources
     /// MVC 应用部件与动作描述符
     /// </summary>
     public const string ApplicationParts = "application-parts";
+
+    /// <summary>
+    /// 宿主认证面
+    /// </summary>
+    public const string Authentication = "authentication";
 }

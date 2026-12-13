@@ -625,6 +625,7 @@
       "residueSourceEventSubscriptions": "Event subscriptions",
       "residueSourceApiDescriptions": "API descriptions",
       "residueSourceApplicationParts": "Application parts and action descriptors",
+      "residueSourceAuthentication": "Authentication surface",
       "residueSourceDynamicServices": "Dynamic services",
       "residueSourceInFlightRequests": "In-flight requests",
       "residueSourceHealthChecks": "Health checks",
