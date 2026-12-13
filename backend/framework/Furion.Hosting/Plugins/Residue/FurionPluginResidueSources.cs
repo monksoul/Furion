@@ -57,4 +57,9 @@ public static class FurionPluginResidueSources
     /// MVC 接口描述缓存
     /// </summary>
     public const string ApiDescriptions = "api-descriptions";
+
+    /// <summary>
+    /// MVC 应用部件与动作描述符
+    /// </summary>
+    public const string ApplicationParts = "application-parts";
 }

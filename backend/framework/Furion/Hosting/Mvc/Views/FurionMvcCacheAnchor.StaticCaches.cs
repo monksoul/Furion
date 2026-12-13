@@ -415,7 +415,6 @@ internal sealed partial class FurionMvcCacheAnchor
                 }
             }
 
-            EvictCompiledExpressionCaches(loadContext, logger);
             if (removed > 0)
             {
                 logger?.LogInformation("Property helper cache eviction removed {Count} entry or entries from {Assemblies}.", removed, string.Join(", ", clearedAssemblies));

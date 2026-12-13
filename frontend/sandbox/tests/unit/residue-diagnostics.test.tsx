@@ -120,6 +120,7 @@ describe('残留诊断对话框', () => {
       staleBackup: false,
       probes: [
         { source: 'event-subscriptions', status: 'clean' },
+        { source: 'application-parts', status: 'clean' },
         { source: 'static-caches', status: 'leak' },
       ],
       leaks: [
@@ -138,6 +139,7 @@ describe('残留诊断对话框', () => {
 
     expect(await screen.findByText('检查范围')).toBeInTheDocument();
     expect(screen.getByText('事件订阅')).toBeInTheDocument();
+    expect(screen.getByText('应用部件与动作描述符')).toBeInTheDocument();
     expect(screen.getAllByText('静态缓存').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('发现残留')).toBeInTheDocument();
     expect(screen.getByText('3 条引用')).toBeInTheDocument();

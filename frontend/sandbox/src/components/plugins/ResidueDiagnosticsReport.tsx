@@ -52,6 +52,8 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
       return t('residueSourceStaticCaches');
     case 'api-descriptions':
       return t('residueSourceApiDescriptions');
+    case 'application-parts':
+      return t('residueSourceApplicationParts');
     default:
       return t('residueSourceUnknown');
   }

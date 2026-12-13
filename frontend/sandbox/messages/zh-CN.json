@@ -624,6 +624,7 @@
       "deepDiagnosisHint": "深度诊断",
       "residueSourceEventSubscriptions": "事件订阅",
       "residueSourceApiDescriptions": "接口描述",
+      "residueSourceApplicationParts": "应用部件与动作描述符",
       "residueSourceDynamicServices": "动态服务",
       "residueSourceInFlightRequests": "进行中的请求",
       "residueSourceHealthChecks": "健康检查",

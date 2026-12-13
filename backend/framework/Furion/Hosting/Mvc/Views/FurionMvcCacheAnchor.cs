@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Razor.Compilation;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Razor.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Caching.Memory;
 using System.Collections;
@@ -433,6 +434,14 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     {
         try
         {
+            if (!HasCompiledViews(loadContext))
+            {
+                logger?.LogDebug(
+                    "Compiled expression cache eviction of context {ContextName} skipped: the plugin has no compiled Razor views.",
+                    loadContext.Name);
+                return;
+            }
+
             var compilerType = FindTypeByName(FurionCacheAnchorTargets.CachedExpressionCompiler);
             if (compilerType is null)
             {
@@ -494,7 +503,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
                 }
             }
 
-            logger?.LogDebug(
+            logger?.LogInformation(
                 "Compiled expression cache eviction of context {ContextName} closed {ClosedTypes} type or types, cleared {ClearedTables} table or tables and removed {Entries} entry or entries.",
                 loadContext.Name,
                 closedTypes,
@@ -506,6 +515,30 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
             logger?.LogWarning(exception,
                 "Clearing the compiled expression cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
+    }
+
+    /// <summary>
+    /// 判断插件是否带预编译 Razor 视图
+    /// </summary>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <returns>任一程序集带预编译视图返回真</returns>
+    private static bool HasCompiledViews(AssemblyLoadContext loadContext)
+    {
+        foreach (var assembly in loadContext.Assemblies)
+        {
+            try
+            {
+                if (assembly.GetCustomAttributes(typeof(RazorCompiledItemAttribute), inherit: false).Length > 0)
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

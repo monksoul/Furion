@@ -735,6 +735,8 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                     pluginId, "quarantine dynamic services");
             }
 
+            RefreshApplicationApiSurface(logger, reason);
+
             if (runtime is not null && canRelease)
             {
                 try
@@ -766,8 +768,6 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                 }
 
             }
-
-            RefreshApplicationApiSurface(logger, reason);
 
             if (runtime is not null)
             {

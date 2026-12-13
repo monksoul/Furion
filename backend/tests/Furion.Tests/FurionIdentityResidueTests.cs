@@ -6,6 +6,8 @@ extern alias FurionPack;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Residue;
 using FurionPack::Furion.Pack;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using System.Collections;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -164,6 +166,40 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
+    /// 验证重载后旧身份模型不进入 MVC 表达式缓存
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Reload_DoesNotRepopulateOldIdentityExpressionCache(CancellationToken cancellationToken)
+    {
+        var contentRoot = await CreateIdentityContentRootAsync(cancellationToken);
+        try
+        {
+            using var host = CreateIdentityApp(contentRoot);
+            await using var package = await TestHelpers.PackStagingAsync(PluginId, cancellationToken: cancellationToken);
+            await Assert.That(await host.Registry.TryInstallBundledAsync(package, cancellationToken)).IsTrue();
+            await host.StartAsync("http://127.0.0.1:0", cancellationToken);
+
+            var oldAssembly = host.RuntimeHost.GetAssembly(PluginId)!;
+            var oldModelType = oldAssembly.GetType("Furion.Identity.Models.CreateRoleRequest", throwOnError: true)!;
+
+            _ = await host.Registry.ReloadAsync(PluginId, new FurionReloadOptions { AllowSystem = true }, cancellationToken);
+            await host.Registry.DrainReclamationsAsync(PluginId, cancellationToken);
+
+            var count = ReadIdentityExpressionCacheCount(oldModelType);
+            await Assert.That(count).IsEqualTo(0).Because("the old identity model type must not be cached after the reload.");
+
+            await AssertLoginServedAsync(host, cancellationToken);
+            var countAfterLogin = ReadIdentityExpressionCacheCount(oldModelType);
+            await Assert.That(countAfterLogin).IsEqualTo(0).Because("a login request must not cache the old identity model type.");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(contentRoot);
+        }
+    }
+
+    /// <summary>
     /// 经登录入口验证登录与当前用户读取
     /// </summary>
     /// <param name="host">测试宿主</param>
@@ -314,6 +350,29 @@ public sealed class FurionIdentityResidueTests
                 options.PluginHost.UnloadPollInterval = TimeSpan.FromMilliseconds(50);
             },
             environmentName: "Development");
+
+    /// <summary>
+    /// 读取角色请求类型的表达式缓存条目数
+    /// </summary>
+    /// <param name="modelType">角色请求类型</param>
+    /// <returns>缓存条目数</returns>
+    private static int ReadIdentityExpressionCacheCount(Type modelType)
+    {
+        var compilerType = typeof(IModelExpressionProvider).Assembly.GetType(
+            "Microsoft.AspNetCore.Mvc.ViewFeatures.CachedExpressionCompiler+Compiler`2",
+            throwOnError: true)!;
+        var closedType = compilerType.MakeGenericType(modelType, typeof(string));
+        var count = 0;
+        foreach (var field in closedType.GetFields(BindingFlags.NonPublic | BindingFlags.Static))
+        {
+            if (field.GetValue(null) is IDictionary dictionary)
+            {
+                count += dictionary.Count;
+            }
+        }
+
+        return count;
+    }
 
     /// <summary>
     /// 生成下一个预览版本号
