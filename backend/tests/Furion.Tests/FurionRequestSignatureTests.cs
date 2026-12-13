@@ -192,10 +192,11 @@ public sealed class FurionRequestSignatureTests
     {
         var context = CreateContext();
         SetIntegrityEndpoint(context);
-        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + offsetSeconds;
+        var provider = new MutableTimeProvider { UtcNow = DateTimeOffset.UnixEpoch.AddDays(20_000) };
+        var timestamp = provider.UtcNow.ToUnixTimeSeconds() + offsetSeconds;
         await SignAsync(context, "token", "body", timestamp, "nonce-12345678");
 
-        await InvokeAsync(context, new FurionOptions());
+        await InvokeAsync(context, new FurionOptions(), provider: provider);
 
         await Assert.That(context.Response.StatusCode).IsEqualTo(StatusCodes.Status401Unauthorized);
         await Assert.That(await ReadErrorCodeAsync(context)).IsEqualTo("request.signature_replay");
