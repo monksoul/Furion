@@ -15,39 +15,61 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
+import { getApiBase } from '@/lib/api/base';
 import { useAuthProviders } from '@/lib/api/hooks';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { BaiqianSupport } from '@/components/common/BaiqianSupport';
-import { LoginSchema, loginErrorMessage, type LoginValues } from '@/components/account/login-model';
+import { useAdminBase } from '@/lib/location';
+import {
+  LoginSchema,
+  externalChallengeHref,
+  externalLoginCallbackHref,
+  loginErrorMessage,
+  type LoginValues,
+} from '@/components/account/login-model';
 import { useLoginSubmit } from '@/components/account/use-login-submit';
 import { readRememberedUsername } from '@/lib/auth/remembered-username';
+import { assignLocation } from '@/components/account/navigation';
 
 /** 登录表单属性 */
 export interface LoginFormProps {
+  /** 当前语言 */
+  locale: string;
   /** 登录成功后跳回的站内地址 */
   returnTo: string;
 }
 
 /** 登录表单 */
-export function LoginForm({ returnTo }: LoginFormProps) {
+export function LoginForm({ locale, returnTo }: LoginFormProps) {
   const t = useTranslations();
+  const base = useAdminBase(locale);
   const providers = useAuthProviders();
   const [providerId, setProviderId] = useState<string | null>(null);
   const [remember, setRemember] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const options = useMemo(
     () => (providers.data ?? []).map((provider) => ({ value: provider.pluginId, label: provider.displayName })),
     [providers.data],
   );
   const firstProvider = providers.data?.[0];
-  const activeProvider = providerId ?? firstProvider?.pluginId ?? null;
+  const activeProviderId = providerId ?? firstProvider?.pluginId ?? null;
+  const activeProvider = providers.data?.find((provider) => provider.pluginId === activeProviderId);
+  const isChallenge = activeProvider?.supportsChallenge === true;
   const form = useForm<LoginValues>({
     resolver: zodResolver(LoginSchema),
     defaultValues: { username: '', password: '' },
     mode: 'onSubmit',
   });
-  const { submitting, error, submit } = useLoginSubmit(activeProvider, returnTo, remember);
+  const { submitting, error, submit } = useLoginSubmit(activeProviderId, returnTo, remember);
   const onSubmit = form.handleSubmit((values) => void submit(values));
+
+  const startExternalLogin = (): void => {
+    if (activeProvider === undefined || !activeProvider.supportsChallenge) return;
+    setRedirecting(true);
+    const callbackHref = externalLoginCallbackHref(base, locale, returnTo);
+    assignLocation(externalChallengeHref(activeProvider.pluginId, getApiBase(), callbackHref));
+  };
 
   useEffect(() => {
     const saved = readRememberedUsername();
@@ -95,7 +117,7 @@ export function LoginForm({ returnTo }: LoginFormProps) {
       as="form"
       onSubmit={(event) => {
         event.preventDefault();
-        void onSubmit(event);
+        if (!isChallenge) void onSubmit(event);
       }}
     >
       {options.length === 1 && firstProvider !== undefined ? (
@@ -106,67 +128,95 @@ export function LoginForm({ returnTo }: LoginFormProps) {
           presentation="adaptive"
           label={t('auth.providerLabel')}
           options={options}
-          value={activeProvider ?? ''}
-          onChange={(value: string) => setProviderId(value)}
+          value={activeProviderId ?? ''}
+          onChange={(value: string) => {
+            setProviderId(value);
+            setRedirecting(false);
+          }}
           width="100%"
         />
       ) : null}
-      <Controller
-        control={form.control}
-        name="username"
-        render={({ field, fieldState }) => (
-          <TextInput
-            label={t('account.username')}
-            placeholder={t('auth.usernamePlaceholder')}
-            value={field.value}
-            onChange={field.onChange}
-            isRequired
-            isDisabled={submitting}
-            autoComplete="username"
-            width="100%"
-            status={
-              fieldState.error
-                ? { type: 'error', message: t(fieldState.error.message ?? 'validation.usernameRequired') }
-                : undefined
-            }
+      {!isChallenge ? (
+        <>
+          <Controller
+            control={form.control}
+            name="username"
+            render={({ field, fieldState }) => (
+              <TextInput
+                label={t('account.username')}
+                placeholder={t('auth.usernamePlaceholder')}
+                value={field.value}
+                onChange={field.onChange}
+                isRequired
+                isDisabled={submitting}
+                autoComplete="username"
+                width="100%"
+                status={
+                  fieldState.error
+                    ? { type: 'error', message: t(fieldState.error.message ?? 'validation.usernameRequired') }
+                    : undefined
+                }
+              />
+            )}
           />
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="password"
-        render={({ field, fieldState }) => (
-          <TextInput
-            label={t('auth.passwordLabel')}
-            placeholder={t('auth.passwordPlaceholder')}
-            type="password"
-            value={field.value}
-            onChange={field.onChange}
-            isRequired
-            isDisabled={submitting}
-            autoComplete="current-password"
-            width="100%"
-            status={
-              fieldState.error
-                ? { type: 'error', message: t(fieldState.error.message ?? 'validation.passwordRequired') }
-                : undefined
-            }
+          <Controller
+            control={form.control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <TextInput
+                label={t('auth.passwordLabel')}
+                placeholder={t('auth.passwordPlaceholder')}
+                type="password"
+                value={field.value}
+                onChange={field.onChange}
+                isRequired
+                isDisabled={submitting}
+                autoComplete="current-password"
+                width="100%"
+                status={
+                  fieldState.error
+                    ? { type: 'error', message: t(fieldState.error.message ?? 'validation.passwordRequired') }
+                    : undefined
+                }
+              />
+            )}
           />
-        )}
-      />
+        </>
+      ) : activeProvider !== undefined ? (
+        <Text type="supporting">{t('auth.externalLoginHint', { provider: activeProvider.displayName })}</Text>
+      ) : null}
       {error !== null ? (
         <Banner role="alert" status="error" title={loginErrorMessage(error, t)} container="card" collapsible={false} />
       ) : null}
-      <CheckboxInput label={t('auth.rememberMe')} value={remember} onChange={setRemember} size="sm" />
-      <Button
-        type="submit"
-        variant="primary"
-        label={submitting ? t('auth.signingIn') : t('auth.signIn')}
-        icon={<Icon icon={LogIn} size="sm" />}
-        isLoading={submitting}
-        isDisabled={activeProvider === null || submitting}
-        width="100%"
-      />
+      {!isChallenge ? (
+        <CheckboxInput label={t('auth.rememberMe')} value={remember} onChange={setRemember} size="sm" />
+      ) : null}
+      {isChallenge ? (
+        <Button
+          type="button"
+          variant="primary"
+          label={
+            redirecting
+              ? t('auth.redirecting')
+              : t('auth.continueWithProvider', { provider: activeProvider?.displayName ?? '' })
+          }
+          icon={<Icon icon={LogIn} size="sm" />}
+          isLoading={redirecting}
+          isDisabled={activeProvider === undefined || redirecting}
+          onClick={startExternalLogin}
+          width="100%"
+        />
+      ) : (
+        <Button
+          type="submit"
+          variant="primary"
+          label={submitting ? t('auth.signingIn') : t('auth.signIn')}
+          icon={<Icon icon={LogIn} size="sm" />}
+          isLoading={submitting}
+          isDisabled={activeProviderId === null || submitting}
+          width="100%"
+        />
+      )}
       <HStack gap={1} vAlign="center" justify="center" width="100%">
         <BaiqianSupport />
       </HStack>

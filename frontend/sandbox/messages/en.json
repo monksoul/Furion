@@ -67,6 +67,10 @@
       "message": "The authentication gate is unavailable, so the request was not checked.",
       "next": "Retry shortly. If the failure persists, check the host logs; you are still signed in."
     },
+    "authExchangeInvalid": {
+      "message": "This sign-in result expired or was already used.",
+      "next": "Start sign-in again from the console."
+    },
     "forbidden": {
       "message": "You do not have permission for this action.",
       "next": "Ask an administrator to grant the required permission."
@@ -384,6 +388,15 @@
     "passwordChanged": "Password changed. Sign in again with the new password.",
     "passwordChangedDescription": "Every token issued before the change has been revoked.",
     "providerFaulted": "The identity plugin returned incomplete identity or token data, so the host did not create a session.",
+    "continueWithProvider": "Continue with {provider}",
+    "redirecting": "Redirecting…",
+    "externalLoginHint": "You will leave the console to sign in with {provider}. After sign-in you will return to this console.",
+    "callbackTitle": "Completing sign-in",
+    "callbackProcessing": "Verifying the sign-in result…",
+    "callbackMissing": "This sign-in link is missing the information needed to finish. Start sign-in again from the console.",
+    "callbackFailedTitle": "Sign-in could not be completed",
+    "callbackRetry": "Retry sign-in",
+    "backToSignIn": "Back to sign in",
     "panelQuoteLabel": "Plugin operations console",
     "panelQuoteLine1": "Plugin state and lifecycle actions",
     "panelQuoteLine2": "In one workspace",

@@ -75,7 +75,7 @@ internal static class FurionAuthenticationEntry
             .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status204NoContent, typeof(void), []))
             .RequireAuthorization(FurionDefaults.FurionPolicyName);
 
-        var challenge = auth.MapGet("/{provider}/challenge", (Func<HttpContext, string, Task>)ChallengeAsync)
+        var challenge = auth.MapGet("/{provider}/challenge", (Func<HttpContext, string, string?, Task>)ChallengeAsync)
             .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status302Found, typeof(void), []))
             .AllowAnonymous();
         RequireRateLimit(challenge, options);
@@ -84,6 +84,13 @@ internal static class FurionAuthenticationEntry
             .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status200OK, typeof(FurionLoginResponse), json))
             .AllowAnonymous();
         RequireRateLimit(callback, options);
+
+        var exchange = auth.MapPost("/{provider}/exchange", (Func<HttpContext, string, Task>)ExchangeAsync)
+            .WithMetadata(
+                new AcceptsMetadata(json, typeof(LoginExchangeRequest), false),
+                new ProducesResponseTypeMetadata(StatusCodes.Status200OK, typeof(FurionLoginResponse), json))
+            .AllowAnonymous();
+        RequireRateLimit(exchange, options);
     }
 
     /// <summary>
@@ -410,13 +417,20 @@ internal static class FurionAuthenticationEntry
     /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="provider">认证方式插件标识</param>
-    private static async Task ChallengeAsync(HttpContext context, string provider)
+    /// <param name="returnTo">登录完成后跳转的站内路径，空表示返回登录响应</param>
+    private static async Task ChallengeAsync(HttpContext context, string provider, string? returnTo)
     {
         ApplyNoStore(context);
         var scheme = ResolveScheme(context, provider);
         if (scheme is null || !scheme.SupportsChallenge)
         {
             await WriteErrorAsync(context, StatusCodes.Status404NotFound, FurionAuthenticationErrorCodes.ProviderNotFound).ConfigureAwait(false);
+            return;
+        }
+
+        if (!TryNormalizeReturnTo(returnTo, out var normalizedReturnTo))
+        {
+            await WriteErrorAsync(context, StatusCodes.Status400BadRequest, FurionAuthenticationErrorCodes.InvalidRequest).ConfigureAwait(false);
             return;
         }
 
@@ -430,7 +444,7 @@ internal static class FurionAuthenticationEntry
         var binding = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         var codeVerifier = CreateCodeVerifier();
         var codeChallenge = CreateCodeChallenge(codeVerifier);
-        var state = context.RequestServices.GetRequiredService<FurionExternalLoginStateProtector>().Create(provider, redirectUri, binding, codeVerifier);
+        var state = context.RequestServices.GetRequiredService<FurionExternalLoginStateProtector>().Create(provider, redirectUri, binding, codeVerifier, normalizedReturnTo);
         var options = context.RequestServices.GetRequiredService<FurionOptions>();
         var routePrefix = options.RoutePrefix;
         var secureCookie = RequiresSecureCookie(context, options);
@@ -468,7 +482,7 @@ internal static class FurionAuthenticationEntry
         var options = context.RequestServices.GetRequiredService<FurionOptions>();
         var routePrefix = options.RoutePrefix;
         var binding = context.Request.Cookies[FurionDefaults.ExternalLoginBindingCookieName];
-        if (!context.RequestServices.GetRequiredService<FurionExternalLoginStateProtector>().TryConsume(state ?? string.Empty, provider, binding, out var redirectUri, out var codeVerifier))
+        if (!context.RequestServices.GetRequiredService<FurionExternalLoginStateProtector>().TryConsume(state ?? string.Empty, provider, binding, out var redirectUri, out var codeVerifier, out var returnTo))
         {
             await WriteErrorAsync(context, StatusCodes.Status400BadRequest, FurionAuthenticationErrorCodes.StateInvalid).ConfigureAwait(false);
             return;
@@ -497,8 +511,112 @@ internal static class FurionAuthenticationEntry
             return;
         }
 
+        if (!string.IsNullOrEmpty(returnTo))
+        {
+            var code = context.RequestServices.GetRequiredService<FurionExternalLoginExchangeStore>().Issue(provider, loginBody);
+            context.Response.Headers.Location = AppendQuery(returnTo, provider, code);
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            context.Response.StatusCode = StatusCodes.Status302Found;
+            return;
+        }
+
         context.Response.StatusCode = StatusCodes.Status200OK;
         await context.Response.WriteAsJsonAsync(loginBody, FurionJsonSerializer.PlatformOptions, context.RequestAborted).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 用一次性完成码兑换登录结果
+    /// </summary>
+    /// <param name="context">HTTP 上下文</param>
+    /// <param name="provider">认证方式插件标识</param>
+    private static async Task ExchangeAsync(HttpContext context, string provider)
+    {
+        ApplyNoStore(context);
+        var scheme = ResolveScheme(context, provider);
+        if (scheme is null || !scheme.SupportsChallenge)
+        {
+            await WriteErrorAsync(context, StatusCodes.Status404NotFound, FurionAuthenticationErrorCodes.ProviderNotFound).ConfigureAwait(false);
+            return;
+        }
+
+        var body = await ReadBoundedBodyAsync(context.Request, context.RequestAborted).ConfigureAwait(false);
+        if (body is null)
+        {
+            await WriteErrorAsync(context, StatusCodes.Status413PayloadTooLarge, FurionAuthenticationErrorCodes.InvalidRequest).ConfigureAwait(false);
+            return;
+        }
+
+        LoginExchangeRequest? request;
+        try
+        {
+            request = JsonSerializer.Deserialize<LoginExchangeRequest>(body, FurionJsonSerializer.PlatformOptions);
+        }
+        catch (Exception ex) when (ex is JsonException or NotSupportedException or IOException)
+        {
+            request = null;
+        }
+
+        if (request is null || string.IsNullOrWhiteSpace(request.Code))
+        {
+            await WriteErrorAsync(context, StatusCodes.Status400BadRequest, FurionAuthenticationErrorCodes.InvalidRequest).ConfigureAwait(false);
+            return;
+        }
+
+        var login = context.RequestServices.GetRequiredService<FurionExternalLoginExchangeStore>().Take(provider, request.Code);
+        if (login is null)
+        {
+            await WriteErrorAsync(context, StatusCodes.Status400BadRequest, FurionAuthenticationErrorCodes.ExchangeInvalid).ConfigureAwait(false);
+            return;
+        }
+
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        await context.Response.WriteAsJsonAsync(login, FurionJsonSerializer.PlatformOptions, context.RequestAborted).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 校验并规范化登录完成后的站内跳转地址
+    /// </summary>
+    /// <param name="value">调用方传入的跳转地址</param>
+    /// <param name="returnTo">规范化后的站内路径，未指定时为空</param>
+    /// <returns>地址为空或是安全站内绝对路径时返回真</returns>
+    internal static bool TryNormalizeReturnTo(string? value, out string? returnTo)
+    {
+        returnTo = null;
+        if (string.IsNullOrEmpty(value))
+        {
+            return true;
+        }
+
+        if (value.Length > 2048
+            || value[0] != '/'
+            || value.StartsWith("//", StringComparison.Ordinal)
+            || value.Contains('\\')
+            || value.Contains('#')
+            || value.Any(static character => char.IsControl(character) || char.IsWhiteSpace(character)))
+        {
+            return false;
+        }
+
+        returnTo = value;
+        return true;
+    }
+
+    /// <summary>
+    /// 在跳转地址上附加提供方与一次性完成码
+    /// </summary>
+    /// <param name="returnTo">站内跳转地址</param>
+    /// <param name="provider">认证方式插件标识</param>
+    /// <param name="code">一次性完成码</param>
+    /// <returns>附带完成码的跳转地址</returns>
+    private static string AppendQuery(string returnTo, string provider, string code)
+    {
+        var separator = returnTo.Contains('?')
+            ? (returnTo.EndsWith('?') || returnTo.EndsWith('&') ? string.Empty : "&")
+            : "?";
+        return returnTo
+            + separator
+            + "provider=" + Uri.EscapeDataString(provider)
+            + "&code=" + Uri.EscapeDataString(code);
     }
 
     /// <summary>
@@ -833,5 +951,15 @@ internal static class FurionAuthenticationEntry
         /// </summary>
         public string? RefreshToken { get; init; }
     }
-}
 
+    /// <summary>
+    /// 登录完成码兑换请求体
+    /// </summary>
+    private sealed class LoginExchangeRequest
+    {
+        /// <summary>
+        /// 一次性完成码
+        /// </summary>
+        public string? Code { get; init; }
+    }
+}

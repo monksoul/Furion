@@ -44,7 +44,7 @@ export function LoginPanel({ locale, returnTo, flash }: LoginPanelProps) {
         />
       </HStack>
       {flash !== null ? <LoginFlash flash={flash} /> : null}
-      <LoginForm returnTo={returnTo} />
+      <LoginForm locale={locale} returnTo={returnTo} />
     </VStack>
   );
 }

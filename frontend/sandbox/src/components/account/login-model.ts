@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { useTranslations } from 'next-intl';
-import { consoleHref } from '@/lib/api/base';
+import { apiUrl, consoleHref } from '@/lib/api/base';
 import { ApiError, errorCodeMessageKey, errorMessageKey } from '@/lib/errors';
 import { MAX_PASSWORD_LENGTH, isAppLocale, type FlashMessage } from '@/lib/constants';
 import { swapLocalePath } from '@/lib/locale-switch';
+import { withQuery } from '@/lib/query';
 
 /** 登录表单 */
 export const LoginSchema = z.object({
@@ -38,6 +39,12 @@ function isAuthEntryPath(pathname: string, base: string): boolean {
   const rest = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : pathname;
   const segments = rest.split('/').filter((segment) => segment.length > 0);
   const last = segments.length - 1;
+  if (segments[last] === 'login-callback') {
+    return last >= 1 && isAppLocale(segments[last - 1] ?? '');
+  }
+  if (segments[last] === 'callback' && segments[last - 1] === 'login') {
+    return last >= 2 && isAppLocale(segments[last - 2] ?? '');
+  }
   if (segments.length < 2 || !isAppLocale(segments[last - 1])) return false;
   return segments[last] === 'login' || segments[last] === 'setup';
 }
@@ -69,4 +76,16 @@ export function loginErrorMessage(error: unknown, t: ReturnType<typeof useTransl
   if (error.status === 502) return t('auth.providerFaulted');
   if (error.status === 0 || error.status >= 500) return t('auth.serviceUnavailable');
   return t(errorMessageKey(error));
+}
+
+/** 构造外部登录完成后的控制台回调地址 */
+export function externalLoginCallbackHref(base: string, locale: string, returnTo: string): string {
+  return consoleHref(base, locale, withQuery('login-callback', { returnTo }));
+}
+
+/** 构造跳转式认证入口地址 */
+export function externalChallengeHref(providerId: string, apiBase: string, callbackHref: string): string {
+  return withQuery(apiUrl('auth/' + encodeURIComponent(providerId) + '/challenge', apiBase), {
+    returnTo: callbackHref,
+  });
 }

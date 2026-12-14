@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { LoginResponseSchema } from '@/lib/api/schemas';
 import { applyTokens } from '@/lib/auth/session';
@@ -24,6 +24,10 @@ export interface LoginSubmitState {
 export function useLoginSubmit(provider: string | null, returnTo: string, remember: boolean): LoginSubmitState {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    setError(null);
+  }, [provider]);
 
   const submit = async (values: LoginValues): Promise<void> => {
     if (provider === null) return;

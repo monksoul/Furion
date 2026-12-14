@@ -32,6 +32,20 @@ public sealed class FurionExternalLoginStateProtectorTests
     }
 
     /// <summary>
+    /// 验证状态串往返取回登录完成后的跳转地址
+    /// </summary>
+    [Test]
+    public async Task Create_TryConsume_RoundTripsReturnTo()
+    {
+        var protector = Create();
+        var state = protector.Create("google", "https://app.example.com/cb", "binding-1", "verifier-1", "/furion/zh-CN/login/callback/?returnTo=%2Ffurion%2Fzh-CN%2Fplugins%2F");
+
+        await Assert.That(protector.TryConsume(state, "google", "binding-1", out _, out var codeVerifier, out var returnTo)).IsTrue();
+        await Assert.That(codeVerifier).IsEqualTo("verifier-1");
+        await Assert.That(returnTo).IsEqualTo("/furion/zh-CN/login/callback/?returnTo=%2Ffurion%2Fzh-CN%2Fplugins%2F");
+    }
+
+    /// <summary>
     /// 验证同一密钥环上的两个实例可互相解出状态串
     /// </summary>
     [Test]

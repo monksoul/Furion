@@ -538,6 +538,7 @@ public sealed class FurionAuthorizationPolarityTests
                 ["furion/auth/providers"] = true,
                 ["furion/auth/{provider}/challenge"] = true,
                 ["furion/auth/{provider}/callback"] = true,
+                ["furion/auth/{provider}/exchange"] = true,
                 ["furion/auth/me"] = false,
                 ["furion/auth/{provider}/logout"] = false
             };

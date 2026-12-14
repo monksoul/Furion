@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { LoginView } from '@/components/account/LoginView';
-import { replaceLocation } from '@/components/account/navigation';
+import { assignLocation, replaceLocation } from '@/components/account/navigation';
 import { renderWithIntl, resetConsoleSession } from '../support/render';
 import { jsonResponse, stubApi } from '../support/api';
 
@@ -13,6 +13,7 @@ vi.mock('@/components/account/navigation', () => ({
 }));
 
 const mockedReplace = vi.mocked(replaceLocation);
+const mockedAssign = vi.mocked(assignLocation);
 const FUTURE = new Date(Date.now() + 3_600_000).toISOString();
 
 const PROVIDER = { pluginId: 'acme-sso', displayName: 'Acme SSO', supportsChallenge: false };
@@ -48,6 +49,7 @@ async function submit(): Promise<void> {
 describe('登录页认证方式', () => {
   beforeEach(() => {
     mockedReplace.mockClear();
+    mockedAssign.mockClear();
     resetConsoleSession();
   });
 
@@ -152,6 +154,50 @@ describe('登录页认证方式', () => {
 
     const selector = await screen.findByRole('combobox', { name: zhCN.auth.providerLabel });
     expect(selector).toHaveTextContent('Acme SSO');
+  });
+
+  it('跳转式认证方式不显示口令表单，点击后前往认证入口并携带回调地址', async () => {
+    const provider = { ...PROVIDER, supportsChallenge: true };
+    const requested = stubApi([{ path: '/auth/providers', body: [provider] }]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^用户名/)).toBeNull();
+    expect(screen.queryByLabelText(/^口令/)).toBeNull();
+    expect(screen.getByText('将离开控制台并前往 Acme SSO 登录，完成后会回到控制台。')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '使用 Acme SSO 登录' }));
+
+    expect(mockedAssign).toHaveBeenCalledTimes(1);
+    const target = new URL(mockedAssign.mock.calls[0]![0], 'http://localhost');
+    expect(target.pathname).toBe('/auth/acme-sso/challenge');
+    const callback = target.searchParams.get('returnTo');
+    expect(callback).toBe('/zh-CN/login-callback/?returnTo=%2Fzh-CN%2Foverview%2F');
+    expect(requested.some((url) => url.includes('/auth/acme-sso/login'))).toBe(false);
+  });
+
+  it('多个认证方式在直登与跳转表单之间切换', async () => {
+    stubApi([
+      {
+        path: '/auth/providers',
+        body: [
+          { ...PROVIDER, supportsChallenge: true },
+          { pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false },
+        ],
+      },
+    ]);
+    renderWithIntl(<LoginView locale="zh-CN" />);
+
+    const selector = await screen.findByRole('combobox', { name: zhCN.auth.providerLabel });
+    expect(screen.getByRole('button', { name: '使用 Acme SSO 登录' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^用户名/)).toBeNull();
+
+    await userEvent.click(selector);
+    await userEvent.click(await screen.findByRole('option', { name: 'Furion Identity' }));
+
+    expect(screen.getByLabelText(/^用户名/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.auth.signIn })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '使用 Acme SSO 登录' })).toBeNull();
   });
 
   it('没有认证方式时给出可操作说明与重试入口', async () => {

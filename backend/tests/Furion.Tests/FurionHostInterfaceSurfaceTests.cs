@@ -27,6 +27,7 @@ public sealed class FurionHostInterfaceSurfaceTests
         "/furion/auth/{provider}/logout",
         "/furion/auth/{provider}/challenge",
         "/furion/auth/{provider}/callback",
+        "/furion/auth/{provider}/exchange",
         "/furion/auth/me",
         "/furion/auth/providers"
     ];

@@ -67,6 +67,10 @@
       "message": "认证守门服务不可用，本次请求未能校验。",
       "next": "稍后重试；持续失败时检查宿主日志，当前登录状态仍保留。"
     },
+    "authExchangeInvalid": {
+      "message": "登录结果已过期或已被使用。",
+      "next": "请从控制台重新开始登录。"
+    },
     "forbidden": {
       "message": "缺少执行此操作的权限。",
       "next": "联系管理员授予所需权限。"
@@ -384,6 +388,15 @@
     "passwordChanged": "口令已修改，请用新口令重新登录。",
     "passwordChangedDescription": "修改成功后，本账号的全部旧令牌已失效。",
     "providerFaulted": "身份插件返回的身份信息或令牌不完整，宿主未签发会话。",
+    "continueWithProvider": "使用 {provider} 登录",
+    "redirecting": "正在跳转…",
+    "externalLoginHint": "将离开控制台并前往 {provider} 登录，完成后会回到控制台。",
+    "callbackTitle": "正在完成登录",
+    "callbackProcessing": "正在验证登录结果…",
+    "callbackMissing": "登录回调缺少完成登录所需的信息，请从控制台重新开始登录。",
+    "callbackFailedTitle": "无法完成登录",
+    "callbackRetry": "重试登录",
+    "backToSignIn": "返回登录",
     "panelQuoteLabel": "插件运维控制台",
     "panelQuoteLine1": "插件运行状态与变更操作",
     "panelQuoteLine2": "集中呈现与追踪",

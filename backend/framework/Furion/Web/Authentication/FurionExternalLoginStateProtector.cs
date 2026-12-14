@@ -100,15 +100,16 @@ internal sealed class FurionExternalLoginStateProtector : IDisposable
     /// <param name="redirectUri">回调地址</param>
     /// <param name="binding">浏览器绑定串</param>
     /// <param name="codeVerifier">PKCE 代码校验串，空表示不使用 PKCE</param>
+    /// <param name="returnTo">登录完成后的站内跳转地址，空表示不跳转</param>
     /// <returns>加密后的状态串</returns>
     /// <exception cref="ArgumentNullException">任一必填参数为空时抛出</exception>
     /// <exception cref="ArgumentException">任一必填参数为空或只含空白时抛出</exception>
-    public string Create(string providerId, string redirectUri, string binding, string? codeVerifier = null)
+    public string Create(string providerId, string redirectUri, string binding, string? codeVerifier = null, string? returnTo = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(redirectUri);
         ArgumentException.ThrowIfNullOrWhiteSpace(binding);
-        var payload = string.Join(FieldSeparator, providerId, binding, _timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), redirectUri, codeVerifier ?? string.Empty);
+        var payload = string.Join(FieldSeparator, providerId, binding, _timeProvider.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), redirectUri, codeVerifier ?? string.Empty, returnTo ?? string.Empty);
         return Convert.ToHexString(_protector.Protect(Encoding.UTF8.GetBytes(payload)));
     }
 
@@ -133,9 +134,23 @@ internal sealed class FurionExternalLoginStateProtector : IDisposable
     /// <param name="codeVerifier">解析出的 PKCE 校验串，未使用时为空</param>
     /// <returns>状态合法、未过期且未使用过时返回真</returns>
     public bool TryConsume(string? state, string providerId, string? binding, out string? redirectUri, out string? codeVerifier)
+        => TryConsume(state, providerId, binding, out redirectUri, out codeVerifier, out _);
+
+    /// <summary>
+    /// 校验状态串并取回回调地址、代码校验串与登录完成后的跳转地址
+    /// </summary>
+    /// <param name="state">状态串</param>
+    /// <param name="providerId">回调声明的认证方式插件标识</param>
+    /// <param name="binding">回调请求带回的浏览器绑定串</param>
+    /// <param name="redirectUri">解析出的回调地址</param>
+    /// <param name="codeVerifier">解析出的 PKCE 校验串，未使用时为空</param>
+    /// <param name="returnTo">解析出的站内跳转地址，未指定时为空</param>
+    /// <returns>状态合法、未过期且未使用过时返回真</returns>
+    public bool TryConsume(string? state, string providerId, string? binding, out string? redirectUri, out string? codeVerifier, out string? returnTo)
     {
         redirectUri = null;
         codeVerifier = null;
+        returnTo = null;
         if (string.IsNullOrWhiteSpace(state) || string.IsNullOrEmpty(binding))
         {
             return false;
@@ -152,7 +167,7 @@ internal sealed class FurionExternalLoginStateProtector : IDisposable
         }
 
         var fields = payload.Split(FieldSeparator);
-        if (fields.Length != 5
+        if (fields.Length != 6
             || !string.Equals(fields[0], providerId, StringComparison.OrdinalIgnoreCase)
             || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(fields[1]), Encoding.UTF8.GetBytes(binding))
             || !long.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out var issuedAt))
@@ -172,6 +187,7 @@ internal sealed class FurionExternalLoginStateProtector : IDisposable
 
         redirectUri = fields[3];
         codeVerifier = string.IsNullOrEmpty(fields[4]) ? null : fields[4];
+        returnTo = string.IsNullOrEmpty(fields[5]) ? null : fields[5];
         return true;
     }
 }

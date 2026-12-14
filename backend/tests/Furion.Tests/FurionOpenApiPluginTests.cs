@@ -166,6 +166,8 @@ public sealed class FurionOpenApiPluginTests
 
                 var challenge = paths.GetProperty("/furion/auth/{provider}/challenge").GetProperty("get");
                 await Assert.That(challenge.GetProperty("parameters").EnumerateArray()).Contains(static parameter => parameter.GetProperty("name").GetString() == "provider" && parameter.GetProperty("in").GetString() == "path");
+                await Assert.That(challenge.GetProperty("parameters").EnumerateArray()).Contains(static parameter => parameter.GetProperty("name").GetString() == "returnTo" && parameter.GetProperty("in").GetString() == "query");
+                await Assert.That(paths.TryGetProperty("/furion/auth/{provider}/exchange", out _)).IsTrue();
                 await Assert.That(paths.EnumerateObject()).Contains(static property => property.Name.StartsWith("/furion/views-plugin/", StringComparison.Ordinal));
                 await Assert.That(paths.EnumerateObject()).Contains(static property => property.Name.StartsWith("/furion/openapi-plugin/OpenApiProbe/Ping", StringComparison.Ordinal));
 
@@ -386,6 +388,7 @@ public sealed class FurionOpenApiPluginTests
             "/furion/auth/{provider}/logout",
             "/furion/auth/{provider}/challenge",
             "/furion/auth/{provider}/callback",
+            "/furion/auth/{provider}/exchange",
             "/furion/auth/me",
             "/furion/auth/providers",
             "/probe-host-endpoint"

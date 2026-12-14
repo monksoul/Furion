@@ -185,6 +185,10 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   'authentication.gate_missing': { message: 'errors.authGate.message', next: 'errors.authGate.next' },
   'authentication.gate_timeout': { message: 'errors.authGate.message', next: 'errors.authGate.next' },
   'authentication.gate_faulted': { message: 'errors.authGate.message', next: 'errors.authGate.next' },
+  'authentication.exchange_invalid': {
+    message: 'errors.authExchangeInvalid.message',
+    next: 'errors.authExchangeInvalid.next',
+  },
   'configuration.invalid_request': { message: 'errors.invalidRequest.message', next: 'errors.invalidRequest.next' },
   'configuration.protected_key': {
     message: 'errors.configProtectedKey.message',

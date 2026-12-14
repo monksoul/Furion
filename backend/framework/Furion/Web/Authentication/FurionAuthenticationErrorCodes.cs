@@ -58,6 +58,11 @@ internal static class FurionAuthenticationErrorCodes
     public const string StateInvalid = "authentication.state_invalid";
 
     /// <summary>
+    /// 登录完成码无效、过期、重放或提供方不匹配
+    /// </summary>
+    public const string ExchangeInvalid = "authentication.exchange_invalid";
+
+    /// <summary>
     /// 外部登录跳转不可用
     /// </summary>
     public const string ChallengeUnavailable = "authentication.external_login_unavailable";

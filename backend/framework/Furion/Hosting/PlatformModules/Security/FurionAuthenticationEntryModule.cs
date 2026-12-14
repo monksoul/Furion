@@ -49,6 +49,7 @@ internal sealed class FurionAuthenticationEntryModule : IFurionModule
             CreateStateNonceStore(serviceProvider),
             serviceProvider.GetService<TimeProvider>(),
             ownsProtectionProvider: true));
+        context.Services.TryAddSingleton(serviceProvider => new FurionExternalLoginExchangeStore(serviceProvider.GetService<TimeProvider>()));
     }
 
     /// <summary>
