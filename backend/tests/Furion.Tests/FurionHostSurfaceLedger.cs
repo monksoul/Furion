@@ -773,6 +773,7 @@ internal static class FurionHostSurfaceLedger
         "Furion.Web.Authentication.FurionAuthenticationGrantAccessor",
         "Furion.Web.Authentication.FurionBearerAuthenticationHandler",
         "Furion.Web.Authentication.FurionExternalLoginStateProtector",
+        "Furion.Web.Authentication.FurionExternalLoginExchangeStore",
         "Furion.Web.Authentication.FurionProviderAuthenticationHandler",
         "Furion.Web.Authentication.FurionProviderLoginRegistry",
         "Furion.Web.Endpoints.FurionPluginEndpointDataSource",

@@ -70,8 +70,8 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
     /// </summary>
     /// <remarks>
     /// 全部仪器都有回调且回调都属于目标上下文时返回独占。
-    /// 其他情况返回无归属或共享。
-    /// 取不到观测集合字段时登记缺失目标，仪表保留。
+    /// 其他情况返回无归属或共享，仪表保留。
+    /// 取不到观测集合字段时登记缺失目标，字段值为空按无仪器处理。
     /// </remarks>
     /// <param name="meter">指标仪表</param>
     /// <param name="context">插件缓存失效上下文</param>
@@ -79,13 +79,18 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
     private static MeterOwnership Classify(Meter meter, FurionCacheEvictionContext context)
     {
         var instrumentsField = typeof(Meter).GetField("_instruments", BindingFlags.Instance | BindingFlags.NonPublic);
-        if (instrumentsField?.GetValue(meter) is not IEnumerable<Instrument> instruments)
+        if (instrumentsField is null)
         {
             if (!context.MissingTargets.Contains(InstrumentsTargetName))
             {
                 context.ReportMissingTarget(InstrumentsTargetName);
             }
 
+            return MeterOwnership.None;
+        }
+
+        if (instrumentsField.GetValue(meter) is not IEnumerable<Instrument> instruments)
+        {
             return MeterOwnership.None;
         }
 

@@ -198,9 +198,14 @@ internal sealed class FurionDiagnosticsListenerResidueProbe : IFurionPluginResid
             }
 
             var instrumentsField = meter.GetType().GetField("_instruments", FurionCacheReflection.InstanceMembers);
-            if (instrumentsField?.GetValue(meter) is not IEnumerable instruments)
+            if (instrumentsField is null)
             {
-                incomplete.Add("Meter._instruments could not be enumerated");
+                incomplete.Add("Meter._instruments could not be resolved");
+                continue;
+            }
+
+            if (instrumentsField.GetValue(meter) is not IEnumerable instruments)
+            {
                 continue;
             }
 
