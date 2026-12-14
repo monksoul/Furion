@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useTablePagination, type TablePlugin } from '@astryxdesign/core/Table';
 import { setQueryValue } from '@/lib/query';
 
@@ -23,6 +24,8 @@ export interface BufferPaging {
   total: number;
   /** 是否需要显示分页控件 */
   showPagination: boolean;
+  /** 请求页超过最后一页 */
+  outOfRange: boolean;
   /** 表格内嵌分页插件 */
   pagination: TablePlugin<Record<string, unknown>>;
   /** 跳到指定页并写入 query */
@@ -35,9 +38,12 @@ export function useBufferPaging(
   requestedPage: number,
   label: string,
 ): BufferPaging {
-  const currentPage = payload?.page ?? requestedPage;
   const pageSize = payload?.pageSize ?? 20;
   const total = payload?.total ?? 0;
+  const lastPage = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+  const reportedPage = payload?.page ?? requestedPage;
+  const currentPage = payload === undefined ? requestedPage : Math.min(Math.max(1, reportedPage), lastPage);
+  const outOfRange = payload !== undefined && total > 0 && reportedPage > lastPage;
   const goToPage = (next: number): void => setQueryValue('page', next > 1 ? String(next) : null, 'push');
   const pagination = useTablePagination<Record<string, unknown>>({
     page: currentPage,
@@ -47,5 +53,8 @@ export function useBufferPaging(
     align: 'end',
     label,
   });
-  return { currentPage, pageSize, total, showPagination: total > pageSize, pagination, goToPage };
+  useEffect(() => {
+    if (outOfRange) setQueryValue('page', lastPage > 1 ? String(lastPage) : null, 'replace');
+  }, [outOfRange, lastPage]);
+  return { currentPage, pageSize, total, showPagination: total > pageSize, outOfRange, pagination, goToPage };
 }

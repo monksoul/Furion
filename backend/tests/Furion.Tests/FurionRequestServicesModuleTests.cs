@@ -61,7 +61,8 @@ public sealed class FurionRequestServicesModuleTests
     {
         cancellationToken.ThrowIfCancellationRequested();
         var activity = new FurionHostRequestActivity();
-        activity.Enter();
+        await activity.EnterAsync(cancellationToken);
+        activity.BeginRequest();
         try
         {
             var executed = false;
@@ -72,6 +73,60 @@ public sealed class FurionRequestServicesModuleTests
         finally
         {
             activity.Exit();
+        }
+    }
+
+    /// <summary>
+    /// 验证清理期间进入请求时异步等待
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task EnterAsync_DuringCacheEviction_WaitsAsynchronously(CancellationToken cancellationToken)
+    {
+        var activity = new FurionHostRequestActivity();
+        var cleared = false;
+        await activity.EnterAsync(cancellationToken);
+        activity.BeginRequest();
+        var firstExited = false;
+        var queuedEntered = false;
+        Task? eviction = null;
+        Task? queued = null;
+        try
+        {
+            using (ExecutionContext.SuppressFlow())
+            {
+                eviction = Task.Run(() => activity.RunExclusive(() => cleared = true), cancellationToken);
+            }
+
+            var deadline = Environment.TickCount64 + 5000;
+            while (!activity.IsEvicting && Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(5, cancellationToken);
+            }
+
+            await Assert.That(activity.IsEvicting).IsTrue();
+            queued = activity.EnterAsync(cancellationToken).AsTask();
+            await Assert.That(queued.IsCompleted).IsFalse();
+
+            activity.Exit();
+            firstExited = true;
+            await eviction.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            await queued.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            queuedEntered = true;
+
+            await Assert.That(cleared).IsTrue();
+        }
+        finally
+        {
+            if (!firstExited)
+            {
+                activity.Exit();
+            }
+
+            if (queuedEntered)
+            {
+                activity.Exit();
+            }
         }
     }
 

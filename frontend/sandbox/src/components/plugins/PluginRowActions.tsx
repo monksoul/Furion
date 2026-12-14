@@ -124,6 +124,8 @@ export interface PluginLifecycleConfirmProps {
   plugin: { pluginId: string; name: string; system: boolean } | null;
   /** 依赖当前插件的插件标识，未知时为空 */
   dependents?: readonly string[];
+  /** 依赖当前插件的系统插件标识，默认空 */
+  systemDependents?: readonly string[];
   /** 待确认的破坏性动作 */
   action: PluginDestructiveAction | null;
   /** 关闭确认框 */
@@ -136,6 +138,7 @@ export interface PluginLifecycleConfirmProps {
 export function PluginLifecycleConfirm({
   plugin,
   dependents,
+  systemDependents,
   action,
   onClose,
   onUninstalled,
@@ -149,15 +152,20 @@ export function PluginLifecycleConfirm({
   useEffect(() => {
     setRemoveData(false);
     setCascade(false);
-  }, [plugin, action]);
+  }, [plugin?.pluginId, action]);
 
   if (plugin === null || action === null || !isDestructiveAction(action)) return null;
 
   const knownDependents = dependents ?? [];
   const cascadable = knownDependents.length > 0 && action !== 'reload';
-  const isSystem = plugin.system;
+  const cascadedSystemDependents = cascadable && cascade ? (systemDependents ?? []) : [];
+  const needsSystemConfirm = plugin.system || cascadedSystemDependents.length > 0;
   const selfNote = plugin.pluginId === SANDBOX_PLUGIN_ID ? ' ' + t('confirm.selfOperationNote') : '';
-  const systemNote = isSystem ? ' ' + t('confirm.systemNote') : '';
+  const systemNote = plugin.system
+    ? ' ' + t('confirm.systemNote')
+    : cascadedSystemDependents.length > 0
+      ? ' ' + t('confirm.systemDependentsNote', { ids: cascadedSystemDependents.join(', ') })
+      : '';
   const labels =
     action === 'disable'
       ? {
@@ -187,7 +195,7 @@ export function PluginLifecycleConfirm({
     void startLifecycle(
       pendingAction,
       plugin,
-      isSystem,
+      needsSystemConfirm,
       pendingAction === 'uninstall' ? onUninstalled : undefined,
       pendingAction === 'uninstall' ? removeData : false,
       cascadable ? cascade : false,
@@ -244,7 +252,7 @@ export function PluginLifecycleConfirm({
       onAction={run}
       cancelLabel={common('cancel')}
       tone={action === 'uninstall' ? 'danger' : 'primary'}
-      requireMatch={isSystem ? plugin.pluginId : undefined}
+      requireMatch={needsSystemConfirm ? plugin.pluginId : undefined}
       extraContent={extraContent}
     />
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { SWRConfig } from 'swr';
 import { Theme } from '@astryxdesign/core/theme';
 import { LayerProvider } from '@astryxdesign/core/Layer';
@@ -20,6 +21,7 @@ import { useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
 import { AppLinkProvider } from '@/components/providers/AppLinkProvider';
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
+import { setQueryNavigator } from '@/lib/query';
 
 /** 登录后同步宿主公布的 apiPrefix */
 function BootstrapPrefixSync() {
@@ -31,6 +33,18 @@ function BootstrapPrefixSync() {
     if (bootstrap.data === undefined) return;
     setApiPrefix(bootstrap.data.apiPrefix);
   }, [bootstrap.data]);
+
+  return null;
+}
+
+/** 把控制台跳转器接入 Next 路由 */
+function QueryNavigationBridge() {
+  const router = useRouter();
+
+  useEffect(() => {
+    setQueryNavigator((href) => router.push(href));
+    return () => setQueryNavigator(null);
+  }, [router]);
 
   return null;
 }
@@ -116,6 +130,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
           <AppLinkProvider>
             <LayerProvider toast={{ position: 'bottomEnd' }}>
               <BootstrapPrefixSync />
+              <QueryNavigationBridge />
               {children}
             </LayerProvider>
           </AppLinkProvider>

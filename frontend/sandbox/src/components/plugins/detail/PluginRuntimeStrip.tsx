@@ -15,7 +15,7 @@ import { goToQueryUrl } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
 import { usePendingCleanup, usePendingRestarts, usePluginHealth, useResidue } from '@/lib/api/hooks';
 import { useSession } from '@/stores/session';
-import { residuePresentation } from '@/lib/attention-presentation';
+import { restartReasonPresentation, residuePresentation } from '@/lib/attention-presentation';
 import { restartReasonKey } from '@/lib/enums';
 import { healthDotTone, type DotTone } from '@/lib/status-tone';
 import { useHealthLabel } from '@/hooks/use-health-label';
@@ -79,16 +79,17 @@ function residueNextStep(
   attentionT: ReturnType<typeof useTranslations>,
   rootAttentionT: ReturnType<typeof useTranslations>,
 ): string {
-  if (staleBackup) return t('runtimeNextResidueStaleBackup');
   switch (status) {
     case 'restart-pending':
       return rootAttentionT('nextResidueRestartPending');
     case 'leak-suspected':
       return t('runtimeNextResidueLeak');
     case 'clean':
-      return t('runtimeNextResidueClean');
+      return staleBackup ? t('runtimeNextResidueStaleBackup') : t('runtimeNextResidueClean');
     case 'no-load-context':
-      return attentionT('residueMeaningNoLoadContext');
+      return staleBackup ? t('runtimeNextResidueStaleBackup') : attentionT('residueMeaningNoLoadContext');
+    case 'stale-backup':
+      return t('runtimeNextResidueStaleBackup');
     default:
       return t('runtimeNextResidueUnknown');
   }
@@ -184,7 +185,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 tone="warning"
                 note={restart.version}
                 nextStep={
-                  rootAttentionT('nextRestartDisable') +
+                  rootAttentionT(restartReasonPresentation(restart.reason).nextStepKey) +
                   (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))
                 }
               />

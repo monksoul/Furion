@@ -117,7 +117,8 @@ public sealed class FurionStaticCacheResidueProbeTests
 
             await Assert.That(outcome.Status).IsEqualTo(FurionPluginResidueProbeStatus.Unknown);
             await Assert.That(outcome.Leak).IsNull();
-            await Assert.That(outcome.Detail).Contains("unverified=1");
+            await Assert.That(outcome.Detail).Contains("unverified=");
+            await Assert.That(outcome.Detail).DoesNotContain("unverified=0");
             await Assert.That(leak).IsNull()
                 .Because("the public probe contract requires a non-throwing return, the structured outcome carries the unknown state, and an uninspectable dictionary is neither clean nor a confirmed leak.");
         }

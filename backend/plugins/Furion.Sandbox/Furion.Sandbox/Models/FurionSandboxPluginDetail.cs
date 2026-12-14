@@ -126,7 +126,13 @@ public sealed record FurionSandboxPluginDeployment(
     bool HasProcess,
     IReadOnlyList<string> TargetFrameworks,
     IReadOnlyList<string> SharedContracts,
-    IReadOnlyList<string> AdministrationContracts);
+    IReadOnlyList<string> AdministrationContracts)
+{
+    /// <summary>
+    /// 插件根地址落点，未声明时为空
+    /// </summary>
+    public string? Home { get; init; }
+}
 
 /// <summary>
 /// 插件依赖条目
@@ -157,7 +163,23 @@ public sealed record FurionSandboxPluginEndpoint(
     string Path,
     string? Permission,
     bool Anonymous,
-    string? Description);
+    string? Description)
+{
+    /// <summary>
+    /// 请求完整性签名方案，未声明时为空
+    /// </summary>
+    public string? Integrity { get; init; }
+
+    /// <summary>
+    /// 是否只接受已验签的插件调用方，默认假
+    /// </summary>
+    public bool InteropOnly { get; init; }
+
+    /// <summary>
+    /// 允许调用的插件标识清单，默认空
+    /// </summary>
+    public IReadOnlyList<string> InteropCallers { get; init; } = [];
+}
 
 /// <summary>
 /// 插件作者签名

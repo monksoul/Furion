@@ -8,9 +8,8 @@ export const SettingsEntrySchema = z
     value: NullableText,
     provider: z.string(),
     isSecret: z.boolean(),
-    /** 是否被更高优先级的来源覆盖，旧宿主缺省时按未覆盖处理 */
+    isConfigured: z.boolean().optional(),
     isOverridden: z.boolean().optional(),
-    /** 配置来源，旧宿主缺省时为空 */
     origin: NullableText.optional(),
   })
   .loose();

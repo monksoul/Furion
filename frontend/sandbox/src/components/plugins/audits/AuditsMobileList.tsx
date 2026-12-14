@@ -6,7 +6,7 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { formatDateTime } from '@/lib/format';
-import { pluginDisplayName } from '@/lib/observability';
+import { auditTargetDisplayName } from '@/lib/observability';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
 import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
@@ -28,8 +28,7 @@ export function AuditsMobileList({ entries, locale, pluginNames }: AuditsMobileL
   const common = useTranslations('common');
   const density = useTableDensity();
   const targetLabel = (action: string, target: string | null): string => {
-    if (target !== null && target.length > 0) return pluginDisplayName(target, pluginNames, common('hostScope'));
-    return action.startsWith('Host.') ? common('hostScope') : '—';
+    return auditTargetDisplayName(action, target, pluginNames, common('hostScope'));
   };
   return (
     <List hasDividers density={density}>
@@ -41,7 +40,7 @@ export function AuditsMobileList({ entries, locale, pluginNames }: AuditsMobileL
               <Text type="body" hasTabularNumbers>
                 {formatDateTime(entry.timestampUtc, locale)}
               </Text>
-              <AuditOutcomeBadge outcome={entry.outcome} statusCode={entry.statusCode} />
+              <AuditOutcomeBadge outcome={entry.outcome} />
             </HStack>
           }
           description={

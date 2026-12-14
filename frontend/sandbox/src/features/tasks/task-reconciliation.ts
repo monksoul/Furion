@@ -35,7 +35,12 @@ export function reconcileOpenTasks(): Promise<ReconcileResult> {
 function isCandidate(task: TaskRecord): boolean {
   if (task.kind === 'restart') return false;
   if (task.targetId === null) return false;
-  return task.status === 'pending' || task.status === 'blocked' || task.status === 'accepted';
+  return (
+    task.status === 'pending' ||
+    task.status === 'blocked' ||
+    task.status === 'accepted' ||
+    task.status === 'interrupted'
+  );
 }
 
 /** 回执是否与任务上已有的结论不同 */

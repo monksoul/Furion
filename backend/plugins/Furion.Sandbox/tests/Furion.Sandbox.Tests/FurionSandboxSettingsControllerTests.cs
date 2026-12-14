@@ -35,6 +35,8 @@ public sealed class FurionSandboxSettingsControllerTests
         await Assert.That(body.Entries).Count().IsEqualTo(2);
         await Assert.That(body.Entries[1].IsSecret).IsTrue();
         await Assert.That(body.Entries[1].Value).IsNull();
+        await Assert.That(body.Entries[0].IsConfigured).IsTrue();
+        await Assert.That(body.Entries[1].IsConfigured).IsFalse();
         await Assert.That(body.Entries[0].IsOverridden).IsFalse();
         await Assert.That(body.Entries[0].Origin).IsEqualTo("Memory");
     }
@@ -172,7 +174,7 @@ internal sealed class StubSettingsAdministration : IFurionConfigurationAdministr
         IReadOnlyList<FurionConfigurationEntry> rows =
         [
             new FurionConfigurationEntry("Alpha", "1", false, true, false, "MemoryConfigurationProvider", "Memory"),
-            new FurionConfigurationEntry("Alpha:Token", null, true, true, false, "MemoryConfigurationProvider", "Memory")
+            new FurionConfigurationEntry("Alpha:Token", null, true, false, false, "MemoryConfigurationProvider", "Memory")
         ];
         return Task.FromResult(rows);
     }

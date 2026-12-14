@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Furion.Plugins.Registry;
 
 /// <summary>
-/// 确认插件装载上下文回收后删除插件目录
+/// 回收插件装载上下文并清理插件目录
 /// </summary>
 /// <remarks>
 /// 调用方必须脱离卸载调用栈等待，否则调用栈仍持有装载上下文时回收不会成功。
@@ -83,10 +83,11 @@ internal sealed class FurionPluginReclaimer
     }
 
     /// <summary>
-    /// 确认装载上下文回收并按需删除残留目录
+    /// 检查装载上下文回收并清理残留目录
     /// </summary>
     /// <remarks>
-    /// 等待装载上下文回收后再删除目录，最多等到卸载窗口截止。
+    /// 装载上下文回收后删除目录，最多等到卸载窗口截止。
+    /// POSIX 超时仍未回收时尝试立即删除安装目录，数据目录留给待清理流程。
     /// 超时仍未回收时返回未回收结果，由调用方登记待重启。
     /// </remarks>
     /// <param name="pluginId">插件标识</param>
@@ -168,6 +169,11 @@ internal sealed class FurionPluginReclaimer
             {
                 if (FurionPluginLoadContextProbe.IsAlive(contextReference))
                 {
+                    if (!OperatingSystem.IsWindows() && eraseInstall)
+                    {
+                        _ = await ReclaimImmediatelyAsync(pluginId, eraseData: false, cancellationToken).ConfigureAwait(false);
+                    }
+
                     return FurionReclamationOutcome.ContextNotReclaimed;
                 }
 

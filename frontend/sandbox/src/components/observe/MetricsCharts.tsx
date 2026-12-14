@@ -57,10 +57,10 @@ export default function MetricsCharts({ metrics, locale }: MetricsChartsProps) {
     { name: t('canceled'), value: metrics.eventDelivery.canceled, fill: barNeutral },
   ];
   const buffers = [
-    { name: t('eventsBuffer'), value: metrics.buffers.events },
-    { name: t('logsBuffer'), value: metrics.buffers.logs },
-    { name: t('timeouts'), value: metrics.watchdog.timeouts },
-    { name: t('activeGuards'), value: metrics.watchdog.activeGuards },
+    { name: t('eventsBuffer'), value: metrics.buffers.events, fill: barNeutral },
+    { name: t('logsBuffer'), value: metrics.buffers.logs, fill: barNeutral },
+    { name: t('timeouts'), value: metrics.watchdog.timeouts, fill: barNeutral },
+    { name: t('activeGuards'), value: metrics.watchdog.activeGuards, fill: barNeutral },
   ];
   const hasDelivery = delivery.some((entry) => entry.value > 0);
   const hasBuffers = buffers.some((entry) => entry.value > 0);
@@ -94,7 +94,6 @@ export default function MetricsCharts({ metrics, locale }: MetricsChartsProps) {
                   <Bar
                     dataKey="value"
                     radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}
-                    fill={barNeutral}
                     maxBarSize={BAR_MAX_WIDTH}
                     isAnimationActive={!reduceMotion}
                     animationDuration={animationDuration}
@@ -141,7 +140,6 @@ export default function MetricsCharts({ metrics, locale }: MetricsChartsProps) {
                   <Bar
                     dataKey="value"
                     radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}
-                    fill={barNeutral}
                     maxBarSize={BAR_MAX_WIDTH}
                     isAnimationActive={!reduceMotion}
                     animationDuration={animationDuration}

@@ -62,7 +62,10 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
     {
         var entries = await settings.InspectAsync(section, cancellationToken).ConfigureAwait(false);
         var rows = entries
-            .Select(static entry => new FurionSandboxSettingsEntry(entry.Key, entry.Value, entry.Provider, entry.IsSecret, entry.IsOverridden, entry.Origin))
+            .Select(static entry => new FurionSandboxSettingsEntry(entry.Key, entry.Value, entry.Provider, entry.IsSecret, entry.IsOverridden, entry.Origin)
+            {
+                IsConfigured = entry.IsConfigured
+            })
             .ToArray();
         var storage = settings.Persistence is FurionConfigurationPersistence.Memory ? StorageMemory : StorageFile;
         return new OkObjectResult(new FurionSandboxSettingsResult(rows, storage));

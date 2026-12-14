@@ -152,6 +152,15 @@ describe('残留状态的呈现语义', () => {
     });
   });
 
+  it('unknown 残留按待确认警告呈现', () => {
+    expect(residuePresentation('unknown', false)).toMatchObject({
+      labelKey: 'statusUnknown',
+      noteKey: 'residueMeaningUnknown',
+      nextStepKey: 'nextResidueUnknown',
+      tone: 'warning',
+    });
+  });
+
   it('待重启原因映射到标签与下一步，未知原因有兜底', () => {
     expect(restartReasonPresentation('upgrade')).toEqual({
       labelKey: 'reasonUpgrade',

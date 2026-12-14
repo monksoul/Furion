@@ -121,6 +121,11 @@ internal sealed partial class FurionMvcCacheAnchor
     private static string? s_staticFieldCacheSignature;
 
     /// <summary>
+    /// 扫描完成的程序集的静态类型字典字段
+    /// </summary>
+    private static readonly ConditionalWeakTable<Assembly, FieldInfo[]> s_staticAssemblyDiscoveryCache = new();
+
+    /// <summary>
     /// 计算框架程序集签名
     /// </summary>
     /// <param name="assemblies">当前已装载程序集</param>
@@ -184,6 +189,18 @@ internal sealed partial class FurionMvcCacheAnchor
                 .ToArray();
             foreach (var assembly in scanOrder)
             {
+                if (s_staticAssemblyDiscoveryCache.TryGetValue(assembly, out var cachedFields))
+                {
+                    fields.AddRange(cachedFields);
+                    continue;
+                }
+
+                if (Stopwatch.GetTimestamp() >= effectiveDeadline)
+                {
+                    discoveryTruncated = true;
+                    break;
+                }
+
                 Type[] types;
                 try
                 {
@@ -198,6 +215,7 @@ internal sealed partial class FurionMvcCacheAnchor
                     continue;
                 }
 
+                var assemblyFields = new List<FieldInfo>();
                 foreach (var type in types)
                 {
                     if (Stopwatch.GetTimestamp() >= effectiveDeadline)
@@ -206,13 +224,17 @@ internal sealed partial class FurionMvcCacheAnchor
                         break;
                     }
 
-                    fields.AddRange(EnumerateStaticTypeKeyedDictionaries(type));
+                    assemblyFields.AddRange(EnumerateStaticTypeKeyedDictionaries(type));
                 }
 
                 if (discoveryTruncated)
                 {
                     break;
                 }
+
+                var completedFields = assemblyFields.ToArray();
+                s_staticAssemblyDiscoveryCache.Add(assembly, completedFields);
+                fields.AddRange(completedFields);
             }
 
             var discovered = fields

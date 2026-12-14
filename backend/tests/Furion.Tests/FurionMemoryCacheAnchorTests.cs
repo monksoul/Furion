@@ -115,6 +115,58 @@ public sealed class FurionMemoryCacheAnchorTests
     }
 
     /// <summary>
+    /// 验证数组、列表和包装对象中的插件值清理
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ProbeAndAnchor_RemoveWrappedPluginValues(CancellationToken cancellationToken)
+    {
+        var loadContext = new AssemblyLoadContext("memory-cache-wrapped", isCollectible: true);
+        using var provider = new ServiceCollection().AddLogging().AddMemoryCache().BuildServiceProvider();
+        try
+        {
+            var pluginAssembly = loadContext.LoadFromAssemblyPath(_fixture.AssemblyPath);
+            var pluginType = pluginAssembly.GetType("Plugin.PluginDto", throwOnError: true)!;
+            var pluginInstance = Activator.CreateInstance(pluginType)!;
+            var cache = provider.GetRequiredService<IMemoryCache>();
+            cache.Set("array-entry", new object[] { pluginInstance });
+            cache.Set("list-entry", new List<object> { pluginInstance });
+            cache.Set("wrapper-entry", new PluginValueWrapper(pluginInstance));
+            var weakContext = new WeakReference<AssemblyLoadContext>(loadContext);
+            var probe = new FurionMemoryCacheResidueProbe(provider);
+
+            var leak = probe.Inspect("memory-cache-wrapped", weakContext);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await Assert.That(leak).IsNotNull();
+            await Assert.That(leak!.RetainedCount).IsEqualTo(3);
+            var context = new FurionCacheEvictionContext("memory-cache-wrapped", pluginAssembly, loadContext, provider);
+            new FurionMemoryCacheAnchor().Evict(context);
+
+            await Assert.That(context.Failures).IsEmpty();
+            await Assert.That(cache.TryGetValue("array-entry", out _)).IsFalse();
+            await Assert.That(cache.TryGetValue("list-entry", out _)).IsFalse();
+            await Assert.That(cache.TryGetValue("wrapper-entry", out _)).IsFalse();
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
+    }
+
+    /// <summary>
+    /// 宿主包装对象
+    /// </summary>
+    /// <param name="value">缓存值</param>
+    private sealed class PluginValueWrapper(object value)
+    {
+        /// <summary>
+        /// 缓存值
+        /// </summary>
+        public object Value { get; } = value;
+    }
+
+    /// <summary>
     /// 验证宿主条目不被探针报告
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

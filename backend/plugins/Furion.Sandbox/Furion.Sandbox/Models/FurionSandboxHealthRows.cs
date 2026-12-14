@@ -31,7 +31,13 @@ public sealed record FurionSandboxHostHealthRow(string InstanceId, DateTimeOffse
 /// <param name="Description">状态描述，无描述时为空</param>
 /// <param name="DurationMs">检查耗时毫秒</param>
 /// <param name="Kernel">是否大脑内置检查项，为假表示来自插件自检</param>
-public sealed record FurionSandboxPluginHealthCheckRow(string Name, string Status, string? Description, double DurationMs, bool Kernel);
+public sealed record FurionSandboxPluginHealthCheckRow(string Name, string Status, string? Description, double DurationMs, bool Kernel)
+{
+    /// <summary>
+    /// 本轮是否跳过求值，默认假
+    /// </summary>
+    public bool Skipped { get; init; }
+}
 
 /// <summary>
 /// 插件健康行

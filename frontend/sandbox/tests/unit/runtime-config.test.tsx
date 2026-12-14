@@ -197,6 +197,27 @@ describe('运行时配置视图', () => {
     expect(within(dialog).queryByRole('button', { name: /显示|show/i })).toBeNull();
   });
 
+  it('已确认未配置的机密项显示未配置而不是掩码', async () => {
+    const body = {
+      ...SETTINGS,
+      entries: [
+        ...SETTINGS.entries,
+        {
+          key: 'Furion:Identity:UnusedKey',
+          value: null,
+          provider: 'JsonConfigurationProvider',
+          isSecret: true,
+          isConfigured: false,
+        },
+      ],
+    };
+    stubSettings([{ match: () => true, body }]);
+    renderConsole(<ConfigView />);
+
+    expect(await screen.findByText('Furion:Identity:UnusedKey')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.secretNotConfigured)).toBeInTheDocument();
+  });
+
   it('写入成功后提交键与值，并按 changed/note/storage 提示', async () => {
     const note = 'The change is persisted to the file-backed configuration store and will survive a host restart.';
     const calls = stubSettings([

@@ -71,6 +71,25 @@ describe('运行中插件应用', () => {
     expect(apps[0]?.url).toBe('/furion/demo/app/');
   });
 
+  it('插件有根公开地址时先走根地址，以前端资源地址兜底', () => {
+    const apps = pluginApps(
+      [row({ publicPath: '/furion/demo' })],
+      [
+        {
+          pluginId: 'demo',
+          version: '1.0.0',
+          name: 'Demo',
+          description: null,
+          assetsBase: '/furion/demo/app',
+          frontend: { path: 'wwwroot', entry: 'index.html', icon: null, basePath: 'app', cachePolicy: null },
+        },
+      ],
+      '/furion',
+    );
+
+    expect(apps[0]?.url).toBe('/furion/demo/');
+  });
+
   it('没有前端载荷时按插件槽位和 API 前缀拼地址', () => {
     const apps = pluginApps([row({ publicPath: '/' })], [], '/furion');
     expect(apps[0]?.url).toBe('/furion/demo/');

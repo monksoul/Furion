@@ -9,6 +9,7 @@ export const HealthCheckSchema = z
     description: NullableText,
     durationMs: z.number(),
     kernel: z.boolean(),
+    skipped: z.boolean().optional(),
   })
   .loose();
 export type HealthCheck = z.infer<typeof HealthCheckSchema>;

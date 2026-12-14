@@ -299,10 +299,10 @@ internal sealed partial class FurionDiscoveryHub(
     }
 
     /// <summary>
-    /// 按来源条目注销
+    /// 注销一个来源登记句柄
     /// </summary>
     /// <remarks>
-    /// 注销立即摘除并返回，句柄释放转到后台。
+    /// 同一来源的最后一个登记句柄注销时立即摘除来源，句柄释放转到后台。
     /// 插件无剩余来源时清空这个插件的观测记录。
     /// 后台释放等锁有期限，超时只留下未释放的句柄。
     /// </remarks>
@@ -312,6 +312,11 @@ internal sealed partial class FurionDiscoveryHub(
     public void Unregister(FurionDiscoverySourceEntry entry, FurionDiscoveryRetireReason reason)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        if (!entry.TryReleaseRegistration())
+        {
+            return;
+        }
+
         if (!TryDetach(entry))
         {
             return;

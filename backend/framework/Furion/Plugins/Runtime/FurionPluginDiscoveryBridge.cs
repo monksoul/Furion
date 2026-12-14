@@ -22,9 +22,9 @@ internal sealed class FurionPluginDiscoveryBridge
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
-    /// 按插件标识保存的来源登记
+    /// 按插件标识保存的登记状态
     /// </summary>
-    private readonly ConcurrentDictionary<string, FurionDiscoverySourceRegistration> _sources = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, PluginRegistration> _registrations = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 初始化发现桥
@@ -48,8 +48,60 @@ internal sealed class FurionPluginDiscoveryBridge
     /// <returns>扫描类型数、装载条数、失败条数与装载耗时</returns>
     public async Task<(int Scanned, int Loaded, int Failed, TimeSpan Elapsed)> RegisterAsync(FurionPluginRecord record, Assembly assembly)
     {
-        var registration = await _hub.RegisterSourceAsync(FurionDiscoverySource.FromPluginAssembly(record.PluginId, assembly)).ConfigureAwait(false);
-        _sources[record.PluginId] = registration;
+        var pluginId = record.PluginId;
+        PluginRegistration state;
+        long ticket;
+        while (true)
+        {
+            state = _registrations.GetOrAdd(pluginId, static _ => new PluginRegistration());
+            lock (state.Sync)
+            {
+                if (!_registrations.TryGetValue(pluginId, out var live) || !ReferenceEquals(live, state))
+                {
+                    continue;
+                }
+
+                ticket = ++state.Version;
+                state.InFlight++;
+                break;
+            }
+        }
+
+        FurionDiscoverySourceRegistration registration;
+        try
+        {
+            registration = await _hub.RegisterSourceAsync(FurionDiscoverySource.FromPluginAssembly(pluginId, assembly)).ConfigureAwait(false);
+        }
+        catch
+        {
+            FinishWithoutRegistration(pluginId, state);
+            throw;
+        }
+
+        FurionDiscoverySourceRegistration? replaced = null;
+        var accepted = false;
+        lock (state.Sync)
+        {
+            state.InFlight--;
+            accepted = ticket == state.Version;
+            if (accepted)
+            {
+                replaced = state.Current;
+                state.Current = registration;
+            }
+
+            if (state.Current is null && state.InFlight == 0)
+            {
+                _registrations.TryRemove(new KeyValuePair<string, PluginRegistration>(pluginId, state));
+            }
+        }
+
+        replaced?.Release(FurionDiscoveryRetireReason.Retired);
+        if (!accepted)
+        {
+            registration.Release(FurionDiscoveryRetireReason.Retired);
+        }
+
         return (registration.Scanned, registration.Loaded, registration.Failed, registration.Elapsed);
     }
 
@@ -60,9 +112,40 @@ internal sealed class FurionPluginDiscoveryBridge
     /// <param name="reason">退役缘由</param>
     public void Retire(string pluginId, FurionDiscoveryRetireReason reason)
     {
-        if (_sources.TryRemove(pluginId, out var registration))
+        if (!_registrations.TryGetValue(pluginId, out var state))
         {
-            registration.Release(reason);
+            return;
+        }
+
+        FurionDiscoverySourceRegistration? current;
+        lock (state.Sync)
+        {
+            state.Version++;
+            current = state.Current;
+            state.Current = null;
+            if (state.InFlight == 0)
+            {
+                _registrations.TryRemove(new KeyValuePair<string, PluginRegistration>(pluginId, state));
+            }
+        }
+
+        current?.Release(reason);
+    }
+
+    /// <summary>
+    /// 结束失败的登记并清理空状态
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="state">登记状态</param>
+    private void FinishWithoutRegistration(string pluginId, PluginRegistration state)
+    {
+        lock (state.Sync)
+        {
+            state.InFlight--;
+            if (state.Current is null && state.InFlight == 0)
+            {
+                _registrations.TryRemove(new KeyValuePair<string, PluginRegistration>(pluginId, state));
+            }
         }
     }
 
@@ -85,5 +168,31 @@ internal sealed class FurionPluginDiscoveryBridge
         {
             await discovery.WriteAsync(new FurionDiscoveryRecord(record.PluginId, FurionDiscoveryFamilyNames.Endpoint, null, declaration.Path, assemblyName, FurionDiscoveryDeclarationKind.Manifest, FurionDiscoveryStatus.Active, null, timestampUtc)).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// 单个插件的发现登记状态
+    /// </summary>
+    private sealed class PluginRegistration
+    {
+        /// <summary>
+        /// 状态同步锁
+        /// </summary>
+        public Lock Sync { get; } = new();
+
+        /// <summary>
+        /// 登记序号，默认 0
+        /// </summary>
+        public long Version;
+
+        /// <summary>
+        /// 正在登记的任务数，默认 0
+        /// </summary>
+        public int InFlight;
+
+        /// <summary>
+        /// 当前生效的登记，默认空
+        /// </summary>
+        public FurionDiscoverySourceRegistration? Current;
     }
 }

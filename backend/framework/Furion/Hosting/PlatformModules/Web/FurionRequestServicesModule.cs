@@ -35,7 +35,8 @@ internal sealed class FurionRequestServicesModule : IFurionModule
         var options = app.ApplicationServices.GetService<FurionOptions>();
         app.Use(async (httpContext, inner) =>
         {
-            requestActivity.Enter();
+            await requestActivity.EnterAsync(httpContext.RequestAborted);
+            requestActivity.BeginRequest();
             try
             {
                 if (!IsPluginRequest(httpContext, pipelineTable, options))
@@ -125,21 +126,53 @@ internal sealed class FurionHostRequestActivity
     private readonly AsyncLocal<bool> _inRequest = new();
 
     /// <summary>
-    /// 进入请求
+    /// 等待缓存清理结束的信号，默认空
     /// </summary>
-    internal void Enter()
-    {
-        lock (_gate)
-        {
-            while (_evicting)
-            {
-                Monitor.Wait(_gate);
-            }
+    private TaskCompletionSource? _evictionCompleted;
 
-            _active++;
-            _inRequest.Value = true;
+    /// <summary>
+    /// 是否处于缓存清理期间
+    /// </summary>
+    internal bool IsEvicting
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _evicting;
+            }
         }
     }
+
+    /// <summary>
+    /// 进入请求，清理缓存期间异步等待
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <exception cref="OperationCanceledException">等待期间取消令牌触发时抛出</exception>
+    internal async ValueTask EnterAsync(CancellationToken cancellationToken = default)
+    {
+        while (true)
+        {
+            Task wait;
+            lock (_gate)
+            {
+                if (!_evicting)
+                {
+                    _active++;
+                    return;
+                }
+
+                wait = (_evictionCompleted ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
+            }
+
+            await wait.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// 标记当前异步流位于请求内
+    /// </summary>
+    internal void BeginRequest() => _inRequest.Value = true;
 
     /// <summary>
     /// 离开请求
@@ -176,9 +209,11 @@ internal sealed class FurionHostRequestActivity
         var inRequest = _inRequest.Value;
         var remainingActiveRequests = inRequest ? 1 : 0;
         var entered = false;
+        TaskCompletionSource? evictionCompleted;
         lock (_gate)
         {
             _evicting = true;
+            evictionCompleted = _evictionCompleted ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var deadline = Environment.TickCount64 + 5000;
             while (_active > remainingActiveRequests)
             {
@@ -206,8 +241,12 @@ internal sealed class FurionHostRequestActivity
             lock (_gate)
             {
                 _evicting = false;
+                evictionCompleted = _evictionCompleted;
+                _evictionCompleted = null;
                 Monitor.PulseAll(_gate);
             }
+
+            evictionCompleted?.TrySetResult();
         }
     }
 }

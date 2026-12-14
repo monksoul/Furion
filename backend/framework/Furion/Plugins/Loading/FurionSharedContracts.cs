@@ -2,6 +2,9 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+
 namespace Furion.Plugins.Loading;
 
 /// <summary>
@@ -241,13 +244,20 @@ internal static class FurionSharedContracts
                 return concurrent;
             }
 
-            var built = LoadFromPath(path);
-            if (ReadAssemblyName(path) is { } identity)
+            var (content, identity) = ReadAssemblyFile(path);
+            if (s_loadedNames.TryGetValue(name, out var expected) && identity is not null &&
+                !string.Equals(expected, identity, StringComparison.Ordinal))
+            {
+                throw FurionSharedContractException.Changed(name);
+            }
+
+            if (identity is not null)
             {
                 s_loadedNames[name] = identity;
             }
 
-            return built;
+            using var image = new MemoryStream(content, writable: false);
+            return AssemblyLoadContext.Default.LoadFromStream(image);
         }
     }
 
@@ -360,17 +370,52 @@ internal static class FurionSharedContracts
            && !name.Any(char.IsControl);
 
     /// <summary>
-    /// 以流装载契约程序集进默认上下文
+    /// 读取契约程序集文件与程序集全名
     /// </summary>
     /// <remarks>
-    /// 不持有文件句柄，安装目录可正常删除。
+    /// 读取完成后不持有文件句柄，安装目录可正常删除。
     /// </remarks>
     /// <param name="path">程序集文件路径</param>
-    /// <returns>已装载程序集</returns>
-    private static Assembly LoadFromPath(string path)
+    /// <returns>文件内容与程序集全名</returns>
+    private static (byte[] Content, string? Identity) ReadAssemblyFile(string path)
     {
-        using var stream = File.OpenRead(path);
-        return AssemblyLoadContext.Default.LoadFromStream(stream);
+        var bytes = File.ReadAllBytes(path);
+        using var metadataStream = new MemoryStream(bytes, writable: false);
+        using var peReader = new PEReader(metadataStream);
+        return (bytes, ReadAssemblyIdentity(peReader));
+    }
+
+    /// <summary>
+    /// 读取程序集全名
+    /// </summary>
+    /// <param name="peReader">程序集读取器</param>
+    /// <returns>程序集全名，没有元数据时为空</returns>
+    private static string? ReadAssemblyIdentity(PEReader peReader)
+    {
+        if (!peReader.HasMetadata)
+        {
+            return null;
+        }
+
+        var metadata = peReader.GetMetadataReader();
+        var definition = metadata.GetAssemblyDefinition();
+        var identity = new AssemblyName
+        {
+            Name = metadata.GetString(definition.Name),
+            Version = definition.Version
+        };
+        var culture = metadata.GetString(definition.Culture);
+        if (culture.Length > 0)
+        {
+            identity.CultureName = culture;
+        }
+
+        if (!definition.PublicKey.IsNil)
+        {
+            identity.SetPublicKey(metadata.GetBlobBytes(definition.PublicKey));
+        }
+
+        return identity.FullName;
     }
 
     /// <summary>

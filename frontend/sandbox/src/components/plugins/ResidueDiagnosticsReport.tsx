@@ -76,9 +76,10 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
 /** 残留状态的下一步文案 */
 function nextStep(t: AttentionTranslator, entry: Residue): string {
   if (needsHostRestart(entry.status)) return t('nextStepRestart');
-  if (entry.staleBackup || entry.status === 'stale-backup') return t('nextStepStaleBackup');
   if (entry.status === 'no-load-context') return t('nextStepNoLoadContext');
-  if (entry.status === 'clean') return t('nextStepClean');
+  if (entry.status === 'clean') {
+    return entry.staleBackup ? t('nextStepStaleBackup') : t('nextStepClean');
+  }
   return t('nextStepUnknown');
 }
 

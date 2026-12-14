@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, Package } from 'lucide-react';
+import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ListItem } from '@astryxdesign/core/List';
@@ -51,19 +52,25 @@ export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
 export interface PluginIdentityCellProps {
   /** 列表行数据 */
   plugin: PluginRow;
+  /** 打开插件详情 */
+  onSelect?: () => void;
 }
 
 /** 插件身份单元格 */
-export function PluginIdentityCell({ plugin }: PluginIdentityCellProps) {
+export function PluginIdentityCell({ plugin, onSelect }: PluginIdentityCellProps) {
   const t = useTranslations('plugins');
   return (
     <HStack gap={2} vAlign="center">
       <PluginIcon iconUrl={plugin.iconUrl} />
       <VStack gap={0.5}>
         <HStack gap={1.5} vAlign="center" wrap="wrap">
-          <Text type="body" weight="medium" maxLines={1}>
-            {plugin.name}
-          </Text>
+          {onSelect === undefined ? (
+            <Text type="body" weight="medium" maxLines={1}>
+              {plugin.name}
+            </Text>
+          ) : (
+            <Button label={plugin.name} variant="ghost" size="sm" onClick={onSelect} />
+          )}
           {plugin.system ? <Token size="sm" label={t('systemBadge')} /> : null}
           {plugin.source === 'developer' ? <Token size="sm" label={t('developerBadge')} /> : null}
         </HStack>

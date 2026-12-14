@@ -14,6 +14,44 @@ import { useTableDensity } from '@/hooks/use-table-density';
 import { PluginDetailCard } from '@/components/plugins/detail/PluginDetailCard';
 import type { PluginDetail } from '@/lib/api/schemas';
 
+/** 端点安全约束 */
+function EndpointSecurity({
+  endpoint,
+  t,
+}: {
+  endpoint: PluginDetail['endpoints'][number];
+  t: ReturnType<typeof useTranslations<'plugins'>>;
+}) {
+  const callers = endpoint.interopCallers ?? [];
+  const hasIntegrity = endpoint.integrity !== null && endpoint.integrity !== undefined && endpoint.integrity.length > 0;
+  if (!hasIntegrity && endpoint.interopOnly !== true && callers.length === 0) {
+    return (
+      <Text type="supporting" color="secondary">
+        —
+      </Text>
+    );
+  }
+  return (
+    <VStack gap={1}>
+      {hasIntegrity ? (
+        <Text type="supporting" color="secondary">
+          {t('endpointIntegrity')}: {endpoint.integrity}
+        </Text>
+      ) : null}
+      {endpoint.interopOnly === true ? (
+        <Text type="supporting" color="secondary">
+          {t('endpointInteropOnly')}
+        </Text>
+      ) : null}
+      {callers.length > 0 ? (
+        <Text type="supporting" color="secondary">
+          {t('endpointInteropCallers')}: {callers.join(', ')}
+        </Text>
+      ) : null}
+    </VStack>
+  );
+}
+
 /** 端点属性 */
 export interface PluginEndpointsCardProps {
   /** 插件公开端点 */
@@ -67,6 +105,11 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
                     {row.description}
                   </Text>
                 ),
+            },
+            {
+              key: 'security',
+              header: t('endpointSecurity'),
+              renderCell: (row) => <EndpointSecurity endpoint={row} t={t} />,
             },
             {
               key: 'permission',
@@ -132,6 +175,7 @@ export function PluginEndpointsCard({ endpoints }: PluginEndpointsCardProps) {
                           : t('endpointAccessPermission')}
                     </Text>
                   </HStack>
+                  <EndpointSecurity endpoint={endpoint} t={t} />
                 </VStack>
               }
             />

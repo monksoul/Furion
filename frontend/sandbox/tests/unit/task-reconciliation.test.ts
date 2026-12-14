@@ -170,6 +170,27 @@ describe('任务收尾复核', () => {
     expect(readEvidenceMock).toHaveBeenCalledTimes(1);
   });
 
+  it('中断的已提交任务在启动回读时重新判定', async () => {
+    useTasks.setState({
+      tasks: [
+        buildTaskRecord({
+          kind: 'reload',
+          targetId: 'demo',
+          targetLabel: 'Demo',
+          status: 'interrupted',
+          stage: 'stage.interrupted',
+        }),
+      ],
+    });
+    readEvidenceMock.mockResolvedValue(evidence({ row: enabledRow }));
+
+    const result = await reconcileOpenTasks();
+
+    expect(result.checked).toBe(1);
+    expect(readEvidenceMock).toHaveBeenCalledTimes(1);
+    expect(useTasks.getState().tasks[0]?.status).toBe('success');
+  });
+
   it('回读证据为空时不改动任务', async () => {
     useTasks.setState({ tasks: [pendingReloadTask()] });
     readEvidenceMock.mockResolvedValue(null);

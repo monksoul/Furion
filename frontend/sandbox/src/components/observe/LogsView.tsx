@@ -115,7 +115,7 @@ export function LogsView({ locale }: LogsViewProps) {
             isValidating: logs.isValidating,
             error: logs.error,
             hasData: logs.data !== undefined,
-            isEmpty: items.length === 0,
+            isEmpty: items.length === 0 && !paging.outOfRange,
             onRetry: () => void logs.mutate(),
           }}
           empty={

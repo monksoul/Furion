@@ -147,6 +147,9 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
             locale={locale}
             pending={pending}
             onPendingChange={setPending}
+            systemDependents={(plugin.dependents ?? []).filter(
+              (dependent) => plugins.data?.items.find((item) => item.pluginId === dependent)?.system === true,
+            )}
           />
         }
       />

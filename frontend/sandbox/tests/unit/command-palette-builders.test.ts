@@ -120,22 +120,26 @@ describe('命令构建', () => {
     const developer = commands({ pluginsView: true, pluginsEnable: true, pluginsUninstall: true }, 'devkit');
     expect(ids(developer).some((id) => id.startsWith('plugin-action:'))).toBe(false);
 
-    const installed = commands({ pluginsView: true, pluginsEnable: true, pluginsUninstall: true }, 'demo');
-    expect(ids(installed)).toEqual(
-      expect.arrayContaining(['plugin-action:enable:demo', 'plugin-action:uninstall:demo']),
+    const installed = commands(
+      { pluginsView: true, pluginsEnable: true, pluginsDisable: true, pluginsUninstall: true },
+      'demo',
     );
+    expect(ids(installed)).toEqual(
+      expect.arrayContaining(['plugin-action:disable:demo', 'plugin-action:uninstall:demo']),
+    );
+    expect(ids(installed)).not.toContain('plugin-action:enable:demo');
     expect(ids(installed)).not.toContain('plugin-action:reload:demo');
   });
 
   it('动作命令只打开确认或任务页面，不直接改状态', () => {
     const actions = commandActions();
     const list = commands(
-      { pluginsView: true, pluginsEnable: true, pluginsInstall: true, hostRestart: true },
+      { pluginsView: true, pluginsDisable: true, pluginsInstall: true, hostRestart: true },
       'demo',
       actions,
     );
-    list.find((command) => command.id === 'plugin-action:enable:demo')?.auxiliaryData?.run();
-    expect(actions.go).toHaveBeenLastCalledWith('plugins?view=detail&id=demo&action=enable');
+    list.find((command) => command.id === 'plugin-action:disable:demo')?.auxiliaryData?.run();
+    expect(actions.go).toHaveBeenLastCalledWith('plugins?view=detail&id=demo&action=disable');
     list.find((command) => command.id === 'install-plugin')?.auxiliaryData?.run();
     expect(actions.go).toHaveBeenLastCalledWith('plugins?view=install');
     list.find((command) => command.id === 'restart-host')?.auxiliaryData?.run();

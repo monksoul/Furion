@@ -26,6 +26,13 @@ describe('错误归一化', () => {
     const expired = new ApiError({ status: 401, code: 'console.session_expired', message: 'Expired' });
     expect(expired.isSessionExpired).toBe(true);
     expect(errorMessageKey(expired)).toBe('errors.sessionExpired.message');
+    expect(errorNextStepKey(expired)).toBe('errors.sessionExpired.next');
+    expect(errorNextStepKey(new ApiError({ status: 401, code: 'unknown', message: 'Unauthorized' }))).toBe(
+      'errors.unauthorized.next',
+    );
+    const gate = new ApiError({ status: 401, code: 'authentication.gate_timeout', message: 'Gate timeout' });
+    expect(errorMessageKey(gate)).toBe('errors.authGate.message');
+    expect(errorNextStepKey(gate)).toBe('errors.authGate.next');
   });
 
   it('保留错误码与追踪标识', () => {

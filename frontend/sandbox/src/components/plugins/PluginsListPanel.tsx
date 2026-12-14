@@ -116,7 +116,7 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
         empty={empty}
       >
         {showTable ? (
-          <PluginsTable rows={filtered} onRowAction={handleRowAction} empty={empty} />
+          <PluginsTable rows={filtered} onSelect={onSelect} onRowAction={handleRowAction} empty={empty} />
         ) : (
           <PluginsMobileList
             rows={filtered}
@@ -130,6 +130,9 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
       <PluginLifecycleConfirm
         plugin={pending === null ? null : pending.plugin}
         dependents={pending?.plugin.dependents}
+        systemDependents={(pending?.plugin.dependents ?? []).filter(
+          (dependent) => plugins.data?.items.find((item) => item.pluginId === dependent)?.system === true,
+        )}
         action={pending?.action ?? null}
         onClose={() => setPending(null)}
       />

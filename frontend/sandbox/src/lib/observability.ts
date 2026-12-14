@@ -22,6 +22,9 @@ export function levelFilterOptions(allLabel: string, labelOf: (level: string) =>
 /** 宿主自身事件的发布者标识 */
 export const BRAIN_PUBLISHER_ID = 'furion';
 
+/** 宿主管理动作审计目标标识 */
+export const HOST_AUDIT_TARGET = 'host';
+
 /** 插件标识到展示名称的来源 */
 export interface PluginNameSource {
   /** 插件标识 */
@@ -45,6 +48,20 @@ export function pluginDisplayName(
     return hostLabel;
   }
   return names?.get(pluginId) ?? pluginId;
+}
+
+/** 把审计目标转换为展示名称，无目标时返回空短横线 */
+export function auditTargetDisplayName(
+  action: string,
+  target: string | null | undefined,
+  names: ReadonlyMap<string, string> | undefined,
+  hostLabel: string,
+): string {
+  if (target === null || target === undefined || target.length === 0) {
+    return action.startsWith('Host.') ? hostLabel : '—';
+  }
+  if (target === HOST_AUDIT_TARGET || target === BRAIN_PUBLISHER_ID) return hostLabel;
+  return names?.get(target) ?? target;
 }
 
 /** 事件行插件列的两个标识 */

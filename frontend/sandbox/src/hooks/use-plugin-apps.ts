@@ -28,13 +28,14 @@ export function usePluginApps(enabled: boolean): PluginAppsState {
     [plugins.data?.items, bootstrap.data?.plugins, bootstrap.data?.apiPrefix],
   );
   const isLoading = apps.length === 0 && (plugins.isLoading || bootstrap.isLoading);
+  const error = plugins.error ?? bootstrap.error;
   const isError = apps.length === 0 && plugins.error !== undefined;
 
   return {
     apps,
     isLoading,
     isError,
-    error: plugins.error ?? bootstrap.error,
+    error,
     retry: () => {
       void plugins.mutate();
       void bootstrap.mutate();

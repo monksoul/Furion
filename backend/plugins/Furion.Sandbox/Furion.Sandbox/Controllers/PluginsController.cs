@@ -941,12 +941,20 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             manifest.Process is not null,
             manifest.TargetFrameworks,
             manifest.SharedContracts,
-            manifest.AdministrationContracts);
+            manifest.AdministrationContracts)
+        {
+            Home = manifest.Home
+        };
         var dependencies = manifest.Dependencies
             .Select(static dependency => new FurionSandboxPluginDependency(dependency.Id, dependency.ConstraintDescription))
             .ToArray();
         var endpoints = manifest.Endpoints
-            .Select(static endpoint => new FurionSandboxPluginEndpoint(endpoint.Method, endpoint.Path, endpoint.Permission, endpoint.Anonymous == true, endpoint.Description))
+            .Select(static endpoint => new FurionSandboxPluginEndpoint(endpoint.Method, endpoint.Path, endpoint.Permission, endpoint.Anonymous == true, endpoint.Description)
+            {
+                Integrity = endpoint.Integrity,
+                InteropOnly = endpoint.InteropOnly,
+                InteropCallers = endpoint.InteropCallers
+            })
             .ToArray();
         var signature = manifest.Signature is null
             ? new FurionSandboxPluginSignature(false, null, null, null)

@@ -56,7 +56,7 @@ export const ResidueSchema = z
   .object({
     pluginId: z.string(),
     status: z.enum(['clean', 'no-load-context', 'restart-pending', 'leak-suspected']).or(z.string()),
-    /** 报告生成时间，旧宿主缺省时为空 */
+    /** 报告生成时间 */
     checkedAtUtc: NullableText.optional(),
     /** 是否留有升级备份目录 */
     staleBackup: z.boolean().default(false),

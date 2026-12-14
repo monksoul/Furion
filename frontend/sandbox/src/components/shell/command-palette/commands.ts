@@ -1,6 +1,7 @@
 import { Blocks, Info, LayoutDashboard, ServerCog } from 'lucide-react';
 import type { SearchableItem } from '@astryxdesign/core/Typeahead';
 import { capitalize } from '@/lib/format';
+import { PLUGIN_ACTIONS, resolvePluginActions } from '@/lib/plugin-actions';
 import type { PluginRow } from '@/lib/api/schemas';
 
 /** 命令条目附加数据 */
@@ -37,6 +38,12 @@ export interface CommandPermissions {
   pluginsReload: boolean;
   /** 卸载插件 */
   pluginsUninstall: boolean;
+  /** 升级插件 */
+  pluginsUpgrade?: boolean;
+  /** 管理受信作者 */
+  pluginsTrust?: boolean;
+  /** 总管理权限 */
+  pluginsManage?: boolean;
   /** 查看配置 */
   settingsView: boolean;
   /** 重启宿主 */
@@ -74,11 +81,6 @@ export interface CommandBuildInput {
   /** 本地动作 */
   actions: CommandActions;
 }
-
-/** 插件动作名单 */
-const PLUGIN_ACTIONS = ['enable', 'disable', 'reload', 'uninstall'] as const;
-type PluginAction = (typeof PLUGIN_ACTIONS)[number];
-type PluginActionCapability = 'pluginsEnable' | 'pluginsDisable' | 'pluginsReload' | 'pluginsUninstall';
 
 /** 构建命令面板的条目列表 */
 export function buildCommands({
@@ -206,11 +208,23 @@ export function buildCommands({
   }
   if (permissions.pluginsView) {
     const selectedPlugin = plugins.find((plugin) => plugin.pluginId === selectedId);
-    const pluginActions = PLUGIN_ACTIONS.filter((action: PluginAction) => {
-      const capability = ('plugins' + capitalize(action)) as PluginActionCapability;
-      return permissions[capability];
-    });
     if (selectedId !== null && selectedPlugin?.source === 'installed') {
+      const matrix = resolvePluginActions({
+        state: selectedPlugin.state,
+        source: selectedPlugin.source,
+        system: selectedPlugin.system,
+        capabilities: {
+          pluginsEnable: permissions.pluginsEnable,
+          pluginsDisable: permissions.pluginsDisable,
+          pluginsReload: permissions.pluginsReload,
+          pluginsUpgrade: permissions.pluginsUpgrade ?? false,
+          pluginsUninstall: permissions.pluginsUninstall,
+          pluginsTrust: permissions.pluginsTrust ?? false,
+          pluginsManage: permissions.pluginsManage ?? false,
+        },
+        dependents: selectedPlugin.dependents,
+      });
+      const pluginActions = PLUGIN_ACTIONS.filter((action) => matrix[action].status === 'available');
       for (const action of pluginActions) {
         list.push({
           id: 'plugin-action:' + action + ':' + selectedId,
@@ -220,7 +234,12 @@ export function buildCommands({
             icon: 'act',
             description: selectedId,
             keywords: [selectedId, action],
-            run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action),
+            run: () =>
+              actions.go(
+                action === 'upgrade'
+                  ? 'plugins?view=upgrade&id=' + encodeURIComponent(selectedId)
+                  : 'plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action,
+              ),
           },
         });
       }

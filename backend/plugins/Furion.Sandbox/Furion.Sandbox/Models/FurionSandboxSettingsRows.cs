@@ -23,7 +23,13 @@ public sealed record FurionSandboxSettingsResult(IReadOnlyList<FurionSandboxSett
 /// <param name="IsSecret">是否机密键</param>
 /// <param name="IsOverridden">是否被更高优先级的来源覆盖</param>
 /// <param name="Origin">配置来自哪里，文件物理路径或来源短名</param>
-public sealed record FurionSandboxSettingsEntry(string Key, string? Value, string Provider, bool IsSecret, bool IsOverridden, string Origin);
+public sealed record FurionSandboxSettingsEntry(string Key, string? Value, string Provider, bool IsSecret, bool IsOverridden, string Origin)
+{
+    /// <summary>
+    /// 是否已配置值，默认假
+    /// </summary>
+    public bool IsConfigured { get; init; }
+}
 
 /// <summary>
 /// 运行时配置写入结果

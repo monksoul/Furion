@@ -81,6 +81,15 @@ function sessionRenewalError(): ApiError {
   });
 }
 
+/** 判断是否认证守门服务故障 */
+function isAuthenticationGateError(error: ApiError): boolean {
+  return (
+    error.code === 'authentication.gate_missing' ||
+    error.code === 'authentication.gate_timeout' ||
+    error.code === 'authentication.gate_faulted'
+  );
+}
+
 /** 发送带 Bearer 认证的管理 API 请求 */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   try {
@@ -97,6 +106,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
     let response = await send(path, options);
     if (response.status === 401 && options.anonymous !== true && options.retryAuth !== false) {
+      const failed = await toApiError(response);
+      if (isAuthenticationGateError(failed)) throw failed;
       const renewed = await renewAccessToken(true);
       if (renewed === 'rejected') {
         expireSession();
@@ -107,6 +118,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       }
       response = await send(path, options);
       if (response.status === 401) {
+        const retryFailed = await toApiError(response);
+        if (isAuthenticationGateError(retryFailed)) throw retryFailed;
         expireSession();
         throw sessionExpiredError();
       }

@@ -41,12 +41,14 @@ export interface PluginsTableProps {
   rows: PluginRow[];
   /** 行内动作回调 */
   onRowAction: (plugin: PluginRow, action: PluginRowAction) => void;
+  /** 打开插件详情 */
+  onSelect: (pluginId: string) => void;
   /** 无数据时的占位内容 */
   empty: ReactNode;
 }
 
 /** 插件桌面表格 */
-export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
+export function PluginsTable({ rows, onRowAction, onSelect, empty }: PluginsTableProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const stateLabel = usePluginStateLabel();
@@ -61,7 +63,7 @@ export function PluginsTable({ rows, onRowAction, empty }: PluginsTableProps) {
       key: 'name',
       header: t('table.plugin'),
       width: proportional(2),
-      renderCell: (row) => <PluginIdentityCell plugin={row} />,
+      renderCell: (row) => <PluginIdentityCell plugin={row} onSelect={() => onSelect(row.pluginId)} />,
     },
     {
       key: 'state',

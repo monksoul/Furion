@@ -39,7 +39,6 @@ export const RestartResultSchema = z
   .object({
     restarted: z.boolean(),
     failureReason: NullableText,
-    /** 旧宿主缺失时按未确认交接处理 */
     handoverCommitted: z.boolean().optional(),
     code: NullableText.optional(),
   })

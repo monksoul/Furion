@@ -60,11 +60,9 @@ export function pluginApps(
   for (const item of items) {
     if (item.state !== 'enabled' || item.system) continue;
     const frontend = frontendById.get(item.pluginId);
-    const frontendUrl = normalizeAppUrl(frontend?.assetsBase);
     const publicPath = pluginAppUrl(item.publicPath);
-    let url: string | null = frontendUrl;
-    if (url === null && publicPath !== null && pathIsExternal(publicPath)) url = normalizeAppUrl(publicPath);
-    if (url === null && publicPath !== null) url = normalizeAppUrl(publicPath);
+    let url: string | null = publicPath === null ? null : normalizeAppUrl(publicPath);
+    if (url === null) url = normalizeAppUrl(frontend?.assetsBase);
     if (url === null && item.slot === 'plugin' && apiPrefix !== null) url = pluginSlotUrl(apiPrefix, item.pluginId);
     if (url === null) continue;
     seen.add(item.pluginId);
@@ -88,11 +86,6 @@ export function pluginApps(
   }
 
   return apps;
-}
-
-/** 判断地址是否为外部地址 */
-function pathIsExternal(value: string): boolean {
-  return /^https?:\/\//i.test(value);
 }
 
 /** 应用 iframe 刷新事件名 */

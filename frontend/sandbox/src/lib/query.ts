@@ -98,6 +98,14 @@ export function withQuery(path: string, values: Record<string, string | number |
   return search.length > 0 ? path + '?' + search : path;
 }
 
+/** 控制台内不同路径的跳转器，默认空 */
+let queryNavigator: ((href: string) => void) | null = null;
+
+/** 注册控制台内路由跳转器，默认为空 */
+export function setQueryNavigator(navigator: ((href: string) => void) | null): void {
+  queryNavigator = navigator;
+}
+
 /** 跳转到带查询串的控制台地址 */
 export function goToQueryUrl(href: string): void {
   const url = new URL(href, window.location.origin);
@@ -107,6 +115,10 @@ export function goToQueryUrl(href: string): void {
       for (const key of [...next.keys()]) next.delete(key);
       params.forEach((value, key) => next.set(key, value));
     }, 'push');
+    return;
+  }
+  if (queryNavigator !== null) {
+    queryNavigator(url.pathname + url.search + url.hash);
     return;
   }
   window.location.assign(url.pathname + url.search + url.hash);

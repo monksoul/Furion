@@ -11,8 +11,8 @@ namespace Furion.Hosting.Caching;
 /// 清理宿主内存缓存中归属插件的条目
 /// </summary>
 /// <remarks>
-/// 键或值直接引用插件类型或插件实例时命中。
-/// 不遍历普通对象图。
+/// 键或值引用插件类型或插件实例时命中。
+/// 值最多检查两层对象，遍历未完成时记为失败。
 /// </remarks>
 internal static class FurionMemoryCacheEviction
 {
@@ -68,7 +68,19 @@ internal static class FurionMemoryCacheEviction
                     }
 
                     var keyOwned = KeyReferencesContext(key, loadContext);
-                    var valueOwned = ReferencesContext(value, loadContext);
+                    var valueOwned = false;
+                    var incomplete = false;
+                    if (!keyOwned)
+                    {
+                        valueOwned = ReferencesContextGraph(value, loadContext, 2, out incomplete);
+                    }
+
+                    if (incomplete)
+                    {
+                        failures++;
+                        continue;
+                    }
+
                     if (!keyOwned && !valueOwned)
                     {
                         continue;

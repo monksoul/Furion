@@ -436,6 +436,7 @@ public sealed class FurionSandboxPluginsControllerTests
             Name = "Detail",
             Version = "1.0.0",
             Entry = "manifest-entry.dll",
+            Home = "/landing",
             AdministrationContracts = ["Furion.Plugins.Contracts.IDemoAdministration"],
             Endpoints =
             [
@@ -445,7 +446,10 @@ public sealed class FurionSandboxPluginsControllerTests
                     Path = "/items",
                     Permission = "plugins.view",
                     Anonymous = false,
-                    Description = "Localized endpoint"
+                    Description = "Localized endpoint",
+                    Integrity = "hmac-sha256",
+                    InteropOnly = true,
+                    InteropCallers = ["caller-plugin"]
                 }
             ]
         };
@@ -468,8 +472,12 @@ public sealed class FurionSandboxPluginsControllerTests
         await Assert.That(detail.Identity.TrustStatus).IsEqualTo("trusted");
         await Assert.That(detail.Identity.InstalledAtUtc).IsEqualTo(record.InstalledAtUtc);
         await Assert.That(detail.Deployment.Entry).IsEqualTo("lib/net11.0/detail-plugin.dll");
+        await Assert.That(detail.Deployment.Home).IsEqualTo("/landing");
         await Assert.That(detail.Deployment.AdministrationContracts).IsEquivalentTo(["Furion.Plugins.Contracts.IDemoAdministration"]);
         await Assert.That(detail.Endpoints[0].Description).IsEqualTo("Localized endpoint");
+        await Assert.That(detail.Endpoints[0].Integrity).IsEqualTo("hmac-sha256");
+        await Assert.That(detail.Endpoints[0].InteropOnly).IsTrue();
+        await Assert.That(detail.Endpoints[0].InteropCallers).IsEquivalentTo(["caller-plugin"]);
         await Assert.That(detail.Dependents).IsEquivalentTo(["dependent-plugin"]);
         await Assert.That((await Assert.That(list.Items).HasSingleItem())!.Dependents).IsEquivalentTo(["dependent-plugin"]);
     }

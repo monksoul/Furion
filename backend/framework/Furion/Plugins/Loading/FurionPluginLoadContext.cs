@@ -408,18 +408,33 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
 
                 foreach (var library in target.Value.EnumerateObject())
                 {
-                    if (!library.Value.TryGetProperty("runtime", out var runtime))
+                    if (library.Value.TryGetProperty("runtime", out var runtime)
+                        && runtime.ValueKind == JsonValueKind.Object)
+                    {
+                        AddRuntimeAssemblyNames(runtime, names);
+                    }
+
+                    if (!library.Value.TryGetProperty("runtimeTargets", out var runtimeTargets)
+                        || runtimeTargets.ValueKind != JsonValueKind.Object)
                     {
                         continue;
                     }
 
-                    foreach (var asset in runtime.EnumerateObject())
+                    foreach (var asset in runtimeTargets.EnumerateObject())
                     {
-                        var fileName = Path.GetFileName(asset.Name);
-                        if (fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                        if (asset.Value.ValueKind != JsonValueKind.Object
+                            || !asset.Value.TryGetProperty("rid", out var ridElement)
+                            || ridElement.ValueKind != JsonValueKind.String
+                            || string.IsNullOrWhiteSpace(ridElement.GetString())
+                            || !RidMatchesCurrentOs(ridElement.GetString()!)
+                            || !asset.Value.TryGetProperty("assetType", out var assetType)
+                            || assetType.ValueKind != JsonValueKind.String
+                            || !string.Equals(assetType.GetString(), "runtime", StringComparison.OrdinalIgnoreCase))
                         {
-                            names.Add(Path.GetFileNameWithoutExtension(fileName));
+                            continue;
                         }
+
+                        AddRuntimeAssemblyName(asset.Name, names);
                     }
                 }
             }
@@ -430,6 +445,33 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
                                        or BadImageFormatException or ArgumentException)
         {
             return [];
+        }
+    }
+
+    /// <summary>
+    /// 收集 <c>runtime</c> 条目里的程序集名
+    /// </summary>
+    /// <param name="runtime"><c>runtime</c> 条目</param>
+    /// <param name="names">程序集名集合</param>
+    private static void AddRuntimeAssemblyNames(JsonElement runtime, HashSet<string> names)
+    {
+        foreach (var asset in runtime.EnumerateObject())
+        {
+            AddRuntimeAssemblyName(asset.Name, names);
+        }
+    }
+
+    /// <summary>
+    /// 从一个路径里收集程序集名
+    /// </summary>
+    /// <param name="assetPath">文件路径</param>
+    /// <param name="names">程序集名集合</param>
+    private static void AddRuntimeAssemblyName(string assetPath, HashSet<string> names)
+    {
+        var fileName = Path.GetFileName(assetPath);
+        if (fileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            names.Add(Path.GetFileNameWithoutExtension(fileName));
         }
     }
 

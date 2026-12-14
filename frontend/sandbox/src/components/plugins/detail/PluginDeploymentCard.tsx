@@ -38,6 +38,13 @@ export function PluginDeploymentCard({ deployment }: PluginDeploymentCardProps) 
             {deployment.entry === null || deployment.entry.length === 0 ? EMPTY_TEXT : deployment.entry}
           </Text>
         </MetadataListItem>
+        <MetadataListItem label={t('homeDestination')}>
+          <Text type="code" maxLines={1}>
+            {deployment.home === null || deployment.home === undefined || deployment.home.length === 0
+              ? EMPTY_TEXT
+              : deployment.home}
+          </Text>
+        </MetadataListItem>
         <MetadataListItem label={t('targetFrameworks')}>
           {deployment.targetFrameworks.length > 0 ? deployment.targetFrameworks.join(', ') : EMPTY_TEXT}
         </MetadataListItem>

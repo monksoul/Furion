@@ -8,8 +8,8 @@ function packageFile() {
 
 async function clickApproveAndRetry(page: Page): Promise<void> {
   const dialog = page.locator('dialog[open]');
-  const inDialog = dialog.getByRole('button', { name: '批准并重试' });
-  const pageLevel = page.getByRole('button', { name: '批准并重试' });
+  const inDialog = dialog.getByRole('button', { name: '信任作者并重试' });
+  const pageLevel = page.getByRole('button', { name: '信任作者并重试' });
 
   const inDialogVisible = await inDialog
     .first()
@@ -25,7 +25,7 @@ async function clickApproveAndRetry(page: Page): Promise<void> {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
   }
-  await expect(pageLevel.first(), '未找到「批准并重试」按钮').toBeVisible({ timeout: READY_TIMEOUT });
+  await expect(pageLevel.first(), '未找到「信任作者并重试」按钮').toBeVisible({ timeout: READY_TIMEOUT });
   await pageLevel.first().click();
 }
 

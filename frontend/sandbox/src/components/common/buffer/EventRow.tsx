@@ -61,6 +61,7 @@ export interface EventFeedRowProps {
 /** 把事件的标识拼成单行主体 */
 function eventSubject(event: EventRow, hostLabel: string, pluginNames?: ReadonlyMap<string, string>): string {
   const publisher = pluginDisplayName(event.pluginId, pluginNames, hostLabel);
+  if (event.targetPluginId === null || event.targetPluginId.length === 0) return publisher;
   const target = pluginDisplayName(event.targetPluginId, pluginNames, hostLabel);
   return target === publisher ? publisher : target + ' ← ' + publisher;
 }

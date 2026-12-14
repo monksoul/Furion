@@ -14,7 +14,7 @@ namespace Furion.Hosting.Caching;
 /// 装载上下文是插件专属的可回收程序集加载上下文。
 /// 取不到成员时返回空或零。
 /// </remarks>
-internal static class FurionCacheReflection
+internal static partial class FurionCacheReflection
 {
     /// <summary>
     /// 已解析的默认上下文类型，按全名缓存
@@ -675,7 +675,7 @@ internal static class FurionCacheReflection
     /// 剔除字段字典里归属插件的条目
     /// </summary>
     /// <remarks>
-    /// 普通字典替换时读取方只会看到旧表或新表。
+    /// 类型支持时普通字典替换沿用原比较器，读取方只会看到旧表或新表。
     /// 复制期间与宿主写入冲突时返回假，由调用方登记失败并走待重启。
     /// </remarks>
     /// <param name="field">字典字段</param>
@@ -716,7 +716,7 @@ internal static class FurionCacheReflection
 
         try
         {
-            if (Activator.CreateInstance(current.GetType()) is not IDictionary replacement)
+            if (CreateReplacementDictionary(current) is not { } replacement)
             {
                 return false;
             }

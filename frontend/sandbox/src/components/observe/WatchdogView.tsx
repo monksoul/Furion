@@ -56,12 +56,34 @@ export function WatchdogView({ locale }: { locale: string }) {
   const guards = watchdog.data?.guards ?? [];
   const unsupported = watchdog.error instanceof ApiError && watchdog.error.status === 404;
   const pluginLabel = (pluginId: string): string => pluginDisplayName(pluginId, pluginNames, common('hostScope'));
+  const dispositionLabel = (disposition: string): string => {
+    switch (disposition.toLowerCase()) {
+      case 'canceled':
+        return t('watchdogDispositionCanceled');
+      case 'abandoned':
+        return t('watchdogDispositionAbandoned');
+      case 'gatewaytimeout':
+        return t('watchdogDispositionGatewayTimeout');
+      case 'hardabort':
+        return t('watchdogDispositionHardAbort');
+      case 'unknown':
+        return t('watchdogDispositionUnknown');
+      default:
+        return disposition;
+    }
+  };
+  const pluginIds = new Set<string>();
+  for (const plugin of plugins.data?.items ?? []) pluginIds.add(plugin.pluginId);
+  for (const row of timeouts) pluginIds.add(row.pluginId);
+  for (const row of guards) pluginIds.add(row.pluginId);
   const pluginOptions = [
     { value: '', label: t('allPlugins') },
-    ...(plugins.data?.items ?? []).map((plugin) => ({
-      value: plugin.pluginId,
-      label: pluginDisplayName(plugin.pluginId, pluginNames, common('hostScope')),
-    })),
+    ...[...pluginIds]
+      .sort((left, right) => left.localeCompare(right))
+      .map((pluginId) => ({
+        value: pluginId,
+        label: pluginDisplayName(pluginId, pluginNames, common('hostScope')),
+      })),
   ];
   const limitOptions = WATCHDOG_LIMITS.map((value) => ({
     value: String(value),
@@ -199,8 +221,8 @@ export function WatchdogView({ locale }: { locale: string }) {
                         header: t('watchdogDisposition'),
                         width: pixel(140),
                         renderCell: (row) => (
-                          <Text type="code" maxLines={1}>
-                            {row.disposition}
+                          <Text type="body" maxLines={1}>
+                            {dispositionLabel(row.disposition)}
                           </Text>
                         ),
                       },
@@ -244,8 +266,8 @@ export function WatchdogView({ locale }: { locale: string }) {
                               {t('watchdogElapsedMs')}: {formatDuration(row.elapsedMs, locale)}
                             </Text>
                             <Text type="supporting" color="secondary">
-                              {t('watchdogDisposition')}: {row.disposition} · {t('watchdogResourcesReleased')}:{' '}
-                              {row.resourcesReleased ? common('yes') : common('no')}
+                              {t('watchdogDisposition')}: {dispositionLabel(row.disposition)} ·{' '}
+                              {t('watchdogResourcesReleased')}: {row.resourcesReleased ? common('yes') : common('no')}
                             </Text>
                             <Text type="supporting" color="secondary" hasTabularNumbers>
                               {formatDateTime(row.timestampUtc, locale)}

@@ -76,6 +76,37 @@ internal sealed class FurionDiscoverySourceEntry
     private int _retirementStarted;
 
     /// <summary>
+    /// 仍持有本来源的登记句柄数，默认 0
+    /// </summary>
+    private int _registrations;
+
+    /// <summary>
+    /// 登记句柄数加一
+    /// </summary>
+    internal void AddRegistration() => Interlocked.Increment(ref _registrations);
+
+    /// <summary>
+    /// 登记句柄数减一
+    /// </summary>
+    /// <returns>计数从 1 变为 0 时返回真</returns>
+    internal bool TryReleaseRegistration()
+    {
+        while (true)
+        {
+            var current = Volatile.Read(ref _registrations);
+            if (current <= 0)
+            {
+                return false;
+            }
+
+            if (Interlocked.CompareExchange(ref _registrations, current - 1, current) == current)
+            {
+                return current == 1;
+            }
+        }
+    }
+
+    /// <summary>
     /// 尝试开始退役
     /// </summary>
     /// <remarks>

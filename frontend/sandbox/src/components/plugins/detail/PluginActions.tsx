@@ -37,13 +37,22 @@ export interface PluginActionsProps {
   pending: PluginDestructiveAction | null;
   /** 待确认动作变化回调 */
   onPendingChange: (action: PluginDestructiveAction | null) => void;
+  /** 依赖当前插件的系统插件标识，默认空 */
+  systemDependents?: readonly string[];
 }
 
 /** 「更多」菜单里的动作 */
 const MORE_ACTIONS: readonly PluginActionKind[] = ['reload', 'upgrade', 'uninstall'];
 
 /** 详情页动作条 */
-export function PluginActions({ plugin, matrix, locale, pending, onPendingChange }: PluginActionsProps) {
+export function PluginActions({
+  plugin,
+  matrix,
+  locale,
+  pending,
+  onPendingChange,
+  systemDependents = [],
+}: PluginActionsProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);
   const { startLifecycle } = useTaskActions();
@@ -122,6 +131,7 @@ export function PluginActions({ plugin, matrix, locale, pending, onPendingChange
       <PluginLifecycleConfirm
         plugin={pending === null ? null : target}
         dependents={plugin.dependents}
+        systemDependents={systemDependents}
         action={pending}
         onClose={() => onPendingChange(null)}
         onUninstalled={backToList}

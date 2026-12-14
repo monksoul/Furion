@@ -128,7 +128,7 @@ test('看门狗明细展示超时记录与执行中守卫', async ({ page }) => 
 
   await expect(page.getByRole('heading', { name: '超时记录' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '执行中守卫' })).toBeVisible();
-  await expect(page.getByText('canceled').first()).toBeVisible();
+  await expect(page.getByText('已取消').first()).toBeVisible();
   await expect(page.getByText('plugin:demo')).toBeVisible();
 });
 

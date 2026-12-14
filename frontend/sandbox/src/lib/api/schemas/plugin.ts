@@ -47,9 +47,7 @@ export const PluginIdentitySchema = z
     state: PluginStateSchema,
     source: PluginSourceSchema,
     failure: NullableText,
-    /** 旧宿主缺省时按未知处理 */
     trustStatus: PluginTrustStatusSchema.optional(),
-    /** 旧宿主缺省时为空 */
     installedAtUtc: NullableText.optional(),
   })
   .loose();
@@ -81,8 +79,8 @@ export const PluginDeploymentSchema = z
     hasProcess: z.boolean(),
     targetFrameworks: z.array(z.string()),
     sharedContracts: z.array(z.string()),
-    /** 旧宿主缺省时为空 */
     administrationContracts: z.array(z.string()).optional(),
+    home: NullableText.optional(),
   })
   .loose();
 
@@ -101,8 +99,10 @@ export const PluginEndpointSchema = z
     path: z.string(),
     permission: NullableText,
     anonymous: z.boolean(),
-    /** 旧宿主缺省时为空 */
     description: NullableText.optional(),
+    integrity: NullableText.optional(),
+    interopOnly: z.boolean().optional(),
+    interopCallers: z.array(z.string()).optional(),
   })
   .loose();
 
@@ -140,9 +140,7 @@ export const PluginDetailSchema = z
     endpoints: z.array(PluginEndpointSchema),
     signature: PluginSignatureSchema,
     licensing: PluginLicensingSchema.nullable(),
-    /** 旧宿主可能缺省 */
     documents: PluginDocumentsSchema.nullable().default(null),
-    /** 依赖当前插件的插件标识清单，旧宿主可能缺省 */
     dependents: z.array(z.string()).optional(),
   })
   .loose();

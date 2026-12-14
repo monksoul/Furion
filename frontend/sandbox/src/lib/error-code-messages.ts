@@ -153,8 +153,27 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   },
   'plugin.process_start_failed': { message: 'errors.processFailed.message', next: 'errors.processFailed.next' },
   'plugin.process_unhealthy': { message: 'errors.processFailed.message', next: 'errors.processFailed.next' },
+  'plugin.process_unexpected_exit': {
+    message: 'errors.processFailed.message',
+    next: 'errors.processFailed.next',
+  },
   'plugin.process_proxy_failed': { message: 'errors.processFailed.message', next: 'errors.processFailed.next' },
   'plugin.process_proxy_timeout': { message: 'errors.processFailed.message', next: 'errors.processFailed.next' },
+  'plugin.process_proxy_websocket_unsupported': {
+    message: 'errors.processFailed.message',
+    next: 'errors.processFailed.next',
+  },
+  'plugin.endpoint.invalid_request': {
+    message: 'errors.invalidRequest.message',
+    next: 'errors.invalidRequest.next',
+  },
+  'plugin.static_content_not_found': { message: 'errors.notFound.message', next: 'errors.notFound.next' },
+  'plugin.store_unreadable': { message: 'errors.unavailable.message', next: 'errors.unavailable.next' },
+  'plugin.identity_attribution_denied': { message: 'errors.forbidden.message', next: 'errors.forbidden.next' },
+  'plugin.host_surface_registration_ignored': {
+    message: 'errors.activationFailed.message',
+    next: 'errors.activationFailed.next',
+  },
   'plugin.unload_residue': { message: 'errors.unloadResidue.message', next: 'errors.unloadResidue.next' },
   'plugin.cleanup_abandoned': { message: 'errors.cleanupAbandoned.message', next: 'errors.cleanupAbandoned.next' },
   'plugin.watchdog_abandoned': { message: 'errors.watchdogAbandoned.message', next: 'errors.watchdogAbandoned.next' },
@@ -163,6 +182,9 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
     next: 'errors.unhandledException.next',
   },
   'configuration.invalid_key': { message: 'errors.configInvalidKey.message', next: 'errors.configInvalidKey.next' },
+  'authentication.gate_missing': { message: 'errors.authGate.message', next: 'errors.authGate.next' },
+  'authentication.gate_timeout': { message: 'errors.authGate.message', next: 'errors.authGate.next' },
+  'authentication.gate_faulted': { message: 'errors.authGate.message', next: 'errors.authGate.next' },
   'configuration.invalid_request': { message: 'errors.invalidRequest.message', next: 'errors.invalidRequest.next' },
   'configuration.protected_key': {
     message: 'errors.configProtectedKey.message',

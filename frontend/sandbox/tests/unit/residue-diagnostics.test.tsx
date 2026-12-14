@@ -166,4 +166,27 @@ describe('残留诊断对话框', () => {
     expect(screen.getByText('缺少 host.restart 权限，联系管理员重启宿主。')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重启宿主' })).not.toBeInTheDocument();
   });
+
+  it('未知探针结果与失败探针分别说明，不把未知当成未执行', async () => {
+    stubApi([
+      {
+        path: '/plugins/residue',
+        body: [
+          {
+            ...RESTART_PENDING,
+            probes: [
+              { source: 'array-pools', status: 'unknown' },
+              { source: 'static-caches', status: 'failed' },
+            ],
+          },
+        ],
+      },
+    ]);
+    renderDialog();
+
+    expect(await screen.findByText('无法确定')).toBeInTheDocument();
+    expect(screen.getByText('未完成')).toBeInTheDocument();
+    expect(screen.getByText('按探针列出干净、发现残留、失败或结果未知。')).toBeInTheDocument();
+    expect(screen.queryByText('未执行')).not.toBeInTheDocument();
+  });
 });

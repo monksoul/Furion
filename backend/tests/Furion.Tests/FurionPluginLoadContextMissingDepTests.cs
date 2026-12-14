@@ -4,6 +4,7 @@
 
 using Furion.Plugins.Loading;
 using Furion.Plugins.Registry;
+using System.Collections.Frozen;
 
 namespace Furion.Tests;
 
@@ -84,6 +85,47 @@ public sealed class FurionPluginLoadContextMissingDepTests
             await Assert.That(op).IsNotNull();
             await Assert.That(op!.Code).IsEqualTo("plugin.assembly_load_failed");
             await Assert.That(op.Message).Contains("requested 99.0.0.0");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证 <c>runtimeTargets</c> 条目计入私有程序集
+    /// </summary>
+    [Test]
+    public async Task ReadPrivateAssemblyNames_RuntimeTargetOnlyAssembly_Included()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var entry = Path.Combine(directory, "entry.dll");
+            File.WriteAllBytes(entry, [1, 2, 3]);
+            var rid = RuntimeInformation.RuntimeIdentifier;
+            var deps = $$"""
+                {
+                  "targets": {
+                    "net11.0": {
+                      "Entry/1.0.0": {
+                        "runtimeTargets": {
+                          "runtimes/{{rid}}/lib/net11.0/Furion.MissingPrivateDep.dll": {
+                            "rid": "{{rid}}",
+                            "assetType": "runtime"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                """;
+            File.WriteAllText(Path.ChangeExtension(entry, ".deps.json"), deps);
+            var method = typeof(FurionPluginLoadContext).GetMethod("ReadPrivateAssemblyNames",
+                BindingFlags.Static | BindingFlags.NonPublic)!;
+            var names = (FrozenSet<string>)method.Invoke(null, [entry])!;
+
+            await Assert.That(names.Contains("Furion.MissingPrivateDep")).IsTrue();
         }
         finally
         {

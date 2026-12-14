@@ -179,7 +179,7 @@ export function EventsView({ locale }: EventsViewProps) {
             isValidating: events.isValidating,
             error: events.error,
             hasData: events.data !== undefined,
-            isEmpty: items.length === 0,
+            isEmpty: items.length === 0 && !paging.outOfRange,
             onRetry: () => void events.mutate(),
           }}
           empty={emptyState}

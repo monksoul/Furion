@@ -2,12 +2,14 @@ import { apiRequest } from '@/lib/api/client';
 import { HostHealthSchema } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
 
-/** 重启后最多检查几次健康状态 */
-const MAX_RESTART_ATTEMPTS = 180;
+/** 重启恢复轮询的总时限，6 分钟 */
+const RESTART_DEADLINE_MS = 6 * 60 * 1000;
 /** 重启后每两次健康检查的间隔 */
 const RESTART_INTERVAL_MS = 2000;
 /** 重启后第一次健康检查前的等待时间 */
 const RESTART_FIRST_DELAY_MS = 1500;
+/** 单次健康检查的等待上限，30 秒 */
+const RESTART_HEALTH_TIMEOUT_MS = 30_000;
 
 /** 重启恢复轮询的观察结果 */
 export interface RestartProbe {
@@ -34,7 +36,7 @@ export interface HostInstance {
 /** 读取一次宿主实例身份 */
 export async function readCurrentHostInstance(signal: AbortSignal): Promise<HostInstance | null> {
   try {
-    const raw = await apiRequest<unknown>('health', { signal, timeoutMs: 5000 });
+    const raw = await apiRequest<unknown>('health', { signal, timeoutMs: RESTART_HEALTH_TIMEOUT_MS });
     const parsed = HostHealthSchema.safeParse(raw);
     if (!parsed.success) return null;
     return { instanceId: parsed.data.instanceId ?? null, startedAtUtc: parsed.data.startedAtUtc ?? null };
@@ -96,16 +98,25 @@ export async function probeRestartHealth(signal: AbortSignal): Promise<RestartPr
   let lastStatus: string | null = null;
   let instanceId: string | null = null;
   let startedAtUtc: string | null = null;
+  const startedAt = Date.now();
   let attempts = 0;
   let sawOutage = false;
   let authLost = false;
-  while (attempts < MAX_RESTART_ATTEMPTS) {
+  while (Date.now() - startedAt < RESTART_DEADLINE_MS) {
     await waitUntilVisible(signal);
-    await delay(attempts === 0 ? RESTART_FIRST_DELAY_MS : RESTART_INTERVAL_MS, signal);
+    const delayBeforeCheck = attempts === 0 ? RESTART_FIRST_DELAY_MS : RESTART_INTERVAL_MS;
+    const remainingBeforeDelay = RESTART_DEADLINE_MS - (Date.now() - startedAt);
+    if (remainingBeforeDelay <= 0) break;
+    await delay(Math.min(delayBeforeCheck, remainingBeforeDelay), signal);
     await waitUntilVisible(signal);
+    const remainingBeforeCheck = RESTART_DEADLINE_MS - (Date.now() - startedAt);
+    if (remainingBeforeCheck <= 0) break;
     attempts += 1;
     try {
-      const raw = await apiRequest<unknown>('health', { signal, timeoutMs: 5000 });
+      const raw = await apiRequest<unknown>('health', {
+        signal,
+        timeoutMs: Math.min(RESTART_HEALTH_TIMEOUT_MS, remainingBeforeCheck),
+      });
       const parsed = HostHealthSchema.safeParse(raw);
       if (parsed.success) {
         lastStatus = parsed.data.status;

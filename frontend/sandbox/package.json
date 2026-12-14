@@ -28,14 +28,14 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.24",
-    "@astryxdesign/theme-neutral": "0.7.24",
+    "@astryxdesign/core": "0.7.25",
+    "@astryxdesign/theme-neutral": "0.7.25",
     "@furion/plugin-sdk": "workspace:*",
-    "@hookform/resolvers": "7.0.15",
+    "@hookform/resolvers": "7.0.16",
     "@stylexjs/stylex": "0.19.2",
     "lucide-react": "1.91.0",
     "next": "16.5.1",
-    "next-intl": "4.17.2",
+    "next-intl": "4.17.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.93.0",
@@ -45,8 +45,8 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.24",
-    "@astryxdesign/cli": "0.7.24",
+    "@astryxdesign/build": "0.7.25",
+    "@astryxdesign/cli": "0.7.25",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.7",
     "@eslint/js": "10.0.1",
@@ -59,18 +59,18 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "autoprefixer": "10.7.1",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
-    "jsdom": "31.2.0",
+    "jsdom": "31.3.0",
     "postcss": "8.5.35",
-    "prettier": "3.10.2",
+    "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
   }
 }

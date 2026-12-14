@@ -165,10 +165,10 @@ describe('插件审计视图', () => {
 
     expect(await screen.findByText(zhCN.plugins.audits.outcomeSucceeded)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
-    expect(screen.queryByText(zhCN.plugins.audits.outcomeAccepted)).toBeNull();
+    expect(screen.queryByText('已受理')).toBeNull();
   });
 
-  it('旧宿主的已受理结果仍显示为已受理', async () => {
+  it('旧宿主的已受理结果按未知结果呈现', async () => {
     stubApi([
       {
         path: '/plugins/audits',
@@ -177,7 +177,7 @@ describe('插件审计视图', () => {
     ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.audits.outcomeAccepted)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.plugins.audits.outcomeUnknown)).toBeInTheDocument();
   });
 
   it('Host.Restart 失败按 outcome 显示且单请求单条审计', async () => {
@@ -189,7 +189,7 @@ describe('插件审计视图', () => {
             timestampUtc: '2026-01-02T03:04:05Z',
             operator: 'furion',
             action: 'Host.Restart',
-            target: null,
+            target: 'host',
             outcome: 'Faulted',
             statusCode: 202,
             requestId: 'trace-restart-1',
@@ -201,9 +201,10 @@ describe('插件审计视图', () => {
 
     expect(await screen.findByText('Host.Restart')).toBeInTheDocument();
     expect(screen.getAllByText('Host.Restart')).toHaveLength(1);
+    expect(screen.getByText(zhCN.common.hostScope)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
     expect(screen.getByText('202')).toBeInTheDocument();
-    expect(screen.queryByText(zhCN.plugins.audits.outcomeAccepted)).toBeNull();
+    expect(screen.queryByText('已受理')).toBeNull();
   });
 
   it('窄屏降级为列表，结果与复制入口仍可用', async () => {

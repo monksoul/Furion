@@ -5,7 +5,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '@/lib/format';
-import { pluginDisplayName } from '@/lib/observability';
+import { auditTargetDisplayName } from '@/lib/observability';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
 import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
@@ -81,7 +81,7 @@ export function AuditsTable({ entries, locale, pluginNames }: AuditsTableProps) 
             }
             return (
               <Text type="body" maxLines={1}>
-                {pluginDisplayName(target, pluginNames, common('hostScope'))}
+                {auditTargetDisplayName(action, target, pluginNames, common('hostScope'))}
               </Text>
             );
           },
@@ -90,7 +90,7 @@ export function AuditsTable({ entries, locale, pluginNames }: AuditsTableProps) 
           key: 'outcome',
           header: t('columnOutcome'),
           width: pixel(100),
-          renderCell: (row) => <AuditOutcomeBadge outcome={String(row.outcome ?? '')} statusCode={row.statusCode} />,
+          renderCell: (row) => <AuditOutcomeBadge outcome={String(row.outcome ?? '')} />,
         },
         {
           key: 'statusCode',

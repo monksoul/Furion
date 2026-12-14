@@ -33,7 +33,9 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
   const t = useTranslations('runtime');
   const common = useTranslations('common');
   const density = useTableDensity();
-  const valueText = (row: ConfigRow): string => (row.isSecret ? SECRET_MASK : (row.value ?? '—'));
+  const isConfigured = (row: ConfigRow): boolean => row.entry.isConfigured !== false;
+  const valueText = (row: ConfigRow): string =>
+    row.isSecret ? (isConfigured(row) ? SECRET_MASK : t('secretNotConfigured')) : (row.value ?? '—');
 
   const columns: TableColumn<ConfigRow>[] = [
     { key: 'key', header: t('key'), renderCell: (row) => <Code>{row.key}</Code> },
@@ -42,7 +44,7 @@ export function ConfigList({ rows, desktop, canManage, onEdit }: ConfigListProps
       header: t('value'),
       renderCell: (row) =>
         row.isSecret ? (
-          <Text type="supporting">{SECRET_MASK}</Text>
+          <Text type="supporting">{isConfigured(row) ? SECRET_MASK : t('secretNotConfigured')}</Text>
         ) : (
           <Text maxLines={1}>{row.value === null ? '—' : row.value}</Text>
         ),

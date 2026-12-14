@@ -9,7 +9,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { VStack } from '@astryxdesign/core/VStack';
 import { formatDuration } from '@/lib/format';
-import { healthDotTone } from '@/lib/status-tone';
+import { healthDotTone, type DotTone } from '@/lib/status-tone';
 import { useHealthLabel } from '@/hooks/use-health-label';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
@@ -25,6 +25,8 @@ export type HealthCheckItem = {
   description?: string | null;
   /** 检查耗时 */
   durationMs: number;
+  /** 本轮是否跳过求值，默认假 */
+  skipped?: boolean;
   /** 是否内核检查 */
   kernel?: boolean;
 };
@@ -105,7 +107,12 @@ export function HealthChecks({
   sourceLabels,
 }: HealthChecksProps) {
   const common = useTranslations('common');
+  const statusT = useTranslations('status');
   const healthLabel = useHealthLabel();
+  const checkLabel = (item: HealthCheckItem): string =>
+    item.skipped === true ? statusT('skipped') : healthLabel(item.status);
+  const checkTone = (item: HealthCheckItem): DotTone =>
+    item.skipped === true ? 'neutral' : healthDotTone(item.status);
   const hasPayload = hasData ?? status !== undefined;
   const listIsEmpty = isEmpty ?? checks.length === 0;
 
@@ -139,7 +146,7 @@ export function HealthChecks({
                 description={check.description ?? undefined}
                 endContent={
                   <HStack as="span" gap={2} vAlign="center">
-                    <StatusLabel label={healthLabel(check.status)} tone={healthDotTone(check.status)} />
+                    <StatusLabel label={checkLabel(check)} tone={checkTone(check)} />
                     {sourceLabels !== undefined && check.kernel !== undefined ? (
                       <Token size="sm" label={check.kernel ? sourceLabels.kernel : sourceLabels.plugin} />
                     ) : null}
@@ -170,8 +177,8 @@ export function HealthChecks({
                 header: columnLabels?.status ?? '',
                 width: pixel(120),
                 renderCell: (row) => {
-                  const checkStatus = String(row.status ?? '');
-                  return <StatusLabel label={healthLabel(checkStatus)} tone={healthDotTone(checkStatus)} />;
+                  const item = row as HealthCheckItem;
+                  return <StatusLabel label={checkLabel(item)} tone={checkTone(item)} />;
                 },
               },
               {

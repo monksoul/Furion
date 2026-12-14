@@ -87,7 +87,10 @@ public sealed class HealthController(IFurionPluginRuntimeObservationAdministrati
                         StatusText(entry.Value.Status),
                         entry.Value.Description,
                         entry.Value.Duration.TotalMilliseconds,
-                        entry.Value.Tags.Contains(FurionPluginHealthReport.KernelTag)))
+                        entry.Value.Tags.Contains(FurionPluginHealthReport.KernelTag))
+                    {
+                        Skipped = entry.Value.Data?.TryGetValue("skipped", out var skipped) == true && skipped is true
+                    })
                     .ToArray()))
             .ToArray();
         return new OkObjectResult(new FurionSandboxPluginHealthListRow(rows));

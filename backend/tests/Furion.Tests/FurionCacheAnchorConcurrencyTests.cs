@@ -43,6 +43,28 @@ public sealed class FurionCacheAnchorConcurrencyTests
     }
 
     /// <summary>
+    /// 验证替换普通字典时保留原比较器
+    /// </summary>
+    [Test]
+    public async Task ReplaceOwnedEntries_CustomComparer_PreservesComparer()
+    {
+        var host = new DictionaryHost();
+        var field = typeof(DictionaryHost).GetField("_table", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        field.SetValue(host, new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["owned"] = 1,
+            ["keep"] = 2
+        });
+
+        var ok = FurionCacheReflection.TryReplaceOwnedEntries(field, host, key => (string)key == "owned", out var removed);
+
+        await Assert.That(ok).IsTrue();
+        await Assert.That(removed).IsEqualTo(1);
+        await Assert.That(host.Table.Comparer).IsSameReferenceAs(StringComparer.OrdinalIgnoreCase);
+        await Assert.That(host.Table.ContainsKey("KEEP")).IsTrue();
+    }
+
+    /// <summary>
     /// 验证并发写入期间替换后宿主表仍然可用
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -8,62 +8,96 @@ namespace Furion.Discovery;
 /// 一个发现来源的登记句柄
 /// </summary>
 /// <remarks>
-/// 释放句柄会撤销这个来源的全部装载，重复释放只生效一次。
+/// 最后一个句柄释放时撤销这个来源的全部装载。
+/// 重复释放同一个句柄只生效一次。
 /// 登记时没有生效的来源，释放时不做任何事。
 /// </remarks>
-/// <param name="hub">发现中枢</param>
-/// <param name="entry">来源条目</param>
-/// <param name="registered">是否已登记生效</param>
-/// <param name="scanned">扫描类型数</param>
-/// <param name="loaded">装载成功条数</param>
-/// <param name="failed">装载失败条数</param>
-/// <param name="elapsed">装载耗时</param>
-internal sealed class FurionDiscoverySourceRegistration(
-    FurionDiscoveryHub hub,
-    FurionDiscoverySourceEntry entry,
-    bool registered,
-    int scanned,
-    int loaded,
-    int failed,
-    TimeSpan elapsed) : IDisposable
+internal sealed class FurionDiscoverySourceRegistration : IDisposable
 {
     /// <summary>
-    /// 注销标志
+    /// 发现中枢
     /// </summary>
-    private int _released;
+    private readonly FurionDiscoveryHub _hub;
 
     /// <summary>
-    /// 发现来源
+    /// 来源条目
     /// </summary>
-    public FurionDiscoverySource Source { get; } = entry.Source;
+    private readonly FurionDiscoverySourceEntry _entry;
 
     /// <summary>
     /// 是否已登记生效
     /// </summary>
-    public bool Registered { get; } = registered;
+    private readonly bool _registered;
+
+    /// <summary>
+    /// 释放标志
+    /// </summary>
+    private int _released;
+
+    /// <summary>
+    /// 初始化来源登记
+    /// </summary>
+    /// <param name="hub">发现中枢</param>
+    /// <param name="entry">来源条目</param>
+    /// <param name="registered">是否已登记生效</param>
+    /// <param name="scanned">扫描类型数</param>
+    /// <param name="loaded">装载成功条数</param>
+    /// <param name="failed">装载失败条数</param>
+    /// <param name="elapsed">装载耗时</param>
+    public FurionDiscoverySourceRegistration(
+        FurionDiscoveryHub hub,
+        FurionDiscoverySourceEntry entry,
+        bool registered,
+        int scanned,
+        int loaded,
+        int failed,
+        TimeSpan elapsed)
+    {
+        _hub = hub;
+        _entry = entry;
+        _registered = registered;
+        Scanned = scanned;
+        Loaded = loaded;
+        Failed = failed;
+        Elapsed = elapsed;
+        if (registered)
+        {
+            entry.AddRegistration();
+        }
+    }
+
+    /// <summary>
+    /// 发现来源
+    /// </summary>
+    public FurionDiscoverySource Source => _entry.Source;
+
+    /// <summary>
+    /// 是否已登记生效
+    /// </summary>
+    public bool Registered => _registered;
 
     /// <summary>
     /// 扫描类型数
     /// </summary>
-    public int Scanned { get; } = scanned;
+    public int Scanned { get; }
 
     /// <summary>
     /// 装载成功条数
     /// </summary>
-    public int Loaded { get; } = loaded;
+    public int Loaded { get; }
 
     /// <summary>
     /// 装载失败条数
     /// </summary>
-    public int Failed { get; } = failed;
+    public int Failed { get; }
 
     /// <summary>
     /// 装载耗时
     /// </summary>
-    public TimeSpan Elapsed { get; } = elapsed;
+    public TimeSpan Elapsed { get; }
 
     /// <summary>
-    /// 按退役缘由注销来源
+    /// 按退役缘由释放登记句柄
     /// </summary>
     /// <param name="reason">退役缘由</param>
     public void Release(FurionDiscoveryRetireReason reason)
@@ -73,9 +107,9 @@ internal sealed class FurionDiscoverySourceRegistration(
             return;
         }
 
-        if (Registered)
+        if (_registered)
         {
-            hub.Unregister(entry, reason);
+            _hub.Unregister(_entry, reason);
         }
     }
 

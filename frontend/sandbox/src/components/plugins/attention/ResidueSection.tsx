@@ -36,6 +36,7 @@ export interface ResidueSectionProps {
 /** 残留区块 */
 export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionProps) {
   const t = useTranslations('plugins.attention');
+  const attentionT = useTranslations('attention');
   const entries = [...(state.data ?? [])].sort((left, right) => {
     const order = residueOrder(left.status, left.staleBackup) - residueOrder(right.status, right.staleBackup);
     return order !== 0 ? order : left.pluginId.localeCompare(right.pluginId);
@@ -60,7 +61,7 @@ export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionPr
         <List hasDividers density="compact">
           {entries.map((entry) => {
             const presentation = residuePresentation(entry.status, entry.staleBackup);
-            const needsDiagnostics = entry.status === 'leak-suspected' || entry.status === 'restart-pending';
+            const needsDiagnostics = entry.status !== 'clean' && entry.status !== 'no-load-context';
             return (
               <ListItem
                 key={entry.pluginId}
@@ -73,9 +74,16 @@ export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionPr
                   </HStack>
                 }
                 description={
-                  <Text type="supporting" color="secondary">
-                    {t(presentation.noteKey)}
-                  </Text>
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">
+                      {t(presentation.noteKey)}
+                    </Text>
+                    {presentation.nextStepKey === 'nextResidueStaleBackup' ? null : (
+                      <Text type="supporting" color="secondary">
+                        {attentionT(presentation.nextStepKey)}
+                      </Text>
+                    )}
+                  </VStack>
                 }
                 endContent={
                   needsDiagnostics ? (

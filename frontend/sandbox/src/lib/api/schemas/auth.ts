@@ -75,7 +75,6 @@ export const CurrentUserSchema = z
     displayName: NullableText,
     email: NullableText,
     roles: z.array(z.string()),
-    /** 是否必须先修改口令，旧宿主缺省时回退令牌声明 */
     mustChangePassword: z.boolean().optional(),
   })
   .loose();

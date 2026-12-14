@@ -165,6 +165,7 @@ export function errorNextStepKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'errors.unknown.next';
   const byCode = errorCodeNextStepKey(error.code);
   if (byCode !== null) return byCode;
+  if (error.isSessionExpired) return 'errors.sessionExpired.next';
   if (error.kind === 'network') return 'errors.network.next';
   if (error.kind === 'timeout') return 'errors.timeout.next';
   if (error.kind === 'schema') return 'errors.schema.next';
@@ -172,6 +173,8 @@ export function errorNextStepKey(error: unknown): string {
   switch (error.status) {
     case 400:
       return 'errors.invalidRequest.next';
+    case 401:
+      return 'errors.unauthorized.next';
     case 403:
       return 'errors.forbidden.next';
     case 404:
