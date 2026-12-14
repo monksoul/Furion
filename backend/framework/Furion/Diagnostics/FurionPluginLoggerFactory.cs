@@ -8,38 +8,49 @@ namespace Furion.Diagnostics;
 /// 给插件日志类别加插件归属前缀的日志工厂
 /// </summary>
 /// <remarks>
-/// 插件容器未自带 <see cref="ILoggerFactory" /> 时注册本实现。
-/// 已带插件前缀的类别不再重复加。
+/// 没有插件前缀的日志类别自动添加归属前缀。
+/// 插件提供器只登记在本工厂，本对象释放时一并释放。
 /// </remarks>
-/// <param name="pluginId">插件标识</param>
-/// <param name="inner">宿主日志工厂</param>
-/// <exception cref="ArgumentNullException">宿主日志工厂为空时抛出</exception>
-/// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-internal sealed class FurionPluginLoggerFactory(string pluginId, ILoggerFactory inner) : ILoggerFactory
+internal sealed class FurionPluginLoggerFactory : ILoggerFactory, IDisposable
 {
     /// <summary>
     /// 插件标识
     /// </summary>
-    private readonly string _pluginId = string.IsNullOrWhiteSpace(pluginId)
-        ? throw new ArgumentException("The plugin id must not be empty.", nameof(pluginId))
-        : pluginId;
+    private readonly string _pluginId;
 
     /// <summary>
     /// 宿主日志工厂
     /// </summary>
-    private readonly ILoggerFactory _inner = inner ?? throw new ArgumentNullException(nameof(inner));
+    private readonly ILoggerFactory _factory;
+
+    /// <summary>
+    /// 初始化插件日志工厂
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="inner">宿主日志工厂</param>
+    /// <exception cref="ArgumentNullException">插件标识或宿主日志工厂为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
+    public FurionPluginLoggerFactory(string pluginId, ILoggerFactory inner)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        ArgumentNullException.ThrowIfNull(inner);
+        _pluginId = pluginId;
+        _factory = LoggerFactory.Create(builder =>
+        {
+            builder.SetMinimumLevel(LogLevel.Trace);
+            builder.AddProvider(new FurionPluginHostLoggerProvider(_pluginId, inner));
+        });
+    }
 
     /// <inheritdoc />
-    public ILogger CreateLogger(string categoryName)
-        => _inner.CreateLogger(categoryName.StartsWith(FurionLogCategories.PluginPrefix, StringComparison.Ordinal)
+    public ILogger CreateLogger(string categoryName) => _factory.CreateLogger(
+        categoryName.StartsWith(FurionLogCategories.PluginPrefix, StringComparison.Ordinal)
             ? categoryName
             : string.Concat(FurionLogCategories.ForPlugin(_pluginId), ".", categoryName));
 
     /// <inheritdoc />
-    public void AddProvider(ILoggerProvider provider) => _inner.AddProvider(provider);
+    public void AddProvider(ILoggerProvider provider) => _factory.AddProvider(provider);
 
     /// <inheritdoc />
-    public void Dispose()
-    {
-    }
+    public void Dispose() => _factory.Dispose();
 }

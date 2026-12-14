@@ -5,6 +5,7 @@
 using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Plugins.Runtime;
 using System.Collections;
+using System.Diagnostics.Metrics;
 
 namespace Furion.Hosting.Caching;
 
@@ -63,6 +64,10 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
 
             removed += EvictHost(hostType, context, logger);
         }
+
+        removed += EvictActiveSourceListeners(context, logger);
+        removed += DisposeOwnedMeterListeners(context, logger);
+        removed += EvictDiagnosticListeners(context, logger);
 
         if (removed > 0)
         {
@@ -152,12 +157,334 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
     }
 
     /// <summary>
+    /// 清理每个活动诊断源上的监听器列表
+    /// </summary>
+    /// <remarks>
+    /// 监听器从全局表移除后，活动源的实例列表仍可能持有它。
+    /// </remarks>
+    /// <param name="context">缓存失效上下文</param>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <returns>移除数量</returns>
+    private static int EvictActiveSourceListeners(FurionCacheEvictionContext context, ILogger? logger)
+    {
+        var sourceType = FindTypeByName("System.Diagnostics.ActivitySource");
+        if (sourceType?.GetField("s_activeSources", StaticMembers)?.GetValue(null) is not { } activeSources
+            || AsEnumerable(activeSources) is not { } sources)
+        {
+            return 0;
+        }
+
+        var removed = 0;
+        foreach (var source in sources)
+        {
+            if (source is not null)
+            {
+                removed += RemoveOwnedSourceListeners(source, context, logger);
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// 从一个活动诊断源的监听器列表移除插件监听器
+    /// </summary>
+    /// <param name="source">活动诊断源</param>
+    /// <param name="context">缓存失效上下文</param>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <returns>移除数量</returns>
+    private static int RemoveOwnedSourceListeners(object source, FurionCacheEvictionContext context, ILogger? logger)
+    {
+        var removed = 0;
+        foreach (var field in source.GetType().GetFields(InstanceMembers))
+        {
+            if (!field.FieldType.IsGenericType
+                || field.FieldType.GetGenericArguments()[0] != typeof(ActivityListener))
+            {
+                continue;
+            }
+
+            object? value;
+            try
+            {
+                value = field.GetValue(source);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ReportException(context, logger,
+                    $"reading listener list {source.GetType().FullName}.{field.Name}", exception);
+                continue;
+            }
+
+            if (value is null || AsEnumerable(value) is not { } listeners)
+            {
+                continue;
+            }
+
+            var remove = value.GetType().GetMethod("Remove", [typeof(ActivityListener)]);
+            if (remove is null)
+            {
+                ReportFailure(context, logger,
+                    $"listener list {value.GetType().FullName} on {source.GetType().FullName} has no supported removal method; plugin listeners were not removed");
+                continue;
+            }
+
+            foreach (var listener in listeners.Cast<object?>().ToArray())
+            {
+                if (listener is null || !ListenerReferencesContext(listener, context.LoadContext))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (remove.Invoke(value, [listener]) is true)
+                    {
+                        removed++;
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    ReportException(context, logger,
+                        $"removing a listener from {value.GetType().FullName}", exception);
+                }
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// 释放仍被计量仪器订阅表持有的插件计量监听器
+    /// </summary>
+    /// <remarks>
+    /// 只释放归目标插件独占的监听器。
+    /// 含宿主回调的监听器保留并登记失败。
+    /// </remarks>
+    /// <param name="context">缓存失效上下文</param>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <returns>已释放的计量监听器数</returns>
+    private static int DisposeOwnedMeterListeners(FurionCacheEvictionContext context, ILogger? logger)
+    {
+        var meterType = FindTypeByName(FurionCacheAnchorTargets.Metrics);
+        var metersField = meterType?.GetField("s_allMeters", StaticMembers);
+        if (metersField?.GetValue(null) is not IEnumerable meters)
+        {
+            ReportMissingTarget(context, logger, $"{FurionCacheAnchorTargets.Metrics}.s_allMeters");
+            return 0;
+        }
+
+        var owned = new HashSet<MeterListener>(ReferenceEqualityComparer.Instance);
+        var shared = new HashSet<MeterListener>(ReferenceEqualityComparer.Instance);
+        try
+        {
+            foreach (var meter in meters.Cast<object?>().ToArray())
+            {
+                if (meter is null || meter.GetType().GetField("_instruments", InstanceMembers)?.GetValue(meter) is not IEnumerable instruments)
+                {
+                    continue;
+                }
+
+                foreach (var instrument in instruments.Cast<object?>().ToArray())
+                {
+                    if (instrument is null
+                        || instrument.GetType().GetField("_subscriptions", InstanceMembers)?.GetValue(instrument) is not { } subscriptions
+                        || AsEnumerable(subscriptions) is not { } subscriptionItems)
+                    {
+                        continue;
+                    }
+
+                    foreach (var subscription in subscriptionItems.Cast<object?>().ToArray())
+                    {
+                        var listener = subscription?.GetType().GetProperty("Listener", InstanceMembers)?.GetValue(subscription)
+                            as MeterListener;
+                        if (listener is not null && ListenerExclusivelyOwnedByContext(listener, context.LoadContext))
+                        {
+                            owned.Add(listener);
+                        }
+                        else if (listener is not null && ListenerReferencesContext(listener, context.LoadContext))
+                        {
+                            shared.Add(listener);
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ReportException(context, logger, "reading metrics instrument listener subscriptions", exception);
+            return 0;
+        }
+
+        foreach (var listener in shared)
+        {
+            context.ReportFailure(
+                $"a meter listener has both plugin callbacks and host or undetermined callbacks; disposing it would break host subscriptions, so the listener is left for the restart safety net");
+        }
+
+        var disposed = 0;
+        foreach (var listener in owned)
+        {
+            try
+            {
+                listener.Dispose();
+                disposed++;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ReportException(context, logger, "disposing a plugin metrics listener with active instrument subscriptions", exception);
+            }
+        }
+
+        return disposed;
+    }
+
+    /// <summary>
+    /// 清理 <see cref="DiagnosticListener" /> 订阅与监听器
+    /// </summary>
+    /// <param name="context">缓存失效上下文</param>
+    /// <param name="logger">日志记录器，空时静默</param>
+    /// <returns>移除的订阅与监听器数量</returns>
+    private static int EvictDiagnosticListeners(FurionCacheEvictionContext context, ILogger? logger)
+    {
+        var listenerType = FindTypeByName("System.Diagnostics.DiagnosticListener");
+        if (listenerType is null)
+        {
+            ReportMissingTarget(context, logger, "System.Diagnostics.DiagnosticListener");
+            return 0;
+        }
+
+        var lockObject = listenerType.GetField("s_allListenersLock", StaticMembers)?.GetValue(null);
+        if (lockObject is null)
+        {
+            ReportMissingTarget(context, logger, "System.Diagnostics.DiagnosticListener.s_allListenersLock");
+            return 0;
+        }
+
+        var subscriptions = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var ownedListeners = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var incompleteReported = false;
+        try
+        {
+            Monitor.Enter(lockObject);
+            try
+            {
+                var all = listenerType.GetField("s_allListenerObservable", StaticMembers)?.GetValue(null);
+                if (all?.GetType().GetField("_subscriptions", InstanceMembers)?.GetValue(all) is { } allNode)
+                {
+                    while (allNode is not null)
+                    {
+                        var subscriber = allNode.GetType().GetField("Subscriber", InstanceMembers)?.GetValue(allNode);
+                        if (ReferencesContextGraph(subscriber, context.LoadContext, 3, out var graphIncomplete))
+                        {
+                            subscriptions.Add(allNode);
+                        }
+                        else if (graphIncomplete && !incompleteReported)
+                        {
+                            incompleteReported = true;
+                            context.ReportFailure("a DiagnosticListener.AllListeners subscriber could not be inspected safely; the subscription was left unchanged");
+                        }
+
+                        allNode = allNode.GetType().GetField("Next", InstanceMembers)?.GetValue(allNode);
+                    }
+                }
+
+                var listener = listenerType.GetField("s_allListeners", StaticMembers)?.GetValue(null);
+                while (listener is not null)
+                {
+                    var runtimeType = listener.GetType();
+                    if (OwnedByContext(runtimeType, context.LoadContext))
+                    {
+                        ownedListeners.Add(listener);
+                    }
+
+                    if (runtimeType.GetField("_subscriptions", InstanceMembers)?.GetValue(listener) is { } node)
+                    {
+                        while (node is not null)
+                        {
+                            if (DiagnosticSubscriptionReferencesContext(node, context.LoadContext, out var nodeIncomplete))
+                            {
+                                subscriptions.Add(node);
+                            }
+                            else if (nodeIncomplete && !incompleteReported)
+                            {
+                                incompleteReported = true;
+                                context.ReportFailure("a DiagnosticListener subscription could not be inspected safely; the subscription was left unchanged");
+                            }
+
+                            node = node.GetType().GetField("Next", InstanceMembers)?.GetValue(node);
+                        }
+                    }
+
+                    listener = runtimeType.GetField("_next", InstanceMembers)?.GetValue(listener);
+                }
+            }
+            finally
+            {
+                Monitor.Exit(lockObject);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            ReportException(context, logger, "reading DiagnosticListener subscription tables", exception);
+            return 0;
+        }
+
+        var removed = 0;
+        foreach (var item in subscriptions.Concat(ownedListeners))
+        {
+            try
+            {
+                if (item is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                    removed++;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                ReportException(context, logger, "disposing a DiagnosticListener subscription or listener", exception);
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// 判断 <see cref="DiagnosticListener" /> 订阅节点是否引用被卸载上下文
+    /// </summary>
+    /// <param name="node">诊断订阅节点</param>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <param name="incomplete">订阅字段无法安全遍历时为真</param>
+    /// <returns>观察者、过滤委托或活动回调引用插件时返回真</returns>
+    internal static bool DiagnosticSubscriptionReferencesContext(object node, AssemblyLoadContext loadContext, out bool incomplete)
+    {
+        incomplete = false;
+        foreach (var name in new[] { "Observer", "IsEnabled1Arg", "IsEnabled3Arg", "OnActivityImport", "OnActivityExport" })
+        {
+            if (node.GetType().GetField(name, InstanceMembers)?.GetValue(node) is not { } value)
+            {
+                continue;
+            }
+
+            if (ReferencesContextGraph(value, loadContext, 2, out var graphIncomplete))
+            {
+                return true;
+            }
+
+            incomplete |= graphIncomplete;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// 判断集合里是否有归属插件的监听器
     /// </summary>
     /// <param name="items">集合快照</param>
     /// <param name="loadContext">插件装载上下文</param>
     /// <returns>存在归属插件的监听器时返回真</returns>
-    private static bool ContainsOwnedListener(IEnumerable items, AssemblyLoadContext loadContext)
+    internal static bool ContainsOwnedListener(IEnumerable items, AssemblyLoadContext loadContext)
     {
         foreach (var item in items)
         {
@@ -238,7 +565,7 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
     /// </summary>
     /// <param name="value">集合字段值</param>
     /// <returns>可枚举视图，不是集合时返回空</returns>
-    private static IEnumerable? AsEnumerable(object? value)
+    internal static IEnumerable? AsEnumerable(object? value)
     {
         switch (value)
         {
@@ -317,13 +644,18 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
     }
 
     /// <summary>
-    /// 判断监听器上的委托是否引用指定上下文
+    /// 判断监听器与委托是否引用指定上下文
     /// </summary>
     /// <param name="listener">监听器实例</param>
     /// <param name="loadContext">插件装载上下文</param>
     /// <returns>引用插件时返回真</returns>
-    private static bool ListenerReferencesContext(object listener, AssemblyLoadContext loadContext)
+    internal static bool ListenerReferencesContext(object listener, AssemblyLoadContext loadContext)
     {
+        if (OwnedByContext(listener.GetType(), loadContext))
+        {
+            return true;
+        }
+
         foreach (var field in listener.GetType().GetFields(InstanceMembers))
         {
             if (!typeof(Delegate).IsAssignableFrom(field.FieldType))
@@ -348,6 +680,65 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// 判断计量监听器是否归目标插件独占
+    /// </summary>
+    /// <remarks>
+    /// 插件子类直接视为独占。
+    /// 其他监听器只有在回调非空且全部属于插件时才是独占。
+    /// </remarks>
+    /// <param name="listener">计量监听器实例</param>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <returns>可安全释放的插件独占监听器返回真</returns>
+    private static bool ListenerExclusivelyOwnedByContext(MeterListener listener, AssemblyLoadContext loadContext)
+    {
+        if (OwnedByContext(listener.GetType(), loadContext))
+        {
+            return true;
+        }
+
+        var hasOwnedCallback = false;
+        foreach (var field in GatherInstanceFields(listener.GetType()))
+        {
+            if (!typeof(Delegate).IsAssignableFrom(field.FieldType))
+            {
+                continue;
+            }
+
+            Delegate? callback;
+            try
+            {
+                callback = field.GetValue(listener) as Delegate;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return false;
+            }
+
+            if (callback is null)
+            {
+                continue;
+            }
+
+            var declaringType = callback.Method.DeclaringType;
+            if (declaringType == typeof(MeterListener) || declaringType?.DeclaringType == typeof(MeterListener))
+            {
+                continue;
+            }
+
+            var handlers = callback.GetInvocationList();
+            if (handlers.Length == 0
+                || handlers.Any(handler => !DelegateReferencesContext(handler, loadContext)))
+            {
+                return false;
+            }
+
+            hasOwnedCallback = true;
+        }
+
+        return hasOwnedCallback;
     }
 
     /// <summary>

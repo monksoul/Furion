@@ -38,8 +38,16 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
 
         foreach (var meter in meters.ToArray())
         {
-            if (!OwnsCallback(meter, context))
+            var ownership = Classify(meter, context);
+            if (ownership == MeterOwnership.None)
             {
+                continue;
+            }
+
+            if (ownership == MeterOwnership.Shared)
+            {
+                context.ReportFailure(
+                    $"meter '{meter.Name}' has both plugin callbacks and host or non-observable instruments; disposing it would break the host, so the plugin callback is left for the restart safety net");
                 continue;
             }
 
@@ -58,16 +66,17 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
     }
 
     /// <summary>
-    /// 判断仪表观测回调是否全来自目标上下文
+    /// 判断仪表与观测回调是否只属于目标上下文
     /// </summary>
     /// <remarks>
-    /// 没有回调或混入其他上下文时返回假。
+    /// 全部仪器都有回调且回调都属于目标上下文时返回独占。
+    /// 其他情况返回无归属或共享。
     /// 取不到观测集合字段时登记缺失目标，仪表保留。
     /// </remarks>
     /// <param name="meter">指标仪表</param>
     /// <param name="context">插件缓存失效上下文</param>
-    /// <returns>回调全部属于目标上下文时返回真</returns>
-    private static bool OwnsCallback(Meter meter, FurionCacheEvictionContext context)
+    /// <returns>仪表归属分类</returns>
+    private static MeterOwnership Classify(Meter meter, FurionCacheEvictionContext context)
     {
         var instrumentsField = typeof(Meter).GetField("_instruments", BindingFlags.Instance | BindingFlags.NonPublic);
         if (instrumentsField?.GetValue(meter) is not IEnumerable<Instrument> instruments)
@@ -77,12 +86,14 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
                 context.ReportMissingTarget(InstrumentsTargetName);
             }
 
-            return false;
+            return MeterOwnership.None;
         }
 
-        var sawCallback = false;
+        var hasOwnedCallback = false;
+        var blocked = false;
         foreach (var instrument in instruments)
         {
+            var hasCallback = false;
             foreach (var field in instrument.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
             {
                 if (field.GetValue(instrument) is not Delegate callback)
@@ -90,14 +101,48 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
                     continue;
                 }
 
-                sawCallback = true;
+                hasCallback = true;
                 if (callback.Method.DeclaringType is not { } declaringType || !context.Owns(declaringType))
                 {
-                    return false;
+                    blocked = true;
+                    continue;
                 }
+
+                hasOwnedCallback = true;
+            }
+
+            if (!hasCallback)
+            {
+                blocked = true;
             }
         }
 
-        return sawCallback;
+        if (!hasOwnedCallback)
+        {
+            return MeterOwnership.None;
+        }
+
+        return blocked ? MeterOwnership.Shared : MeterOwnership.Exclusive;
+    }
+
+    /// <summary>
+    /// 指标仪表归属分类
+    /// </summary>
+    private enum MeterOwnership
+    {
+        /// <summary>
+        /// 没有插件回调
+        /// </summary>
+        None,
+
+        /// <summary>
+        /// 全部仪器与回调只属于目标插件
+        /// </summary>
+        Exclusive,
+
+        /// <summary>
+        /// 含有宿主仪器、宿主回调或归属不明的仪器
+        /// </summary>
+        Shared
     }
 }

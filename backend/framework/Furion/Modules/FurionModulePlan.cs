@@ -44,17 +44,31 @@ internal sealed class FurionModulePlan(IReadOnlyList<FurionModuleStep> steps, IR
     /// 实现 <see cref="IDisposable" /> 的模块实例在释放时一并释放。
     /// 释放后执行项与描述符清空，装配步骤保留。
     /// </remarks>
+    /// <exception cref="AggregateException">有模块实例释放失败时抛出</exception>
     public void Release()
     {
+        List<Exception>? failures = null;
         foreach (var executor in _executors)
         {
             if (executor.Instance is IDisposable disposable)
             {
-                disposable.Dispose();
+                try
+                {
+                    disposable.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    (failures ??= []).Add(exception);
+                }
             }
         }
 
         _executors.Clear();
         Descriptors = [];
+
+        if (failures is not null)
+        {
+            throw new AggregateException("One or more module instances failed to dispose.", failures);
+        }
     }
 }

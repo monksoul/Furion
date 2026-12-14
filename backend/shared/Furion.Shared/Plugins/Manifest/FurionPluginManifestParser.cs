@@ -314,6 +314,7 @@ internal static partial class FurionPluginManifestParser
                 })
             ],
             Frontend = manifest.Frontend,
+            Home = manifest.Home,
             MountAt = manifest.MountAt,
             Signature = manifest.Signature,
             Licensing = manifest.Licensing,

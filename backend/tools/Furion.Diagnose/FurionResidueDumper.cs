@@ -400,9 +400,9 @@ internal static partial class FurionResidueDumper
     /// 分析转储判定插件残留并定位 GC 根
     /// </summary>
     /// <remarks>
-    /// 转储缺失、为空、无托管运行时或无 Furion 模块时返回 <see cref="FurionResidueVerdict.Failed" />。
-    /// 无法归因或找不到 GC 根链时同样返回 <see cref="FurionResidueVerdict.Failed" />。
-    /// 传入插件标识后只对这个插件归因，其他活动插件算正常存活。
+    /// 仅做只读分析，不加载插件代码。
+    /// 转储无效、无运行时或找不到 GC 根链时返回 <see cref="FurionResidueVerdict.Failed" />。
+    /// 其他情况按存活上下文与管理面证据判定。
     /// </remarks>
     /// <param name="dumpPath">全量转储路径</param>
     /// <param name="maxContexts">最多定位引用链的装载上下文数量</param>
@@ -533,17 +533,28 @@ internal static partial class FurionResidueDumper
     /// 没有存活装载上下文时的判定
     /// </summary>
     /// <remarks>
-    /// 转储里看不到目标插件不代表插件从未装载过，无法据此证明零残留。
+    /// 目标插件无存活上下文且有管理面干净证据时返回零残留。
+    /// 其他情况返回无法归因。
     /// </remarks>
     /// <param name="dumpPath">全量转储路径</param>
     /// <param name="managementReport">管理面残留报告原文，默认空</param>
     /// <param name="pluginId">目标插件标识，默认空时统计全部装载上下文</param>
-    /// <returns>不判定为零残留，返回无法归因</returns>
-    /// <exception cref="ArgumentNullException">dumpPath 为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">dumpPath 为空或只含空白时抛出</exception>
+    /// <returns>残留判定结果</returns>
+    /// <exception cref="ArgumentNullException">转储路径为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">转储路径为空或只含空白时抛出</exception>
     public static FurionResidueFinding ClassifyNoLiveContexts(string dumpPath, string? managementReport = null, string? pluginId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dumpPath);
+        if (pluginId is not null && HasManagementCleanEvidence(managementReport, pluginId))
+        {
+            return new FurionResidueFinding(
+                FurionResidueVerdict.Clean,
+                dumpPath,
+                0,
+                managementReport: managementReport,
+                failureReason: $"No live load context remains for plugin '{pluginId}' and its management residue report is clean.");
+        }
+
         return new FurionResidueFinding(
             FurionResidueVerdict.Inconclusive,
             dumpPath,

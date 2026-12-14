@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.Mvc.Razor.Compilation;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.AspNetCore.Razor.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Caching.Memory;
 using System.Collections;
@@ -32,12 +31,12 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <summary>
     /// 各缓存宿主类型的实例并发字典字段
     /// </summary>
-    private static readonly ConcurrentDictionary<Type, FieldInfo[]> s_instanceDictionaryFields = new();
+    private static readonly ConditionalWeakTable<Type, FieldInfo[]> s_instanceDictionaryFields = new();
 
     /// <summary>
     /// 各控制器激活器类型的实例字段
     /// </summary>
-    private static readonly ConcurrentDictionary<Type, FieldInfo[]> s_activatorFields = new();
+    private static readonly ConditionalWeakTable<Type, FieldInfo[]> s_activatorFields = new();
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
@@ -59,7 +58,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         EvictDynamicControllerCaches(services, logger);
         EvictRazorViewCaches(context, logger);
         EvictParameterBindingCache(context, logger);
-        EvictCompiledExpressionCaches(context.LoadContext, logger);
+        EvictCompiledExpressionCaches(context, logger);
         EvictClientValidatorCache(context, logger);
         EvictObjectValidatorCache(services, logger);
         EvictDependencyInjectionCallSiteCache(services, context, logger);
@@ -176,7 +175,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         try
         {
             var cleared = 0;
-            foreach (var field in s_activatorFields.GetOrAdd(activator.GetType(), GatherInstanceFields))
+            foreach (var field in s_activatorFields.GetValue(activator.GetType(), static type => GatherInstanceFields(type)))
             {
                 if (field.GetValue(activator) is not { } value)
                 {
@@ -393,205 +392,42 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
             }
 
             var removed = 0;
+            var instances = 0;
             foreach (var cacheType in cacheTypes)
             {
-                var instance = ResolveParameterBindingInstance(cacheType);
-                if (instance is null)
+                foreach (var instance in ResolveParameterBindingInstances(cacheType))
                 {
-                    continue;
-                }
-
-                foreach (var fieldName in new[]
-                         {
-                             "_stringMethodCallCache", "_bindAsyncMethodCallCache", "_constructorCache"
-                         })
-                {
-                    var field = cacheType.GetField(fieldName, InstanceMembers);
-                    if (field?.GetValue(instance) is not IDictionary dictionary)
+                    instances++;
+                    foreach (var fieldName in new[]
+                             {
+                                 "_stringMethodCallCache", "_bindAsyncMethodCallCache", "_constructorCache"
+                             })
                     {
-                        continue;
-                    }
+                        var field = cacheType.GetField(fieldName, InstanceMembers);
+                        if (field?.GetValue(instance) is not IDictionary dictionary)
+                        {
+                            continue;
+                        }
 
-                    removed += RemoveTypeKeyedEntriesOwnedBy(dictionary, field.FieldType, loadContext);
+                        removed += RemoveTypeKeyedEntriesOwnedBy(dictionary, field.FieldType, loadContext);
+                    }
                 }
             }
 
-            logger?.LogDebug("Parameter binding cache eviction removed {Count} entry or entries.", removed);
+            if (instances == 0)
+            {
+                context.ReportMissingTarget(FurionCacheAnchorTargets.ParameterBindingMethodCache);
+                return;
+            }
+
+            logger?.LogDebug("Parameter binding cache eviction removed {Count} entry or entries from {Instances} cache instance or instances.",
+                removed, instances);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger?.LogWarning(exception,
                 "Clearing the parameter binding method cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
-    }
-
-    /// <summary>
-    /// 清空表达式编译器的插件静态缓存
-    /// </summary>
-    /// <param name="loadContext">插件装载上下文</param>
-    /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictCompiledExpressionCaches(AssemblyLoadContext loadContext, ILogger? logger)
-    {
-        try
-        {
-            if (!HasCompiledViews(loadContext))
-            {
-                logger?.LogDebug(
-                    "Compiled expression cache eviction of context {ContextName} skipped: the plugin has no compiled Razor views.",
-                    loadContext.Name);
-                return;
-            }
-
-            var compilerType = FindTypeByName(FurionCacheAnchorTargets.CachedExpressionCompiler);
-            if (compilerType is null)
-            {
-                logger?.LogWarning(
-                    "The required MVC cache eviction target {TargetType} was not found; the removed plugin assembly may stay referenced until the process restarts.",
-                    FurionCacheAnchorTargets.CachedExpressionCompiler);
-                return;
-            }
-
-            var cleared = 0;
-            var entries = 0;
-            var closedTypes = 0;
-            foreach (var assembly in loadContext.Assemblies)
-            {
-                foreach (var type in GetAccessibleTypes(assembly))
-                {
-                    if (type.IsGenericTypeDefinition || type.IsInterface)
-                    {
-                        continue;
-                    }
-
-                    foreach (var property in type.GetProperties(InstanceMembers))
-                    {
-                        foreach (var valueType in new[] { property.PropertyType, typeof(object) }.Distinct())
-                        {
-                            Type closedType;
-                            try
-                            {
-                                closedType = compilerType.MakeGenericType(type, valueType);
-                            }
-                            catch (ArgumentException)
-                            {
-                                continue;
-                            }
-                            catch (TypeLoadException)
-                            {
-                                continue;
-                            }
-                            catch (Exception exception) when (exception is not OperationCanceledException)
-                            {
-                                logger?.LogDebug(exception,
-                                    "Skipping one closed expression cache type while evicting a removed plugin.");
-                                continue;
-                            }
-
-                            closedTypes++;
-                            try
-                            {
-                                cleared += ClearStaticDictionaries(closedType, logger, out var fieldEntries);
-                                entries += fieldEntries;
-                            }
-                            catch (Exception exception) when (exception is not OperationCanceledException)
-                            {
-                                logger?.LogDebug(exception,
-                                    "Clearing one closed expression cache type failed; the remaining types continue.");
-                            }
-                        }
-                    }
-                }
-            }
-
-            logger?.LogInformation(
-                "Compiled expression cache eviction of context {ContextName} closed {ClosedTypes} type or types, cleared {ClearedTables} table or tables and removed {Entries} entry or entries.",
-                loadContext.Name,
-                closedTypes,
-                cleared,
-                entries);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            logger?.LogWarning(exception,
-                "Clearing the compiled expression cache failed; the removed plugin assembly may stay referenced until the process restarts.");
-        }
-    }
-
-    /// <summary>
-    /// 判断插件是否带预编译 Razor 视图
-    /// </summary>
-    /// <param name="loadContext">插件装载上下文</param>
-    /// <returns>任一程序集带预编译视图返回真</returns>
-    private static bool HasCompiledViews(AssemblyLoadContext loadContext)
-    {
-        foreach (var assembly in loadContext.Assemblies)
-        {
-            try
-            {
-                if (assembly.GetCustomAttributes(typeof(RazorCompiledItemAttribute), inherit: false).Length > 0)
-                {
-                    return true;
-                }
-            }
-            catch (Exception)
-            {
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// 清空闭合泛型静态类的静态字典
-    /// </summary>
-    /// <param name="closedType">闭合泛型类型</param>
-    /// <param name="logger">日志记录器，空时静默</param>
-    /// <param name="entries">清空的条目总数</param>
-    /// <returns>清空的字典数量</returns>
-    private static int ClearStaticDictionaries(Type closedType, ILogger? logger, out int entries)
-    {
-        var cleared = 0;
-        entries = 0;
-        foreach (var field in closedType.GetFields(StaticMembers))
-        {
-            try
-            {
-                var value = field.GetValue(null);
-                var count = ReadDictionaryEntryCount(value);
-                if (!TryClearDictionary(value))
-                {
-                    continue;
-                }
-
-                cleared++;
-                entries += count;
-                if (count > 0)
-                {
-                    logger?.LogDebug("Cleared expression cache {ClosedType}.{Field} with {Count} entry or entries.",
-                        closedType.FullName, field.Name, count);
-                }
-            }
-            catch (Exception)
-            {
-            }
-        }
-
-        return cleared;
-    }
-
-    /// <summary>
-    /// 读取字典对象的条目数
-    /// </summary>
-    /// <param name="value">待读取对象</param>
-    /// <returns>条目数，非字典或读取失败返回零</returns>
-    private static int ReadDictionaryEntryCount(object? value)
-    {
-        return value switch
-        {
-            IDictionary dictionary => dictionary.Count,
-            null => 0,
-            _ => value.GetType().GetProperty("Count", InstanceMembers)?.GetValue(value) is int count ? count : 0
-        };
     }
 
     /// <summary>
@@ -661,30 +497,30 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     }
 
     /// <summary>
-    /// 解析参数绑定方法缓存的单例实例
+    /// 解析参数绑定方法缓存的全部单例实例
     /// </summary>
     /// <param name="cacheType">缓存类型</param>
-    /// <returns>单例实例，未就绪返回空</returns>
-    private static object? ResolveParameterBindingInstance(Type cacheType)
+    /// <returns>容错与抛错两套实例</returns>
+    private static IEnumerable<object> ResolveParameterBindingInstances(Type cacheType)
     {
-        foreach (var property in cacheType.GetProperties(StaticMembers))
+        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        foreach (var propertyName in new[] { "Instance", "NonThrowingInstance" })
         {
-            if (string.Equals(property.Name, "NonThrowingInstance", StringComparison.Ordinal))
+            if (cacheType.GetProperty(propertyName, StaticMembers)?.GetValue(null) is { } instance && seen.Add(instance))
             {
-                return property.GetValue(null);
+                yield return instance;
             }
         }
 
-        foreach (var fieldName in new[] { "_nonThrowingInstance", "_instance" })
+        foreach (var fieldName in new[] { "_instance", "_nonThrowingInstance" })
         {
-            var lazy = cacheType.GetField(fieldName, StaticMembers)?.GetValue(null);
-            if (lazy?.GetType().GetProperty("Value")?.GetValue(lazy) is { } instance)
+            if (cacheType.GetField(fieldName, StaticMembers)?.GetValue(null) is { } lazy
+                && lazy.GetType().GetProperty("Value", InstanceMembers)?.GetValue(lazy) is { } instance
+                && seen.Add(instance))
             {
-                return instance;
+                yield return instance;
             }
         }
-
-        return null;
     }
 
     /// <summary>

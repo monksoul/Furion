@@ -26,6 +26,7 @@ internal sealed partial class FurionPluginRuntimeHost
     /// <param name="resources">受管可释放资源集合</param>
     /// <param name="manifest">插件清单</param>
     /// <param name="eventBus">绑定本插件归属的事件总线视图</param>
+    /// <param name="moduleLoggerFactory">模块使用的插件本地日志工厂，可为空</param>
     private sealed class FurionPluginRuntime(
         AssemblyLoadContext loadContext,
         Assembly assembly,
@@ -33,7 +34,8 @@ internal sealed partial class FurionPluginRuntimeHost
         Type? pluginType,
         FurionPluginResourceLedger resources,
         FurionPluginManifest manifest,
-        FurionOwnedEventBus eventBus)
+        FurionOwnedEventBus eventBus,
+        ILoggerFactory? moduleLoggerFactory)
     {
         /// <summary>
         /// 插件装载上下文
@@ -87,6 +89,14 @@ internal sealed partial class FurionPluginRuntimeHost
         /// 绑定本插件归属的事件总线视图
         /// </summary>
         public FurionOwnedEventBus EventBus { get; } = eventBus;
+
+        /// <summary>
+        /// 模块使用的插件本地日志工厂
+        /// </summary>
+        /// <remarks>
+        /// 模块与入口释放后由运行时释放。
+        /// </remarks>
+        public ILoggerFactory? ModuleLoggerFactory { get; } = moduleLoggerFactory;
 
         /// <summary>
         /// 插件模块实例，按装配顺序排列

@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Runtime;
+using Microsoft.Extensions.Options;
 
 namespace Furion.Tests;
 
@@ -363,6 +364,127 @@ public sealed class FurionPluginResourceLedgerTests
         var warning = logger.Messages.Single(static message => message.Contains("budget", StringComparison.OrdinalIgnoreCase));
         await Assert.That(warning).Contains("SyncProbe");
         await Assert.That(warning).Contains("AsyncProbe");
+    }
+
+    /// <summary>
+    /// 验证选项监听随资源台账释放
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task OnChange_OptionsMonitor_DisposedWithLedger(CancellationToken cancellationToken)
+    {
+        var resources = new FurionPluginResourceLedger(NullLogger.Instance, TimeSpan.FromSeconds(5), "demo", TimeProvider.System);
+        var monitor = new ManualOptionsMonitor<SampleOptions>();
+        var changes = 0;
+        var handle = monitor.OnChange(resources, (_, _) => changes++);
+
+        monitor.Raise(new SampleOptions());
+        await Assert.That(changes).IsEqualTo(1);
+
+        await resources.DisposeAllAsync(cancellationToken);
+        monitor.Raise(new SampleOptions());
+        handle.Dispose();
+
+        await Assert.That(changes).IsEqualTo(1);
+        await Assert.That(monitor.DisposeCount).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 验证配置重载监听随资源台账释放
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task OnChange_Configuration_DisposedWithLedger(CancellationToken cancellationToken)
+    {
+        var resources = new FurionPluginResourceLedger(NullLogger.Instance, TimeSpan.FromSeconds(5), "demo", TimeProvider.System);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["value"] = "one" })
+            .Build();
+        var changes = new List<string?>();
+        var handle = configuration.OnChange(resources, current => changes.Add(current["value"]));
+
+        var provider = ((IConfigurationRoot)configuration).Providers.Single();
+        provider.Set("value", "two");
+        ((IConfigurationRoot)configuration).Reload();
+        await Assert.That(changes).Contains("two");
+
+        await resources.DisposeAllAsync(cancellationToken);
+        provider.Set("value", "three");
+        ((IConfigurationRoot)configuration).Reload();
+        handle.Dispose();
+
+        await Assert.That(changes).DoesNotContain("three");
+    }
+
+    /// <summary>
+    /// 受测选项
+    /// </summary>
+    private sealed class SampleOptions;
+
+    /// <summary>
+    /// 可手动触发变更的选项监视器
+    /// </summary>
+    /// <typeparam name="T">选项类型</typeparam>
+    private sealed class ManualOptionsMonitor<T> : IOptionsMonitor<T>
+    {
+        /// <summary>
+        /// 当前选项值
+        /// </summary>
+        public T CurrentValue { get; private set; } = default!;
+
+        /// <summary>
+        /// 已释放的订阅数
+        /// </summary>
+        public int DisposeCount { get; private set; }
+
+        /// <summary>
+        /// 当前变更回调
+        /// </summary>
+        private Action<T, string?>? _listener;
+
+        /// <inheritdoc />
+        public T Get(string? name) => CurrentValue;
+
+        /// <inheritdoc />
+        public IDisposable OnChange(Action<T, string?> listener)
+        {
+            _listener = listener;
+            return new Subscription(this);
+        }
+
+        /// <summary>
+        /// 触发选项变更
+        /// </summary>
+        /// <param name="value">新的选项值</param>
+        public void Raise(T value)
+        {
+            CurrentValue = value;
+            _listener?.Invoke(value, null);
+        }
+
+        /// <summary>
+        /// 移除选项监听
+        /// </summary>
+        /// <param name="owner">选项监视器</param>
+        private sealed class Subscription(ManualOptionsMonitor<T> owner) : IDisposable
+        {
+            /// <summary>
+            /// 是否已释放
+            /// </summary>
+            private int _disposed;
+
+            /// <inheritdoc />
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                {
+                    return;
+                }
+
+                owner._listener = null;
+                owner.DisposeCount++;
+            }
+        }
     }
 
     /// <summary>

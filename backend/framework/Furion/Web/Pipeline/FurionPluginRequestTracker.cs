@@ -53,6 +53,11 @@ internal sealed class FurionPluginRequestTracker
     private readonly ConcurrentDictionary<string, TaskCompletionSource> _drains = new(StringComparer.Ordinal);
 
     /// <summary>
+    /// 保护请求计数与排空信号的同步锁
+    /// </summary>
+    private readonly Lock _drainSync = new();
+
+    /// <summary>
     /// 当前执行上下文排除批量取消的请求序号
     /// </summary>
     /// <remarks>
@@ -91,9 +96,12 @@ internal sealed class FurionPluginRequestTracker
         }
         else
         {
-            _ = _drains.GetOrAdd(pluginId,
-                static _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
-            _active.AddOrUpdate(pluginId, 1, static (_, count) => count + 1);
+            lock (_drainSync)
+            {
+                _ = _drains.GetOrAdd(pluginId,
+                    static _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+                _active.AddOrUpdate(pluginId, 1, static (_, count) => count + 1);
+            }
         }
 
         if (_retired.ContainsKey(pluginId))
@@ -315,17 +323,20 @@ internal sealed class FurionPluginRequestTracker
     /// <param name="pluginId">插件标识</param>
     private void ReleaseDrainCount(string pluginId)
     {
-        var remaining = _active.AddOrUpdate(pluginId, 0, static (_, count) => count > 1 ? count - 1 : 0);
-        if (remaining != 0)
+        TaskCompletionSource? drain = null;
+        lock (_drainSync)
         {
-            return;
+            var remaining = _active.AddOrUpdate(pluginId, 0, static (_, count) => count > 1 ? count - 1 : 0);
+            if (remaining != 0)
+            {
+                return;
+            }
+
+            _active.TryRemove(new KeyValuePair<string, int>(pluginId, 0));
+            _ = _drains.TryRemove(pluginId, out drain);
         }
 
-        _active.TryRemove(new KeyValuePair<string, int>(pluginId, 0));
-        if (_drains.TryRemove(pluginId, out var drain))
-        {
-            drain.TrySetResult();
-        }
+        drain?.TrySetResult();
     }
 
     /// <summary>

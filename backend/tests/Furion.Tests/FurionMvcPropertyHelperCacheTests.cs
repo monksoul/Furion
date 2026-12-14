@@ -66,7 +66,7 @@ public sealed class FurionMvcPropertyHelperCacheTests
     {
         _ = cancellationToken;
         var copies = FurionCacheReflection.FindTypesByName(PropertyHelperTypeName).Count;
-        var fields = FurionMvcCacheAnchor.GetStaticTypeKeyedDictionaryFields(null)
+        var fields = FurionMvcCacheAnchor.GetStaticTypeKeyedDictionaryFields(null, out _)
             .Where(static field => string.Equals(field.DeclaringType?.FullName, PropertyHelperTypeName, StringComparison.Ordinal))
             .Select(static field => field.DeclaringType!.Assembly)
             .Distinct()

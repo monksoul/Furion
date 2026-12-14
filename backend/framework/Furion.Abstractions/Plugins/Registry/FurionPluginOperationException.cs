@@ -264,6 +264,27 @@ public sealed class FurionPluginOperationException : FurionException
     public static FurionPluginOperationException ActivationFailed(string pluginId, string phase, string subject, Exception innerException) => new(FurionDefaults.PluginActivationFailedCode, $"Plugin '{pluginId}' {phase} failed to activate '{subject}': {innerException.Message}", innerException);
 
     /// <summary>
+    /// 插件根地址落点不可用
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="home">清单声明的落点</param>
+    /// <param name="reason">失败说明</param>
+    /// <returns>操作异常</returns>
+    public static FurionPluginOperationException HomeUnresolved(string pluginId, string home, string reason) =>
+        new(FurionDefaults.PluginActivationFailedCode,
+            $"Plugin '{pluginId}' declares home '{home}' that cannot be used: {reason}. Fix the 'home' value in furion-plugin.json or add the target endpoint, then enable the plugin again.");
+
+    /// <summary>
+    /// 插件根地址来源冲突
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="reason">冲突说明</param>
+    /// <returns>操作异常</returns>
+    public static FurionPluginOperationException RootConflict(string pluginId, string reason) =>
+        new(FurionDefaults.PluginActivationFailedCode,
+            $"Plugin '{pluginId}' has more than one owner for its root address: {reason}. Keep exactly one of them or declare 'home' in furion-plugin.json to choose one.");
+
+    /// <summary>
     /// 隔离态插件再次激活
     /// </summary>
     /// <remarks>

@@ -318,6 +318,7 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
                 })
             ],
             Frontend = baseManifest.Frontend,
+            Home = baseManifest.Home,
             Signature = baseManifest.Signature,
             Licensing = baseManifest.Licensing,
             SharedContracts = baseManifest.SharedContracts,

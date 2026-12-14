@@ -830,6 +830,8 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
         var deactivationDeferred = _ledger.GetRestarts().Any(entry =>
             string.Equals(entry.PluginId, record.PluginId, StringComparison.Ordinal)
             && string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUnload, StringComparison.Ordinal));
+        var storeDeleted = false;
+        var auxiliaryCleaned = false;
         try
         {
             if (eraseInstall)
@@ -843,27 +845,25 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
                 _records.Remove(record.PluginId);
             }
 
-            var storeDeleted = true;
             try
             {
                 await _store.DeleteAsync(record.PluginId, CancellationToken.None);
+                storeDeleted = true;
             }
             catch (Exception ex)
             {
-                storeDeleted = false;
                 _logger.LogWarning(ex,
                     "Failed to delete the persisted record of plugin {PluginId}; the periodic cleanup sweep retries it so the plugin cannot reappear after a restart.",
                     record.PluginId);
                 _reclamation.RegisterCleanup(record.PluginId, removeData, removeRecord: true);
             }
 
-            var auxiliaryCleaned = !eraseInstall || _reclamation.RemoveAuxiliaryState(record.PluginId);
+            auxiliaryCleaned = !eraseInstall || _reclamation.RemoveAuxiliaryState(record.PluginId);
             if (!auxiliaryCleaned)
             {
                 _reclamation.RegisterCleanup(record.PluginId, removeData);
             }
-
-            if (storeDeleted && auxiliaryCleaned)
+            else if (!eraseInstall && storeDeleted)
             {
                 _ledger.RemoveCleanup(record.PluginId);
             }
@@ -890,7 +890,7 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
             }
 
             _ = _reclamation.Schedule(record.PluginId, record.Manifest.Version, contextReference, eraseInstall,
-                removeData, FurionDefaults.PendingRestartReasonUnload);
+                removeData, FurionDefaults.PendingRestartReasonUnload, clearCleanupOnSuccess: eraseInstall && storeDeleted && auxiliaryCleaned);
         }
 
         deactivationError?.Throw();

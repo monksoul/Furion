@@ -54,13 +54,11 @@ internal static class DiagnoseCommand
         string? managementReport;
         try
         {
-            findings = await FurionResidueDumper
-                .TryFetchManagementFindingsAsync(settings.Connection.HttpBase, settings.Connection.Token, settings.PluginId, managementBudget.Token)
+            var management = await FurionResidueDumper
+                .TryFetchManagementAsync(settings.Connection.HttpBase, settings.Connection.Token, settings.PluginId, managementBudget.Token)
                 .ConfigureAwait(false);
-
-            managementReport = await FurionResidueDumper
-                .TryFetchManagementReportAsync(settings.Connection.HttpBase, settings.Connection.Token, managementBudget.Token)
-                .ConfigureAwait(false);
+            findings = management.Findings;
+            managementReport = management.ManagementReport;
         }
         catch (OperationCanceledException) when (!CliAmbient.CancellationToken.IsCancellationRequested)
         {
@@ -151,7 +149,7 @@ internal static class DiagnoseCommand
 
         if (finding.Verdict == FurionResidueVerdict.Failed)
         {
-            return WriteFailedVerdict(finding, dumpPath);
+            return WriteFailedVerdict(finding, dumpPath, findings, managementReport);
         }
 
         if (finding.Verdict == FurionResidueVerdict.Inconclusive)
@@ -167,21 +165,12 @@ internal static class DiagnoseCommand
             ];
         }
 
-        finding = new FurionResidueFinding(
-            finding.Verdict,
-            finding.DumpPath,
-            finding.LiveContextCount,
-            finding.Chains,
-            finding.Causes,
-            finding.ManagementReport,
-            findings);
+        finding = AttachAggregatedFindings(finding, findings);
 
-        var dumpRetained = settings.KeepDump
-                           || finding.Verdict is not (FurionResidueVerdict.Clean or FurionResidueVerdict.Skipped);
+        var dumpRetained = ShouldRetainDump(finding, settings.KeepDump);
         EmitReport(settings, processId.Value, finding, dumpRetained);
         var exitCode = ResolveExitCode(finding);
-        ReleaseCollectedDump(settings, dumpPath,
-            finding.Verdict is FurionResidueVerdict.Clean or FurionResidueVerdict.Skipped);
+        ReleaseCollectedDump(settings, dumpPath, !ShouldRetainDump(finding, keepDump: false));
         return exitCode;
     }
 
@@ -235,7 +224,7 @@ internal static class DiagnoseCommand
 
         if (finding.Verdict == FurionResidueVerdict.Failed)
         {
-            return WriteFailedVerdict(finding);
+            return WriteFailedVerdict(finding, findings: findings, managementReport: managementReport);
         }
 
         if (finding.Verdict == FurionResidueVerdict.Inconclusive)
@@ -251,14 +240,7 @@ internal static class DiagnoseCommand
             ];
         }
 
-        finding = new FurionResidueFinding(
-            finding.Verdict,
-            finding.DumpPath,
-            finding.LiveContextCount,
-            finding.Chains,
-            finding.Causes,
-            finding.ManagementReport,
-            findings);
+        finding = AttachAggregatedFindings(finding, findings);
 
         EmitReport(settings, processId: 0, finding);
         return ResolveExitCode(finding);
@@ -288,12 +270,47 @@ internal static class DiagnoseCommand
     }
 
     /// <summary>
+    /// 合并管理面发现与转储裁决
+    /// </summary>
+    /// <remarks>
+    /// 裁决为干净且有警告或错误级发现时，结果为 <see cref="FurionResidueVerdict.Inconclusive" />。
+    /// </remarks>
+    /// <param name="finding">原始转储诊断结果</param>
+    /// <param name="findings">已聚合的管理面发现</param>
+    /// <returns>附带发现且裁决一致的结果</returns>
+    internal static FurionResidueFinding AttachAggregatedFindings(FurionResidueFinding finding,
+        IReadOnlyList<FurionDiagnosticFinding> findings)
+    {
+        var verdict = finding.Verdict;
+        var failureReason = finding.FailureReason;
+        if (verdict == FurionResidueVerdict.Clean
+            && findings.Any(static item => item.Severity >= FurionDiagnosticSeverity.Warning))
+        {
+            verdict = FurionResidueVerdict.Inconclusive;
+            failureReason = "Management findings contain warning or error evidence; a zero-residue verdict cannot be claimed. Resolve or inspect those findings, then rerun diagnosis.";
+        }
+
+        return new FurionResidueFinding(
+            verdict,
+            finding.DumpPath,
+            finding.LiveContextCount,
+            finding.Chains,
+            finding.Causes,
+            finding.ManagementReport,
+            findings,
+            failureReason);
+    }
+
+    /// <summary>
     /// 输出无法给出结论的原因
     /// </summary>
     /// <param name="finding">诊断结果</param>
     /// <param name="dumpPath">本次采集的转储文件路径，默认空</param>
+    /// <param name="findings">已聚合的管理面发现，默认空</param>
+    /// <param name="managementReport">管理面残留报告原文，默认空时使用诊断结果里的原文</param>
     /// <returns>工具错误退出码</returns>
-    private static int WriteFailedVerdict(FurionResidueFinding finding, string? dumpPath = null)
+    private static int WriteFailedVerdict(FurionResidueFinding finding, string? dumpPath = null,
+        IReadOnlyList<FurionDiagnosticFinding>? findings = null, string? managementReport = null)
     {
         if (dumpPath is not null)
         {
@@ -307,9 +324,24 @@ internal static class DiagnoseCommand
             reason,
             noRuntime
                 ? "Rerun diagnosis against a live .NET host, or verify the dump file contains a full managed heap."
-                : "Keep the dump for inspection, rerun after the host has settled, or raise --max-contexts so the GC root traversal has more budget."));
+                : "Keep the dump for inspection, rerun after the host has settled, or inspect the GC root chains with a native debugger.",
+            Details: BuildFindingsDetails(findings ?? [], managementReport ?? finding.ManagementReport)));
         return CliExitCodes.InternalError;
     }
+
+    /// <summary>
+    /// 判断本次采集的转储是否必须保留
+    /// </summary>
+    /// <remarks>
+    /// 需要显式保留、结论不是干净或跳过，或存在警告及以上发现时返回真。
+    /// </remarks>
+    /// <param name="finding">诊断结果</param>
+    /// <param name="keepDump">调用方是否显式要求保留转储</param>
+    /// <returns>必须保留转储时返回真</returns>
+    internal static bool ShouldRetainDump(FurionResidueFinding finding, bool keepDump) =>
+        keepDump
+        || finding.Verdict is not (FurionResidueVerdict.Clean or FurionResidueVerdict.Skipped)
+        || finding.Findings.Any(static item => item.Severity >= FurionDiagnosticSeverity.Warning);
 
     /// <summary>
     /// 在分析预算内分析转储
@@ -362,7 +394,8 @@ internal static class DiagnoseCommand
             chains: [],
             causes: [],
             managementReport,
-            [.. findings, timeoutFinding]);
+            [.. findings, timeoutFinding],
+            failureReason: $"Dump analysis exceeded the {s_analysisTimeout.TotalMinutes:0} minute budget and was stopped.");
         EmitReport(settings, processId, finding);
         WriteDumpRetained(dumpPath);
         return ResolveExitCode(finding);
@@ -460,7 +493,7 @@ internal static class DiagnoseCommand
     /// <remarks>
     /// 没有告警级发现且结论为干净或跳过时返回成功。
     /// 没有告警级发现却无法下结论时返回工具失败。
-    /// 告警只来自管理面不可达或未授权时返回工具失败，其余返回诊断发现问题。
+    /// 告警只来自管理面不可达、未授权或端点缺失时返回工具失败，其余返回诊断发现问题。
     /// </remarks>
     /// <param name="finding">诊断结果</param>
     /// <returns>进程退出码</returns>
@@ -477,7 +510,9 @@ internal static class DiagnoseCommand
 
         var gaps = finding.Findings
             .Where(static item =>
-                item.Code is FurionDiagnoseCodes.ManagementUnreachable or FurionDiagnoseCodes.ManagementUnauthorized)
+                item.Code is FurionDiagnoseCodes.ManagementUnreachable
+                    or FurionDiagnoseCodes.ManagementUnauthorized
+                    or FurionDiagnoseCodes.ManagementEndpointMissing)
             .ToArray();
         var gapOnly = gaps.Length > 0
                       && finding.Findings.All(item =>
@@ -564,11 +599,19 @@ internal static class DiagnoseCommand
             Console.WriteLine();
         }
 
-        if (finding.Verdict == FurionResidueVerdict.Clean)
+        if (finding.Verdict == FurionResidueVerdict.Clean && ResolveExitCode(finding) == CliExitCodes.Success)
         {
             Console.WriteLine(settings.PluginId is null
                 ? "[OK] No live plugin load context was found. The unload is clean (zero residue)."
                 : $"[OK] No live load context remains for plugin '{settings.PluginId}'. The unload is clean (zero residue).");
+            Console.WriteLine("====================================================");
+            return;
+        }
+
+        if (finding.Verdict == FurionResidueVerdict.Clean)
+        {
+            Console.WriteLine("[i]  Diagnosis is inconclusive; warning or error findings prevent a zero-residue verdict.");
+            Console.WriteLine("      Resolve or inspect those findings, then rerun diagnosis.");
             Console.WriteLine("====================================================");
             return;
         }
@@ -583,10 +626,13 @@ internal static class DiagnoseCommand
 
         if (finding.Verdict == FurionResidueVerdict.Inconclusive)
         {
-            Console.WriteLine(
-                $"[i]  {finding.LiveContextCount} live plugin load context(s) were found, but no target plugin id was given;");
-            Console.WriteLine("      they may be plugins that are still running, so no residue verdict is claimed.");
-            Console.WriteLine("      Rerun with --plugin-id <id> right after unloading that plugin to get a verdict.");
+            Console.WriteLine("[i]  Diagnosis is inconclusive; no clean verdict is claimed.");
+            Console.WriteLine("      " + (finding.FailureReason ?? "The dump does not contain enough evidence to conclude."));
+            if (settings.PluginId is null && finding.LiveContextCount > 0)
+            {
+                Console.WriteLine("      Rerun with --plugin-id <id> right after unloading that plugin to get a verdict.");
+            }
+
             Console.WriteLine("====================================================");
             return;
         }

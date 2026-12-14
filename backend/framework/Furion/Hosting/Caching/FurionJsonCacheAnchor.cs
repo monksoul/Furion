@@ -16,7 +16,7 @@ namespace Furion.Hosting.Caching;
 /// <remarks>
 /// 插件卸载时只清归属被卸载插件的条目，宿主与其他插件的条目保留。
 /// 必需目标取不到时记为剔除失败，其余情况只告警不抛出。
-/// 运行时共享选项的根缓存槽不改写。
+/// 运行时共享选项的根缓存槽只清插件类型。
 /// </remarks>
 internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
 {
@@ -59,29 +59,90 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
     /// 反射目标取不到时返回空，不影响常规选项清理。
     /// </remarks>
     /// <returns>仍然存活的选项实例序列</returns>
-    private static IEnumerable<JsonSerializerOptions> EnumerateTrackedJsonOptions()
+    internal static IEnumerable<JsonSerializerOptions> EnumerateTrackedJsonOptions()
     {
         var trackedType = typeof(JsonSerializerOptions).GetNestedType("TrackedOptionsInstances", BindingFlags.NonPublic);
-        if (trackedType?.GetProperty("All", StaticMembers)?.GetValue(null) is not IEnumerable entries)
+        if (trackedType?.GetProperty("All", StaticMembers)?.GetValue(null) is IEnumerable entries)
+        {
+            foreach (var entry in entries)
+            {
+                JsonSerializerOptions? options = null;
+                try
+                {
+                    options = entry?.GetType().GetProperty("Key", InstanceMembers)?.GetValue(entry) as JsonSerializerOptions;
+                }
+                catch (Exception)
+                {
+                }
+
+                if (options is not null)
+                {
+                    yield return options;
+                }
+            }
+        }
+
+        foreach (var options in EnumerateTrackedCachingContexts())
+        {
+            yield return options;
+        }
+    }
+
+    /// <summary>
+    /// 枚举运行时跟踪的选项缓存上下文
+    /// </summary>
+    /// <remarks>
+    /// 跟踪表按弱引用保存上下文，取不到目标的条目跳过。
+    /// </remarks>
+    /// <returns>仍然存活的选项实例序列</returns>
+    private static IEnumerable<JsonSerializerOptions> EnumerateTrackedCachingContexts()
+    {
+        var trackedType = typeof(JsonSerializerOptions).GetNestedType("TrackedCachingContexts", BindingFlags.NonPublic);
+        if (trackedType?.GetField("s_trackedContexts", StaticMembers)?.GetValue(null) is not IEnumerable entries)
         {
             yield break;
         }
 
         foreach (var entry in entries)
         {
-            JsonSerializerOptions? options = null;
-            try
+            if (ReadTrackedContext(entry) is not { } context)
             {
-                options = entry?.GetType().GetProperty("Key", InstanceMembers)?.GetValue(entry) as JsonSerializerOptions;
-            }
-            catch (Exception)
-            {
+                continue;
             }
 
-            if (options is not null)
+            if (context.GetType().GetProperty("Options", InstanceMembers)?.GetValue(context) is JsonSerializerOptions options)
             {
                 yield return options;
             }
+        }
+    }
+
+    /// <summary>
+    /// 读取弱引用里的选项缓存上下文
+    /// </summary>
+    /// <param name="entry">跟踪表里的弱引用条目</param>
+    /// <returns>缓存上下文，目标已回收或读取失败时为空</returns>
+    private static object? ReadTrackedContext(object? entry)
+    {
+        if (entry is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var tryGetTarget = entry.GetType().GetMethod("TryGetTarget", InstanceMembers);
+            if (tryGetTarget is null)
+            {
+                return null;
+            }
+
+            var arguments = new object?[] { null };
+            return tryGetTarget.Invoke(entry, arguments) is true ? arguments[0] : null;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 
@@ -218,18 +279,15 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
     /// <summary>
     /// 清空选项上持有插件类型的字段
     /// </summary>
+    /// <remarks>
+    /// 运行时共享选项也只清插件类型的槽，其余槽不变。
+    /// </remarks>
     /// <param name="options">JSON 序列化选项</param>
     /// <param name="context">缓存失效上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
     /// <returns>清空的槽数量</returns>
     private static int ClearRootTypeInfoSlots(JsonSerializerOptions options, FurionCacheEvictionContext context, ILogger? logger)
     {
-        if (IsProcessWideSharedJsonOptions(options))
-        {
-            logger?.LogDebug("JSON serializer options instance {OptionsType} is shared by the runtime; its private root cache slots are left unchanged for plugin {PluginId}.", options.GetType().FullName, context.PluginId);
-            return 0;
-        }
-
         var pluginId = context.PluginId;
         var removed = 0;
         foreach (var fieldName in new[] { "_lastTypeInfo", "_objectTypeInfo" })
@@ -253,19 +311,6 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
 
         return removed;
     }
-
-    /// <summary>
-    /// 判断选项是否为运行时共享实例
-    /// </summary>
-    /// <remarks>
-    /// 共享实例的根缓存槽由运行时与全体组件共用，改写会影响宿主序列化行为。
-    /// </remarks>
-    /// <param name="options">JSON 序列化选项</param>
-    /// <returns>属于共享实例时返回真</returns>
-    private static bool IsProcessWideSharedJsonOptions(JsonSerializerOptions options)
-        => ReferenceEquals(options, JsonSerializerOptions.Default)
-           || ReferenceEquals(options, JsonSerializerOptions.Web)
-           || ReferenceEquals(options, JsonSerializerOptions.Strict);
 
     /// <summary>
     /// 读取契约上下文的缓存条目数
@@ -453,4 +498,94 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
 
         return removed;
     }
+
+    /// <summary>
+    /// 扫描 JSON 选项里归属指定装载上下文的缓存条目
+    /// </summary>
+    /// <remarks>
+    /// 只读扫描，不清空条目。
+    /// 单次扫描有时间上限，到点停止并标记截断。
+    /// </remarks>
+    /// <param name="loadContext">待检查的装载上下文</param>
+    /// <param name="budget">扫描时间上限</param>
+    /// <returns>按选项与区域统计的引用明细与是否截断</returns>
+    /// <exception cref="ArgumentNullException">装载上下文为空时抛出</exception>
+    internal static JsonCacheScanResult FindContextReferences(AssemblyLoadContext loadContext, TimeSpan budget)
+    {
+        ArgumentNullException.ThrowIfNull(loadContext);
+        var references = new List<JsonCacheReference>();
+        var truncated = false;
+        var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
+        foreach (var options in EnumerateTrackedJsonOptions())
+        {
+            if (Stopwatch.GetTimestamp() >= deadline)
+            {
+                truncated = true;
+                break;
+            }
+
+            var optionsName = options.GetType().FullName ?? options.GetType().Name;
+            foreach (var fieldName in new[] { "_lastTypeInfo", "_objectTypeInfo" })
+            {
+                var field = typeof(JsonSerializerOptions).GetField(fieldName, InstanceMembers);
+                if (field?.GetValue(options) is JsonTypeInfo typeInfo && OwnedByContext(typeInfo.Type, loadContext))
+                {
+                    references.Add(new JsonCacheReference(optionsName, fieldName, typeInfo.Type.FullName ?? typeInfo.Type.Name, 1));
+                }
+            }
+
+            foreach (var cachingContext in EnumerateCachingContexts(options))
+            {
+                if (Stopwatch.GetTimestamp() >= deadline)
+                {
+                    truncated = true;
+                    break;
+                }
+
+                foreach (var field in GatherInstanceFields(cachingContext.GetType()))
+                {
+                    if (!IsConcurrentDictionary(field.FieldType) || field.FieldType.GetGenericArguments()[0] != typeof(Type)
+                        || field.GetValue(cachingContext) is not IDictionary dictionary)
+                    {
+                        continue;
+                    }
+
+                    var count = 0;
+                    Type? sampleType = null;
+                    foreach (var key in dictionary.Keys)
+                    {
+                        if (key is Type type && OwnedByContext(type, loadContext))
+                        {
+                            count++;
+                            sampleType ??= type;
+                        }
+                    }
+
+                    if (count > 0)
+                    {
+                        references.Add(new JsonCacheReference(optionsName, "type cache",
+                            sampleType?.FullName ?? field.Name, count));
+                    }
+                }
+            }
+        }
+
+        return new JsonCacheScanResult(references, truncated);
+    }
+
+    /// <summary>
+    /// JSON 选项里引用装载上下文的一处缓存
+    /// </summary>
+    /// <param name="Options">选项类型全名</param>
+    /// <param name="Area">缓存区域，根缓存槽或类型缓存</param>
+    /// <param name="Target">缓存的类型或字段名</param>
+    /// <param name="Count">命中的条目数</param>
+    internal readonly record struct JsonCacheReference(string Options, string Area, string Target, int Count);
+
+    /// <summary>
+    /// JSON 选项扫描结果
+    /// </summary>
+    /// <param name="References">确认引用装载上下文的缓存</param>
+    /// <param name="Truncated">是否因时间上限提前结束</param>
+    internal sealed record JsonCacheScanResult(IReadOnlyList<JsonCacheReference> References, bool Truncated);
 }

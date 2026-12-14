@@ -52,6 +52,37 @@ public sealed class FurionSandboxPluginsControllerTests
     }
 
     /// <summary>
+    /// 验证残留状态映射
+    /// </summary>
+    [Test]
+    public async Task Residue_UnknownStatus_IsMappedToUnknownNotClean()
+    {
+        var statuses = new[]
+        {
+            (FurionPluginResidueStatus.Clean, "clean"),
+            (FurionPluginResidueStatus.RestartPending, "restart-pending"),
+            (FurionPluginResidueStatus.LeakSuspected, "leak-suspected"),
+            (FurionPluginResidueStatus.NoLoadContext, "no-load-context"),
+            (FurionPluginResidueStatus.Unknown, "unknown"),
+            ((FurionPluginResidueStatus)999, "unknown")
+        };
+        foreach (var (status, expected) in statuses)
+        {
+            var report = new FurionPluginResidueReport("demo", status, DateTimeOffset.UnixEpoch, loadContextReclaimed: false);
+            var controller = new PluginsController(
+                new StubPluginAdministration { RunningRecords = [], ResidueReports = [report] },
+                new StubManifestLocalizer(),
+                new StubHttpContextAccessor());
+
+            var result = controller.Residue();
+
+            var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value)
+                .IsTypeOf<FurionSandboxResidueRow[]>())!;
+            await Assert.That(body[0].Status).IsEqualTo(expected);
+        }
+    }
+
+    /// <summary>
     /// 校验 Windows 暂存文件访问规则
     /// </summary>
     /// <remarks>

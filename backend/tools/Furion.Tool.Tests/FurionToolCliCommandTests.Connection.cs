@@ -128,7 +128,7 @@ public sealed partial class FurionToolCliCommandTests
                 ("disable", ["demo"], 200, """{"plugins":[]}""", PluginCommand.RunDisableAsync, "POST", "/plugins/demo/disable"),
                 ("reload", ["demo"], 200, """{"plugins":["demo"]}""", PluginCommand.RunReloadAsync, "POST", "/plugins/demo/reload"),
                 ("restart", [], 202, "accepted", RestartCommand.RunAsync, "POST", "/host/restart"),
-                ("diagnose", ["--http-only"], 200, "[]", DiagnoseCommand.RunAsync, "GET", "/plugins/residue")
+                ("diagnose", ["--http-only"], 200, "[]", DiagnoseCommand.RunAsync, "GET", "/plugins")
             };
 
             foreach (var command in endToEnd)

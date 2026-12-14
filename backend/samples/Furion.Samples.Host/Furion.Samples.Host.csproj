@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Furion.Samples.PluginDemo\Furion.Samples.PluginDemo.csproj" ReferenceOutputAssembly="false" Private="false" Condition="'$(Configuration)' == 'Debug'" />
+    <ProjectReference Include="..\Furion.Samples.RequestMonitor\Furion.Samples.RequestMonitor.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\Furion.Samples.PluginUi\Furion.Samples.PluginUi.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\Furion.Samples.ExternalProcess\Furion.Samples.ExternalProcess.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\Furion.Samples.OpenApi\Furion.Samples.OpenApi.csproj" ReferenceOutputAssembly="false" Private="false" />

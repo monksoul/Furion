@@ -106,10 +106,17 @@ internal sealed class FurionModuleComposition : IDisposable
     /// 日志工厂留到宿主停止时释放，运行期仍可创建日志器。
     /// 重复释放无副作用。
     /// </remarks>
+    /// <exception cref="AggregateException">有模块实例释放失败时抛出</exception>
     public void Release()
     {
-        Plan.Release();
-        ConstructorCache.Release();
+        try
+        {
+            Plan.Release();
+        }
+        finally
+        {
+            ConstructorCache.Release();
+        }
     }
 
     /// <summary>

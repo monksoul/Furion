@@ -52,6 +52,14 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
       return t('residueSourceStaticCaches');
     case 'host-caches':
       return t('residueSourceHostCaches');
+    case 'array-pools':
+      return t('residueSourceArrayPools');
+    case 'json':
+      return t('residueSourceJson');
+    case 'memory-cache':
+      return t('residueSourceMemoryCache');
+    case 'diagnostics-listeners':
+      return t('residueSourceDiagnosticsListeners');
     case 'non-collectible-loads':
       return t('residueSourceNonCollectibleLoads');
     case 'api-descriptions':

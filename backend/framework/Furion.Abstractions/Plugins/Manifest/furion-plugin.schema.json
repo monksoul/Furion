@@ -101,6 +101,11 @@
       "$ref": "#/$defs/frontend",
       "description": "前端资源声明；进程型插件不得声明"
     },
+    "home": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "插件根地址的默认落点，插件内相对路径，如 /monitor 或 monitor；声明后根地址 302 到该路径，未声明时按各形态默认规则处理；仅 plugin 槽生效，目标在启用时校验存在性"
+    },
     "mountAt": {
       "type": "string",
       "enum": ["plugin", "root", "admin", "fixed"],

@@ -49,6 +49,16 @@ internal static class FurionCacheAnchorTargets
     public const string PropertyHelper = "Microsoft.Extensions.Internal.PropertyHelper";
 
     /// <summary>
+    /// 视图模型助手泛型
+    /// </summary>
+    public const string HtmlHelper = "Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper`1";
+
+    /// <summary>
+    /// 视图数据字典泛型
+    /// </summary>
+    public const string ViewDataDictionary = "Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary`1";
+
+    /// <summary>
     /// MVC 选项
     /// </summary>
     public const string MvcOptions = "Microsoft.AspNetCore.Mvc.MvcOptions";
@@ -89,9 +99,19 @@ internal static class FurionCacheAnchorTargets
     public const string ActivatorUtilities = "Microsoft.Extensions.DependencyInjection.ActivatorUtilities";
 
     /// <summary>
+    /// 数组池泛型类型
+    /// </summary>
+    public const string ArrayPool = "System.Buffers.ArrayPool`1";
+
+    /// <summary>
     /// 指标仪表类型
     /// </summary>
     public const string Metrics = "System.Diagnostics.Metrics.Meter";
+
+    /// <summary>
+    /// 宿主内存缓存类型
+    /// </summary>
+    public const string MemoryCache = "Microsoft.Extensions.Caching.Memory.MemoryCache";
 
     /// <summary>
     /// EF Core 服务提供器缓存宿主
@@ -126,8 +146,12 @@ internal static class FurionCacheAnchorTargets
         HttpJsonOptions,
         ReflectionEmitCachingMemberAccessor,
         DefaultJsonTypeInfoResolver,
+        HtmlHelper,
+        ViewDataDictionary,
         ValidationAttributeStore,
         ActivatorUtilities,
-        Metrics
+        ArrayPool,
+        Metrics,
+        MemoryCache
     ];
 }

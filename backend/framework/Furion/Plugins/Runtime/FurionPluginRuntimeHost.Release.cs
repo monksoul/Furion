@@ -44,6 +44,8 @@ internal sealed partial class FurionPluginRuntimeHost
                 pluginId);
         }
 
+        DisposeModuleLoggerFactory(runtime, pluginId, logger);
+
         if (releaseDynamicServices)
         {
             SafelyRetire(() => _services.GetService<FurionDynamicServiceRegistry>()?.RemovePlugin(pluginId),

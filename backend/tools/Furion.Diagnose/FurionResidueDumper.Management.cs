@@ -24,11 +24,27 @@ internal static partial class FurionResidueDumper
     /// </remarks>
     /// <param name="httpBase">管理面基地址，含管理台挂载前缀，为空时返回空列表</param>
     /// <param name="bearerToken">读取端点所需访问令牌，不需要权限时传空</param>
-    /// <param name="pluginId">聚焦的插件标识，传入时额外拉取这个插件详情</param>
+    /// <param name="pluginId">目标插件标识，空时聚合全部插件</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>诊断发现列表</returns>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     public static async Task<IReadOnlyList<FurionDiagnosticFinding>> TryFetchManagementFindingsAsync(
+        string? httpBase,
+        string? bearerToken,
+        string? pluginId,
+        CancellationToken cancellationToken = default) =>
+        (await TryFetchManagementAsync(httpBase, bearerToken, pluginId, cancellationToken).ConfigureAwait(false)).Findings;
+
+    /// <summary>
+    /// 用同一份管理面响应聚合结构化发现与残留报告原文
+    /// </summary>
+    /// <param name="httpBase">管理面基地址，含管理台挂载前缀，为空时返回空结果</param>
+    /// <param name="bearerToken">读取端点所需访问令牌，不需要权限时传空</param>
+    /// <param name="pluginId">目标插件标识，空时聚合全部插件</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>管理面发现与对应的残留报告原文</returns>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
+    public static async Task<(IReadOnlyList<FurionDiagnosticFinding> Findings, string? ManagementReport)> TryFetchManagementAsync(
         string? httpBase,
         string? bearerToken,
         string? pluginId,
@@ -37,14 +53,16 @@ internal static partial class FurionResidueDumper
         var findings = new List<FurionDiagnosticFinding>();
         if (string.IsNullOrWhiteSpace(httpBase))
         {
-            return findings;
+            return (findings, null);
         }
 
         using var client = new ToolManagementClient(httpBase, bearerToken, TimeSpan.FromSeconds(5));
+        string? residueReport = null;
 
         var residueRead = await client.TryReadJsonAsync(ResidueEndpoint, cancellationToken: cancellationToken, handle: document =>
         {
             var root = document.RootElement;
+            residueReport = root.GetRawText();
             if (root.ValueKind == JsonValueKind.Object)
             {
                 AddResidueCategory(findings, root, "leaks", FurionDiagnoseCodes.ResidueLeakSuspected, FurionDiagnosticSeverity.Error,
@@ -63,8 +81,19 @@ internal static partial class FurionResidueDumper
 
             foreach (var row in root.EnumerateArray())
             {
-                var target = row.TryGetProperty("pluginId", out var pluginIdNode) ? pluginIdNode.GetString() ?? string.Empty : string.Empty;
-                var status = row.TryGetProperty("status", out var statusNode) ? statusNode.GetString() : null;
+                if (row.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+
+                var target = ReadResidueString(row, "pluginId") ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(pluginId) && !string.Equals(target, pluginId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var status = ReadResidueString(row, "status");
+                var leaks = ReadResidueLeaks(row);
                 switch (status)
                 {
                     case "leak-suspected":
@@ -72,17 +101,59 @@ internal static partial class FurionResidueDumper
                             FurionDiagnoseCodes.ResidueLeakSuspected,
                             FurionDiagnosticSeverity.Error,
                             target,
-                            $"The host marked plugin '{target}' as leak-suspected after unload.",
-                            "Restart the host to release its load contexts, then rerun diagnosis; keep the dump to inspect the GC root chains."));
+                            WithLeakDetails($"The host marked plugin '{target}' as leak-suspected after unload.", leaks),
+                            WithLeakFixes("Restart the host to release its load contexts, then rerun diagnosis; keep the dump to inspect the GC root chains.", leaks)));
                         break;
                     case "restart-pending":
                         findings.Add(new FurionDiagnosticFinding(
                             FurionDiagnoseCodes.ResidueRestartPending,
                             FurionDiagnosticSeverity.Warning,
                             target,
-                            $"Plugin '{target}' was unloaded but its load context releases only on host restart.",
-                            "Run 'furion restart --http <base-url>' or restart the host; unloading again without a restart will not release it."));
+                            WithLeakDetails($"Plugin '{target}' was unloaded but its load context releases only on host restart.", leaks),
+                            WithLeakFixes("Run 'furion restart --http <base-url>' or restart the host; unloading again without a restart will not release it.", leaks)));
                         break;
+                    default:
+                        if (leaks.Count > 0)
+                        {
+                            findings.Add(new FurionDiagnosticFinding(
+                                FurionDiagnoseCodes.ResidueLeakSuspected,
+                                FurionDiagnosticSeverity.Error,
+                                target,
+                                WithLeakDetails($"The host reported retained holders for plugin '{target}'.", leaks),
+                                WithLeakFixes("Release the reported holders, then rerun diagnosis.", leaks)));
+                        }
+                        else if (!string.Equals(status, "clean", StringComparison.OrdinalIgnoreCase))
+                        {
+                            findings.Add(new FurionDiagnosticFinding(
+                                FurionDiagnoseCodes.Inconclusive,
+                                FurionDiagnosticSeverity.Warning,
+                                target,
+                                $"The host reported plugin '{target}' with residue status '{status ?? "missing"}', which is not confirmed clean.",
+                                "Inspect the host logs and management residue report, wait for pending work to settle, then rerun diagnosis."));
+                        }
+
+                        break;
+                }
+
+                if (row.TryGetProperty("staleBackup", out var staleBackup) && staleBackup.ValueKind == JsonValueKind.True)
+                {
+                    findings.Add(new FurionDiagnosticFinding(
+                        FurionDiagnoseCodes.PendingRestart,
+                        FurionDiagnosticSeverity.Warning,
+                        target,
+                        $"Plugin '{target}' left a stale upgrade backup; the startup or periodic residue sweep retries its deletion.",
+                        "Restart the host to finish deleting the stale backup, then rerun diagnosis; the backup no longer holds a rollback copy and does not by itself keep a load context alive."));
+                }
+
+                var incompleteProbes = ReadIncompleteProbeSources(row);
+                if (incompleteProbes.Count > 0)
+                {
+                    findings.Add(new FurionDiagnosticFinding(
+                        FurionDiagnoseCodes.Inconclusive,
+                        FurionDiagnosticSeverity.Warning,
+                        target,
+                        $"Residue probe(s) for plugin '{target}' did not complete: {string.Join(", ", incompleteProbes)}; whether they still hold references is unknown, not clean.",
+                        "Restart the host or rerun diagnosis after the host settles; a failed or unknown probe result is not a clean result."));
                 }
             }
         }).ConfigureAwait(false);
@@ -110,6 +181,11 @@ internal static partial class FurionResidueDumper
             foreach (var row in root.EnumerateArray())
             {
                 var target = row.TryGetProperty("pluginId", out var pluginIdNode) ? pluginIdNode.GetString() ?? string.Empty : string.Empty;
+                if (!string.IsNullOrWhiteSpace(pluginId) && !string.Equals(target, pluginId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 var reason = row.TryGetProperty("reason", out var reasonNode) ? reasonNode.GetString() : null;
                 findings.Add(new FurionDiagnosticFinding(
                     FurionDiagnoseCodes.PendingRestart,
@@ -121,6 +197,8 @@ internal static partial class FurionResidueDumper
         }).ConfigureAwait(false);
         AddManagementEvidenceGap(findings, pendingRead, PendingRestartsEndpoint);
 
+        var pluginsEndpointUsable = false;
+        var listedPluginFound = false;
         var pluginsRead = await client.TryReadJsonAsync(PluginsEndpoint, cancellationToken: cancellationToken, handle: document =>
         {
             if (document.RootElement.ValueKind != JsonValueKind.Object
@@ -130,9 +208,20 @@ internal static partial class FurionResidueDumper
                 return;
             }
 
+            pluginsEndpointUsable = true;
             foreach (var row in items.EnumerateArray())
             {
                 var target = row.TryGetProperty("pluginId", out var pluginIdNode) ? pluginIdNode.GetString() ?? string.Empty : string.Empty;
+                if (!string.IsNullOrWhiteSpace(pluginId) && !string.Equals(target, pluginId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(pluginId))
+                {
+                    listedPluginFound = true;
+                }
+
                 var state = row.TryGetProperty("state", out var stateNode) ? stateNode.GetString() ?? string.Empty : string.Empty;
                 if (string.Equals(state, "failed", StringComparison.OrdinalIgnoreCase))
                 {
@@ -199,11 +288,245 @@ internal static partial class FurionResidueDumper
                         "Sign the package during 'furion pack' with --key-file and --signer, or confirm the development trust policy intentionally allows unsigned packages."));
                 }
             }).ConfigureAwait(false);
-            AddManagementEvidenceGap(findings, detailRead, $"{PluginDetailEndpointPrefix}{Uri.EscapeDataString(pluginId)}");
+            if (detailRead.Status is not HttpStatusCode.NotFound || !pluginsEndpointUsable || listedPluginFound)
+            {
+                AddManagementEvidenceGap(findings, detailRead, $"{PluginDetailEndpointPrefix}{Uri.EscapeDataString(pluginId)}");
+            }
         }
 
-        return findings;
+        return (findings, residueReport);
     }
+
+    /// <summary>
+    /// 判断管理面残留报告是否给出了目标插件的明确干净证据
+    /// </summary>
+    /// <remarks>
+    /// 目标插件的记录必须全部为 <c>clean</c>，且 <c>staleBackup</c> 为假。
+    /// <c>leaks</c> 必须为空数组，<c>probes</c> 每项必须来源非空且为 <c>clean</c>。
+    /// 其他情况返回假。
+    /// </remarks>
+    /// <param name="managementReport">管理面残留报告原文</param>
+    /// <param name="pluginId">目标插件标识</param>
+    /// <returns>存在明确干净证据时返回真</returns>
+    internal static bool HasManagementCleanEvidence(string? managementReport, string? pluginId)
+    {
+        if (string.IsNullOrWhiteSpace(managementReport) || string.IsNullOrWhiteSpace(pluginId))
+        {
+            return false;
+        }
+
+        var text = managementReport.Length > 0 && managementReport[0] == '\uFEFF'
+            ? managementReport[1..]
+            : managementReport;
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                return false;
+            }
+
+            var found = false;
+            foreach (var row in document.RootElement.EnumerateArray())
+            {
+                if (row.ValueKind != JsonValueKind.Object
+                    || !string.Equals(ReadResidueString(row, "pluginId"), pluginId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                found = true;
+                if (!string.Equals(ReadResidueString(row, "status"), "clean", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+
+                if (!row.TryGetProperty("staleBackup", out var staleBackup) || staleBackup.ValueKind != JsonValueKind.False)
+                {
+                    return false;
+                }
+
+                if (!row.TryGetProperty("leaks", out var leaks)
+                    || leaks.ValueKind != JsonValueKind.Array
+                    || leaks.GetArrayLength() != 0)
+                {
+                    return false;
+                }
+
+                if (!row.TryGetProperty("probes", out var probes) || probes.ValueKind != JsonValueKind.Array)
+                {
+                    return false;
+                }
+
+                foreach (var probe in probes.EnumerateArray())
+                {
+                    if (probe.ValueKind != JsonValueKind.Object
+                        || string.IsNullOrWhiteSpace(ReadResidueString(probe, "source"))
+                        || !string.Equals(ReadResidueString(probe, "status"), "clean", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return found;
+        }
+        catch (JsonException)
+        {
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 读取残留报告行里的字符串字段
+    /// </summary>
+    /// <param name="element">残留报告节点</param>
+    /// <param name="property">字段名</param>
+    /// <returns>字符串值，缺失或类型不符时为空</returns>
+    private static string? ReadResidueString(JsonElement element, string property) =>
+        element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    /// <summary>
+    /// 读取残留报告行里已定位的持有源
+    /// </summary>
+    /// <param name="row">残留报告行</param>
+    /// <returns>持有源明细</returns>
+    private static List<ResidueLeakDetail> ReadResidueLeaks(JsonElement row)
+    {
+        var leaks = new List<ResidueLeakDetail>();
+        if (!row.TryGetProperty("leaks", out var entries) || entries.ValueKind != JsonValueKind.Array)
+        {
+            return leaks;
+        }
+
+        foreach (var entry in entries.EnumerateArray())
+        {
+            if (entry.ValueKind == JsonValueKind.String)
+            {
+                if (entry.GetString() is { Length: > 0 } source)
+                {
+                    leaks.Add(new ResidueLeakDetail(source, null, null, null));
+                }
+
+                continue;
+            }
+
+            if (entry.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            int? retainedCount = null;
+            if (entry.TryGetProperty("retainedCount", out var countValue)
+                && countValue.ValueKind == JsonValueKind.Number
+                && countValue.TryGetInt32(out var count))
+            {
+                retainedCount = count;
+            }
+
+            leaks.Add(new ResidueLeakDetail(
+                ReadResidueString(entry, "source") ?? "unknown",
+                retainedCount,
+                ReadResidueString(entry, "detail"),
+                ReadResidueString(entry, "recommendation")));
+        }
+
+        return leaks;
+    }
+
+    /// <summary>
+    /// 把持有源明细追加到发现说明
+    /// </summary>
+    /// <param name="message">原始说明</param>
+    /// <param name="leaks">持有源明细</param>
+    /// <returns>带持有源明细的说明</returns>
+    private static string WithLeakDetails(string message, IReadOnlyList<ResidueLeakDetail> leaks)
+    {
+        if (leaks.Count == 0)
+        {
+            return message;
+        }
+
+        var holders = new List<string>();
+        foreach (var leak in leaks)
+        {
+            var holder = leak.Source;
+            if (leak.RetainedCount is { } count)
+            {
+                holder += $" ({count} retained)";
+            }
+
+            if (!string.IsNullOrWhiteSpace(leak.Detail))
+            {
+                holder += ": " + leak.Detail;
+            }
+
+            holders.Add(holder);
+        }
+
+        return message + " Reported holders: " + string.Join("; ", holders) + ".";
+    }
+
+    /// <summary>
+    /// 把持有源给出的修复建议追加到处置说明
+    /// </summary>
+    /// <param name="remediation">原始处置说明</param>
+    /// <param name="leaks">持有源明细</param>
+    /// <returns>带持有源修复建议的处置说明</returns>
+    private static string WithLeakFixes(string remediation, IReadOnlyList<ResidueLeakDetail> leaks)
+    {
+        var fixes = leaks
+            .Select(static leak => leak.Recommendation)
+            .Where(static fix => !string.IsNullOrWhiteSpace(fix))
+            .Select(static fix => fix!)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        return fixes.Length == 0 ? remediation : remediation + " Reported fixes: " + string.Join(" ", fixes);
+    }
+
+    /// <summary>
+    /// 读取残留报告行里失败或未知的探针来源
+    /// </summary>
+    /// <param name="row">残留报告行</param>
+    /// <returns>未完成探针的来源清单</returns>
+    private static List<string> ReadIncompleteProbeSources(JsonElement row)
+    {
+        var sources = new List<string>();
+        if (!row.TryGetProperty("probes", out var probes) || probes.ValueKind != JsonValueKind.Array)
+        {
+            return sources;
+        }
+
+        foreach (var probe in probes.EnumerateArray())
+        {
+            if (probe.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var status = ReadResidueString(probe, "status");
+            if (status is not null
+                && (string.Equals(status, "failed", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(status, "unknown", StringComparison.OrdinalIgnoreCase)))
+            {
+                sources.Add(ReadResidueString(probe, "source") ?? "unknown");
+            }
+        }
+
+        return sources;
+    }
+
+    /// <summary>
+    /// 管理面残留报告里的一条持有源明细
+    /// </summary>
+    /// <param name="Source">持有源标识</param>
+    /// <param name="RetainedCount">仍持有的条目数量，无法读取时为空</param>
+    /// <param name="Detail">可读细节，没有时为空</param>
+    /// <param name="Recommendation">修复建议，没有时为空</param>
+    private readonly record struct ResidueLeakDetail(string Source, int? RetainedCount, string? Detail, string? Recommendation);
 
     /// <summary>
     /// 登记管理面残留分类发现

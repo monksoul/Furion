@@ -175,6 +175,12 @@ internal sealed partial class FurionPluginRegistry
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
+                if (_reclamation.TryGetHandle(pluginId, out var activeTail, out _)
+                    && activeTail is { IsCompleted: false })
+                {
+                    continue;
+                }
+
                 var current = Find(pluginId);
                 if (current is not null)
                 {

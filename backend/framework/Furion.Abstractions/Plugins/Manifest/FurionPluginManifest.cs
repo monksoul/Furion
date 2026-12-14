@@ -222,6 +222,17 @@ public sealed class FurionPluginManifest
     public FurionPluginFrontend? Frontend { get; init; }
 
     /// <summary>
+    /// 插件根地址默认落点
+    /// </summary>
+    /// <remarks>
+    /// 插件内相对路径，可写 <c>/monitor</c> 或 <c>monitor</c>，只对 <c>plugin</c> 槽生效。
+    /// 声明后根地址 302 到该路径。
+    /// 目标解析不出来时插件启用失败，启用后消失时根地址回答 404。
+    /// </remarks>
+    [JsonPropertyName("home")]
+    public string? Home { get; init; }
+
+    /// <summary>
     /// 路由挂载位置
     /// </summary>
     /// <remarks>

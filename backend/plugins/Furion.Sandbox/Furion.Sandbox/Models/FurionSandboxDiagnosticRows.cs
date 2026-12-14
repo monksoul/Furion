@@ -10,9 +10,10 @@ namespace Furion.Sandbox.Models;
 /// <remarks>
 /// 残留指插件卸载或升级后仍占用的内存或磁盘资源。
 /// 每个插件只保留最近一份报告，宿主重启后清空。
+/// 状态包括 <c>clean</c>、<c>no-load-context</c>、<c>restart-pending</c>、<c>leak-suspected</c> 与 <c>unknown</c>。
 /// </remarks>
 /// <param name="PluginId">插件标识</param>
-/// <param name="Status">残留状态标识，<c>clean</c> 为已回收，<c>no-load-context</c> 为无进程内装载上下文，<c>restart-pending</c> 为待重启收尾，<c>leak-suspected</c> 为疑似泄漏</param>
+/// <param name="Status">残留状态标识</param>
 /// <param name="CheckedAtUtc">报告生成时刻</param>
 /// <param name="StaleBackup">是否留有升级备份目录，为真表示旧版本副本仍在磁盘上，由启动清扫或周期清扫删除</param>
 /// <param name="Leaks">已定位的残留持有源</param>

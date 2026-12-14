@@ -196,24 +196,50 @@ internal static class FurionPluginUnloadCollection
     /// <returns>终结器结果，真表示限期内跑完</returns>
     public static async ValueTask<bool> CollectWithCompactionAsync(CancellationToken cancellationToken = default)
     {
-        var now = Stopwatch.GetTimestamp();
-        if (now - Volatile.Read(ref s_lastCompactingTimestamp) < s_minCompactingIntervalTicks)
+        if (Stopwatch.GetTimestamp() - Volatile.Read(ref s_lastCompactingTimestamp) < s_minCompactingIntervalTicks)
         {
             return Volatile.Read(ref s_lastCompactionSucceeded) != 0;
         }
 
-        if (await RunAsync(CollectProbeAsync, cancellationToken: cancellationToken).ConfigureAwait(false))
+        try
         {
-            Interlocked.Exchange(ref s_lastCompactingTimestamp, Stopwatch.GetTimestamp());
-            Volatile.Write(ref s_lastCompactionSucceeded, 1);
-            return true;
+            if (!await s_gate.WaitAsync(s_collectWaitTimeout, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
         }
 
-        Interlocked.Increment(ref s_compactionAttempts);
-        var succeeded = await RunAsync(CollectCompactingAsync, cancellationToken: cancellationToken).ConfigureAwait(false);
-        Interlocked.Exchange(ref s_lastCompactingTimestamp, Stopwatch.GetTimestamp());
-        Volatile.Write(ref s_lastCompactionSucceeded, succeeded ? 1 : 0);
-        return succeeded;
+        try
+        {
+            var now = Stopwatch.GetTimestamp();
+            if (now - Volatile.Read(ref s_lastCompactingTimestamp) < s_minCompactingIntervalTicks)
+            {
+                return Volatile.Read(ref s_lastCompactionSucceeded) != 0;
+            }
+
+            var succeeded = await Task.Run(() => CollectProbeAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
+            if (!succeeded)
+            {
+                Interlocked.Increment(ref s_compactionAttempts);
+                succeeded = await Task.Run(() => CollectCompactingAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
+            }
+
+            Interlocked.Exchange(ref s_lastCompactingTimestamp, Stopwatch.GetTimestamp());
+            Volatile.Write(ref s_lastCompactionSucceeded, succeeded ? 1 : 0);
+            return succeeded;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            s_gate.Release();
+        }
     }
 
     /// <summary>
@@ -235,18 +261,42 @@ internal static class FurionPluginUnloadCollection
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>终结器结果，真表示限期内跑完</returns>
     public static async ValueTask<bool> CollectForProbeAsync(TimeSpan waitTimeout, bool bypassThrottle = false, CancellationToken cancellationToken = default)
+        => (await CollectForProbeCoreAsync(waitTimeout, bypassThrottle, cancellationToken).ConfigureAwait(false)).Succeeded;
+
+    /// <summary>
+    /// 回收确认器的首次探测结果
+    /// </summary>
+    /// <param name="waitTimeout">排队等待上限</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>采集结果与节流状态</returns>
+    internal static ValueTask<FurionProbeCollectionOutcome> CollectForReclaimProbeAsync(
+        TimeSpan waitTimeout,
+        CancellationToken cancellationToken = default)
+        => CollectForProbeCoreAsync(waitTimeout, bypassThrottle: false, cancellationToken);
+
+    /// <summary>
+    /// 执行一次受节流控制的普通探测
+    /// </summary>
+    /// <param name="waitTimeout">排队等待上限</param>
+    /// <param name="bypassThrottle">是否忽略最小间隔</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>采集结果与节流状态</returns>
+    private static async ValueTask<FurionProbeCollectionOutcome> CollectForProbeCoreAsync(
+        TimeSpan waitTimeout,
+        bool bypassThrottle,
+        CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref s_probeCalls);
         try
         {
             if (!await s_gate.WaitAsync(waitTimeout, cancellationToken).ConfigureAwait(false))
             {
-                return false;
+                return new FurionProbeCollectionOutcome(false, false);
             }
         }
         catch (OperationCanceledException)
         {
-            return false;
+            return new FurionProbeCollectionOutcome(false, false);
         }
 
         try
@@ -257,7 +307,7 @@ internal static class FurionPluginUnloadCollection
             {
                 Interlocked.Increment(ref s_throttledProbes);
                 Interlocked.Increment(ref s_probeFolds);
-                return Volatile.Read(ref s_lastProbeSucceeded) != 0;
+                return new FurionProbeCollectionOutcome(Volatile.Read(ref s_lastProbeSucceeded) != 0, true);
             }
 
             var folded = Interlocked.Exchange(ref s_probeFolds, 0);
@@ -266,11 +316,11 @@ internal static class FurionPluginUnloadCollection
             Interlocked.Exchange(ref s_lastProbeTimestamp, Stopwatch.GetTimestamp());
             Volatile.Write(ref s_lastProbeSucceeded, succeeded ? 1 : 0);
             Volatile.Write(ref s_hasProbeResult, 1);
-            return succeeded;
+            return new FurionProbeCollectionOutcome(succeeded, false);
         }
         catch (OperationCanceledException)
         {
-            return false;
+            return new FurionProbeCollectionOutcome(false, false);
         }
         finally
         {
@@ -302,7 +352,41 @@ internal static class FurionPluginUnloadCollection
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>终结器在限期内跑完返回真，其余返回假</returns>
     internal static async ValueTask<bool> CollectForFileReleaseAsync(CancellationToken cancellationToken = default)
-        => await RunAsync(CollectProbeAsync, cancellationToken: cancellationToken).ConfigureAwait(false);
+    {
+        try
+        {
+            if (!await s_gate.WaitAsync(s_collectWaitTimeout, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+
+        try
+        {
+            bool succeeded;
+            try
+            {
+                succeeded = await Task.Run(() => CollectProbeAsync(cancellationToken), cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return false;
+            }
+
+            Interlocked.Exchange(ref s_lastProbeTimestamp, Stopwatch.GetTimestamp());
+            Volatile.Write(ref s_lastProbeSucceeded, succeeded ? 1 : 0);
+            Volatile.Write(ref s_hasProbeResult, 1);
+            return succeeded;
+        }
+        finally
+        {
+            s_gate.Release();
+        }
+    }
 
     /// <summary>
     /// 在串行门内执行一次回收
@@ -419,3 +503,10 @@ internal static class FurionPluginUnloadCollection
         }
     }
 }
+
+/// <summary>
+/// 一次普通回收探测的结果
+/// </summary>
+/// <param name="Succeeded">终结器等待是否完成</param>
+/// <param name="Throttled">是否复用了节流窗口且未实际回收</param>
+internal readonly record struct FurionProbeCollectionOutcome(bool Succeeded, bool Throttled);

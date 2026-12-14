@@ -82,6 +82,10 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionApplicationPartResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionAuthenticationResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionHostCacheResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionArrayPoolResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionJsonResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionDiagnosticsListenerResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionMemoryCacheResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionNonCollectibleLoadResidueProbe>());
         services.TryAddSingleton<FurionPluginAdministrationBoundary>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionJsonCacheAnchor>());
@@ -95,6 +99,8 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionDiagnosticsListenerCacheAnchor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionStaticCacheSweepAnchor>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionHostCacheAnchor>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionMemoryCacheAnchor>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionCacheAnchor, FurionArrayPoolCacheAnchor>());
         services.TryAddSingleton<IFurionPluginRegistry>(static serviceProvider => new FurionPluginRegistry(
             new FurionPluginRegistryCore(
                 serviceProvider.GetRequiredService<IFurionPluginStore>(),

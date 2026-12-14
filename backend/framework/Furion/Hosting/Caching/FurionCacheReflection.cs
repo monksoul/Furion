@@ -22,9 +22,9 @@ internal static class FurionCacheReflection
     private static readonly ConcurrentDictionary<string, Type> s_resolvedTypes = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 缓存键类型的实例字段，按类型缓存
+    /// 缓存键类型的实例字段，按弱键缓存
     /// </summary>
-    private static readonly ConcurrentDictionary<Type, FieldInfo[]> s_keyFields = new();
+    private static readonly ConditionalWeakTable<Type, FieldInfo[]> s_keyFields = new();
 
     /// <summary>
     /// 实例公开与非公开成员绑定标记
@@ -136,26 +136,22 @@ internal static class FurionCacheReflection
     /// <param name="key">缓存键</param>
     /// <param name="context">插件装载上下文</param>
     /// <returns>键引用插件类型时返回真</returns>
+    /// <exception cref="ArgumentNullException">缓存键或装载上下文为空时抛出</exception>
     public static bool KeyReferencesContext(object key, AssemblyLoadContext context)
     {
-        switch (key)
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (ReferencesContext(key, context))
         {
-            case Type keyType:
-                return OwnedByContext(keyType, context);
-            case Assembly keyAssembly:
-                return ReferenceEquals(AssemblyLoadContext.GetLoadContext(keyAssembly), context);
-            case MemberInfo { DeclaringType: not null } keyMember:
-                return OwnedByContext(keyMember.DeclaringType, context);
+            return true;
         }
 
-        foreach (var field in s_keyFields.GetOrAdd(key.GetType(), static type => type.GetFields(InstanceMembers)))
+        foreach (var field in s_keyFields.GetValue(key.GetType(), static type => type.GetFields(InstanceMembers)))
         {
-            switch (field.GetValue(key))
+            if (ReferencesContext(field.GetValue(key), context))
             {
-                case Type fieldType when OwnedByContext(fieldType, context):
-                case MemberInfo { DeclaringType: not null } fieldMember
-                    when OwnedByContext(fieldMember.DeclaringType, context):
-                    return true;
+                return true;
             }
         }
 
@@ -163,10 +159,185 @@ internal static class FurionCacheReflection
     }
 
     /// <summary>
-    /// 剔除容器里键引用指定装载上下文的条目
+    /// 判断缓存键或值是否直接引用指定装载上下文
     /// </summary>
     /// <remarks>
-    /// 支持非并发字典、列表与结构体数组。
+    /// 支持类型、程序集、成员、委托与插件实例。
+    /// 泛型实参和数组元素含插件类型时也命中。
+    /// 不遍历对象图，不读取属性。
+    /// </remarks>
+    /// <param name="value">待判定对象</param>
+    /// <param name="context">插件装载上下文</param>
+    /// <returns>直接引用指定上下文时返回真</returns>
+    /// <exception cref="ArgumentNullException">装载上下文为空时抛出</exception>
+    public static bool ReferencesContext(object? value, AssemblyLoadContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        switch (value)
+        {
+            case null:
+                return false;
+            case Type type:
+                return OwnedByContext(type, context);
+            case Assembly assembly:
+                return ReferenceEquals(AssemblyLoadContext.GetLoadContext(assembly), context);
+            case MemberInfo { DeclaringType: not null } member:
+                return OwnedByContext(member.DeclaringType, context);
+            case Delegate callback:
+                return DelegateReferencesContext(callback, context);
+            default:
+                return OwnedByContext(value.GetType(), context);
+        }
+    }
+
+    /// <summary>
+    /// 判断有限字段图是否引用指定装载上下文
+    /// </summary>
+    /// <remarks>
+    /// 只读取实例字段和数组元素，不调用插件代码。
+    /// 达到预算或字段无法读取时，未完成标记为真。
+    /// </remarks>
+    /// <param name="value">待判定对象</param>
+    /// <param name="context">插件装载上下文</param>
+    /// <param name="maxDepth">最多读取的字段层数</param>
+    /// <param name="incomplete">预算耗尽或字段无法读取时为真</param>
+    /// <returns>确认引用指定上下文时返回真</returns>
+    /// <exception cref="ArgumentNullException">装载上下文为空时抛出</exception>
+    public static bool ReferencesContextGraph(object? value, AssemblyLoadContext context, int maxDepth, out bool incomplete)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        incomplete = false;
+        if (ReferencesContext(value, context))
+        {
+            return true;
+        }
+
+        if (value is null || maxDepth <= 0)
+        {
+            return false;
+        }
+
+        var budget = 128;
+        return Walk(value, context, maxDepth, new HashSet<object>(ReferenceEqualityComparer.Instance), ref budget, ref incomplete);
+    }
+
+    /// <summary>
+    /// 沿实例字段与数组元素有界查找上下文引用
+    /// </summary>
+    /// <param name="value">当前对象</param>
+    /// <param name="context">插件装载上下文</param>
+    /// <param name="depth">剩余字段层数</param>
+    /// <param name="visited">已访问引用对象</param>
+    /// <param name="budget">剩余访问节点预算</param>
+    /// <param name="incomplete">遍历预算耗尽或字段无法读取时为真</param>
+    /// <returns>确认引用时返回真</returns>
+    private static bool Walk(
+        object? value,
+        AssemblyLoadContext context,
+        int depth,
+        HashSet<object> visited,
+        ref int budget,
+        ref bool incomplete)
+    {
+        if (value is null)
+        {
+            return false;
+        }
+
+        if (ReferencesContext(value, context))
+        {
+            return true;
+        }
+
+        if (value is Type or Assembly or MemberInfo)
+        {
+            return false;
+        }
+
+        if (depth <= 0)
+        {
+            return false;
+        }
+
+        var type = value.GetType();
+        if (type.IsPrimitive || type.IsEnum
+            || value is string or decimal or DateTime or DateTimeOffset or TimeSpan or Guid)
+        {
+            return false;
+        }
+
+        if (--budget < 0)
+        {
+            incomplete = true;
+            return false;
+        }
+
+        if (value is Array array)
+        {
+            foreach (var item in array)
+            {
+                if (incomplete)
+                {
+                    return false;
+                }
+
+                if (Walk(item, context, depth - 1, visited, ref budget, ref incomplete))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (!type.IsValueType && !visited.Add(value))
+        {
+            return false;
+        }
+
+        FieldInfo[] fields;
+        try
+        {
+            fields = GatherInstanceFields(type);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            incomplete = true;
+            return false;
+        }
+
+        foreach (var field in fields)
+        {
+            if (incomplete)
+            {
+                return false;
+            }
+
+            object? child;
+            try
+            {
+                child = field.GetValue(value);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                incomplete = true;
+                continue;
+            }
+
+            if (Walk(child, context, depth - 1, visited, ref budget, ref incomplete))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 剔除容器里键或值引用指定装载上下文的条目
+    /// </summary>
+    /// <remarks>
+    /// 支持非并发字典、列表与结构体数组，列表与结构体数组只按键字段判断。
     /// 并发字典用 <see cref="EvictOwnedKeys" />。
     /// </remarks>
     /// <param name="container">容器对象</param>
@@ -208,7 +379,9 @@ internal static class FurionCacheReflection
             var ownedKeys = new List<object>();
             foreach (var key in dictionary.Keys)
             {
-                if (key is not null && KeyReferencesContext(key, context))
+                if (key is not null
+                    && (KeyReferencesContext(key, context)
+                        || ReferencesContextGraph(dictionary[key], context, 2, out _)))
                 {
                     ownedKeys.Add(key);
                 }
@@ -255,12 +428,20 @@ internal static class FurionCacheReflection
         ArgumentNullException.ThrowIfNull(callback);
         ArgumentNullException.ThrowIfNull(context);
 
-        if (callback.Target is { } target && OwnedByContext(target.GetType(), context))
+        foreach (var handler in callback.GetInvocationList())
         {
-            return true;
+            if (handler.Target is { } target && OwnedByContext(target.GetType(), context))
+            {
+                return true;
+            }
+
+            if (handler.Method.DeclaringType is { } declaring && OwnedByContext(declaring, context))
+            {
+                return true;
+            }
         }
 
-        return callback.Method.DeclaringType is { } declaring && OwnedByContext(declaring, context);
+        return false;
     }
 
     /// <summary>
@@ -290,7 +471,7 @@ internal static class FurionCacheReflection
     }
 
     /// <summary>
-    /// 剔除并发字典中键引用指定装载上下文的条目
+    /// 剔除并发字典中键或值引用指定装载上下文的条目
     /// </summary>
     /// <param name="dictionary">待清理字典</param>
     /// <param name="context">插件装载上下文</param>
@@ -319,7 +500,9 @@ internal static class FurionCacheReflection
         var ownedKeys = new List<object>();
         foreach (var key in dictionary.Keys)
         {
-            if (key is not null && KeyReferencesContext(key, context))
+            if (key is not null
+                && (KeyReferencesContext(key, context)
+                    || ReferencesContextGraph(dictionary[key], context, 2, out _)))
             {
                 ownedKeys.Add(key);
             }
@@ -560,7 +743,7 @@ internal static class FurionCacheReflection
     }
 
     /// <summary>
-    /// 判断字典是否包含引用指定装载上下文的键
+    /// 判断字典是否包含键或值引用指定装载上下文的条目
     /// </summary>
     /// <param name="dictionary">待判断字典</param>
     /// <param name="context">插件装载上下文</param>
@@ -574,7 +757,9 @@ internal static class FurionCacheReflection
         {
             foreach (var key in dictionary.Keys)
             {
-                if (key is not null && KeyReferencesContext(key, context))
+                if (key is not null
+                    && (KeyReferencesContext(key, context)
+                        || ReferencesContextGraph(dictionary[key], context, 2, out _)))
                 {
                     return true;
                 }
@@ -606,16 +791,16 @@ internal static class FurionCacheReflection
     /// 不提供时清空整表。
     /// </remarks>
     /// <param name="host">缓存宿主对象</param>
-    /// <param name="fieldCache">宿主类型到字典字段的缓存</param>
+    /// <param name="fieldCache">宿主类型到字典字段的弱键缓存</param>
     /// <param name="context">插件装载上下文，默认空表示整表清空</param>
     /// <returns>移除条目数或清空的表数</returns>
     /// <exception cref="ArgumentNullException">宿主对象或字段缓存为空时抛出</exception>
-    public static int ClearConcurrentDictionaries(object host, ConcurrentDictionary<Type, FieldInfo[]> fieldCache, AssemblyLoadContext? context = null)
+    public static int ClearConcurrentDictionaries(object host, ConditionalWeakTable<Type, FieldInfo[]> fieldCache, AssemblyLoadContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(fieldCache);
         var count = 0;
-        foreach (var field in fieldCache.GetOrAdd(host.GetType(), GatherDictionaryFields))
+        foreach (var field in fieldCache.GetValue(host.GetType(), static type => GatherDictionaryFields(type)))
         {
             var value = field.GetValue(host);
             if (context is not null && value is IDictionary dictionary && IsConcurrentDictionary(dictionary))

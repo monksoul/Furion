@@ -13,7 +13,7 @@ namespace Furion.Plugins.Residue;
 public enum FurionPluginResidueProbeStatus
 {
     /// <summary>
-    /// 探针没有执行，结果未知，默认值
+    /// 未知的探针状态，默认值
     /// </summary>
     Unknown = 0,
 

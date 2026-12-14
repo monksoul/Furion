@@ -568,6 +568,43 @@ internal static partial class FurionPluginManifestParser
             }
         }
 
+        if (!string.IsNullOrWhiteSpace(manifest.Home))
+        {
+            var home = manifest.Home.Trim();
+            var homeBody = home.TrimStart('/');
+            if (manifest.MountAt is not FurionPluginMountSlot.Plugin)
+            {
+                errors.Add(
+                    "Home is only supported while mountAt is 'plugin'; the root, admin and fixed slots own their address themselves.");
+            }
+            else if (home.Length > 512)
+            {
+                errors.Add("Home must be at most 512 characters.");
+            }
+            else if (home.Contains('?') || home.Contains('#'))
+            {
+                errors.Add("Home must be a plain path without a query string or fragment.");
+            }
+            else if (home.StartsWith("//", StringComparison.Ordinal))
+            {
+                errors.Add("Home must not start with '//'.");
+            }
+            else if (homeBody.Length == 0)
+            {
+                errors.Add(
+                    "Home must point at a path inside the plugin; the plugin root itself would redirect to itself.");
+            }
+            else if (!FurionPluginPaths.IsSafeUrlPath(homeBody))
+            {
+                errors.Add(
+                    "Home must be a plugin-relative URL path without '..' segments or an absolute address, such as '/monitor'.");
+            }
+            else if (home.IndexOfAny(['{', '}', '\\']) >= 0 || home.Any(char.IsWhiteSpace))
+            {
+                errors.Add("Home must be a plain URL path without braces, backslashes or whitespace.");
+            }
+        }
+
         switch (manifest.MountAt)
         {
             case FurionPluginMountSlot.Root

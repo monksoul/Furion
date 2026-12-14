@@ -55,7 +55,8 @@ internal sealed partial class FurionPluginRuntimeHost
             pluginId,
             _services.GetService<IFurionTenant>(),
             _loggerFactory.CreateLogger(FurionLogCategories.Security));
-        var runtime = new FurionPluginRuntime(loadContext, assembly, instance, pluginType, new FurionPluginResourceLedger(_loggerFactory.CreateLogger(FurionLogCategories.ForPlugin(pluginId)), _options.PluginHost.ShutdownTimeout, pluginId, _timeProvider), record.Manifest, eventBus);
+        var moduleLoggerFactory = new FurionPluginLoggerFactory(pluginId, _loggerFactory);
+        var runtime = new FurionPluginRuntime(loadContext, assembly, instance, pluginType, new FurionPluginResourceLedger(_loggerFactory.CreateLogger(FurionLogCategories.ForPlugin(pluginId)), _options.PluginHost.ShutdownTimeout, pluginId, _timeProvider), record.Manifest, eventBus, moduleLoggerFactory);
         _runtimes[pluginId] = runtime;
         WireUnloadDiagnostic(loadContext, pluginId);
         var startAttempted = false;
@@ -81,7 +82,7 @@ internal sealed partial class FurionPluginRuntimeHost
             }
 
             var pluginRegistrationStart = buffer.Count;
-            var moduleInstances = await AssembleModuleBuildersAsync(pluginId, environment, assembly, buffer, runtimeLogger, cancellationToken).ConfigureAwait(false);
+            var moduleInstances = await AssembleModuleBuildersAsync(pluginId, environment, assembly, buffer, moduleLoggerFactory, runtimeLogger, cancellationToken).ConfigureAwait(false);
             runtime.AttachModules([.. moduleInstances.Select(static entry => entry.Module)]);
             FurionApplicationParts.Add(_services, assembly);
 
@@ -136,13 +137,20 @@ internal sealed partial class FurionPluginRuntimeHost
             var moduleAppStart = _timeProvider.GetTimestamp();
             await FurionPluginModuleApplicator.ApplyAppPhaseAsync(
                 [.. moduleInstances.Select(static entry => (ModuleName: entry.Descriptor.ModuleType.Name, ConfigureApp: (Action<FurionModuleAppContext>)entry.Module.ConfigureApp))],
-                () => new FurionModuleAppContext(environment, activationPipeline, _options.Snapshot(), _loggerFactory, _services),
+                () => new FurionModuleAppContext(environment, activationPipeline, _options.Snapshot(), moduleLoggerFactory, _services),
                 _options.PluginHost.StartupTimeout,
                 moduleAppStart,
                 pluginId,
                 runtimeLogger,
                 _timeProvider,
                 cancellationToken).ConfigureAwait(false);
+
+            if (FurionPluginHomeValidator.Validate(record, _options.RoutePrefix, _services, endpointSource) is { } homeReason)
+            {
+                throw string.IsNullOrWhiteSpace(record.Manifest.Home)
+                    ? FurionPluginOperationException.RootConflict(pluginId, homeReason)
+                    : FurionPluginOperationException.HomeUnresolved(pluginId, record.Manifest.Home!, homeReason);
+            }
 
             activationPipeline.Attach();
             dynamicServices.Seal(pluginId);

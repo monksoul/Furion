@@ -11,7 +11,7 @@ namespace Furion.Hosting.Caching;
 /// </summary>
 /// <remarks>
 /// 只原地改写并发字典与已同步字典，其余字典不改写。
-/// 扫描没走完不计为失败。
+/// 扫描截断也登记失败。
 /// </remarks>
 internal sealed class FurionHostCacheAnchor : IFurionCacheAnchor
 {
@@ -45,8 +45,19 @@ internal sealed class FurionHostCacheAnchor : IFurionCacheAnchor
                 context.PluginId);
         }
 
+        if (result.Holders.Count > 0)
+        {
+            context.ReportFailure($"{result.Holders.Count} host instance cache field(s) still hold plugin references after eviction");
+        }
+
+        if (result.Unverified > 0)
+        {
+            context.ReportFailure($"{result.Unverified} host instance cache dictionary or dictionaries could not be inspected safely");
+        }
+
         if (result.Truncated)
         {
+            context.ReportFailure("host instance cache eviction reached its scan bound");
             logger?.LogDebug(
                 "Host instance cache eviction of plugin {PluginId} reached its scan bound after {ScannedObjects} singleton(s); the remaining caches are left to the reclamation window and the pending-restart safety net.",
                 context.PluginId,

@@ -14,7 +14,7 @@ namespace Furion.Hosting.Caching;
 /// <remarks>
 /// 清扫目标取 <see cref="FurionCacheEvictionOptions.StaticSweepTargets" /> 配置。
 /// 类型名可写成 <c>类型全名, 程序集名</c>，不配置就不清扫。
-/// 只剔除键引用被卸载插件的条目，目标取不到时只写日志，程序集可能留到进程重启。
+/// 只剔除键或值引用被卸载插件的条目，目标取不到时只写日志。
 /// </remarks>
 internal sealed class FurionStaticCacheSweepAnchor : IFurionCacheAnchor
 {
@@ -139,7 +139,10 @@ internal sealed class FurionStaticCacheSweepAnchor : IFurionCacheAnchor
                 continue;
             }
 
-            context.ReportFailure($"runtime hash cache {field.DeclaringType?.FullName}.{field.Name} cannot be mutated safely");
+            if (ReferencesContext(value, loadContext))
+            {
+                context.ReportFailure($"static field {field.DeclaringType?.FullName}.{field.Name} references the plugin but is not a supported cache dictionary");
+            }
         }
 
         return removed;

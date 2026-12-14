@@ -52,6 +52,54 @@ public sealed class FurionPluginGateCoordinatorTests
     }
 
     /// <summary>
+    /// 验证恢复超时后的许可所有权
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunExclusive_WhenPauseResumeTimesOut_DoesNotReleasePermitOwnedByAnotherOperation(CancellationToken cancellationToken)
+    {
+        var gate = new FurionPluginGateCoordinator(
+            NullLogger.Instance,
+            changeGateWaitTimeout: TimeSpan.FromMilliseconds(300));
+        var semaphore = (SemaphoreSlim)typeof(FurionPluginGateCoordinator)
+            .GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(gate)!;
+        var paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var competitorAcquired = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = gate.RunExclusiveAsync(async () =>
+        {
+            var pause = await gate.PauseAsync(cancellationToken);
+            paused.TrySetResult();
+            await competitorAcquired.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            await Assert.That(async () => await pause.DisposeAsync())
+                .ThrowsExactly<FurionPluginOperationException>();
+            return 1;
+        }, cancellationToken);
+
+        await paused.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        await semaphore.WaitAsync(cancellationToken);
+        competitorAcquired.TrySetResult();
+
+        await Assert.That(await first.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken)).IsEqualTo(1);
+        var thirdEntered = 0;
+        var third = gate.RunExclusiveAsync(() =>
+        {
+            Interlocked.Exchange(ref thirdEntered, 1);
+            return Task.FromResult(3);
+        }, cancellationToken);
+        var winner = await Task.WhenAny(third, Task.Delay(200, cancellationToken));
+
+        await Assert.That(winner).IsNotSameReferenceAs(third)
+            .Because("the timed-out outer operation must not release the permit still owned by the second operation.");
+        await Assert.That(Volatile.Read(ref thirdEntered)).IsEqualTo(0);
+
+        _ = semaphore.Release();
+        await Assert.That(await third.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken)).IsEqualTo(3);
+        await Assert.That(Volatile.Read(ref thirdEntered)).IsEqualTo(1);
+    }
+
+    /// <summary>
     /// 验证 HTTP 请求内嵌套管理操作按重入快速拒绝
     /// </summary>
     /// <remarks>

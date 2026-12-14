@@ -199,9 +199,9 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         lock (_registrySync)
         {
             subscription = CreateSubscription((payload, cancellationToken) => handler((T)payload, cancellationToken), pluginId, false, ownerAssembly, tenantId);
+            Register(typeof(T), subscription);
         }
 
-        Register(typeof(T), subscription);
         return new FurionEventUnsubscriber(this, typeof(T), subscription);
     }
 
@@ -223,9 +223,9 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         lock (_registrySync)
         {
             subscription = CreateSubscription((payload, cancellationToken) => handler((T)payload, cancellationToken), pluginId, false, handler.Method.DeclaringType?.Assembly, _tenant.TenantId);
+            Register(typeof(T), subscription);
         }
 
-        Register(typeof(T), subscription);
         return new FurionEventUnsubscriber(this, typeof(T), subscription);
     }
 
@@ -246,9 +246,9 @@ internal sealed partial class FurionEventBus : IFurionEventBus
         lock (_registrySync)
         {
             subscription = CreateSubscription(handler, pluginId, true, handler.Method.DeclaringType?.Assembly, _tenant.TenantId);
+            Register(null, subscription);
         }
 
-        Register(null, subscription);
         return new FurionEventUnsubscriber(this, null, subscription);
     }
 

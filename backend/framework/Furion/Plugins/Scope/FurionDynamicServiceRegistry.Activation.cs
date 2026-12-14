@@ -36,6 +36,24 @@ internal sealed partial class FurionDynamicServiceRegistry
     private sealed class FurionDynamicBridge(Func<Type, string[]?> ownersOf, Func<string, IServiceProvider> resolveOwner) : IServiceProvider
     {
         /// <summary>
+        /// 当前桥接容器中已限时激活的服务类型
+        /// </summary>
+        private readonly ConcurrentDictionary<Type, byte> _activationChecked = new();
+
+        /// <summary>
+        /// 判断服务类型是否已在当前桥接容器中激活
+        /// </summary>
+        /// <param name="serviceType">服务类型</param>
+        /// <returns>已激活时返回真</returns>
+        internal bool IsActivationChecked(Type serviceType) => _activationChecked.ContainsKey(serviceType);
+
+        /// <summary>
+        /// 记录服务类型已在当前桥接容器中激活
+        /// </summary>
+        /// <param name="serviceType">服务类型</param>
+        internal void MarkActivationChecked(Type serviceType) => _activationChecked.TryAdd(serviceType, 0);
+
+        /// <summary>
         /// 解析服务
         /// </summary>
         /// <param name="serviceType">服务类型</param>

@@ -31,7 +31,7 @@ internal sealed partial class FurionDynamicServiceRegistry
         if (IsDynamic(serviceType))
         {
             var bridge = _provider;
-            if (_activationChecked.TryGetValue(serviceType, out var checkedBridge) && ReferenceEquals(checkedBridge, bridge))
+            if (bridge.IsActivationChecked(serviceType) && !TryGetNonSingletonDynamicLifetime(serviceType, out _))
             {
                 return bridge.GetService(serviceType) ?? _root.GetService(serviceType);
             }
@@ -39,7 +39,7 @@ internal sealed partial class FurionDynamicServiceRegistry
             var resolved = GuardHostActivation(() => bridge.GetService(serviceType) ?? _root.GetService(serviceType), serviceType);
             if (resolved is not null)
             {
-                _activationChecked[serviceType] = bridge;
+                bridge.MarkActivationChecked(serviceType);
             }
 
             return resolved;
@@ -87,7 +87,7 @@ internal sealed partial class FurionDynamicServiceRegistry
         ArgumentNullException.ThrowIfNull(serviceType);
         EnsureBuilt();
         var bridge = _provider;
-        if (_activationChecked.TryGetValue(serviceType, out var checkedBridge) && ReferenceEquals(checkedBridge, bridge))
+        if (bridge.IsActivationChecked(serviceType) && !TryGetNonSingletonDynamicLifetime(serviceType, out _))
         {
             return bridge.GetService(serviceType);
         }
@@ -95,7 +95,7 @@ internal sealed partial class FurionDynamicServiceRegistry
         var resolved = GuardHostActivation(() => bridge.GetService(serviceType), serviceType);
         if (resolved is not null)
         {
-            _activationChecked[serviceType] = bridge;
+            bridge.MarkActivationChecked(serviceType);
         }
 
         return resolved;
@@ -116,12 +116,12 @@ internal sealed partial class FurionDynamicServiceRegistry
         ArgumentNullException.ThrowIfNull(serviceType);
         EnsureBuilt();
         var bridge = _provider;
-        var services = _activationChecked.TryGetValue(serviceType, out var checkedBridge) && ReferenceEquals(checkedBridge, bridge)
+        var services = bridge.IsActivationChecked(serviceType) && !TryGetNonSingletonDynamicLifetime(serviceType, out _)
             ? bridge.GetServices(serviceType).Where(static service => service is not null).ToArray()
             : GuardHostActivation(() => bridge.GetServices(serviceType).Where(static service => service is not null).ToArray(), serviceType);
         if (services.Length > 0)
         {
-            _activationChecked[serviceType] = bridge;
+            bridge.MarkActivationChecked(serviceType);
         }
         foreach (var service in services)
         {

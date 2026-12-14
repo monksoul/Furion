@@ -58,6 +58,7 @@
   <Folder Name="/samples/">
     <Project Path="samples/Furion.Samples.OpenApi/Furion.Samples.OpenApi.csproj" />
     <Project Path="samples/Furion.Samples.PluginDemo/Furion.Samples.PluginDemo.csproj" />
+    <Project Path="samples/Furion.Samples.RequestMonitor/Furion.Samples.RequestMonitor.csproj" />
     <Project Path="samples/Furion.Samples.BlazorApp/Furion.Samples.BlazorApp.csproj" />
     <Project Path="samples/Furion.Samples.BlazorPlugin/Furion.Samples.BlazorPlugin.csproj" />
     <Project Path="samples/Furion.Samples.BlazorPlugin2/Furion.Samples.BlazorPlugin2.csproj" />

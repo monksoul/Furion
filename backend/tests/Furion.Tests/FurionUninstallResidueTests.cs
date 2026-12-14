@@ -132,6 +132,64 @@ public sealed class FurionUninstallResidueTests
     }
 
     /// <summary>
+    /// 验证卸载排空期间的退役请求标记
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Uninstall_RejectsRequestArrivingDuringDrain(CancellationToken cancellationToken)
+    {
+        using var furionApp = TestHelpers.CreateApp(configure: ConfigureShortTimeouts);
+        var registry = furionApp.Registry;
+        var requestTracker = furionApp.App.Services.GetRequiredService<FurionPluginRequestTracker>();
+
+        using var package = CreatePluginPackage();
+        await registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+        var first = requestTracker.Register(PluginId, new DefaultHttpContext());
+        FurionPluginRequestIdentity? late = null;
+        var firstReleased = false;
+        Task? uninstall = null;
+        try
+        {
+            uninstall = registry.UninstallAsync(PluginId, null, cancellationToken);
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (requestTracker.Count(PluginId) > 0 && !uninstall.IsCompleted && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(10, cancellationToken);
+            }
+
+            late = requestTracker.Register(PluginId, new DefaultHttpContext());
+            await Assert.That(late.Cancellation.IsCancellationRequested).IsTrue()
+                .Because("A request that arrives while uninstall is draining must be rejected instead of entering the stopping plugin.");
+            requestTracker.Release(PluginId, first);
+            firstReleased = true;
+            await uninstall.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+        finally
+        {
+            if (!firstReleased)
+            {
+                requestTracker.Release(PluginId, first);
+            }
+
+            if (late is not null)
+            {
+                requestTracker.Release(PluginId, late);
+            }
+
+            if (uninstall is not null)
+            {
+                try
+                {
+                    await uninstall.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// 验证三轮禁用启用与卸载后零残留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

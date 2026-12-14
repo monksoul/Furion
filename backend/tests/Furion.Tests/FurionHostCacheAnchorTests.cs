@@ -34,9 +34,13 @@ public sealed class FurionHostCacheAnchorTests
             var holder = provider.GetRequiredService<InstanceCacheHolder>();
             var pluginAssembly = loadContext.LoadFromAssemblyPath(typeof(FurionHostCacheAnchorTests).Assembly.Location);
             var pluginType = FindPluginType(pluginAssembly);
+            var pluginInstance = Activator.CreateInstance(pluginType)!;
 
             holder.ConcurrentCache[pluginType] = new object();
             holder.ConcurrentCache[typeof(string)] = new object();
+            holder.ConcurrentCache["plugin-instance-key"] = pluginInstance;
+            holder.ConcurrentCache[pluginInstance] = "plugin-owned-key";
+            holder.ConcurrentCache["host-value"] = new InstanceCacheHolder();
             holder.PlainCache[pluginType] = new object();
 
             var context = new FurionCacheEvictionContext("host-cache-owned", pluginAssembly, loadContext, provider);
@@ -47,9 +51,93 @@ public sealed class FurionHostCacheAnchorTests
                 .Because("The concurrent dictionary entry owned by the unloaded load context must be removed in place.");
             await Assert.That(holder.ConcurrentCache.ContainsKey(typeof(string))).IsTrue()
                 .Because("Entries that do not belong to the unloaded load context must be kept.");
+            await Assert.That(holder.ConcurrentCache.ContainsKey("plugin-instance-key")).IsFalse()
+                .Because("A plugin instance stored as a dictionary value must be treated as owned.");
+            await Assert.That(holder.ConcurrentCache.ContainsKey(pluginInstance)).IsFalse()
+                .Because("A plugin instance used as a dictionary key must be treated as owned.");
+            await Assert.That(holder.ConcurrentCache.ContainsKey("host-value")).IsTrue()
+                .Because("Host entries that do not reference the plugin must be kept.");
             await Assert.That(holder.PlainCache.ContainsKey(pluginType)).IsTrue()
                 .Because("A non-concurrent dictionary is never mutated; the host-caches probe reports it instead.");
+            await Assert.That(context.Failures).IsNotEmpty()
+                .Because("a plain dictionary still holds a plugin reference; the anchor must not claim success even though it deliberately does not mutate that dictionary.");
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
+    }
+
+    /// <summary>
+    /// 验证字典单例与宿主包装对象中的插件引用清理
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Evict_DictionarySingleton_AndWrappedPluginValue_AreDetectedAndRemoved(CancellationToken cancellationToken)
+    {
+        var loadContext = new AssemblyLoadContext("host-cache-dictionary-singleton", isCollectible: true);
+        var direct = new ConcurrentDictionary<object, object>();
+        using var provider = new ServiceCollection()
+            .AddSingleton(direct)
+            .AddSingleton<InstanceCacheHolder>()
+            .BuildServiceProvider();
+        try
+        {
+            var pluginAssembly = loadContext.LoadFromAssemblyPath(typeof(FurionHostCacheAnchorTests).Assembly.Location);
+            var pluginType = FindPluginType(pluginAssembly);
+            var pluginInstance = Activator.CreateInstance(pluginType)!;
+            direct[pluginType] = "owned-type";
+            var holder = provider.GetRequiredService<InstanceCacheHolder>();
+            holder.ConcurrentCache["wrapped"] = new ValueHolder(pluginInstance);
+            var weakContext = new WeakReference<AssemblyLoadContext>(loadContext);
+            var probe = new FurionHostCacheResidueProbe(provider);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var leak = probe.Inspect("host-cache-dictionary-singleton", weakContext);
+
+            await Assert.That(leak).IsNotNull();
+            await Assert.That(leak!.Detail).Contains(nameof(InstanceCacheHolder.ConcurrentCache));
+
+            var context = new FurionCacheEvictionContext(
+                "host-cache-dictionary-singleton",
+                pluginAssembly,
+                loadContext,
+                provider);
+            new FurionHostCacheAnchor().Evict(context);
+
             await Assert.That(context.Failures).IsEmpty();
+            await Assert.That(direct).IsEmpty();
+            await Assert.That(holder.ConcurrentCache.ContainsKey("wrapped")).IsFalse();
+            await Assert.That(probe.Inspect("host-cache-dictionary-singleton", weakContext)).IsNull();
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
+    }
+
+    /// <summary>
+    /// 验证字符串键和插件实例值条目的探针报告
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Probe_PlainDictionaryWithPluginValue_ReportsFieldName(CancellationToken cancellationToken)
+    {
+        var loadContext = new AssemblyLoadContext("host-cache-probe-value", isCollectible: true);
+        using var provider = new ServiceCollection().AddSingleton<InstanceCacheHolder>().BuildServiceProvider();
+        try
+        {
+            var pluginAssembly = loadContext.LoadFromAssemblyPath(typeof(FurionHostCacheAnchorTests).Assembly.Location);
+            var pluginType = FindPluginType(pluginAssembly);
+            var holder = provider.GetRequiredService<InstanceCacheHolder>();
+            holder.PlainCache["plugin-value"] = Activator.CreateInstance(pluginType)!;
+
+            var probe = new FurionHostCacheResidueProbe(provider);
+            var leak = probe.Inspect("host-cache-probe-value", new WeakReference<AssemblyLoadContext>(loadContext));
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await Assert.That(leak).IsNotNull();
+            await Assert.That(leak!.Detail).Contains(nameof(InstanceCacheHolder.PlainCache));
         }
         finally
         {
@@ -136,12 +224,12 @@ public sealed class FurionHostCacheAnchorTests
         /// <summary>
         /// 并发字典缓存
         /// </summary>
-        public readonly ConcurrentDictionary<Type, object> ConcurrentCache = new();
+        public readonly ConcurrentDictionary<object, object> ConcurrentCache = new();
 
         /// <summary>
         /// 普通字典缓存
         /// </summary>
-        public readonly Dictionary<Type, object> PlainCache = [];
+        public readonly Dictionary<object, object> PlainCache = [];
 
         /// <inheritdoc />
         public void Dispose()
@@ -149,5 +237,17 @@ public sealed class FurionHostCacheAnchorTests
             ConcurrentCache.Clear();
             PlainCache.Clear();
         }
+    }
+
+    /// <summary>
+    /// 间接持有缓存值的宿主包装对象
+    /// </summary>
+    /// <param name="value">包装的值</param>
+    private sealed class ValueHolder(object? value)
+    {
+        /// <summary>
+        /// 被包装的值
+        /// </summary>
+        public object? Value { get; } = value;
     }
 }

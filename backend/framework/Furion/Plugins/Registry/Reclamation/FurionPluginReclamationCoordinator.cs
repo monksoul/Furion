@@ -142,14 +142,15 @@ internal sealed class FurionPluginReclamationCoordinator
     /// <param name="eraseInstall">为真时删除安装目录</param>
     /// <param name="eraseData">为真时删除插件数据目录</param>
     /// <param name="pendingRestartReason">当场未回收时登记的待重启原因</param>
-    public Task Schedule(string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason)
+    /// <param name="clearCleanupOnSuccess">回收成功后是否清除待清理条目，默认假</param>
+    public Task Schedule(string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason, bool clearCleanupOnSuccess = false)
     {
         Task tail;
         lock (_sync)
         {
             tail = _tails.TryGetValue(pluginId, out var previous)
-                ? RunAfter(previous, pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason)
-                : StartDetached(pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason);
+                ? RunAfter(previous, pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason, clearCleanupOnSuccess)
+                : StartDetached(pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason, clearCleanupOnSuccess);
             _tails[pluginId] = tail;
             if (contextReference is not null)
             {
@@ -361,6 +362,14 @@ internal sealed class FurionPluginReclamationCoordinator
         try
         {
             await _storage.DeleteAsync(pluginId, cancellationToken).ConfigureAwait(false);
+            if (cleanup.RemoveData && !TryRemoveDataDirectory(pluginId))
+            {
+                _logger.LogWarning(
+                    "Deferred cleanup of plugin {PluginId} removed the installation directory but could not remove its data directory; the cleanup entry stays queued.",
+                    pluginId);
+                return false;
+            }
+
             _ledger.RemoveCleanup(pluginId);
             _logger.LogInformation("Deferred cleanup of plugin {PluginId} completed during the reclamation drain.", pluginId);
             return true;
@@ -387,7 +396,8 @@ internal sealed class FurionPluginReclamationCoordinator
     /// <param name="eraseInstall">为真时删除安装目录</param>
     /// <param name="eraseData">为真时删除插件数据目录</param>
     /// <param name="pendingRestartReason">当场未回收时登记的待重启原因</param>
-    private async Task RunAfter(Task previous, string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason)
+    /// <param name="clearCleanupOnSuccess">回收成功后是否清除待清理条目</param>
+    private async Task RunAfter(Task previous, string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason, bool clearCleanupOnSuccess)
     {
         try
         {
@@ -397,7 +407,7 @@ internal sealed class FurionPluginReclamationCoordinator
         {
         }
 
-        await StartDetached(pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason).ConfigureAwait(false);
+        await StartDetached(pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason, clearCleanupOnSuccess).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -409,12 +419,13 @@ internal sealed class FurionPluginReclamationCoordinator
     /// <param name="eraseInstall">为真时删除安装目录</param>
     /// <param name="eraseData">为真时删除插件数据目录</param>
     /// <param name="pendingRestartReason">当场未回收时登记的待重启原因</param>
-    private Task StartDetached(string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason)
+    /// <param name="clearCleanupOnSuccess">回收成功后是否清除待清理条目</param>
+    private Task StartDetached(string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason, bool clearCleanupOnSuccess)
     {
         var executionFlow = ExecutionContext.SuppressFlow();
         try
         {
-            return Task.Run(() => ReclaimDetachedAsync(pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason), CancellationToken.None);
+            return Task.Run(() => ReclaimDetachedAsync(pluginId, version, contextReference, eraseInstall, eraseData, pendingRestartReason, clearCleanupOnSuccess), CancellationToken.None);
         }
         finally
         {
@@ -434,13 +445,14 @@ internal sealed class FurionPluginReclamationCoordinator
     /// <param name="eraseInstall">为真时删除安装目录</param>
     /// <param name="eraseData">为真时删除插件数据目录</param>
     /// <param name="pendingRestartReason">当场未回收时登记的待重启原因</param>
-    private async Task ReclaimDetachedAsync(string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason)
+    /// <param name="clearCleanupOnSuccess">回收成功后是否清除待清理条目</param>
+    private async Task ReclaimDetachedAsync(string pluginId, string version, WeakReference<AssemblyLoadContext>? contextReference, bool eraseInstall, bool eraseData, string pendingRestartReason, bool clearCleanupOnSuccess)
     {
         try
         {
             if (contextReference is null)
             {
-                await ReclaimWithoutContextAsync(pluginId, version, eraseInstall, eraseData, CancellationToken.None).ConfigureAwait(false);
+                await ReclaimWithoutContextAsync(pluginId, version, eraseInstall, eraseData, clearCleanupOnSuccess, CancellationToken.None).ConfigureAwait(false);
                 return;
             }
 
@@ -449,9 +461,21 @@ internal sealed class FurionPluginReclamationCoordinator
 
             if (outcome == FurionReclamationOutcome.ContextNotReclaimed && !contextReference.TryGetTarget(out _))
             {
-                outcome = eraseInstall
-                    ? await _reclaimer.ReclaimImmediatelyAsync(pluginId, eraseData, CancellationToken.None).ConfigureAwait(false)
-                    : FurionReclamationOutcome.Removed;
+                if (eraseInstall)
+                {
+                    outcome = await _reclaimer.ReclaimImmediatelyAsync(pluginId, eraseData, CancellationToken.None).ConfigureAwait(false);
+                }
+                else if (eraseData)
+                {
+                    outcome = TryRemoveDataDirectory(pluginId)
+                        ? FurionReclamationOutcome.Removed
+                        : FurionReclamationOutcome.Timeout;
+                }
+                else
+                {
+                    outcome = FurionReclamationOutcome.Removed;
+                }
+
                 ApplyFileOutcome(pluginId, version, outcome, eraseInstall, eraseData);
             }
 
@@ -493,6 +517,10 @@ internal sealed class FurionPluginReclamationCoordinator
                 {
                     var cleanupOutcome = await _reclaimer.ReclaimImmediatelyAsync(pluginId, eraseData, CancellationToken.None).ConfigureAwait(false);
                     ApplyFileOutcome(pluginId, version, cleanupOutcome, eraseInstall: true, eraseData);
+                    if (clearCleanupOnSuccess && cleanupOutcome == FurionReclamationOutcome.Removed)
+                    {
+                        _ledger.RemoveCleanup(pluginId);
+                    }
                 }
 
                 return;
@@ -501,6 +529,11 @@ internal sealed class FurionPluginReclamationCoordinator
             if (_residueDiagnoser is not null)
             {
                 await _residueDiagnoser.DiagnoseHotUnloadAsync(pluginId, contextReference, collectGarbage: false, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+            }
+
+            if (clearCleanupOnSuccess && outcome is FurionReclamationOutcome.Removed or FurionReclamationOutcome.NothingToRemove)
+            {
+                _ledger.RemoveCleanup(pluginId);
             }
         }
         catch (OperationCanceledException)
@@ -517,14 +550,20 @@ internal sealed class FurionPluginReclamationCoordinator
         {
             if (contextReference is not null && !FurionPluginLoadContextProbe.IsAlive(contextReference))
             {
-                _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonUnload);
-                _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonDisable);
+                var wasCurrentContext = false;
                 lock (_sync)
                 {
                     if (_contexts.TryGetValue(pluginId, out var current) && ReferenceEquals(current, contextReference))
                     {
                         _contexts.Remove(pluginId);
+                        wasCurrentContext = true;
                     }
+                }
+
+                if (wasCurrentContext)
+                {
+                    _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonUnload);
+                    _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonDisable);
                 }
             }
         }
@@ -537,13 +576,18 @@ internal sealed class FurionPluginReclamationCoordinator
     /// <param name="version">插件版本</param>
     /// <param name="eraseInstall">为真时删除安装目录</param>
     /// <param name="eraseData">为真时删除插件数据目录</param>
+    /// <param name="clearCleanupOnSuccess">回收成功后是否清除待清理条目</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async Task ReclaimWithoutContextAsync(string pluginId, string version, bool eraseInstall, bool eraseData, CancellationToken cancellationToken)
+    private async Task ReclaimWithoutContextAsync(string pluginId, string version, bool eraseInstall, bool eraseData, bool clearCleanupOnSuccess, CancellationToken cancellationToken)
     {
         if (eraseInstall)
         {
             var outcome = await _reclaimer.ReclaimImmediatelyAsync(pluginId, eraseData, cancellationToken).ConfigureAwait(false);
             ApplyFileOutcome(pluginId, version, outcome, eraseInstall: true, eraseData);
+            if (clearCleanupOnSuccess && outcome == FurionReclamationOutcome.Removed)
+            {
+                _ledger.RemoveCleanup(pluginId);
+            }
         }
         else if (eraseData && !_reclaimer.TryRemoveDataDirectory(pluginId))
         {

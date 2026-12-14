@@ -75,9 +75,14 @@ public sealed class FurionStaticCacheResidueProbeTests
             s_probeEntries[typeof(string)] = new object();
 
             var probe = new FurionStaticCacheResidueProbe();
-            var leak = probe.Inspect("plugin.static-cache-clean", new WeakReference<AssemblyLoadContext>(loadContext));
+            var weakContext = new WeakReference<AssemblyLoadContext>(loadContext);
+            var outcome = ((IFurionPluginResidueProbeWithOutcome)probe).InspectOutcome("plugin.static-cache-clean", weakContext);
+            var leak = probe.Inspect("plugin.static-cache-clean", weakContext);
 
-            await Assert.That(leak?.Detail?.Contains(nameof(s_probeEntries), StringComparison.Ordinal) == true).IsFalse();
+            await Assert.That(outcome.Leak).IsNull();
+            await Assert.That(leak).IsNull()
+                .Because("a clean probe or an incomplete scan must both return without throwing from the public Inspect method.");
+            await Assert.That(outcome.Status).IsNotEqualTo(FurionPluginResidueProbeStatus.Leak);
         }
         finally
         {
@@ -87,7 +92,7 @@ public sealed class FurionStaticCacheResidueProbeTests
     }
 
     /// <summary>
-    /// 验证静态字典无法安全检查时不报告泄漏
+    /// 验证无法检查的静态字典返回未知
     /// </summary>
     /// <remarks>
     /// 无法安全检查的字典只代表未知，不能当成确认持有的残留。
@@ -95,23 +100,30 @@ public sealed class FurionStaticCacheResidueProbeTests
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task Inspect_UnverifiableStaticDictionary_DoesNotReportLeak(CancellationToken cancellationToken)
+    public async Task Inspect_UnverifiableStaticDictionary_ReportsIncomplete(CancellationToken cancellationToken)
     {
         _ = cancellationToken;
         GC.KeepAlive(s_unverifiableCache);
+        s_unverifiableCache.ThrowOnEnumerate = true;
         var loadContext = new AssemblyLoadContext("static-cache-unverifiable", isCollectible: true);
         try
         {
             loadContext.LoadFromAssemblyPath(typeof(FurionStaticCacheResidueProbeTests).Assembly.Location);
 
             var probe = new FurionStaticCacheResidueProbe();
-            var leak = probe.Inspect("plugin.static-cache-unverifiable", new WeakReference<AssemblyLoadContext>(loadContext));
+            var weakContext = new WeakReference<AssemblyLoadContext>(loadContext);
+            var outcome = ((IFurionPluginResidueProbeWithOutcome)probe).InspectOutcome("plugin.static-cache-unverifiable", weakContext);
+            var leak = probe.Inspect("plugin.static-cache-unverifiable", weakContext);
 
+            await Assert.That(outcome.Status).IsEqualTo(FurionPluginResidueProbeStatus.Unknown);
+            await Assert.That(outcome.Leak).IsNull();
+            await Assert.That(outcome.Detail).Contains("unverified=1");
             await Assert.That(leak).IsNull()
-                .Because("A dictionary that cannot be inspected is unknown, not a confirmed retained reference.");
+                .Because("the public probe contract requires a non-throwing return, the structured outcome carries the unknown state, and an uninspectable dictionary is neither clean nor a confirmed leak.");
         }
         finally
         {
+            s_unverifiableCache.ThrowOnEnumerate = false;
             loadContext.Unload();
         }
     }
@@ -120,10 +132,15 @@ public sealed class FurionStaticCacheResidueProbeTests
     /// 枚举即抛异常的字典
     /// </summary>
     /// <remarks>
-    /// 静态字段扫描发现后按无法安全检查处理，不报告泄漏。
+    /// 枚举器抛异常时探针返回未知。
     /// </remarks>
     private sealed class ThrowingDictionary : IDictionary
     {
+        /// <summary>
+        /// 枚举时是否抛出异常
+        /// </summary>
+        public bool ThrowOnEnumerate { get; set; }
+
         /// <summary>
         /// 按对象取或写值，始终抛异常
         /// </summary>
@@ -137,12 +154,12 @@ public sealed class FurionStaticCacheResidueProbeTests
         /// <summary>
         /// 键集合，访问即抛异常
         /// </summary>
-        public ICollection Keys => throw new NotSupportedException();
+        public ICollection Keys => ThrowOnEnumerate ? throw new NotSupportedException() : Array.Empty<object>();
 
         /// <summary>
         /// 值集合，访问即抛异常
         /// </summary>
-        public ICollection Values => throw new NotSupportedException();
+        public ICollection Values => ThrowOnEnumerate ? throw new NotSupportedException() : Array.Empty<object>();
 
         /// <summary>
         /// 是否只读
@@ -194,13 +211,14 @@ public sealed class FurionStaticCacheResidueProbeTests
         /// 获取枚举器，始终抛异常
         /// </summary>
         /// <returns>始终抛异常，不会返回</returns>
-        public IDictionaryEnumerator GetEnumerator() => throw new NotSupportedException();
+        public IDictionaryEnumerator GetEnumerator() =>
+            ThrowOnEnumerate ? throw new NotSupportedException() : new Hashtable().GetEnumerator();
 
         /// <summary>
         /// 获取非泛型枚举器，始终抛异常
         /// </summary>
         /// <returns>始终抛异常，不会返回</returns>
-        IEnumerator IEnumerable.GetEnumerator() => throw new NotSupportedException();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
         /// <summary>
         /// 移除条目

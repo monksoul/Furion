@@ -20,6 +20,7 @@ using System.Diagnostics.Tracing;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Furion.Tests;
 
@@ -978,7 +979,7 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证模型绑定器并发字典被清空且反射字段按类型缓存
+    /// 验证模型绑定器缓存清理与弱键字段缓存
     /// </summary>
     [Test]
     public async Task MvcAnchor_ClearsBinderDictionary_AndCachesFields()
@@ -1002,8 +1003,9 @@ public sealed class FurionCacheAnchorTests
             await Assert.That(binder.Table).IsEmpty();
 
             var cacheField = typeof(FurionMvcCacheAnchor).GetField("s_instanceDictionaryFields", BindingFlags.NonPublic | BindingFlags.Static);
-            var cache = (await Assert.That(cacheField!.GetValue(null)).IsTypeOf<ConcurrentDictionary<Type, FieldInfo[]>>())!;
-            await Assert.That(cache).ContainsKey(typeof(FakeBinderFactory));
+            var cache = (await Assert.That(cacheField!.GetValue(null)).IsTypeOf<ConditionalWeakTable<Type, FieldInfo[]>>())!;
+            await Assert.That(cache.TryGetValue(typeof(FakeBinderFactory), out var cachedFields)).IsTrue();
+            await Assert.That(cachedFields).IsNotNull();
         }
         finally
         {
@@ -1024,10 +1026,10 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
-    /// 验证 JSON 缓存锚点不改写 BCL 共享选项的私有槽
+    /// 验证 JSON 缓存锚点保留共享选项实例且只清插件槽
     /// </summary>
     [Test]
-    public async Task JsonAnchor_SharedOptions_AreNotRewritten()
+    public async Task JsonAnchor_SharedOptions_KeepInstance_AndClearOwnedSlots()
     {
         var loader = new CollectiblePluginContext();
         try
@@ -1050,8 +1052,22 @@ public sealed class FurionCacheAnchorTests
             await Assert.That(JsonSerializerOptions.Default).IsSameReferenceAs(before.Default);
             await Assert.That(JsonSerializerOptions.Web).IsSameReferenceAs(before.Web);
             await Assert.That(JsonSerializerOptions.Strict).IsSameReferenceAs(before.Strict);
-            await Assert.That(after.Slots).IsEquivalentTo(before.Slots, CollectionOrdering.Matching)
-                .Because("the eviction anchor must not rewrite the private root cache slots of process-wide shared JSON options.");
+            for (var index = 0; index < before.Slots.Length; index++)
+            {
+                var beforeSlot = before.Slots[index];
+                var owned = beforeSlot is JsonTypeInfo metadata
+                            && ReferenceEquals(AssemblyLoadContext.GetLoadContext(metadata.Type.Assembly), loader);
+                if (owned)
+                {
+                    await Assert.That(after.Slots[index]).IsNull()
+                        .Because("a plugin-owned root cache slot of a shared options instance must be cleared");
+                }
+                else
+                {
+                    await Assert.That(after.Slots[index]).IsSameReferenceAs(beforeSlot)
+                        .Because("a root cache slot that does not reference the plugin must be kept");
+                }
+            }
         }
         finally
         {
@@ -2133,7 +2149,13 @@ public sealed class PluginDtoFixture : IDisposable
 
                     public static void OnCancelKeyPress(object? sender, System.ConsoleCancelEventArgs args) => Count++;
 
-                    public static void OnInstrumentPublished(System.Diagnostics.Metrics.Instrument instrument, System.Diagnostics.Metrics.MeterListener listener) => Count++;
+                    public static void OnInstrumentPublished(System.Diagnostics.Metrics.Instrument instrument, System.Diagnostics.Metrics.MeterListener listener)
+                    {
+                        Count++;
+                        listener.EnableMeasurementEvents(instrument);
+                    }
+
+                    public static void OnDiagnosticListener(System.Diagnostics.DiagnosticListener listener) => Count++;
 
                     public static bool ShouldListenTo(System.Diagnostics.ActivitySource source) { Count++; return true; }
                 }

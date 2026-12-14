@@ -2,7 +2,6 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using Furion.Plugins.Runtime;
 using System.Runtime.Loader;
 
 namespace Furion.Plugins.Residue;
@@ -11,9 +10,9 @@ namespace Furion.Plugins.Residue;
 /// 插件残留探针
 /// </summary>
 /// <remarks>
-/// 宿主侧子系统实现本接口，在卸载诊断时自检是否还持有插件引用。
-/// 只供宿主侧实现，不得引用会被卸载的插件程序集或类型，自检要快速返回且不抛异常。
-/// 要释放自己创建的资源请用 <see cref="IFurionPluginResourceLedger"/>，不要用本探针。
+/// 宿主侧子系统实现本接口，自检是否还持有插件引用。
+/// 只供宿主侧实现，不得引用被卸载的插件程序集或类型。
+/// 检查必须快速返回且不抛异常，未知状态见 <see cref="IFurionPluginResidueProbeWithOutcome" />。
 /// </remarks>
 public interface IFurionPluginResidueProbe
 {

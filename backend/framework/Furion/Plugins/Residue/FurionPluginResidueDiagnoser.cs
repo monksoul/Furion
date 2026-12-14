@@ -345,7 +345,7 @@ internal sealed class FurionPluginResidueDiagnoser
     /// <param name="pluginId">插件标识</param>
     /// <param name="unloadedContext">已卸载装载上下文弱引用，探针按这个引用过滤新旧副本</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>残留列表、失败探针来源与全部探针结果</returns>
+    /// <returns>残留列表、失败或未完成探针来源与全部探针结果</returns>
     private async Task<(List<FurionPluginResidueLeak> Leaks, List<string> Failures, List<FurionPluginResidueProbeResult> Probes)> RunProbesAsync(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
     {
         var probeSources = _services.GetServices<IFurionPluginResidueProbe>().ToArray();
@@ -371,12 +371,22 @@ internal sealed class FurionPluginResidueDiagnoser
                 continue;
             }
 
-            if (outcome.Found is not null)
+            if (outcome.Outcome.Status == FurionPluginResidueProbeStatus.Clean)
             {
-                leaks.Add(outcome.Found);
+                probes.Add(new FurionPluginResidueProbeResult(outcome.Source, FurionPluginResidueProbeStatus.Clean));
+                continue;
             }
 
-            probes.Add(new FurionPluginResidueProbeResult(outcome.Source, outcome.Found is null ? FurionPluginResidueProbeStatus.Clean : FurionPluginResidueProbeStatus.Leak));
+            if (outcome.Outcome.Status == FurionPluginResidueProbeStatus.Leak && outcome.Outcome.Leak is not null)
+            {
+                leaks.Add(outcome.Outcome.Leak);
+                probes.Add(new FurionPluginResidueProbeResult(outcome.Source, FurionPluginResidueProbeStatus.Leak));
+                continue;
+            }
+
+            failures.Add(outcome.Source);
+            probes.Add(new FurionPluginResidueProbeResult(outcome.Source, FurionPluginResidueProbeStatus.Unknown));
+            _logger.LogWarning("Residue probe {Source} for plugin {PluginId} did not complete ({Detail}); the probe result is unknown, not clean.", outcome.Source, pluginId, outcome.Outcome.Detail ?? "no detail was reported");
         }
 
         return (leaks, failures, probes);
@@ -389,13 +399,25 @@ internal sealed class FurionPluginResidueDiagnoser
     /// <param name="pluginId">插件标识</param>
     /// <param name="unloadedContext">已卸载装载上下文弱引用</param>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>探针来源、找到的残留与是否成功</returns>
-    private (string Source, FurionPluginResidueLeak? Found, bool Succeeded) RunProbe(IFurionPluginResidueProbe probe, string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
+    /// <returns>探针来源、结构化结局与是否成功</returns>
+    private (string Source, FurionPluginResidueProbeOutcome Outcome, bool Succeeded) RunProbe(IFurionPluginResidueProbe probe, string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
     {
-        FurionPluginResidueLeak? found = null;
         var call = new FurionPluginGuardCall(pluginId, FurionDefaults.WatchdogDisposePhase, _probeTimeout, _logger, _timeProvider, CancellationToken: cancellationToken);
+        if (probe is IFurionPluginResidueProbeWithOutcome detailed)
+        {
+            var structured = FurionPluginResidueProbeOutcome.Incomplete("probe did not run");
+            var guarded = FurionPluginWatchdog.GuardBlocking(() => structured = detailed.InspectOutcome(pluginId, unloadedContext), call);
+            return (probe.Source, guarded.Succeeded ? structured : FurionPluginResidueProbeOutcome.Incomplete("probe did not run"), guarded.Succeeded);
+        }
+
+        FurionPluginResidueLeak? found = null;
         var outcome = FurionPluginWatchdog.GuardBlocking(() => found = probe.Inspect(pluginId, unloadedContext), call);
-        return (probe.Source, found, outcome.Succeeded);
+        if (!outcome.Succeeded)
+        {
+            return (probe.Source, FurionPluginResidueProbeOutcome.Incomplete("probe did not run"), false);
+        }
+
+        return (probe.Source, found is null ? FurionPluginResidueProbeOutcome.Clean : FurionPluginResidueProbeOutcome.FromLeak(found), true);
     }
 
     /// <summary>

@@ -907,6 +907,8 @@ Furion.Plugins.Manifest.FurionPluginManifest.Extensions.get -> System.Collection
 Furion.Plugins.Manifest.FurionPluginManifest.Extensions.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.Frontend.get -> Furion.Plugins.Manifest.FurionPluginFrontend?
 Furion.Plugins.Manifest.FurionPluginManifest.Frontend.init -> void
+Furion.Plugins.Manifest.FurionPluginManifest.Home.get -> string?
+Furion.Plugins.Manifest.FurionPluginManifest.Home.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.FurionPluginManifest() -> void
 Furion.Plugins.Manifest.FurionPluginManifest.Homepage.get -> string?
 Furion.Plugins.Manifest.FurionPluginManifest.Homepage.init -> void
@@ -1142,6 +1144,9 @@ Furion.Plugins.Residue.FurionPluginResidueStatus.Unknown = 0 -> Furion.Plugins.R
 Furion.Plugins.Runtime.IFurionPluginResourceLedger
 Furion.Plugins.Runtime.IFurionPluginResourceLedger.Register(object? resource) -> bool
 Furion.Plugins.Runtime.IFurionPluginResourceLedger.Unregister(object? resource) -> bool
+Furion.Plugins.Runtime.FurionPluginResourceLedgerExtensions
+static Furion.Plugins.Runtime.FurionPluginResourceLedgerExtensions.OnChange<T>(this Microsoft.Extensions.Options.IOptionsMonitor<T!>! monitor, Furion.Plugins.Runtime.IFurionPluginResourceLedger! resources, System.Action<T!, string?>! listener) -> System.IDisposable!
+static Furion.Plugins.Runtime.FurionPluginResourceLedgerExtensions.OnChange(this Microsoft.Extensions.Configuration.IConfiguration! configuration, Furion.Plugins.Runtime.IFurionPluginResourceLedger! resources, System.Action<Microsoft.Extensions.Configuration.IConfiguration!>! listener) -> System.IDisposable!
 Furion.Plugins.Scanning.FurionPluginAttributedType
 Furion.Plugins.Scanning.FurionPluginAttributedType.Declaration.get -> string!
 Furion.Plugins.Scanning.FurionPluginAttributedType.Declaration.init -> void
@@ -1504,6 +1509,8 @@ static Furion.Plugins.Packaging.FurionPluginPackageException.SignatureInvalid(st
 static Furion.Plugins.Packaging.FurionPluginSignature.CurrentVersion.get -> int
 static Furion.Plugins.Registry.FurionPluginOperationException.ActivationFailed(string! pluginId, string! phase, string! subject, System.Exception! innerException) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.ActivationQuarantined(string! pluginId) -> Furion.Plugins.Registry.FurionPluginOperationException!
+static Furion.Plugins.Registry.FurionPluginOperationException.HomeUnresolved(string! pluginId, string! home, string! reason) -> Furion.Plugins.Registry.FurionPluginOperationException!
+static Furion.Plugins.Registry.FurionPluginOperationException.RootConflict(string! pluginId, string! reason) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.AdminMountOccupied(string! pluginId) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.AssemblyLoadFailed(string! pluginId, string! fileName) -> Furion.Plugins.Registry.FurionPluginOperationException!
 static Furion.Plugins.Registry.FurionPluginOperationException.BrainNotRemovable() -> Furion.Plugins.Registry.FurionPluginOperationException!

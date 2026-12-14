@@ -5,6 +5,7 @@
 using Furion.Plugins.Registry;
 using Furion.Plugins.Storage;
 using Microsoft.Extensions.Time.Testing;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 
 namespace Furion.Tests;
@@ -159,11 +160,7 @@ public sealed class FurionPluginReclaimerTests
         try
         {
             await FurionPluginUnloadCollection.CollectForProbeAsync(TimeSpan.FromSeconds(5), cancellationToken: cancellationToken);
-            var context = new AssemblyLoadContext("reclaim-throttle-window", isCollectible: true);
-            var reference = new WeakReference<AssemblyLoadContext>(context);
-            context = null!;
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
+            var reference = CreateUnloadedContext("reclaim-throttle-window");
 
             var task = harness.Reclaimer.ReclaimAsync(harness.PluginId, reference, eraseInstall: false, eraseData: false, cancellationToken);
             await harness.PumpUntilCompletedAsync(task);
@@ -175,6 +172,20 @@ public sealed class FurionPluginReclaimerTests
         {
             harness.Dispose();
         }
+    }
+
+    /// <summary>
+    /// 创建已请求卸载的装载上下文弱引用
+    /// </summary>
+    /// <param name="name">装载上下文名称</param>
+    /// <returns>装载上下文弱引用</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference<AssemblyLoadContext> CreateUnloadedContext(string name)
+    {
+        var context = new AssemblyLoadContext(name, isCollectible: true);
+        var reference = new WeakReference<AssemblyLoadContext>(context);
+        context.Unload();
+        return reference;
     }
 
     /// <summary>

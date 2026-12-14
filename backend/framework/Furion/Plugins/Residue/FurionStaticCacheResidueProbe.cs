@@ -12,28 +12,38 @@ namespace Furion.Plugins.Residue;
 /// <remarks>
 /// 只读扫描，不改写缓存。
 /// </remarks>
-internal sealed class FurionStaticCacheResidueProbe : IFurionPluginResidueProbe
+internal sealed class FurionStaticCacheResidueProbe : IFurionPluginResidueProbe, IFurionPluginResidueProbeWithOutcome
 {
     /// <summary>
-    /// 单次扫描时间上限，750 毫秒
+    /// 单次扫描时间上限，1500 毫秒
     /// </summary>
-    private static readonly TimeSpan s_scanBudget = TimeSpan.FromMilliseconds(750);
+    private static readonly TimeSpan s_scanBudget = TimeSpan.FromMilliseconds(1500);
 
     /// <inheritdoc />
     public string Source => FurionPluginResidueSources.StaticCaches;
 
     /// <inheritdoc />
     public FurionPluginResidueLeak? Inspect(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext)
+        => InspectOutcome(pluginId, unloadedContext).Leak;
+
+    /// <inheritdoc />
+    public FurionPluginResidueProbeOutcome InspectOutcome(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext)
     {
         if (unloadedContext is null || !unloadedContext.TryGetTarget(out var loadContext))
         {
-            return null;
+            return FurionPluginResidueProbeOutcome.Clean;
         }
 
         var scan = FurionMvcCacheAnchor.FindContextReferences(loadContext, s_scanBudget);
         if (scan.References.Count == 0)
         {
-            return null;
+            if (scan.Truncated || scan.Unverified > 0)
+            {
+                return FurionPluginResidueProbeOutcome.Incomplete(
+                    $"The static-cache scan was incomplete: truncated={scan.Truncated}, unverified={scan.Unverified}");
+            }
+
+            return FurionPluginResidueProbeOutcome.Clean;
         }
 
         var retainedCount = scan.References.Sum(static reference => reference.Count);
@@ -58,10 +68,10 @@ internal sealed class FurionStaticCacheResidueProbe : IFurionPluginResidueProbe
             details.Add("scan truncated at its time budget");
         }
 
-        return new FurionPluginResidueLeak(
+        return FurionPluginResidueProbeOutcome.FromLeak(new FurionPluginResidueLeak(
             Source,
             "Process-wide static caches still reference the unloaded load context. Stop caching plugin types in static dictionaries, or clear those entries before unloading.",
             retainedCount,
-            string.Join("; ", details));
+            string.Join("; ", details)));
     }
 }

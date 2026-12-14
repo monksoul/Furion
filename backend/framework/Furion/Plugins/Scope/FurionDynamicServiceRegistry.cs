@@ -171,11 +171,6 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     private readonly TimeSpan _activationTimeout;
 
     /// <summary>
-    /// 已通过限时激活的服务类型到桥接容器的映射
-    /// </summary>
-    private readonly ConcurrentDictionary<Type, FurionDynamicBridge> _activationChecked = new();
-
-    /// <summary>
     /// 单个请求作用域释放限时
     /// </summary>
     private static readonly TimeSpan s_requestDisposeTimeout = TimeSpan.FromSeconds(2);

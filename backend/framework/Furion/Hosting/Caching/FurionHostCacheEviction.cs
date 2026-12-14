@@ -12,7 +12,7 @@ namespace Furion.Hosting.Caching;
 /// </summary>
 /// <remarks>
 /// 只原地改写并发字典与已同步字典，其余字典只读。
-/// 只扫描根作用域单例自身的字段，不递归展开对象图。
+/// 扫描根作用域单例的字段与有界对象图。
 /// </remarks>
 internal static class FurionHostCacheEviction
 {
@@ -27,9 +27,9 @@ internal static class FurionHostCacheEviction
     internal static readonly TimeSpan DefaultBudget = TimeSpan.FromMilliseconds(200);
 
     /// <summary>
-    /// 各类型的实例字段，按类型缓存
+    /// 各类型的实例字段，按弱键缓存
     /// </summary>
-    private static readonly ConcurrentDictionary<Type, FieldInfo[]> s_instanceFields = new();
+    private static readonly ConditionalWeakTable<Type, FieldInfo[]> s_instanceFields = new();
 
     /// <summary>
     /// 剔除宿主根容器实例缓存中归属指定装载上下文的条目
@@ -62,6 +62,99 @@ internal static class FurionHostCacheEviction
     }
 
     /// <summary>
+    /// 只读扫描根单例非字典字段的字段图
+    /// </summary>
+    /// <remarks>
+    /// 只报告，不改写宿主对象。
+    /// </remarks>
+    /// <param name="services">宿主根服务提供器</param>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <param name="budget">扫描时间预算</param>
+    /// <returns>持有源与扫描状态</returns>
+    /// <exception cref="ArgumentNullException">服务提供器或装载上下文为空时抛出</exception>
+    internal static HostCacheScanResult FindGraphReferences(
+        IServiceProvider services,
+        AssemblyLoadContext loadContext,
+        TimeSpan budget)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(loadContext);
+        var holders = new List<HostCacheReference>();
+        var inspected = 0;
+        var truncated = false;
+        var retained = 0;
+        var unverified = 0;
+        var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
+        var singletons = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        CollectRootSingletons(services, singletons);
+        foreach (var singleton in singletons)
+        {
+            if (inspected >= MaxSingletons || Stopwatch.GetTimestamp() >= deadline)
+            {
+                truncated = true;
+                break;
+            }
+
+            inspected++;
+            FieldInfo[] fields;
+            try
+            {
+                fields = s_instanceFields.GetValue(singleton.GetType(), static type => GatherInstanceFields(type));
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                continue;
+            }
+
+            foreach (var field in fields)
+            {
+                if (Stopwatch.GetTimestamp() >= deadline)
+                {
+                    truncated = true;
+                    break;
+                }
+
+                object? value;
+                try
+                {
+                    value = field.GetValue(singleton);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    continue;
+                }
+
+                if (value is null or IDictionary)
+                {
+                    continue;
+                }
+
+                if (ReferencesContextGraph(value, loadContext, 3, out var graphIncomplete))
+                {
+                    retained++;
+                    holders.Add(new HostCacheReference(
+                        $"{singleton.GetType().Name}.{field.Name}",
+                        1));
+                    continue;
+                }
+
+                if (graphIncomplete)
+                {
+                    unverified++;
+                    continue;
+                }
+            }
+
+            if (truncated)
+            {
+                break;
+            }
+        }
+
+        return new HostCacheScanResult(0, retained, holders, inspected, 0, truncated, unverified);
+    }
+
+    /// <summary>
     /// 扫描根作用域单例的字段并处理缓存条目
     /// </summary>
     /// <param name="services">宿主根服务提供器</param>
@@ -77,8 +170,10 @@ internal static class FurionHostCacheEviction
         var dictionaries = 0;
         var inspected = 0;
         var truncated = false;
+        var unverified = 0;
         var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
         var singletons = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        var seenDictionaries = new HashSet<IDictionary>(ReferenceEqualityComparer.Instance);
         CollectRootSingletons(services, singletons);
 
         foreach (var singleton in singletons)
@@ -90,10 +185,23 @@ internal static class FurionHostCacheEviction
             }
 
             inspected++;
+            if (singleton is IDictionary ownDictionary && seenDictionaries.Add(ownDictionary))
+            {
+                dictionaries++;
+                var outcome = InspectDictionary(ownDictionary, loadContext, mutate, deadline);
+                removed += outcome.Removed;
+                retained += outcome.Retained;
+                unverified += outcome.Unverified ? 1 : 0;
+                if (outcome.Retained > 0)
+                {
+                    holders.Add(new HostCacheReference(singleton.GetType().Name, outcome.Retained));
+                }
+            }
+
             FieldInfo[] fields;
             try
             {
-                fields = s_instanceFields.GetOrAdd(singleton.GetType(), GatherInstanceFields);
+                fields = s_instanceFields.GetValue(singleton.GetType(), static type => GatherInstanceFields(type));
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -117,10 +225,16 @@ internal static class FurionHostCacheEviction
                     continue;
                 }
 
+                if (!seenDictionaries.Add(dictionary))
+                {
+                    continue;
+                }
+
                 dictionaries++;
-                var outcome = InspectDictionary(dictionary, loadContext, mutate);
+                var outcome = InspectDictionary(dictionary, loadContext, mutate, deadline);
                 removed += outcome.Removed;
                 retained += outcome.Retained;
+                unverified += outcome.Unverified ? 1 : 0;
                 if (outcome.Retained > 0)
                 {
                     holders.Add(new HostCacheReference(field.Name, outcome.Retained));
@@ -128,7 +242,7 @@ internal static class FurionHostCacheEviction
             }
         }
 
-        return new HostCacheScanResult(removed, retained, holders, inspected, dictionaries, truncated);
+        return new HostCacheScanResult(removed, retained, holders, inspected, dictionaries, truncated, unverified);
     }
 
     /// <summary>
@@ -139,7 +253,7 @@ internal static class FurionHostCacheEviction
     /// </remarks>
     /// <param name="services">宿主根服务提供器</param>
     /// <param name="singletons">单例集合</param>
-    private static void CollectRootSingletons(IServiceProvider services, HashSet<object> singletons)
+    internal static void CollectRootSingletons(IServiceProvider services, HashSet<object> singletons)
     {
         foreach (var field in InstanceFields(services.GetType()))
         {
@@ -230,7 +344,7 @@ internal static class FurionHostCacheEviction
     {
         try
         {
-            return s_instanceFields.GetOrAdd(type, GatherInstanceFields);
+            return s_instanceFields.GetValue(type, static key => GatherInstanceFields(key));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -244,33 +358,51 @@ internal static class FurionHostCacheEviction
     /// <param name="dictionary">待检查字典</param>
     /// <param name="loadContext">插件装载上下文</param>
     /// <param name="mutate">是否原地剔除</param>
-    /// <returns>移除与保留的条目数</returns>
-    private static (int Removed, int Retained) InspectDictionary(IDictionary dictionary, AssemblyLoadContext loadContext, bool mutate)
+    /// <param name="deadline">本次扫描的绝对截止时间戳</param>
+    /// <returns>移除数、保留数与是否无法安全检查</returns>
+    private static (int Removed, int Retained, bool Unverified) InspectDictionary(IDictionary dictionary, AssemblyLoadContext loadContext, bool mutate, long deadline)
     {
         var ownedKeys = new List<object>();
+        var unverified = false;
         try
         {
             foreach (DictionaryEntry entry in dictionary)
             {
+                if (Stopwatch.GetTimestamp() >= deadline)
+                {
+                    unverified = true;
+                    break;
+                }
+
                 if (entry.Key is null)
                 {
                     continue;
                 }
 
-                if (KeyReferencesContext(entry.Key, loadContext) || ValueReferencesContext(entry.Value, loadContext))
+                if (KeyReferencesContext(entry.Key, loadContext))
                 {
                     ownedKeys.Add(entry.Key);
+                    continue;
+                }
+
+                if (ReferencesContextGraph(entry.Value, loadContext, 2, out var graphIncomplete))
+                {
+                    ownedKeys.Add(entry.Key);
+                }
+                else if (graphIncomplete)
+                {
+                    unverified = true;
                 }
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            return (0, 0);
+            return (0, 0, true);
         }
 
         if (!mutate || ownedKeys.Count == 0 || !IsSafeForConcurrentMutation(dictionary))
         {
-            return (0, ownedKeys.Count);
+            return (0, ownedKeys.Count, unverified);
         }
 
         var removed = 0;
@@ -286,25 +418,8 @@ internal static class FurionHostCacheEviction
             }
         }
 
-        return (removed, ownedKeys.Count - removed);
+        return (removed, ownedKeys.Count - removed, unverified);
     }
-
-    /// <summary>
-    /// 判断字典值是否直接引用装载上下文
-    /// </summary>
-    /// <remarks>
-    /// 值自身是类型、程序集或成员时才判定归属，不深入对象图。
-    /// </remarks>
-    /// <param name="value">字典值</param>
-    /// <param name="loadContext">插件装载上下文</param>
-    /// <returns>引用装载上下文时返回真</returns>
-    private static bool ValueReferencesContext(object? value, AssemblyLoadContext loadContext) => value switch
-    {
-        Type type => OwnedByContext(type, loadContext),
-        Assembly assembly => ReferenceEquals(AssemblyLoadContext.GetLoadContext(assembly), loadContext),
-        MemberInfo { DeclaringType: not null } member => OwnedByContext(member.DeclaringType, loadContext),
-        _ => false
-    };
 
     /// <summary>
     /// 宿主实例缓存一次扫描的结果
@@ -315,13 +430,15 @@ internal static class FurionHostCacheEviction
     /// <param name="InspectedObjects">已扫描的单例数</param>
     /// <param name="InspectedDictionaries">已扫描的字典数</param>
     /// <param name="Truncated">是否因上界提前结束</param>
+    /// <param name="Unverified">无法安全检查的字典或字段数量</param>
     internal readonly record struct HostCacheScanResult(
         int Removed,
         int Retained,
         IReadOnlyList<HostCacheReference> Holders,
         int InspectedObjects,
         int InspectedDictionaries,
-        bool Truncated);
+        bool Truncated,
+        int Unverified);
 
     /// <summary>
     /// 仍持有插件条目的一个宿主缓存字段

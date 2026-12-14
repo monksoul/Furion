@@ -299,6 +299,7 @@ internal static class TestHelpers
     /// </summary>
     /// <remarks>
     /// 只在卸载超时后调用，反射失败时跳过。
+    /// 只扫描非可回收装载上下文的程序集。
     /// </remarks>
     /// <param name="reference">装载上下文弱引用</param>
     /// <returns>按声明类型与字段名排序的引用描述</returns>
@@ -314,6 +315,11 @@ internal static class TestHelpers
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
             if (assembly.IsDynamic)
+            {
+                continue;
+            }
+
+            if (AssemblyLoadContext.GetLoadContext(assembly)?.IsCollectible is true)
             {
                 continue;
             }
@@ -570,15 +576,17 @@ internal static class TestHelpers
     /// <param name="version">版本，默认 1.0.0</param>
     /// <param name="entry">入口程序集名，空表示按插件标识推导</param>
     /// <param name="system">是否系统级插件，默认假</param>
+    /// <param name="home">根地址落点，默认空</param>
     /// <returns>插件清单</returns>
-    internal static FurionPluginManifest Manifest(string id, string[]? dependencies = null, string version = "1.0.0", string? entry = null, bool system = false) => new()
+    internal static FurionPluginManifest Manifest(string id, string[]? dependencies = null, string version = "1.0.0", string? entry = null, bool system = false, string? home = null) => new()
     {
         Id = id,
         Name = id + "-name",
         Version = version,
         Dependencies = [.. (dependencies ?? []).Select(FurionPluginDependency.Parse)],
         Entry = string.IsNullOrWhiteSpace(entry) ? id + ".dll" : entry,
-        IsSystem = system
+        IsSystem = system,
+        Home = home
     };
 
     /// <summary>

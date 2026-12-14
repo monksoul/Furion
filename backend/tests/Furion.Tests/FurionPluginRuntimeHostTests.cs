@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Modules.Activation;
 using Furion.Plugins.Loading;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
@@ -243,6 +244,36 @@ public sealed class FurionPluginRuntimeHostTests
         await host.ActivateAsync(record, cancellationToken);
 
         await Assert.That(File.Exists(Path.Combine(AssemblyDirectoryOf(host), "started.txt"))).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证根地址落点解析不出来时激活失败且不注册插件中间件
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Activate_UnresolvedHome_FailsWithoutAttachingMiddleware(CancellationToken cancellationToken)
+    {
+        using var graph = await TestHost.Build();
+        using var dir = PreparePluginDirectory();
+        var record = CreateRecord(dir.Path);
+        var unresolved = new FurionPluginRecord
+        {
+            PluginId = record.PluginId,
+            Manifest = TestHelpers.Manifest("test-plugin", home: "/nope"),
+            State = record.State,
+            InstallPath = record.InstallPath,
+            InstalledAtUtc = record.InstalledAtUtc,
+            Entry = record.Entry
+        };
+
+        var exception = (await Assert.That(() => graph.Host.ActivateAsync(unresolved, cancellationToken))
+            .ThrowsExactly<FurionPluginOperationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginActivationFailedCode);
+        await Assert.That(exception.Message).Contains("/nope");
+        var table = graph.Root.GetRequiredService<FurionPluginPipelineTable>();
+        await Assert.That(table.TryResolve(new PathString("/furion/test-plugin/ping"), out _)).IsFalse()
+            .Because("a plugin whose home does not resolve must fail before its middleware is attached");
     }
 
     /// <summary>

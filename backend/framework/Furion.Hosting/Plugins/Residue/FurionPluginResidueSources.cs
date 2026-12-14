@@ -77,6 +77,26 @@ public static class FurionPluginResidueSources
     public const string HostCaches = "host-caches";
 
     /// <summary>
+    /// 数组池按元素类型保留的缓冲数组
+    /// </summary>
+    public const string ArrayPools = "array-pools";
+
+    /// <summary>
+    /// JSON 序列化选项里缓存的插件类型元数据
+    /// </summary>
+    public const string Json = "json";
+
+    /// <summary>
+    /// 宿主内存缓存里以插件类型或插件实例为键或值的条目
+    /// </summary>
+    public const string MemoryCache = "memory-cache";
+
+    /// <summary>
+    /// 运行时诊断监听器表与活动源监听器列表
+    /// </summary>
+    public const string DiagnosticsListeners = "diagnostics-listeners";
+
+    /// <summary>
     /// 装载上下文之外的不可回收程序集副本
     /// </summary>
     /// <remarks>

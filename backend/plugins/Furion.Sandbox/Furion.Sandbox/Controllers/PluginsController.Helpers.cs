@@ -101,10 +101,11 @@ public sealed partial class PluginsController
     /// <returns>残留状态标识</returns>
     private static string ResidueStatusText(FurionPluginResidueStatus status) => status switch
     {
+        FurionPluginResidueStatus.Clean => "clean",
         FurionPluginResidueStatus.RestartPending => "restart-pending",
         FurionPluginResidueStatus.LeakSuspected => "leak-suspected",
         FurionPluginResidueStatus.NoLoadContext => "no-load-context",
-        _ => "clean"
+        _ => "unknown"
     };
 
     /// <summary>

@@ -34,6 +34,11 @@ internal sealed class FurionPluginGateCoordinator
     private readonly AsyncLocal<bool> _gateHeld = new();
 
     /// <summary>
+    /// 当前异步流程的变更锁所有权
+    /// </summary>
+    private readonly AsyncLocal<GateOwnership?> _gateOwner = new();
+
+    /// <summary>
     /// 暂停屏障，非空时新操作排队等待
     /// </summary>
     private TaskCompletionSource? _pauseBarrier;
@@ -98,6 +103,7 @@ internal sealed class FurionPluginGateCoordinator
         }
 
         var barrier = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ownership = _gateOwner.Value ?? new GateOwnership();
         lock (_pauseSync)
         {
             if (_pauseBarrier is not null)
@@ -108,15 +114,18 @@ internal sealed class FurionPluginGateCoordinator
             _pauseBarrier = barrier;
         }
 
+        ownership.OwnsGate = false;
+        _gateOwner.Value = ownership;
         _gate.Release();
-        return ValueTask.FromResult<IAsyncDisposable>(new PauseScope(this, barrier));
+        return ValueTask.FromResult<IAsyncDisposable>(new PauseScope(this, barrier, ownership));
     }
 
     /// <summary>
     /// 重新取得变更锁并放开暂停屏障
     /// </summary>
     /// <param name="barrier">本次暂停的屏障</param>
-    private async Task ResumeAsync(TaskCompletionSource barrier)
+    /// <param name="ownership">本次暂停对应的锁所有权记录</param>
+    private async Task ResumeAsync(TaskCompletionSource barrier, GateOwnership ownership)
     {
         try
         {
@@ -124,6 +133,8 @@ internal sealed class FurionPluginGateCoordinator
             {
                 throw FurionPluginOperationException.ChangeGateBusy(_changeGateWaitTimeout);
             }
+
+            ownership.OwnsGate = true;
         }
         finally
         {
@@ -144,7 +155,11 @@ internal sealed class FurionPluginGateCoordinator
     /// </summary>
     /// <param name="owner">门控</param>
     /// <param name="barrier">本次暂停的屏障</param>
-    private sealed class PauseScope(FurionPluginGateCoordinator owner, TaskCompletionSource barrier) : IAsyncDisposable
+    /// <param name="ownership">本次暂停对应的锁所有权记录</param>
+    private sealed class PauseScope(
+        FurionPluginGateCoordinator owner,
+        TaskCompletionSource barrier,
+        GateOwnership ownership) : IAsyncDisposable
     {
         /// <summary>
         /// 是否已释放
@@ -159,8 +174,19 @@ internal sealed class FurionPluginGateCoordinator
                 return;
             }
 
-            await owner.ResumeAsync(barrier).ConfigureAwait(false);
+            await owner.ResumeAsync(barrier, ownership).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// 一次变更锁获取的所有权记录
+    /// </summary>
+    private sealed class GateOwnership
+    {
+        /// <summary>
+        /// 当前是否仍持有变更信号量许可，初始为真
+        /// </summary>
+        public bool OwnsGate { get; set; } = true;
     }
 
     /// <summary>
@@ -221,7 +247,10 @@ internal sealed class FurionPluginGateCoordinator
         }
 
         var previousHeld = _gateHeld.Value;
+        var previousOwner = _gateOwner.Value;
+        var ownership = new GateOwnership();
         _gateHeld.Value = true;
+        _gateOwner.Value = ownership;
         try
         {
             return await operation().ConfigureAwait(false);
@@ -229,7 +258,8 @@ internal sealed class FurionPluginGateCoordinator
         finally
         {
             _gateHeld.Value = previousHeld;
-            if (_gate.CurrentCount == 0)
+            _gateOwner.Value = previousOwner;
+            if (ownership.OwnsGate)
             {
                 _gate.Release();
             }

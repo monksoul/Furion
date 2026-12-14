@@ -4,8 +4,10 @@ const Furion.Plugins.Packaging.FurionAuthorTrustEntry.AdminSource = "admin" -> s
 const Furion.Plugins.Packaging.FurionAuthorTrustEntry.ConfigSource = "config" -> string!
 const Furion.Plugins.Packaging.IFurionPackageSignature.AlgorithmName = "RSA-SHA256" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.ApiDescriptions = "api-descriptions" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.ArrayPools = "array-pools" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.ApplicationParts = "application-parts" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.Authentication = "authentication" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.DiagnosticsListeners = "diagnostics-listeners" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.DiscoverySources = "discovery-sources" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.DynamicServices = "dynamic-services" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.Endpoints = "endpoints" -> string!
@@ -13,6 +15,8 @@ const Furion.Plugins.Residue.FurionPluginResidueSources.EventSubscriptions = "ev
 const Furion.Plugins.Residue.FurionPluginResidueSources.HealthChecks = "health-checks" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.HostCaches = "host-caches" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.InFlightRequests = "in-flight-requests" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.Json = "json" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.MemoryCache = "memory-cache" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.NonCollectibleLoads = "non-collectible-loads" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.Runtime = "runtime" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.StaticCaches = "static-caches" -> string!
@@ -220,6 +224,13 @@ Furion.Plugins.Residue.FurionPluginResidueProbeResult
 Furion.Plugins.Residue.FurionPluginResidueProbeResult.FurionPluginResidueProbeResult(string! source, Furion.Plugins.Residue.FurionPluginResidueProbeStatus status) -> void
 Furion.Plugins.Residue.FurionPluginResidueProbeResult.Source.get -> string!
 Furion.Plugins.Residue.FurionPluginResidueProbeResult.Status.get -> Furion.Plugins.Residue.FurionPluginResidueProbeStatus
+Furion.Plugins.Residue.FurionPluginResidueProbeOutcome
+static Furion.Plugins.Residue.FurionPluginResidueProbeOutcome.Clean.get -> Furion.Plugins.Residue.FurionPluginResidueProbeOutcome!
+Furion.Plugins.Residue.FurionPluginResidueProbeOutcome.Detail.get -> string?
+Furion.Plugins.Residue.FurionPluginResidueProbeOutcome.Leak.get -> Furion.Plugins.Residue.FurionPluginResidueLeak?
+Furion.Plugins.Residue.FurionPluginResidueProbeOutcome.Status.get -> Furion.Plugins.Residue.FurionPluginResidueProbeStatus
+static Furion.Plugins.Residue.FurionPluginResidueProbeOutcome.FromLeak(Furion.Plugins.Residue.FurionPluginResidueLeak! leak) -> Furion.Plugins.Residue.FurionPluginResidueProbeOutcome!
+static Furion.Plugins.Residue.FurionPluginResidueProbeOutcome.Incomplete(string! detail) -> Furion.Plugins.Residue.FurionPluginResidueProbeOutcome!
 Furion.Plugins.Residue.FurionPluginResidueProbeStatus
 Furion.Plugins.Residue.FurionPluginResidueProbeStatus.Clean = 1 -> Furion.Plugins.Residue.FurionPluginResidueProbeStatus
 Furion.Plugins.Residue.FurionPluginResidueProbeStatus.Failed = 3 -> Furion.Plugins.Residue.FurionPluginResidueProbeStatus
@@ -241,6 +252,8 @@ Furion.Plugins.Residue.FurionPluginResidueReport.SuspectedCauses.get -> System.C
 Furion.Plugins.Residue.FurionPluginResidueSources
 Furion.Plugins.Residue.IFurionPluginResidueProbe
 Furion.Plugins.Residue.IFurionPluginResidueProbe.Inspect(string! pluginId, System.WeakReference<System.Runtime.Loader.AssemblyLoadContext!>? unloadedContext) -> Furion.Plugins.Residue.FurionPluginResidueLeak?
+Furion.Plugins.Residue.IFurionPluginResidueProbeWithOutcome
+Furion.Plugins.Residue.IFurionPluginResidueProbeWithOutcome.InspectOutcome(string! pluginId, System.WeakReference<System.Runtime.Loader.AssemblyLoadContext!>? unloadedContext) -> Furion.Plugins.Residue.FurionPluginResidueProbeOutcome!
 Furion.Plugins.Residue.IFurionPluginResidueProbe.Source.get -> string!
 Furion.Plugins.Runtime.FurionCacheEvictionContext
 Furion.Plugins.Runtime.FurionCacheEvictionContext.Failures.get -> System.Collections.Generic.IReadOnlyList<string!>!

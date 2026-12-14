@@ -128,27 +128,36 @@ internal sealed class FurionPluginReclaimer
                 var finalProbe = probedFirst && !probedLast && remaining <= s_probeCollectionTimeout;
                 if (!probedFirst || finalProbe)
                 {
-                    var foldedBefore = FurionPluginUnloadCollection.ProbeFoldedSinceLastRealProbe;
                     Interlocked.Increment(ref _probeCollections);
-                    var collected = finalProbe
-                        ? await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false)
-                        : await FurionPluginUnloadCollection.CollectForProbeAsync(ProbeWait(deadline), cancellationToken: cancellationToken).ConfigureAwait(false);
-                    var throttled = FurionPluginUnloadCollection.ProbeFoldedSinceLastRealProbe > foldedBefore;
-                    if (throttled)
+                    var folded = false;
+                    bool collected;
+                    if (finalProbe)
                     {
                         collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
-                        _logger.LogDebug("A reclamation probe of plugin {PluginId} was folded inside the global throttle window and re-ran an unthrottled collection to avoid a stale conclusion.", pluginId);
                     }
-                    else if (!probedFirst)
+                    else
+                    {
+                        var outcome = await FurionPluginUnloadCollection.CollectForReclaimProbeAsync(ProbeWait(deadline), cancellationToken).ConfigureAwait(false);
+                        collected = outcome.Succeeded;
+                        folded = outcome.Throttled;
+                    }
+
+                    if (folded)
+                    {
+                        collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
+                        _logger.LogDebug("The first reclamation probe of plugin {PluginId} reused the throttle window; one unthrottled collection confirms whether the context can already be released.", pluginId);
+                    }
+
+                    if (!probedFirst)
                     {
                         probedFirst = true;
                     }
-                    else
+                    else if (!folded)
                     {
                         probedLast = true;
                     }
 
-                    if (!collected)
+                    if (!folded && !collected)
                     {
                         _logger.LogDebug("A reclamation probe of plugin {PluginId} did not finish within its wait limit; polling continues.", pluginId);
                     }

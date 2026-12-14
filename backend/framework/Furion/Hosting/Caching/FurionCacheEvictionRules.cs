@@ -23,7 +23,7 @@ internal static class FurionCacheEvictionRules
     /// <remarks>
     /// 只供观测与排障，不参与判定。
     /// </remarks>
-    public const int RuleSetVersion = 12;
+    public const int RuleSetVersion = 14;
 
     /// <summary>
     /// 规则判为可执行的原因
@@ -106,6 +106,16 @@ internal static class FurionCacheEvictionRules
     public const string HostCaches = "host-caches";
 
     /// <summary>
+    /// 宿主内存缓存驱逐规则名
+    /// </summary>
+    public const string MemoryCache = "memory-cache";
+
+    /// <summary>
+    /// 数组池缓存驱逐规则名
+    /// </summary>
+    public const string ArrayPools = "array-pools";
+
+    /// <summary>
     /// 接口描述缓存驱逐规则名
     /// </summary>
     public const string ApiExplorer = "api-explorer";
@@ -135,7 +145,9 @@ internal static class FurionCacheEvictionRules
         new(Metrics, typeof(FurionMetricsCacheAnchor), [FurionCacheAnchorTargets.Metrics], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(Mvc, typeof(FurionMvcCacheAnchor), [FurionCacheAnchorTargets.ParameterBindingMethodCache, FurionCacheAnchorTargets.CachedExpressionCompiler, FurionCacheAnchorTargets.ClientValidatorCache, FurionCacheAnchorTargets.ValidatorCache, FurionCacheAnchorTargets.TypeActivatorCache, FurionCacheAnchorTargets.TypeDescriptor, FurionCacheAnchorTargets.PropertyHelper], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(ApiExplorer, typeof(FurionApiExplorerCacheAnchor), [FurionCacheAnchorTargets.ApiDescriptionGroupCollectionProvider], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
-        new(HostCaches, typeof(FurionHostCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion)
+        new(HostCaches, typeof(FurionHostCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
+        new(MemoryCache, typeof(FurionMemoryCacheAnchor), [FurionCacheAnchorTargets.MemoryCache], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
+        new(ArrayPools, typeof(FurionArrayPoolCacheAnchor), [FurionCacheAnchorTargets.ArrayPool], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion)
     ];
 
     /// <summary>

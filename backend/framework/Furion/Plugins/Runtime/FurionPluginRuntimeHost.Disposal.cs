@@ -50,6 +50,36 @@ internal sealed partial class FurionPluginRuntimeHost
         {
             logger.LogWarning(exception, "Disposing the entry of plugin {PluginId} after a failed activation did not complete; the release continues.", pluginId);
         }
+
+        DisposeModuleLoggerFactory(runtime, pluginId, logger);
+    }
+
+    /// <summary>
+    /// 释放模块装配期间使用的插件本地日志工厂
+    /// </summary>
+    /// <remarks>
+    /// 模块与入口释放后调用，失败只记日志。
+    /// </remarks>
+    /// <param name="runtime">插件运行时</param>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="logger">日志记录器</param>
+    private static void DisposeModuleLoggerFactory(FurionPluginRuntime runtime, string pluginId, ILogger logger)
+    {
+        if (runtime.ModuleLoggerFactory is not IDisposable factory)
+        {
+            return;
+        }
+
+        try
+        {
+            factory.Dispose();
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception,
+                "Disposing the plugin-local logger factory of plugin {PluginId} after release did not complete.",
+                pluginId);
+        }
     }
 
     /// <summary>

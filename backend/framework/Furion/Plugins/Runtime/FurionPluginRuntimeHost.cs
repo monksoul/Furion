@@ -299,6 +299,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
     /// <param name="environment">插件环境</param>
     /// <param name="assembly">插件入口程序集</param>
     /// <param name="buffer">按插件隔离的服务集合缓冲</param>
+    /// <param name="moduleLoggerFactory">插件本地日志工厂</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>模块实例与描述符，按装配顺序排列</returns>
@@ -306,7 +307,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
     /// <exception cref="FurionPluginOperationException">模块超时或启动预算耗尽时抛出</exception>
     private async Task<List<(IFurionModule Module, FurionModuleDescriptor Descriptor)>> AssembleModuleBuildersAsync(
         string pluginId, IFurionPluginEnvironment environment, Assembly assembly, ServiceCollection buffer,
-        ILogger logger, CancellationToken cancellationToken)
+        ILoggerFactory moduleLoggerFactory, ILogger logger, CancellationToken cancellationToken)
     {
         var descriptors = FurionModuleDiscovery.DiscoverInPlugin(assembly, pluginId);
         RejectExternalModuleOrdering(pluginId, descriptors);
@@ -353,7 +354,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                     new FurionLoggingBuilder(buffer),
                     rootConfiguration,
                     pluginOptions,
-                    _loggerFactory)
+                    moduleLoggerFactory)
                 { PluginDocumentation = new FurionPluginDocumentationAdapter(pluginId, this) };
                 currentStage = nameof(IFurionModule.ConfigureBuilder);
                 await FurionPluginWatchdog.RunLifecycleAsync(
@@ -651,11 +652,6 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                 }
             }, logger, pluginId, "cancel in-flight requests");
 
-            if (reason == FurionDiscoveryRetireReason.Uninstalled)
-            {
-                SafelyRetire(() => requestTracker.Forget(pluginId), logger, pluginId,
-                    "forget request retirement marker");
-            }
         }
 
         var stopTimedOut = false;
@@ -852,6 +848,14 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                 {
                     runtime.LoadContext.Unload();
                 }
+            }
+
+            if (reason == FurionDiscoveryRetireReason.Uninstalled
+                && (runtime is null || (released && !cacheEvictionIncomplete))
+                && _services.GetService<FurionPluginRequestTracker>() is { } retiredTracker)
+            {
+                SafelyRetire(() => retiredTracker.Forget(pluginId), logger, pluginId,
+                    "forget request retirement marker after unload");
             }
         }
     }

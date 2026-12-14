@@ -50,6 +50,32 @@ public sealed class FurionPluginResidueDiagnoserTests
     }
 
     /// <summary>
+    /// 验证返回未知结局的探针报告
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Diagnose_IncompleteOutcomeProbe_ReportsUnknownWithoutThrowing(CancellationToken cancellationToken)
+    {
+        var diagnoser = BuildDiagnoser([new IncompleteOutcomeProbe()], TimeSpan.FromSeconds(1), out _);
+        var context = new AssemblyLoadContext("incomplete-outcome-probe", isCollectible: true);
+        var weak = new WeakReference<AssemblyLoadContext>(context);
+        try
+        {
+            var report = await diagnoser.DiagnoseHotUnloadAsync("plugin.incomplete-outcome", weak, cancellationToken: cancellationToken);
+
+            await Assert.That(report.Probes.Single().Source).IsEqualTo(IncompleteOutcomeProbe.SourceName);
+            await Assert.That(report.Probes.Single().Status).IsEqualTo(FurionPluginResidueProbeStatus.Unknown);
+            await Assert.That(report.Leaks).IsEmpty();
+            await Assert.That(report.SuspectedCauses.Any(cause => cause.Contains(IncompleteOutcomeProbe.SourceName, StringComparison.Ordinal))).IsTrue();
+            await Assert.That(report.SuspectedCauses.Any(cause => cause.Contains("did not complete", StringComparison.Ordinal))).IsTrue();
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+
+    /// <summary>
     /// 验证撤销待重启条目时同步清除陈旧残留报告
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -617,6 +643,27 @@ public sealed class FurionPluginResidueDiagnoserTests
             gate.Wait(TimeSpan.FromSeconds(30));
             return null;
         }
+    }
+
+    /// <summary>
+    /// 返回未知结局的探针假件
+    /// </summary>
+    private sealed class IncompleteOutcomeProbe : IFurionPluginResidueProbe, IFurionPluginResidueProbeWithOutcome
+    {
+        /// <summary>
+        /// 探针来源名
+        /// </summary>
+        public const string SourceName = "incomplete-outcome";
+
+        /// <inheritdoc />
+        public string Source => SourceName;
+
+        /// <inheritdoc />
+        public FurionPluginResidueLeak? Inspect(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext) => null;
+
+        /// <inheritdoc />
+        public FurionPluginResidueProbeOutcome InspectOutcome(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext) =>
+            FurionPluginResidueProbeOutcome.Incomplete("runtime layout unavailable");
     }
 
     /// <summary>

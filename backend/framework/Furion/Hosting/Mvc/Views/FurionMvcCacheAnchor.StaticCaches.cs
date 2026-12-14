@@ -33,7 +33,12 @@ internal sealed partial class FurionMvcCacheAnchor
     {
         ArgumentNullException.ThrowIfNull(context);
         var loadContext = context.LoadContext;
-        var fields = GetStaticTypeKeyedDictionaryFields(logger);
+        var fields = GetStaticTypeKeyedDictionaryFields(logger, out var discoveryTruncated);
+        if (discoveryTruncated)
+        {
+            context.ReportFailure("static cache discovery reached its time budget; some framework assemblies were not inspected");
+        }
+
         var removed = 0;
         var deadline = Stopwatch.GetTimestamp() + s_staticEvictionBudgetTicks;
         foreach (var field in fields)
@@ -133,7 +138,7 @@ internal sealed partial class FurionMvcCacheAnchor
     /// <summary>
     /// 发现候选静态字典的时间上限
     /// </summary>
-    private static readonly long s_staticDiscoveryBudgetTicks = Stopwatch.Frequency / 2;
+    private static readonly long s_staticDiscoveryBudgetTicks = Stopwatch.Frequency * 3 / 4;
 
     /// <summary>
     /// 剔除候选静态字典的时间上限
@@ -147,11 +152,14 @@ internal sealed partial class FurionMvcCacheAnchor
     /// 只扫描不可回收的框架与大脑程序集。
     /// </remarks>
     /// <param name="logger">日志记录器，空时静默</param>
+    /// <param name="truncated">发现阶段是否超时截断</param>
+    /// <param name="deadline">绝对截止时间戳，默认空时使用默认预算</param>
     /// <returns>静态类型字典字段清单</returns>
-    internal static FieldInfo[] GetStaticTypeKeyedDictionaryFields(ILogger? logger)
+    internal static FieldInfo[] GetStaticTypeKeyedDictionaryFields(ILogger? logger, out bool truncated, long? deadline = null)
     {
         var assemblies = AppDomain.CurrentDomain.GetAssemblies();
         var signature = GetFrameworkAssemblySignature(assemblies);
+        truncated = false;
         var cached = Volatile.Read(ref s_staticTypeKeyedDictionaryFields);
         if (cached is not null && string.Equals(Volatile.Read(ref s_staticFieldCacheSignature), signature, StringComparison.Ordinal))
         {
@@ -167,15 +175,15 @@ internal sealed partial class FurionMvcCacheAnchor
             }
 
             var fields = new List<FieldInfo>();
-            var truncated = false;
-            var deadline = Stopwatch.GetTimestamp() + s_staticDiscoveryBudgetTicks;
-        outer: foreach (var assembly in assemblies)
+            var discoveryTruncated = false;
+            var effectiveDeadline = deadline ?? Stopwatch.GetTimestamp() + s_staticDiscoveryBudgetTicks;
+            var scanOrder = assemblies
+                .Where(static assembly => !assembly.IsCollectible && !assembly.IsDynamic && IsCacheHostAssembly(assembly))
+                .OrderBy(static assembly => assembly.GetName().Name!.StartsWith("Furion", StringComparison.Ordinal) ? 0 : 1)
+                .ThenBy(static assembly => assembly.GetName().Name, StringComparer.Ordinal)
+                .ToArray();
+            foreach (var assembly in scanOrder)
             {
-                if (assembly.IsCollectible || assembly.IsDynamic || !IsCacheHostAssembly(assembly))
-                {
-                    continue;
-                }
-
                 Type[] types;
                 try
                 {
@@ -192,26 +200,37 @@ internal sealed partial class FurionMvcCacheAnchor
 
                 foreach (var type in types)
                 {
-                    if (Stopwatch.GetTimestamp() >= deadline)
+                    if (Stopwatch.GetTimestamp() >= effectiveDeadline)
                     {
-                        truncated = true;
-                        break outer;
+                        discoveryTruncated = true;
+                        break;
                     }
 
                     fields.AddRange(EnumerateStaticTypeKeyedDictionaries(type));
                 }
+
+                if (discoveryTruncated)
+                {
+                    break;
+                }
             }
 
-            s_staticTypeKeyedDictionaryFields = [.. fields
+            var discovered = fields
                 .GroupBy(static field => (field.DeclaringType?.Assembly.GetName().Name ?? string.Empty) + "!" + (field.DeclaringType?.FullName ?? string.Empty) + "." + field.Name, StringComparer.Ordinal)
-                .Select(static group => group.First())];
-            s_staticFieldCacheSignature = signature;
-            if (truncated)
+                .Select(static group => group.First())
+                .ToArray();
+            truncated = discoveryTruncated;
+            if (!discoveryTruncated)
             {
-                logger?.LogDebug("Static type cache discovery reached its time budget; later assemblies are left to the pending-restart safety net.");
+                s_staticTypeKeyedDictionaryFields = discovered;
+                s_staticFieldCacheSignature = signature;
+            }
+            else
+            {
+                logger?.LogDebug("Static type cache discovery reached its time budget; the partial list is returned once and not cached so a later inspection can retry.");
             }
 
-            return s_staticTypeKeyedDictionaryFields;
+            return discovered;
         }
     }
 
@@ -443,11 +462,11 @@ internal sealed partial class FurionMvcCacheAnchor
     internal static StaticCacheScanResult FindContextReferences(AssemblyLoadContext loadContext, TimeSpan budget)
     {
         ArgumentNullException.ThrowIfNull(loadContext);
+        var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
         var references = new List<StaticCacheReference>();
         var unverified = 0;
-        var truncated = false;
-        var fields = GetStaticTypeKeyedDictionaryFields(null);
-        var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
+        var fields = GetStaticTypeKeyedDictionaryFields(null, out var discoveryTruncated, deadline);
+        var truncated = discoveryTruncated;
         foreach (var field in fields)
         {
             if (Stopwatch.GetTimestamp() >= deadline)
@@ -500,6 +519,11 @@ internal sealed partial class FurionMvcCacheAnchor
             {
                 unverified++;
             }
+        }
+
+        if (!truncated)
+        {
+            truncated = FindExpressionCacheReferences(loadContext, deadline, references);
         }
 
         return new StaticCacheScanResult(references, unverified, truncated);

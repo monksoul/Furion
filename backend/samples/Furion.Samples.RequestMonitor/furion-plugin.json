@@ -1,0 +1,9 @@
+{
+  "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
+  "id": "sample-request-monitor",
+  "name": "Request Monitor Sample",
+  "version": "1.0.0",
+  "description": "旁路观测全部 HTTP 请求的样板插件。",
+  "home": "/Monitor",
+  "entry": "Furion.Samples.RequestMonitor.dll"
+}
