@@ -68,10 +68,12 @@ describe('登录页认证方式', () => {
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
-    expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
+    expect(await screen.findByText('使用 Acme SSO 账号登录。')).toBeInTheDocument();
     expect(requested.some((url) => url.endsWith('/frontend'))).toBe(false);
     expect(screen.queryByRole('combobox', { name: zhCN.auth.providerLabel })).toBeNull();
     expect(screen.queryByText(zhCN.auth.sessionExpiredTitle)).toBeNull();
+    expect(screen.getByText(zhCN.auth.rememberMeHint)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: zhCN.auth.rememberMe })).toBeInTheDocument();
 
     await fillCredentials();
     await submit();
@@ -123,7 +125,7 @@ describe('登录页认证方式', () => {
       resolveProviders?.(jsonResponse([PROVIDER]));
     });
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(zhCN.auth.title);
-    expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
+    expect(await screen.findByText('使用 Acme SSO 账号登录。')).toBeInTheDocument();
   });
 
   it('键盘聚焦登录按钮后回车即可提交', async () => {
@@ -133,7 +135,7 @@ describe('登录页认证方式', () => {
       { path: '/auth/me', body: CURRENT_USER },
     ]);
     renderWithIntl(<LoginView locale="zh-CN" />);
-    await screen.findByText('登录方式：Acme SSO');
+    await screen.findByText('使用 Acme SSO 账号登录。');
     await fillCredentials();
 
     screen.getByRole('button', { name: zhCN.auth.signIn }).focus();
@@ -161,7 +163,7 @@ describe('登录页认证方式', () => {
     const requested = stubApi([{ path: '/auth/providers', body: [provider] }]);
     renderWithIntl(<LoginView locale="zh-CN" />);
 
-    expect(await screen.findByText('登录方式：Acme SSO')).toBeInTheDocument();
+    expect(await screen.findByText('使用 Acme SSO 账号登录。')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^用户名/)).toBeNull();
     expect(screen.queryByLabelText(/^口令/)).toBeNull();
     expect(screen.getByText('将离开控制台并前往 Acme SSO 登录，完成后会回到控制台。')).toBeInTheDocument();
@@ -249,7 +251,7 @@ describe('登录页失败分支', () => {
         { path: '/auth/acme-sso/login', status: scenario.status, body: { code: scenario.code, detail: 'rejected' } },
       ]);
       renderWithIntl(<LoginView locale="zh-CN" />);
-      await screen.findByText('登录方式：Acme SSO');
+      await screen.findByText('使用 Acme SSO 账号登录。');
       await fillCredentials();
       await submit();
 
@@ -268,7 +270,7 @@ describe('登录页失败分支', () => {
       }),
     );
     renderWithIntl(<LoginView locale="zh-CN" />);
-    await screen.findByText('登录方式：Acme SSO');
+    await screen.findByText('使用 Acme SSO 账号登录。');
     await fillCredentials();
     await submit();
 

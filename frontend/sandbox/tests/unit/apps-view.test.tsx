@@ -55,6 +55,7 @@ describe('应用工作区', () => {
     expect(frame.tagName.toLowerCase()).toBe('iframe');
     expect(frame).toHaveAttribute('src', '/furion/demo/');
     expect(screen.queryByRole('heading', { name: 'Demo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: zhCN.apps.clearSelection })).toBeNull();
   });
 
   it('未选择应用时展示应用总览，不渲染 iframe', async () => {
@@ -65,6 +66,8 @@ describe('应用工作区', () => {
     expect(screen.getByText(zhCN.apps.entriesTitle)).toBeInTheDocument();
     expect(screen.getByText('Demo')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.actions.viewDetail })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.apps.installTitle })).toBeInTheDocument();
     expect(screen.queryByTitle('Demo')).toBeNull();
   });
 

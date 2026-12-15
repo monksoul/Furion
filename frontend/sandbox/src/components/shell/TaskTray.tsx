@@ -44,19 +44,20 @@ export function TaskTray({ locale }: TaskTrayProps) {
   const activeCount = activeTaskCount(tasks);
   const finishedCount = tasks.filter((task) => !isOpenStatus(task.status)).length;
   const hasUncancellableActive = tasks.some((task) => isActiveStatus(task.status) && !isCancelable(task));
+  const orderedTasks = [...tasks].sort(
+    (left, right) => Number(isOpenStatus(right.status)) - Number(isOpenStatus(left.status)),
+  );
+  const subtitle =
+    tasks.length === 0
+      ? t('subtitle')
+      : activeCount > 0
+        ? t('traySummary', { total: tasks.length, active: activeCount })
+        : t('traySummaryDone', { total: tasks.length });
 
   return (
     <Drawer isOpen={open} onOpenChange={setOpen} label={t('title')}>
       <Layout
-        header={
-          <DrawerHeader
-            title={t('title')}
-            subtitle={
-              tasks.length === 0 ? t('subtitle') : t('traySummary', { total: tasks.length, active: activeCount })
-            }
-            onOpenChange={setOpen}
-          />
-        }
+        header={<DrawerHeader title={t('title')} subtitle={subtitle} onOpenChange={setOpen} />}
         content={
           <LayoutContent>
             {tasks.length === 0 ? (
@@ -68,7 +69,7 @@ export function TaskTray({ locale }: TaskTrayProps) {
               />
             ) : (
               <VStack gap={3}>
-                {tasks.map((task) => (
+                {orderedTasks.map((task) => (
                   <TaskCard
                     key={task.id}
                     task={isCancelable(task) === task.canCancel ? task : { ...task, canCancel: isCancelable(task) }}
@@ -83,16 +84,12 @@ export function TaskTray({ locale }: TaskTrayProps) {
         footer={
           tasks.length === 0 ? undefined : (
             <LayoutFooter>
-              <HStack width="100%" justify="between" vAlign="center" wrap="wrap" gap={2}>
+              <HStack width="100%" justify="end" vAlign="center" wrap="wrap" gap={2}>
                 {hasUncancellableActive ? (
                   <Text type="supporting" color="secondary">
                     {t('cancelHint')}
                   </Text>
-                ) : (
-                  <Text type="supporting" color="secondary">
-                    {t('subtitle')}
-                  </Text>
-                )}
+                ) : null}
                 <Button
                   label={t('clearFinished')}
                   variant="ghost"

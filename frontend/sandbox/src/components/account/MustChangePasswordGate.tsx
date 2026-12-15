@@ -30,6 +30,7 @@ export interface MustChangePasswordGateProps {
 export function MustChangePasswordGate({ locale }: MustChangePasswordGateProps) {
   const t = useTranslations('auth');
   const accountT = useTranslations('account');
+  const commandBarT = useTranslations('commandBar');
   const base = useAdminBase(locale);
 
   const leave = (): void => {
@@ -48,8 +49,8 @@ export function MustChangePasswordGate({ locale }: MustChangePasswordGateProps) 
                   <Text type="supporting">{t('manageBlockedDescription')}</Text>
                 </VStack>
                 <IconButton
-                  label={t('commandBar.language')}
-                  tooltip={t('commandBar.language')}
+                  label={commandBarT('language')}
+                  tooltip={commandBarT('language')}
                   variant="ghost"
                   size="sm"
                   icon={<Icon icon={Languages} size="sm" />}

@@ -10,6 +10,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
+import { Card } from '@astryxdesign/core/Card';
 import { Section } from '@astryxdesign/core/Section';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
@@ -36,7 +37,7 @@ export interface MetricsViewProps {
 function MetricRow({ label, value, locale }: { label: string; value: number; locale: string }) {
   return (
     <MetadataListItem label={label}>
-      <Text type="body" hasTabularNumbers>
+      <Text type="body" weight="medium" hasTabularNumbers>
         {formatNumber(value, locale)}
       </Text>
     </MetadataListItem>
@@ -46,15 +47,17 @@ function MetricRow({ label, value, locale }: { label: string; value: number; loc
 /** 指标子块 */
 function MetricGroup({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <VStack gap={3}>
-      <VStack gap={0.5}>
-        <Heading level={3}>{title}</Heading>
-        <Text type="supporting" color="secondary">
-          {description}
-        </Text>
+    <Card padding={4}>
+      <VStack gap={3}>
+        <VStack gap={0.5}>
+          <Heading level={3}>{title}</Heading>
+          <Text type="supporting" color="secondary">
+            {description}
+          </Text>
+        </VStack>
+        {children}
       </VStack>
-      {children}
-    </VStack>
+    </Card>
   );
 }
 
@@ -68,11 +71,13 @@ export function MetricsView({ locale }: MetricsViewProps) {
   return (
     <Section variant="transparent" padding={4}>
       <VStack gap={3} width="100%">
-        <Text type="supporting" color="secondary">
-          {t('metricsSnapshotHint')}
-        </Text>
         <ObserveToolbar
           label={t('metricsView')}
+          startContent={
+            <Text type="supporting" color="secondary">
+              {t('metricsSnapshotHint')}
+            </Text>
+          }
           refreshLabel={common('refresh')}
           isRefreshing={metrics.isValidating}
           onRefresh={() => void metrics.mutate()}

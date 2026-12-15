@@ -237,6 +237,8 @@ describe('插件审计视图', () => {
 
     expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
     expect(screen.getAllByText(zhCN.plugins.audits.title)).toHaveLength(1);
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(zhCN.plugins.searchPlaceholder)).not.toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.views.list)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.trustedAuthors)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.attention.title)).toBeInTheDocument();

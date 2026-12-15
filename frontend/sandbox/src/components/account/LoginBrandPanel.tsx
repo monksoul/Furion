@@ -27,12 +27,11 @@ export function LoginBrandPanel() {
             <Text type="supporting">{t('app.tagline')}</Text>
           </VStack>
         </HStack>
-        <VStack gap={2} maxWidth={460}>
+        <VStack gap={2} maxWidth={370}>
           <Text type="supporting">{t('auth.panelQuoteLabel')}</Text>
-          <VStack gap={0}>
-            <Text type="display-3">{t('auth.panelQuoteLine1')}</Text>
-            <Text type="display-3">{t('auth.panelQuoteLine2')}</Text>
-          </VStack>
+          <Text type="display-3" textWrap="pretty">
+            {t('auth.panelQuote')}
+          </Text>
           <Text type="body" color="secondary">
             {t('auth.panelSummary')}
           </Text>

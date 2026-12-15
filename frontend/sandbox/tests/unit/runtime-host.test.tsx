@@ -163,6 +163,12 @@ describe('宿主视图', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText(zhCN.runtime.restartDescription)).toBeInTheDocument();
 
+    expect(screen.getByText(zhCN.runtime.restartWarningTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.restartWarningDescription)).toBeInTheDocument();
+    const details = screen.getByRole('button', { name: zhCN.runtime.restartDetailsTitle });
+    expect(details).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(details);
+    expect(details).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(zhCN.runtime.restartAcceptedNote)).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.restartFailedNote)).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.restartConnectionNote)).toBeInTheDocument();

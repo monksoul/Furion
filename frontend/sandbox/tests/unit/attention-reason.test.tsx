@@ -64,15 +64,15 @@ describe('待处理面板的待重启原因', () => {
     stubPendingRestart('upgrade');
     renderView();
 
-    await waitFor(() => expect(screen.getByText('升级待重启生效')).toBeInTheDocument());
-    expect(screen.queryByText('禁用待重启收尾')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(zhCN.plugins.attention.reasonUpgrade)).toBeInTheDocument());
+    expect(screen.queryByText(zhCN.plugins.attention.reasonDisable)).not.toBeInTheDocument();
   });
 
   it('契约换版待重启显示契约原因而不是原始原因文本', async () => {
     stubPendingRestart('contract');
     renderView();
 
-    await waitFor(() => expect(screen.getByText('共享契约待重启换版')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(zhCN.plugins.attention.reasonContract)).toBeInTheDocument());
     expect(screen.queryByText('contract')).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Ban, ExternalLink, RotateCcw, X } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Code } from '@astryxdesign/core/Code';
+import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Spinner } from '@astryxdesign/core/Spinner';
@@ -43,6 +44,8 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
   const rootT = useTranslations();
   const kindLabel = t('kind' + capitalize(task.kind));
   const targetLabel = task.targetLabel === HOST_TARGET ? rootT('common.hostScope') : task.targetLabel;
+  const startedAt = formatDateTime(new Date(task.startedAt).toISOString(), locale);
+  const finishedAt = task.finishedAt !== null ? formatDateTime(new Date(task.finishedAt).toISOString(), locale) : null;
   return (
     <>
       <HStack gap={2} vAlign={isTray ? 'start' : 'center'} justify="between" wrap="wrap">
@@ -68,16 +71,10 @@ export function TaskCardHeader({ task, isTray, locale }: TaskCardHeaderProps) {
         <StatusLabel label={t(statusKey(task.status))} tone={taskStatusDotTone(task.status)} />
       </HStack>
       {isTray ? (
-        <HStack gap={3} wrap="wrap">
-          <Text type="supporting" color="secondary">
-            {t('startedAt')}: {formatDateTime(new Date(task.startedAt).toISOString(), locale)}
-          </Text>
-          {task.finishedAt !== null ? (
-            <Text type="supporting" color="secondary">
-              {t('finishedAt')}: {formatDateTime(new Date(task.finishedAt).toISOString(), locale)}
-            </Text>
-          ) : null}
-        </HStack>
+        <Text type="supporting" color="secondary" hasTabularNumbers>
+          {t('startedAt')}: {startedAt}
+          {finishedAt !== null ? ' · ' + t('finishedAt') + ': ' + finishedAt : ''}
+        </Text>
       ) : null}
     </>
   );
@@ -163,17 +160,25 @@ export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: Task
   return (
     <>
       {task.kind === 'restart' && (instanceBefore !== null || instanceAfter !== null) ? (
-        <VStack gap={0.5}>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Text type="supporting" color="secondary">
-              {t('restartInstanceBefore')}
-            </Text>
-            <Code>{instanceBefore ?? '—'}</Code>
-            <Text type="supporting" color="secondary">
-              {t('restartInstanceAfter')}
-            </Text>
-            <Code>{instanceAfter ?? '—'}</Code>
-          </HStack>
+        <VStack gap={1}>
+          <Grid columns={{ minWidth: 140, max: 2, repeat: 'fit' }} gap={3}>
+            <VStack gap={0.5}>
+              <Text type="supporting" color="secondary">
+                {t('restartInstanceBefore')}
+              </Text>
+              <Text type="code" maxLines={1}>
+                {instanceBefore ?? '—'}
+              </Text>
+            </VStack>
+            <VStack gap={0.5}>
+              <Text type="supporting" color="secondary">
+                {t('restartInstanceAfter')}
+              </Text>
+              <Text type="code" maxLines={1}>
+                {instanceAfter ?? '—'}
+              </Text>
+            </VStack>
+          </Grid>
           <Text type="supporting" color="secondary">
             {instanceBefore !== null && instanceAfter !== null
               ? instanceBefore === instanceAfter

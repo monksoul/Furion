@@ -157,7 +157,13 @@ describe('总览页', () => {
     expect(screen.getByRole('heading', { name: zhCN.overview.quickActionsTitle })).toBeInTheDocument();
     const pulse = screen.getByRole('heading', { name: zhCN.overview.pulseTitle });
     const attention = screen.getByRole('heading', { name: zhCN.plugins.attention.title });
+    const health = screen.getByRole('heading', { name: zhCN.overview.healthTitle });
+    const quickActions = screen.getByRole('heading', { name: zhCN.overview.quickActionsTitle });
+    const activity = screen.getByRole('heading', { name: zhCN.overview.activityTitle });
     expect(pulse.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(attention.compareDocumentPosition(health) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(health.compareDocumentPosition(quickActions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(quickActions.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
   });
 
@@ -202,7 +208,9 @@ describe('总览页', () => {
 
     expect(await screen.findByTitle(String(LEDGER_TOTAL))).toBeInTheDocument();
     expect(LEDGER_TOTAL).toBe(9);
-    expect(await screen.findByText(/待重启 1 · 待清理 2 · 清理已放弃 3 · 残留 3/)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.plugins.attention.pendingRestarts)).toBeInTheDocument();
+    expect(screen.getAllByTitle('2')).toHaveLength(1);
+    expect(screen.getAllByTitle('3')).toHaveLength(2);
     expect(screen.queryByText(/健康失败/)).not.toBeInTheDocument();
 
     const rows = screen
@@ -219,7 +227,7 @@ describe('总览页', () => {
     expect(screen.getByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: zhCN.plugins.attention.viewPending }).length).toBeGreaterThan(0);
 
-    expect(screen.getByText('1 运行中 · 1 已禁用 · 1 异常')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.overview.pluginTotalHint)).toBeInTheDocument();
     expect(screen.getByText(zhCN.overview.healthPermissionMissing)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.overview.healthTitle)).not.toBeInTheDocument();
   });
@@ -245,7 +253,7 @@ describe('总览页', () => {
     renderWithIntl(<OverviewView locale="zh-CN" />);
 
     expect(await screen.findByTitle('5')).toBeInTheDocument();
-    expect(screen.getByText(/健康失败 1/)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.attention.healthFailure)).toBeInTheDocument();
     const rows = screen
       .getAllByRole('listitem')
       .slice(0, 5)

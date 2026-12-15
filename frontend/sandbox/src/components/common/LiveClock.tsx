@@ -34,11 +34,11 @@ export function LiveClock({ locale }: LiveClockProps) {
   if (!desktop || now === null) return null;
 
   return (
-    <VStack gap={0.5} hAlign="end">
+    <VStack gap={0} hAlign="end">
       <Text type="supporting" color="secondary" textWrap="nowrap">
         {formatters.date(now)}
       </Text>
-      <Text type="large" weight="medium" hasTabularNumbers>
+      <Text type="body" weight="medium" hasTabularNumbers>
         {formatters.time(now)}
       </Text>
     </VStack>

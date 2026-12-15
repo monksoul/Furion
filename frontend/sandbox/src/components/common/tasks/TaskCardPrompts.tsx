@@ -19,10 +19,14 @@ interface CodeLineProps {
 /** 带字段名的一行代码文本 */
 function CodeLine({ label, value }: CodeLineProps) {
   return (
-    <HStack gap={2} vAlign="center" wrap="wrap">
-      <Text type="supporting">{label}</Text>
-      <Text type="code">{value}</Text>
-    </HStack>
+    <VStack gap={0.5}>
+      <Text type="supporting" color="secondary">
+        {label}
+      </Text>
+      <Text type="code" wordBreak="break-all">
+        {value}
+      </Text>
+    </VStack>
   );
 }
 

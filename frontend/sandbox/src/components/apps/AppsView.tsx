@@ -64,7 +64,6 @@ export function AppsView({ locale }: AppsViewProps) {
   useAppContextBridge({ iframeRef, appUrl, locale, theme });
 
   const clearSelection = (): void => setQueryValue('app', null, 'replace');
-  const openPlugins = (): void => window.location.assign(consoleHref(base, locale, 'plugins'));
   const installHref = consoleHref(base, locale, 'plugins?view=install');
   const openInstall = (): void => window.location.assign(installHref);
   const openApp = (pluginId: string): void => setQueryValue('app', pluginId, 'push');
@@ -126,7 +125,6 @@ export function AppsView({ locale }: AppsViewProps) {
       onOpenApp={openApp}
       onViewDetails={openPluginDetail}
       onInstall={openInstall}
-      installHref={installHref}
     />
   );
 
@@ -139,9 +137,12 @@ export function AppsView({ locale }: AppsViewProps) {
           description={t('frameBlockedDescription')}
           icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
           actions={
-            <Link href={appUrl} isExternalLink newTabLabel={common('openInNewTab')}>
-              {common('openInNewTab')}
-            </Link>
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Button label={t('clearSelection')} variant="secondary" onClick={clearSelection} />
+              <Link href={appUrl} isExternalLink newTabLabel={common('openInNewTab')}>
+                {common('openInNewTab')}
+              </Link>
+            </HStack>
           }
           isCompact
         />
@@ -156,8 +157,8 @@ export function AppsView({ locale }: AppsViewProps) {
           icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
           actions={
             <HStack gap={2} vAlign="center" wrap="wrap">
-              <Button label={common('retry')} onClick={() => setReloadKey((value) => value + 1)} />
-              <Button label={common('openPlugins')} variant="secondary" onClick={openPlugins} />
+              <Button label={common('retry')} variant="primary" onClick={() => setReloadKey((value) => value + 1)} />
+              <Button label={t('clearSelection')} variant="secondary" onClick={clearSelection} />
             </HStack>
           }
           isCompact

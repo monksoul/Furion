@@ -68,7 +68,7 @@ export function PluginCountsCard({ plugins, rows }: PluginCountsCardProps) {
           <MetricTile
             label={overviewT('enabled')}
             value={enabled}
-            hint={overviewT('pluginBreakdown', { enabled, disabled, failed })}
+            hint={t('workspace.enabledHint')}
             icon={<Icon icon={Activity} size="sm" color={enabled > 0 ? 'success' : 'secondary'} />}
           />
           <MetricTile

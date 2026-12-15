@@ -17,6 +17,7 @@ import { useAttentionLabels } from '@/hooks/use-attention';
 import type { AttentionOverlays } from '@/hooks/use-attention-overlays';
 import { attentionIconTone, attentionPresentation } from '@/lib/attention-presentation';
 import type { AttentionItem } from '@/lib/attention-summary';
+import { StatusLabel } from '@/components/common/StatusLabel';
 
 /** 单条待处理事项属性 */
 export interface AttentionItemRowProps {
@@ -37,7 +38,7 @@ export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowPro
   const base = useAdminBase(locale);
   const desktop = useDesktop();
   const presentation = attentionPresentation(item.kind, item.status, item.reason);
-  const statusLabel = labels.statusLabel(item);
+  const statusLabel = labels.statusLabel(item) || labels.kindLabel(item.kind);
 
   function rowAction(): ReactNode {
     if (presentation.restartable && overlays.canRestart) {
@@ -92,19 +93,22 @@ export function AttentionItemRow({ item, locale, overlays }: AttentionItemRowPro
           <Text type="code" maxLines={1}>
             {item.pluginId}
           </Text>
-          <Text type="supporting" color="secondary">
-            {labels.kindLabel(item.kind)}
-          </Text>
+          <StatusLabel label={statusLabel} tone={presentation.tone} />
         </HStack>
       }
       description={
-        <VStack as="span" gap={1}>
-          {statusLabel.length > 0 ? <Text type="supporting">{statusLabel}</Text> : null}
+        desktop ? (
           <Text type="supporting" color="secondary">
             {attentionT(presentation.nextStepKey)}
           </Text>
-          {desktop ? null : <HStack>{rowAction()}</HStack>}
-        </VStack>
+        ) : (
+          <VStack gap={1}>
+            <Text type="supporting" color="secondary">
+              {attentionT(presentation.nextStepKey)}
+            </Text>
+            <HStack>{rowAction()}</HStack>
+          </VStack>
+        )
       }
       endContent={desktop ? rowAction() : undefined}
     />

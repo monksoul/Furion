@@ -336,13 +336,13 @@ describe('待处理抽屉动作分发', () => {
     expect(useUi.getState().attentionOpen).toBe(false);
   });
 
-  it('抽屉底部打开插件工作区跳转到插件列表', async () => {
+  it('抽屉底部打开全部待处理并关闭抽屉', async () => {
     useUi.setState({ attentionOpen: true });
     renderWithIntl(<AttentionDrawer locale="zh-CN" />);
 
-    await userEvent.click(await screen.findByRole('button', { name: zhCN.common.openPlugins }));
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.attention.viewAll }));
 
-    expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/plugins/');
+    expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/plugins/?view=attention');
     expect(useUi.getState().attentionOpen).toBe(false);
   });
 

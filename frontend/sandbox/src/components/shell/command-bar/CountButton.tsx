@@ -23,7 +23,7 @@ export function CountButton({ label, icon, count, onClick }: CountButtonProps) {
   return (
     <IconButton
       label={count > 0 ? label + ' ' + count : label}
-      tooltip={label}
+      tooltip={count > 0 ? label + ' ' + count : label}
       variant="ghost"
       size="sm"
       icon={

@@ -189,7 +189,13 @@ export function LoginForm({ locale, returnTo }: LoginFormProps) {
         <Banner role="alert" status="error" title={loginErrorMessage(error, t)} container="card" collapsible={false} />
       ) : null}
       {!isChallenge ? (
-        <CheckboxInput label={t('auth.rememberMe')} value={remember} onChange={setRemember} size="sm" />
+        <CheckboxInput
+          label={t('auth.rememberMe')}
+          description={t('auth.rememberMeHint')}
+          value={remember}
+          onChange={setRemember}
+          size="sm"
+        />
       ) : null}
       {isChallenge ? (
         <Button

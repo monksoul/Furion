@@ -33,21 +33,21 @@ interface AttentionDrawerProps {
 export function AttentionDrawer({ locale }: AttentionDrawerProps) {
   const t = useTranslations('attention');
   const pluginT = useTranslations('plugins.attention');
-  const common = useTranslations('common');
   const base = useAdminBase(locale);
   const open = useUi((state) => state.attentionOpen);
   const setOpen = useUi((state) => state.setAttentionOpen);
   const account = useSession((state) => state.account);
+  const canPlugins = account?.capabilities.pluginsView === true;
   const labels = useAttentionLabels();
   const overlays = useAttentionOverlays(locale);
   const attention = useAttention({
-    plugins: account?.capabilities.pluginsView === true,
+    plugins: canPlugins,
     health: account?.capabilities.healthView === true,
   });
 
-  const openPlugins = (): void => {
+  const openAttention = (): void => {
     setOpen(false);
-    goToQueryUrl(consoleHref(base, locale, 'plugins'));
+    goToQueryUrl(consoleHref(base, locale, 'plugins?view=attention'));
   };
 
   const runAction = (item: AttentionItem): void => {
@@ -96,46 +96,48 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
                   />
                 ) : null}
                 {attention.count > 0 ? (
-                  <List edge="flush">
+                  <List hasDividers density="compact" edge="flush">
                     {attention.items.map((item) => {
                       const presentation = attentionPresentation(item.kind, item.status, item.reason);
-                      const statusLabel = labels.statusLabel(item);
+                      const statusLabel = labels.statusLabel(item) || labels.kindLabel(item.kind);
                       return (
                         <ListItem
                           key={item.id}
                           startContent={
                             <Icon icon={presentation.icon} size="sm" color={attentionIconTone(presentation.tone)} />
                           }
-                          label={item.pluginId}
-                          description={
+                          label={
                             <HStack gap={2} vAlign="center" wrap="wrap">
-                              <Text type="supporting" color="secondary">
-                                {labels.kindLabel(item.kind)}
+                              <Text type="code" maxLines={1}>
+                                {item.pluginId}
                               </Text>
-                              {statusLabel.length > 0 ? (
-                                <StatusLabel label={statusLabel} tone={presentation.tone} />
-                              ) : null}
+                              <StatusLabel label={statusLabel} tone={presentation.tone} />
                             </HStack>
                           }
-                          endContent={
-                            <HStack gap={1} vAlign="center" wrap="wrap">
-                              {presentation.restartable && overlays.canRestart ? (
+                          description={
+                            <VStack gap={2}>
+                              <Text type="supporting" color="secondary">
+                                {t(presentation.nextStepKey)}
+                              </Text>
+                              <HStack gap={1} vAlign="center" wrap="wrap">
+                                {presentation.restartable && overlays.canRestart ? (
+                                  <Button
+                                    label={pluginT('restartNow')}
+                                    variant="secondary"
+                                    size="sm"
+                                    icon={<Icon icon={RotateCcw} size="sm" />}
+                                    onClick={requestRestart}
+                                  />
+                                ) : null}
                                 <Button
-                                  label={pluginT('restartNow')}
-                                  variant="secondary"
+                                  label={actionLabel(item)}
+                                  variant="ghost"
                                   size="sm"
-                                  icon={<Icon icon={RotateCcw} size="sm" />}
-                                  onClick={requestRestart}
+                                  endContent={<Icon icon={ArrowRight} size="sm" />}
+                                  onClick={() => runAction(item)}
                                 />
-                              ) : null}
-                              <Button
-                                label={actionLabel(item)}
-                                variant="ghost"
-                                size="sm"
-                                icon={<Icon icon={ArrowRight} size="sm" />}
-                                onClick={() => runAction(item)}
-                              />
-                            </HStack>
+                              </HStack>
+                            </VStack>
                           }
                         />
                       );
@@ -146,9 +148,17 @@ export function AttentionDrawer({ locale }: AttentionDrawerProps) {
             </LayoutContent>
           }
           footer={
-            <LayoutFooter>
-              <Button label={common('openPlugins')} variant="secondary" size="sm" onClick={openPlugins} />
-            </LayoutFooter>
+            canPlugins && attention.count > 0 ? (
+              <LayoutFooter>
+                <Button
+                  label={t('viewAll')}
+                  variant="secondary"
+                  size="sm"
+                  endContent={<Icon icon={ArrowRight} size="sm" />}
+                  onClick={openAttention}
+                />
+              </LayoutFooter>
+            ) : undefined
           }
         />
       </Drawer>

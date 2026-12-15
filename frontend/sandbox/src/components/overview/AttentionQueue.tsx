@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -38,6 +39,27 @@ export function AttentionQueue({ locale }: AttentionQueueProps) {
   const summary = attention.summary;
   const hasError = attention.errors.length > 0;
   const isEmpty = !attention.isLoading && !hasError && summary.total === 0;
+  const summaryItems = [
+    {
+      key: 'restarts',
+      label: attentionT('pendingRestarts'),
+      count: summary.pendingRestarts,
+      variant: 'warning' as const,
+    },
+    { key: 'cleanup', label: attentionT('pendingCleanup'), count: summary.pendingCleanup, variant: 'neutral' as const },
+    { key: 'blocked', label: attentionT('deadLetters'), count: summary.cleanupBlocked, variant: 'error' as const },
+    { key: 'residue', label: attentionT('residue'), count: summary.residue, variant: 'warning' as const },
+    ...(canHealth
+      ? [
+          {
+            key: 'health',
+            label: attentionMsgT('healthFailure'),
+            count: summary.healthFailures,
+            variant: 'error' as const,
+          },
+        ]
+      : []),
+  ];
 
   const emptyDescription =
     canPlugins && canHealth
@@ -64,16 +86,17 @@ export function AttentionQueue({ locale }: AttentionQueueProps) {
           ) : undefined
         }
       >
-        {canPlugins ? (
-          <Text type="supporting" color="secondary" hasTabularNumbers>
-            {t(canHealth ? 'attentionHintFull' : 'attentionHint', {
-              restarts: summary.pendingRestarts,
-              cleanup: summary.pendingCleanup,
-              blocked: summary.cleanupBlocked,
-              residue: summary.residue,
-              health: summary.healthFailures,
-            })}
-          </Text>
+        {canPlugins && summary.total > 0 ? (
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            {summaryItems.map((item) => (
+              <HStack key={item.key} gap={1} vAlign="center">
+                <Text type="supporting" color="secondary">
+                  {item.label}
+                </Text>
+                <Badge variant={item.count > 0 ? item.variant : 'neutral'} label={String(item.count)} />
+              </HStack>
+            ))}
+          </HStack>
         ) : null}
         {hasError ? <ErrorState error={attention.errors[0]} onRetry={attention.retry} compact /> : null}
         {attention.isLoading ? <LoadingSection rows={3} compact /> : null}

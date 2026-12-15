@@ -122,107 +122,107 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
   });
 
   return (
-    <VStack gap={0} width="100%">
-      <PageSection
-        title={upgrading ? t('upgradeTitle') : t('installTitle')}
-        description={upgrading ? t('upgradeDescription') : t('installDescription')}
-      >
-        <VStack gap={3}>
-          {upgrading && target !== null ? (
-            <VStack gap={1}>
-              <Text type="body" maxLines={1}>
-                {target.name} · {t('upgradeForm.currentVersion')}: {target.version}
-              </Text>
-              <Text type="supporting" color="secondary">
-                {t('upgradeForm.targetHint')}
-              </Text>
-              {target.pluginId === SANDBOX_PLUGIN_ID ? (
+    <HStack width="100%" justify="center">
+      <VStack gap={0} width="100%" maxWidth={880}>
+        <PageSection
+          title={upgrading ? t('upgradeTitle') : t('installTitle')}
+          description={upgrading ? t('upgradeDescription') : t('installDescription')}
+        >
+          <VStack gap={3}>
+            {upgrading && target !== null ? (
+              <VStack gap={1}>
+                <Text type="body" maxLines={1}>
+                  {target.name} · {t('upgradeForm.currentVersion')}: {target.version}
+                </Text>
                 <Text type="supporting" color="secondary">
-                  {t('selfOperationPrefacing')}
+                  {t('upgradeForm.targetHint')}
+                </Text>
+                {target.pluginId === SANDBOX_PLUGIN_ID ? (
+                  <Text type="supporting" color="secondary">
+                    {t('selfOperationPrefacing')}
+                  </Text>
+                ) : null}
+              </VStack>
+            ) : null}
+            {!upgrading && plugins.error !== undefined ? (
+              <ErrorState error={plugins.error} onRetry={() => void plugins.mutate()} compact />
+            ) : null}
+            {systemBlocked ? (
+              <Banner
+                status="warning"
+                title={t('systemTrustRequiredTitle')}
+                description={t('systemTrustRequiredDescription')}
+              />
+            ) : null}
+            <VStack
+              gap={3}
+              as="form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onSubmit(event);
+              }}
+            >
+              <PackageUploadFields form={form} upgrading={upgrading} canTrust={canTrust} />
+              <HStack gap={2}>
+                <Button
+                  type="submit"
+                  label={upgrading ? t('upgradeForm.submit') : t('installForm.submit')}
+                  variant="primary"
+                  icon={<Icon icon={upgrading ? ArrowUpCircle : Upload} size="sm" />}
+                  isLoading={busy}
+                  isDisabled={busy || !capabilityReady || systemBlocked}
+                />
+                <Button
+                  label={common('cancel')}
+                  variant="secondary"
+                  onClick={() =>
+                    goToQueryUrl(
+                      consoleHref(
+                        base,
+                        locale,
+                        upgrading && target !== null
+                          ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId)
+                          : 'plugins?view=list',
+                      ),
+                    )
+                  }
+                />
+              </HStack>
+              {busy ? (
+                <Text type="supporting" color="secondary">
+                  {t('upload.cancelHint')}
                 </Text>
               ) : null}
             </VStack>
-          ) : null}
-          {!upgrading && plugins.error !== undefined ? (
-            <ErrorState error={plugins.error} onRetry={() => void plugins.mutate()} compact />
-          ) : null}
-          {systemBlocked ? (
-            <Banner
-              status="warning"
-              title={t('systemTrustRequiredTitle')}
-              description={t('systemTrustRequiredDescription')}
-            />
-          ) : null}
-          <VStack
-            gap={3}
-            as="form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void onSubmit(event);
-            }}
-          >
-            <PackageUploadFields form={form} upgrading={upgrading} canTrust={canTrust} />
-            <HStack gap={2}>
-              <Button
-                type="submit"
-                label={upgrading ? t('upgradeForm.submit') : t('installForm.submit')}
-                variant="primary"
-                icon={<Icon icon={upgrading ? ArrowUpCircle : Upload} size="sm" />}
-                isLoading={busy}
-                isDisabled={busy || !capabilityReady || systemBlocked}
-              />
-              <Button
-                label={common('cancel')}
-                variant="secondary"
-                onClick={() =>
-                  goToQueryUrl(
-                    consoleHref(
-                      base,
-                      locale,
-                      upgrading && target !== null
-                        ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId)
-                        : 'plugins?view=list',
-                    ),
-                  )
+            {tooLarge ? (
+              <Banner
+                role="alert"
+                status="error"
+                title={t('upload.tooLargeTitle')}
+                description={
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">
+                      {trustT('hostMessage')}
+                    </Text>
+                    <Text type="code">{task?.error?.message ?? ''}</Text>
+                    <Text type="supporting" color="secondary">
+                      {t('upload.tooLargeHint')}
+                    </Text>
+                  </VStack>
                 }
+                collapsible={false}
               />
-            </HStack>
-            {busy ? (
-              <Text type="supporting" color="secondary">
-                {t('upload.cancelHint')}
-              </Text>
             ) : null}
           </VStack>
-          {tooLarge ? (
-            <Banner
-              role="alert"
-              status="error"
-              title={t('upload.tooLargeTitle')}
-              description={
-                <VStack gap={1}>
-                  <Text type="supporting" color="secondary">
-                    {trustT('hostMessage')}
-                  </Text>
-                  <Text type="code">{task?.error?.message ?? ''}</Text>
-                  <Text type="supporting" color="secondary">
-                    {t('upload.tooLargeHint')}
-                  </Text>
-                </VStack>
-              }
-              collapsible={false}
-            />
-          ) : null}
-        </VStack>
-      </PageSection>
-
-      {upgrading ? null : <InstallGuideSection />}
-
-      {showsInlineTask ? (
-        <Section variant="transparent" padding={4}>
-          <TaskInlinePanel taskId={taskId} locale={locale} />
-        </Section>
-      ) : null}
-    </VStack>
+        </PageSection>
+        {upgrading ? null : <InstallGuideSection />}
+        {showsInlineTask ? (
+          <Section variant="transparent" padding={4}>
+            <TaskInlinePanel taskId={taskId} locale={locale} />
+          </Section>
+        ) : null}
+      </VStack>
+    </HStack>
   );
 }
 

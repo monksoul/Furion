@@ -21,10 +21,10 @@ export interface MetricTileProps {
 /** 单个指标卡片 */
 export function MetricTile({ label, value, hint, icon }: MetricTileProps) {
   return (
-    <Card padding={4}>
-      <VStack gap={2}>
+    <Card padding={3}>
+      <VStack gap={1.5}>
         <HStack gap={2} vAlign="center" justify="between">
-          <Text type="supporting" weight="medium">
+          <Text type="supporting" color="secondary" weight="medium">
             {label}
           </Text>
           {icon}

@@ -37,9 +37,9 @@ export function OverviewView({ locale }: OverviewViewProps) {
         {canPlugins ? <OverviewHero locale={locale} /> : null}
         {canPlugins || canHealth ? <AttentionQueue locale={locale} /> : null}
         {canHealth ? <HealthSnapshot locale={locale} /> : null}
-        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0}>
-          {canObserve ? <RecentActivity locale={locale} /> : null}
+        <Grid columns={{ minWidth: 380, max: 2, repeat: 'fit' }} gap={0} align="start">
           <QuickActions locale={locale} />
+          {canObserve ? <RecentActivity locale={locale} /> : null}
         </Grid>
       </VStack>
     </PageLayout>

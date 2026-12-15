@@ -162,6 +162,17 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
     });
   }
   const versionAfter = evidence.row?.version ?? evidence.detail?.identity.version ?? null;
+  const restarted = restartOf(evidence, ['unload', 'disable']);
+  if (restarted !== null) {
+    return receipt('pending-restart', 'task.receipt.upgradePendingRestart', {
+      nextStepKey: 'task.receipt.restartHost',
+      reason: restarted.reason,
+      targetVersion:
+        evidence.versionBefore !== null && versionAfter !== null && versionAfter !== evidence.versionBefore
+          ? versionAfter
+          : null,
+    });
+  }
   if (evidence.versionBefore !== null && versionAfter !== null && versionAfter !== evidence.versionBefore) {
     if (state === 'enabled' || state === null) {
       return receipt('completed', 'task.receipt.upgraded', { targetVersion: versionAfter });
@@ -170,6 +181,16 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
       nextStepKey: 'task.receipt.enableToRun',
       targetVersion: versionAfter,
     });
+  }
+  if (evidence.versionBefore !== null && versionAfter === evidence.versionBefore) {
+    if (state === 'enabled') {
+      return receipt('completed', 'task.receipt.upgradedSameVersion');
+    }
+    if (state === 'disabled' || state === 'installed') {
+      return receipt('completed', 'task.receipt.upgradedSameVersionInactive', {
+        nextStepKey: 'task.receipt.enableToRun',
+      });
+    }
   }
   return receipt('accepted', 'task.receipt.upgradeUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
 }

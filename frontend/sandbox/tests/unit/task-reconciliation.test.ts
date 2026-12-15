@@ -305,4 +305,86 @@ describe('任务收尾复核', () => {
     expect(updated?.receipt?.messageKey).toBe('task.receipt.uninstalled');
     expect(updated?.followUpUntil).toBeNull();
   });
+
+  it('后台确认发现旧装载上下文待重启时更新回执并结束确认', async () => {
+    const deadline = Date.now() + 25_000;
+    useTasks.setState({
+      tasks: [
+        {
+          ...buildTaskRecord({
+            kind: 'upgrade',
+            targetId: 'demo',
+            targetLabel: 'Demo',
+            status: 'accepted',
+            stage: 'stage.accepted',
+            versionBefore: '1.0.0',
+          }),
+          followUpUntil: deadline,
+          receipt: {
+            outcome: 'accepted',
+            messageKey: 'task.receipt.upgradeUnconfirmed',
+            caveatKey: null,
+            nextStepKey: 'task.receipt.checkEvents',
+            reason: null,
+            targetVersion: null,
+            detail: null,
+          },
+        },
+      ],
+    });
+    readEvidenceMock.mockResolvedValue(
+      evidence({
+        row: enabledRow,
+        versionBefore: '1.0.0',
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }],
+      }),
+    );
+
+    const result = await reconcileOpenTasks();
+
+    const task = useTasks.getState().tasks[0];
+    expect(result).toEqual({ checked: 1, updated: 1, completed: 0 });
+    expect(task?.status).toBe('pending');
+    expect(task?.stage).toBe('stage.pendingRestart');
+    expect(task?.receipt?.outcome).toBe('pending-restart');
+    expect(task?.receipt?.messageKey).toBe('task.receipt.upgradePendingRestart');
+    expect(task?.receipt?.reason).toBe('unload');
+    expect(task?.followUpUntil).toBeNull();
+  });
+
+  it('后台确认同版本重装已生效时转为完成', async () => {
+    useTasks.setState({
+      tasks: [
+        {
+          ...buildTaskRecord({
+            kind: 'upgrade',
+            targetId: 'demo',
+            targetLabel: 'Demo',
+            status: 'accepted',
+            stage: 'stage.accepted',
+            versionBefore: '1.0.0',
+          }),
+          followUpUntil: Date.now() + 25_000,
+          receipt: {
+            outcome: 'accepted',
+            messageKey: 'task.receipt.upgradeUnconfirmed',
+            caveatKey: null,
+            nextStepKey: 'task.receipt.checkEvents',
+            reason: null,
+            targetVersion: null,
+            detail: null,
+          },
+        },
+      ],
+    });
+    readEvidenceMock.mockResolvedValue(evidence({ row: enabledRow, versionBefore: '1.0.0' }));
+
+    const result = await reconcileOpenTasks();
+
+    const task = useTasks.getState().tasks[0];
+    expect(result).toEqual({ checked: 1, updated: 1, completed: 1 });
+    expect(task?.status).toBe('success');
+    expect(task?.receipt?.outcome).toBe('completed');
+    expect(task?.receipt?.messageKey).toBe('task.receipt.upgradedSameVersion');
+  });
 });

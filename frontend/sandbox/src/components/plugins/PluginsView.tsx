@@ -57,6 +57,9 @@ export function PluginsView({ locale }: PluginsViewProps) {
     parsed.view === 'audits' ||
     parsed.view === 'attention';
   const tabValue = isDetail ? 'list' : isTabView ? parsed.view : '';
+  const showListPanel =
+    dualPane &&
+    (parsed.view === 'list' || parsed.view === 'detail' || (parsed.view === 'upgrade' && selectedId !== null));
 
   const select = (pluginId: string): void => {
     writeQuery((next) => {
@@ -143,7 +146,9 @@ export function PluginsView({ locale }: PluginsViewProps) {
         title={t('title')}
         description={t('subtitle')}
         actions={desktop && !isTaskView && canInstall ? installButton : undefined}
-        start={dualPane ? <PluginsListPanel variant="panel" selectedId={selectedId} onSelect={select} /> : undefined}
+        start={
+          showListPanel ? <PluginsListPanel variant="panel" selectedId={selectedId} onSelect={select} /> : undefined
+        }
         headerExtra={
           <VStack gap={2} width="100%">
             <HStack width="100%" justify="between" vAlign="center" wrap="wrap" gap={2}>

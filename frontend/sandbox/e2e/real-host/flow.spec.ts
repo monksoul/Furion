@@ -61,7 +61,7 @@ test('总览与插件列表读取真实宿主数据', async ({ page, request, se
   await openConsole(page, session, 'zh-CN/overview/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('总览');
   await expect(page.getByText('安装插件', { exact: true })).toBeVisible();
-  await expect(page.getByText('打开插件工作区', { exact: true })).toBeVisible();
+  await expect(page.getByText('查看插件', { exact: true })).toBeVisible();
 
   const plugins = await getPlugins(request, session);
   expect(plugins.length, '真实宿主至少应有官方与样例插件在运行').toBeGreaterThan(0);

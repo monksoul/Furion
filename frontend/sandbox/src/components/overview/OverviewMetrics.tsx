@@ -48,7 +48,7 @@ export function OverviewMetrics({ locale }: OverviewMetricsProps) {
         <MetricTile
           label={t('pluginTotal')}
           value={formatNumber(rows.length, locale)}
-          hint={t('pluginBreakdown', { enabled, disabled, failed })}
+          hint={t('pluginTotalHint')}
           icon={<Icon icon={Blocks} size="sm" color="secondary" />}
         />
         <MetricTile

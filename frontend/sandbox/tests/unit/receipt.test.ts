@@ -110,10 +110,68 @@ describe('升级回执', () => {
     expect(receipt.reason).toBe('upgrade');
   });
 
-  it('版本未变且没有台账时保持待确认', () => {
+  it('同版本重装完成且插件运行时结论为完成', () => {
     const receipt = buildPackageReceipt(
       'upgrade',
       evidence({ row: { ...enabledRow, version: '1.0.0' }, versionBefore: '1.0.0' }),
+    );
+    expect(receipt.outcome).toBe('completed');
+    expect(receipt.messageKey).toBe('task.receipt.upgradedSameVersion');
+  });
+
+  it('同版本重装完成但插件未启用时给出启用下一步', () => {
+    const receipt = buildPackageReceipt('upgrade', evidence({ row: disabledRow, versionBefore: '2.0.0' }));
+    expect(receipt.outcome).toBe('completed');
+    expect(receipt.messageKey).toBe('task.receipt.upgradedSameVersionInactive');
+    expect(receipt.nextStepKey).toBe('task.receipt.enableToRun');
+  });
+
+  it('后端已返回 unload 待重启时结论为待重启', () => {
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({
+        row: { ...enabledRow, version: '1.0.0' },
+        versionBefore: '1.0.0',
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.messageKey).toBe('task.receipt.upgradePendingRestart');
+    expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
+    expect(receipt.reason).toBe('unload');
+    expect(receipt.targetVersion).toBeNull();
+  });
+
+  it('新版本已生效但旧装载上下文待重启时仍给出重启下一步', () => {
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({
+        row: enabledRow,
+        versionBefore: '1.0.0',
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.messageKey).toBe('task.receipt.upgradePendingRestart');
+    expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
+    expect(receipt.reason).toBe('unload');
+    expect(receipt.targetVersion).toBe('2.0.0');
+  });
+
+  it('服务端状态读取不完整时保持待确认', () => {
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({
+        versionBefore: '1.0.0',
+        reads: {
+          list: false,
+          detail: false,
+          pendingRestarts: true,
+          pendingCleanup: true,
+          deadLetters: true,
+          residue: true,
+        },
+      }),
     );
     expect(receipt.outcome).toBe('accepted');
     expect(receipt.messageKey).toBe('task.receipt.upgradeUnconfirmed');

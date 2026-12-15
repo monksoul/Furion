@@ -54,7 +54,7 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
   const goRestart = (): void => goToQueryUrl(consoleHref(base, locale, 'runtime?view=host&action=restart'));
 
   return (
-    <Card padding={4}>
+    <Card padding={isTray ? 3 : 4}>
       <VStack gap={2}>
         <TaskCardHeader task={task} isTray={isTray} locale={locale} />
         <TaskCardOutcome task={task} isTray={isTray} canRestart={canRestart} onRestart={goRestart} />

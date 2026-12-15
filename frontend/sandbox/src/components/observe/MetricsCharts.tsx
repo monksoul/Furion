@@ -7,6 +7,7 @@ import { useTheme } from '@astryxdesign/core/theme';
 import { colorVars, radiusVars, shadowVars } from '@astryxdesign/core/theme/tokens.stylex';
 import { dataVars } from '@astryxdesign/core/theme/dataTokens.stylex';
 import { VStack } from '@astryxdesign/core/VStack';
+import { Card } from '@astryxdesign/core/Card';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -68,102 +69,114 @@ export default function MetricsCharts({ metrics, locale }: MetricsChartsProps) {
   const buffersSummary = buffers.map((entry) => entry.name + ' ' + formatNumber(entry.value, locale)).join(' · ');
 
   return (
-    <VStack gap={5} width="100%">
-      <VStack gap={3}>
-        <Heading level={3}>{t('chartDelivery')}</Heading>
-        {hasDelivery ? (
-          <>
-            <VStack aria-hidden>
-              <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                <BarChart accessibilityLayer={false} data={delivery} margin={{ top: 12, right: 8, bottom: 4, left: 0 }}>
-                  <CartesianGrid stroke={dataVars['--color-data-neutral']} strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                    width={32}
-                  />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar
-                    dataKey="value"
-                    radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}
-                    maxBarSize={BAR_MAX_WIDTH}
-                    isAnimationActive={!reduceMotion}
-                    animationDuration={animationDuration}
-                    animationEasing={animationEasing}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </VStack>
-            <Text type="supporting" color="secondary">
-              {deliverySummary}
-            </Text>
-          </>
-        ) : (
-          <EmptyState
-            title={t('noDelivery')}
-            description={t('noDeliveryDescription')}
-            icon={<Icon icon={BarChart3} size="lg" color="secondary" />}
-            isCompact
-          />
-        )}
-      </VStack>
-      <VStack gap={3}>
-        <Heading level={3}>{t('chartBuffers')}</Heading>
-        {hasBuffers ? (
-          <>
-            <VStack aria-hidden>
-              <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                <BarChart accessibilityLayer={false} data={buffers} margin={{ top: 12, right: 8, bottom: 4, left: 0 }}>
-                  <CartesianGrid stroke={dataVars['--color-data-neutral']} strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
-                    allowDecimals={false}
-                    axisLine={false}
-                    tickLine={false}
-                    width={32}
-                  />
-                  <Tooltip contentStyle={tooltipStyle} />
-                  <Bar
-                    dataKey="value"
-                    radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}
-                    maxBarSize={BAR_MAX_WIDTH}
-                    isAnimationActive={!reduceMotion}
-                    animationDuration={animationDuration}
-                    animationEasing={animationEasing}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </VStack>
-            <Text type="supporting" color="secondary">
-              {buffersSummary}
-            </Text>
-            <Text type="supporting" color="secondary">
-              {t('chartSamplingHint')}
-            </Text>
-          </>
-        ) : (
-          <EmptyState
-            title={t('noBuffers')}
-            description={t('noBuffersDescription')}
-            icon={<Icon icon={BarChart3} size="lg" color="secondary" />}
-            isCompact
-          />
-        )}
-      </VStack>
+    <VStack gap={4} width="100%">
+      <Card padding={4}>
+        <VStack gap={3}>
+          <Heading level={3}>{t('chartDelivery')}</Heading>
+          {hasDelivery ? (
+            <>
+              <VStack aria-hidden>
+                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                  <BarChart
+                    accessibilityLayer={false}
+                    data={delivery}
+                    margin={{ top: 12, right: 8, bottom: 4, left: 0 }}
+                  >
+                    <CartesianGrid stroke={dataVars['--color-data-neutral']} strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                      width={32}
+                    />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar
+                      dataKey="value"
+                      radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}
+                      maxBarSize={BAR_MAX_WIDTH}
+                      isAnimationActive={!reduceMotion}
+                      animationDuration={animationDuration}
+                      animationEasing={animationEasing}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </VStack>
+              <Text type="supporting" color="secondary">
+                {deliverySummary}
+              </Text>
+            </>
+          ) : (
+            <EmptyState
+              title={t('noDelivery')}
+              description={t('noDeliveryDescription')}
+              icon={<Icon icon={BarChart3} size="lg" color="secondary" />}
+              isCompact
+            />
+          )}
+        </VStack>
+      </Card>
+      <Card padding={4}>
+        <VStack gap={3}>
+          <Heading level={3}>{t('chartBuffers')}</Heading>
+          {hasBuffers ? (
+            <>
+              <VStack aria-hidden>
+                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
+                  <BarChart
+                    accessibilityLayer={false}
+                    data={buffers}
+                    margin={{ top: 12, right: 8, bottom: 4, left: 0 }}
+                  >
+                    <CartesianGrid stroke={dataVars['--color-data-neutral']} strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fill: dataVars['--color-data-neutral'], fontSize: 12 }}
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                      width={32}
+                    />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Bar
+                      dataKey="value"
+                      radius={[BAR_RADIUS, BAR_RADIUS, 0, 0]}
+                      maxBarSize={BAR_MAX_WIDTH}
+                      isAnimationActive={!reduceMotion}
+                      animationDuration={animationDuration}
+                      animationEasing={animationEasing}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </VStack>
+              <Text type="supporting" color="secondary">
+                {buffersSummary}
+              </Text>
+              <Text type="supporting" color="secondary">
+                {t('chartSamplingHint')}
+              </Text>
+            </>
+          ) : (
+            <EmptyState
+              title={t('noBuffers')}
+              description={t('noBuffersDescription')}
+              icon={<Icon icon={BarChart3} size="lg" color="secondary" />}
+              isCompact
+            />
+          )}
+        </VStack>
+      </Card>
     </VStack>
   );
 }

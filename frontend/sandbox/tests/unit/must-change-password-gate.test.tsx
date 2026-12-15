@@ -24,6 +24,7 @@ describe('受管访问阻断门', () => {
 
     expect(await screen.findByRole('heading', { name: zhCN.auth.manageBlockedTitle })).toBeInTheDocument();
     expect(screen.getByText(zhCN.auth.manageBlockedDescription)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.commandBar.language })).toBeInTheDocument();
     expect(screen.queryByText('工作区内容')).toBeNull();
   });
 });

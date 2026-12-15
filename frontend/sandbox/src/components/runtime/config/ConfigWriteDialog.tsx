@@ -44,16 +44,32 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
         if (!open) write.requestClose();
       }}
       title={write.discardOpen ? t('dirtyLeave') : t('writeTitle', { key: editing?.key ?? '' })}
-      subtitle={write.discardOpen ? t('dirtyLeaveDescription') : t('writeDescription')}
+      subtitle={write.discardOpen ? undefined : t('writeDescription')}
       size="form"
-    >
-      {write.discardOpen ? (
-        <VStack gap={3}>
+      footer={
+        write.discardOpen ? (
           <HStack gap={2} justify="end" wrap="wrap">
             <Button label={common('cancel')} variant="secondary" onClick={write.cancelDiscard} />
             <Button label={common('confirm')} variant="destructive" onClick={write.confirmDiscard} />
           </HStack>
-        </VStack>
+        ) : (
+          <HStack gap={2} justify="end" wrap="wrap">
+            <Button label={common('cancel')} variant="secondary" onClick={write.requestClose} />
+            <Button
+              label={t('writeConfirm')}
+              variant="primary"
+              isLoading={isSubmitting}
+              isDisabled={isSubmitting}
+              onClick={() => void submit()}
+            />
+          </HStack>
+        )
+      }
+    >
+      {write.discardOpen ? (
+        <Text type="supporting" color="secondary">
+          {t('dirtyLeaveDescription')}
+        </Text>
       ) : (
         <VStack
           gap={3}
@@ -132,16 +148,6 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
               <ErrorState error={error} compact />
             )
           ) : null}
-          <HStack gap={2} justify="end">
-            <Button label={common('cancel')} variant="secondary" onClick={write.requestClose} />
-            <Button
-              type="submit"
-              label={t('writeConfirm')}
-              variant="primary"
-              isLoading={isSubmitting}
-              isDisabled={isSubmitting}
-            />
-          </HStack>
         </VStack>
       )}
     </AppDialog>

@@ -65,15 +65,19 @@ export function OverviewHero({ locale }: OverviewHeroProps) {
           onRetry={() => void bootstrap.mutate()}
           skeleton={<LoadingSection rows={1} compact />}
         >
-          <HStack gap={6} wrap="wrap">
+          <HStack gap={8} wrap="wrap">
             <VStack gap={0.5}>
-              <Text type="label">{runtimeT('brainVersion')}</Text>
+              <Text type="supporting" color="secondary">
+                {runtimeT('brainVersion')}
+              </Text>
               <Text type="code" maxLines={1}>
                 {version}
               </Text>
             </VStack>
             <VStack gap={0.5}>
-              <Text type="label">{t('routePrefix')}</Text>
+              <Text type="supporting" color="secondary">
+                {t('routePrefix')}
+              </Text>
               <Text type="code" maxLines={1}>
                 {prefix}
               </Text>

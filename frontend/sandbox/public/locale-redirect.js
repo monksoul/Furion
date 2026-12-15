@@ -11,5 +11,5 @@
     : ((navigator.languages || [navigator.language || 'en']).some(function (value) {
         return String(value).toLowerCase().indexOf('zh') === 0;
       }) ? 'zh-CN' : 'en');
-  window.location.replace(new URL(locale + '/overview/', base).toString());
+  window.location.replace(new URL(locale + '/apps/', base).toString());
 })();

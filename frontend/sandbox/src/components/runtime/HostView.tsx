@@ -6,6 +6,7 @@ import { Info, RotateCcw } from 'lucide-react';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Grid } from '@astryxdesign/core/Grid';
+import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Text } from '@astryxdesign/core/Text';
@@ -172,31 +173,48 @@ export function HostView({ locale }: HostViewProps) {
 
         {canRestart ? (
           <PageSection title={t('restartCardTitle')} description={t('restartCardDescription')}>
-            <VStack gap={2}>
-              {[
-                'restartAcceptedNote',
-                'restartConnectionNote',
-                'restartFailedNote',
-                'restartIdentityNote',
-                'restartTrayNote',
-                ...(canHealth ? [] : ['restartNoHealthNote']),
-              ].map((key) => (
-                <HStack key={key} gap={2} vAlign="start">
-                  <Icon icon={Info} size="sm" color="secondary" />
-                  <Text type="supporting" color="secondary">
-                    {t(key)}
-                  </Text>
-                </HStack>
-              ))}
-            </VStack>
-            <HStack>
-              <Button
-                label={t('restart')}
-                variant="destructive"
-                icon={<Icon icon={RotateCcw} size="sm" />}
-                onClick={() => setConfirmOpen(true)}
+            <VStack gap={4} maxWidth={760}>
+              <Banner
+                status="warning"
+                title={t('restartWarningTitle')}
+                description={t('restartWarningDescription')}
+                collapsible={false}
               />
-            </HStack>
+              <Collapsible
+                defaultIsOpen={false}
+                trigger={
+                  <Text type="body" weight="semibold">
+                    {t('restartDetailsTitle')}
+                  </Text>
+                }
+              >
+                <VStack gap={2} paddingBlockStart={2}>
+                  {[
+                    'restartAcceptedNote',
+                    'restartConnectionNote',
+                    'restartFailedNote',
+                    'restartIdentityNote',
+                    'restartTrayNote',
+                    ...(canHealth ? [] : ['restartNoHealthNote']),
+                  ].map((key) => (
+                    <HStack key={key} gap={2} vAlign="start">
+                      <Icon icon={Info} size="sm" color="secondary" />
+                      <Text type="supporting" color="secondary">
+                        {t(key)}
+                      </Text>
+                    </HStack>
+                  ))}
+                </VStack>
+              </Collapsible>
+              <HStack>
+                <Button
+                  label={t('restart')}
+                  variant="destructive"
+                  icon={<Icon icon={RotateCcw} size="sm" />}
+                  onClick={() => setConfirmOpen(true)}
+                />
+              </HStack>
+            </VStack>
           </PageSection>
         ) : null}
       </VStack>

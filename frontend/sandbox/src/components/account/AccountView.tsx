@@ -20,13 +20,13 @@ import { useWideDesktop } from '@/lib/media';
 import { signOut } from '@/lib/auth/sign-out';
 import { useSession } from '@/stores/session';
 
-/** 璐︽埛椤靛睘鎬?*/
+/** 账户页属性 */
 interface AccountViewProps {
-  /** 褰撳墠璇█ */
+  /** 当前语言 */
   locale: string;
 }
 
-/** 璐︽埛椤?*/
+/** 账户页 */
 export function AccountView({ locale }: AccountViewProps) {
   const t = useTranslations('account');
   const base = useAdminBase(locale);
@@ -73,19 +73,16 @@ export function AccountView({ locale }: AccountViewProps) {
         />
         {wide ? (
           <Grid columns={{ minWidth: 320, max: 2, repeat: 'fit' }} gap={0} align="start">
-            <VStack gap={0}>
-              <AccountPreferencesSection locale={locale} />
-              <AccountPermissionsSection account={account} />
-            </VStack>
+            <AccountPreferencesSection locale={locale} />
             <AccountPasswordSection locale={locale} base={base} />
           </Grid>
         ) : (
           <VStack gap={0}>
             <AccountPreferencesSection locale={locale} />
             <AccountPasswordSection locale={locale} base={base} />
-            <AccountPermissionsSection account={account} />
           </VStack>
         )}
+        <AccountPermissionsSection account={account} />
       </VStack>
     </PageLayout>
   );

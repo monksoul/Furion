@@ -9,12 +9,16 @@ import { Kbd } from '@astryxdesign/core/Kbd';
 import { AppDialog } from '@/components/common/AppDialog';
 import { useUi } from '@/stores/ui';
 
-/** 快捷键条目 */
-const SHORTCUTS = [
+/** 全局快捷键条目 */
+const GLOBAL_SHORTCUTS = [
   ['palette', ['mod+k']],
   ['search', ['/']],
   ['help', ['?']],
   ['close', ['escape']],
+] as const;
+
+/** 快速跳转快捷键条目 */
+const NAVIGATION_SHORTCUTS = [
   ['overview', ['g', 'o']],
   ['plugins', ['g', 'p']],
   ['runtime', ['g', 'r']],
@@ -28,33 +32,64 @@ export function ShortcutsDialog() {
   const setOpen = useUi((state) => state.setShortcutsOpen);
   return (
     <AppDialog isOpen={open} onOpenChange={setOpen} title={t('title')} subtitle={t('subtitle')} size="form">
-      <VStack gap={3}>
-        <List hasDividers edge="flush">
-          {SHORTCUTS.map(([key, keys]) => (
-            <ListItem
-              key={key}
-              label={t(key)}
-              endContent={
-                <HStack gap={1} vAlign="center">
-                  {keys.map((value, index) => (
-                    <HStack key={value + index} gap={1} vAlign="center">
-                      {index > 0 ? (
-                        <Text type="supporting" color="secondary">
-                          {t('then')}
-                        </Text>
-                      ) : null}
-                      <Kbd keys={value} />
-                    </HStack>
-                  ))}
-                </HStack>
-              }
-            />
-          ))}
-        </List>
-        <Text type="supporting" color="secondary">
-          {t('chordHint')}
-        </Text>
+      <VStack gap={5}>
+        <VStack gap={2}>
+          <Text type="label" weight="semibold">
+            {t('global')}
+          </Text>
+          <List hasDividers edge="flush">
+            {GLOBAL_SHORTCUTS.map(([key, keys]) => (
+              <ShortcutRow key={key} label={t(key)} keys={keys} thenLabel={t('then')} />
+            ))}
+          </List>
+        </VStack>
+        <VStack gap={2}>
+          <Text type="label" weight="semibold">
+            {t('navigation')}
+          </Text>
+          <List hasDividers edge="flush">
+            {NAVIGATION_SHORTCUTS.map(([key, keys]) => (
+              <ShortcutRow key={key} label={t(key)} keys={keys} thenLabel={t('then')} />
+            ))}
+          </List>
+          <Text type="supporting" color="secondary">
+            {t('chordHint')}
+          </Text>
+        </VStack>
       </VStack>
     </AppDialog>
+  );
+}
+
+/** 快捷键行属性 */
+interface ShortcutRowProps {
+  /** 动作名称 */
+  label: string;
+  /** 按键序列 */
+  keys: readonly string[];
+  /** 组合键之间的连接词 */
+  thenLabel: string;
+}
+
+/** 单条快捷键 */
+function ShortcutRow({ label, keys, thenLabel }: ShortcutRowProps) {
+  return (
+    <ListItem
+      label={label}
+      endContent={
+        <HStack gap={1} vAlign="center">
+          {keys.map((value, index) => (
+            <HStack key={value + index} gap={1} vAlign="center">
+              {index > 0 ? (
+                <Text type="supporting" color="secondary">
+                  {thenLabel}
+                </Text>
+              ) : null}
+              <Kbd keys={value} />
+            </HStack>
+          ))}
+        </HStack>
+      }
+    />
   );
 }

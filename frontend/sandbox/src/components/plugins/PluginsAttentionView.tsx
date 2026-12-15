@@ -102,63 +102,69 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
 
   return (
     <>
-      <Section variant="transparent" padding={4}>
-        <VStack gap={4} width="100%">
-          <HStack gap={3} vAlign="center" wrap="wrap">
-            {showTotal ? (
-              <Badge variant={summary.total > 0 ? 'warning' : 'success'} label={String(summary.total)} />
-            ) : null}
-            <Text type="supporting" color="secondary">
-              {t('description')}
-            </Text>
-            {restartNowAction}
-          </HStack>
-          {allClean ? (
-            <VStack gap={2} width="100%">
-              <EmptyState
-                title={t('cleanTitle')}
-                description={t('cleanDescription')}
-                icon={<Icon icon={CheckCircle2} size="lg" color="success" />}
-                isCompact
-              />
+      <HStack width="100%" justify="center">
+        <Section variant="transparent" padding={4} width="100%" maxWidth={1080}>
+          <VStack gap={4} width="100%">
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              {showTotal ? (
+                <Badge variant={summary.total > 0 ? 'warning' : 'success'} label={String(summary.total)} />
+              ) : null}
               <Text type="supporting" color="secondary">
-                {t('cleanReportScope')}
+                {t('description')}
               </Text>
-            </VStack>
-          ) : hasVisibleSections ? (
-            <VStack gap={6} width="100%">
-              {visibleRestarts ? (
-                <PendingRestartsSection state={sectionState(restarts)} count={summary.pendingRestarts} />
-              ) : null}
-              {visibleCleanup ? (
-                <PendingCleanupSection state={sectionState(cleanup)} count={summary.pendingCleanup} />
-              ) : null}
-              {visibleDeadLetters ? (
-                <DeadLettersSection state={sectionState(deadLetters)} count={summary.cleanupBlocked} locale={locale} />
-              ) : null}
-              {visibleResidue ? (
-                <ResidueSection
-                  state={sectionState(residue)}
-                  count={summary.residue}
-                  onOpenResidue={overlays.openResidue}
+              {restartNowAction}
+            </HStack>
+            {allClean ? (
+              <VStack gap={2} width="100%">
+                <EmptyState
+                  title={t('cleanTitle')}
+                  description={t('cleanDescription')}
+                  icon={<Icon icon={CheckCircle2} size="lg" color="success" />}
+                  isCompact
                 />
-              ) : null}
-            </VStack>
-          ) : (
-            <VStack gap={2} width="100%">
-              <EmptyState
-                title={t('cleanTitle')}
-                description={t('cleanDescription')}
-                icon={<Icon icon={CheckCircle2} size="lg" color="secondary" />}
-                isCompact
-              />
-              <Text type="supporting" color="secondary">
-                {t('cleanReportScope')}
-              </Text>
-            </VStack>
-          )}
-        </VStack>
-      </Section>
+                <Text type="supporting" color="secondary">
+                  {t('cleanReportScope')}
+                </Text>
+              </VStack>
+            ) : hasVisibleSections ? (
+              <VStack gap={6} width="100%">
+                {visibleRestarts ? (
+                  <PendingRestartsSection state={sectionState(restarts)} count={summary.pendingRestarts} />
+                ) : null}
+                {visibleCleanup ? (
+                  <PendingCleanupSection state={sectionState(cleanup)} count={summary.pendingCleanup} />
+                ) : null}
+                {visibleDeadLetters ? (
+                  <DeadLettersSection
+                    state={sectionState(deadLetters)}
+                    count={summary.cleanupBlocked}
+                    locale={locale}
+                  />
+                ) : null}
+                {visibleResidue ? (
+                  <ResidueSection
+                    state={sectionState(residue)}
+                    count={summary.residue}
+                    onOpenResidue={overlays.openResidue}
+                  />
+                ) : null}
+              </VStack>
+            ) : (
+              <VStack gap={2} width="100%">
+                <EmptyState
+                  title={t('cleanTitle')}
+                  description={t('cleanDescription')}
+                  icon={<Icon icon={CheckCircle2} size="lg" color="secondary" />}
+                  isCompact
+                />
+                <Text type="supporting" color="secondary">
+                  {t('cleanReportScope')}
+                </Text>
+              </VStack>
+            )}
+          </VStack>
+        </Section>
+      </HStack>
       {overlays.overlays}
     </>
   );

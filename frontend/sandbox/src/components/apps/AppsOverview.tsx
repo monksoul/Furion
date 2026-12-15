@@ -1,10 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppWindow } from 'lucide-react';
+import { AppWindow, ArrowRight, Plus } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
-import { ClickableCard } from '@astryxdesign/core/ClickableCard';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -32,8 +31,6 @@ export interface AppsOverviewProps {
   onViewDetails: (pluginId: string) => void;
   /** 打开插件安装视图 */
   onInstall: () => void;
-  /** 插件安装视图地址 */
-  installHref: string;
 }
 
 /** 应用入口卡片属性 */
@@ -46,29 +43,6 @@ interface AppEntryCardProps {
   onViewDetails: () => void;
 }
 
-/** 安装插件卡片属性 */
-interface InstallAppCardProps {
-  /** 插件安装视图地址 */
-  href: string;
-}
-
-/** 安装插件卡片 */
-function InstallAppCard({ href }: InstallAppCardProps) {
-  const t = useTranslations('apps');
-  return (
-    <ClickableCard label={t('installTitle')} href={href} variant="muted" padding={4}>
-      <VStack width="100%" height="100%" gap={2} justify="center" align="center">
-        <Text type="display-1" color="primary">
-          {t('installGlyph')}
-        </Text>
-        <Text type="label" color="primary">
-          {t('installTitle')}
-        </Text>
-      </VStack>
-    </ClickableCard>
-  );
-}
-
 /** 应用入口卡片 */
 function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
   const t = useTranslations('apps');
@@ -77,57 +51,75 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
   const description = detail.data?.about.description ?? null;
   return (
     <Card padding={4}>
-      <VStack gap={3}>
-        <HStack gap={3} vAlign="center">
-          <PluginIcon iconUrl={app.iconUrl} size={40} />
-          <VStack gap={0.5}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Heading level={3}>{app.name}</Heading>
-              <StatusLabel label={pluginsT('enabled')} tone="success" />
-            </HStack>
-            <Text type="supporting" color="secondary" maxLines={1}>
-              {app.pluginId}
-            </Text>
-          </VStack>
-        </HStack>
-        {description !== null ? (
-          <Text type="body" color="secondary" maxLines={1}>
-            {description}
-          </Text>
-        ) : detail.isLoading ? (
-          <Skeleton width="80%" height={16} />
-        ) : (
-          <Text type="supporting" color="secondary">
-            {t('noDescription')}
-          </Text>
-        )}
-        <HStack gap={3} vAlign="center" justify="between" wrap="wrap">
-          <Text type="supporting" color="secondary">
-            {t('versionLabel', { version: app.version })}
-          </Text>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Button label={pluginsT('actions.viewDetail')} variant="ghost" size="sm" onClick={onViewDetails} />
-            <Button label={t('openApp')} variant="secondary" size="sm" onClick={onOpen} />
+      <VStack gap={4} height="100%" justify="between">
+        <VStack gap={3}>
+          <HStack gap={3} vAlign="center">
+            <PluginIcon iconUrl={app.iconUrl} size={40} />
+            <VStack gap={0.5}>
+              <Heading level={3} maxLines={1}>
+                {app.name}
+              </Heading>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <StatusLabel label={pluginsT('enabled')} tone="success" />
+                <Text type="supporting" color="secondary">
+                  {t('versionLabel', { version: app.version })}
+                </Text>
+              </HStack>
+            </VStack>
           </HStack>
-        </HStack>
+          {description !== null ? (
+            <Text color="secondary" maxLines={2}>
+              {description}
+            </Text>
+          ) : detail.isLoading ? (
+            <Skeleton width="80%" height={16} />
+          ) : (
+            <Text type="supporting" color="secondary">
+              {t('noDescription')}
+            </Text>
+          )}
+        </VStack>
+        <VStack gap={2}>
+          <Text type="supporting" color="secondary" maxLines={1}>
+            {app.pluginId}
+          </Text>
+          <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">
+            <Button label={pluginsT('actions.viewDetail')} variant="ghost" size="sm" onClick={onViewDetails} />
+            <Button
+              label={t('openApp')}
+              aria-label={t('openAppFor', { name: app.name })}
+              variant="secondary"
+              size="sm"
+              endContent={<Icon icon={ArrowRight} size="sm" />}
+              onClick={onOpen}
+            />
+          </HStack>
+        </VStack>
       </VStack>
     </Card>
   );
 }
 
 /** 应用总览 */
-export function AppsOverview({
-  apps,
-  canInstall,
-  onOpenApp,
-  onViewDetails,
-  onInstall,
-  installHref,
-}: AppsOverviewProps) {
+export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onInstall }: AppsOverviewProps) {
   const t = useTranslations('apps');
 
   return (
-    <PageLayout title={t('homeTitle')} description={t('homeDescription')} isContentScrollable>
+    <PageLayout
+      title={t('homeTitle')}
+      description={t('homeDescription')}
+      isContentScrollable
+      actions={
+        canInstall && apps.length > 0 ? (
+          <Button
+            label={t('installTitle')}
+            variant="secondary"
+            icon={<Icon icon={Plus} size="sm" />}
+            onClick={onInstall}
+          />
+        ) : undefined
+      }
+    >
       <PageSection title={t('entriesTitle')} description={t('entriesDescription')} count={apps.length}>
         {apps.length === 0 ? (
           <EmptyState
@@ -135,13 +127,12 @@ export function AppsOverview({
             description={t('noAppsDescription')}
             icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
             actions={
-              canInstall ? <Button label={t('installTitle')} variant="secondary" onClick={onInstall} /> : undefined
+              canInstall ? <Button label={t('installTitle')} variant="primary" onClick={onInstall} /> : undefined
             }
             isCompact
           />
         ) : (
-          <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={4}>
-            {canInstall ? <InstallAppCard href={installHref} /> : null}
+          <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={3} align="stretch">
             {apps.map((app) => (
               <AppEntryCard
                 key={app.pluginId}

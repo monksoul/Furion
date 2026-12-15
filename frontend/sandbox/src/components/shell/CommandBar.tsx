@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Bell, ListTodo, RefreshCw, Search } from 'lucide-react';
 import { TopNav, TopNavHeading, TopNavItem } from '@astryxdesign/core/TopNav';
 import { Token } from '@astryxdesign/core/Token';
+import { Button } from '@astryxdesign/core/Button';
+import { Kbd } from '@astryxdesign/core/Kbd';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
@@ -101,14 +103,27 @@ export function CommandBar({ locale }: CommandBarProps) {
       }
       endContent={
         <HStack gap={2} vAlign="center">
-          <IconButton
-            label={t('search')}
-            tooltip={t('search')}
-            variant="ghost"
-            size="sm"
-            icon={<Icon icon={Search} size="sm" />}
-            onClick={() => setPaletteOpen(true)}
-          />
+          {wide ? (
+            <HStack gap={1} vAlign="center">
+              <Button
+                label={t('search')}
+                variant="secondary"
+                size="sm"
+                icon={<Icon icon={Search} size="sm" />}
+                onClick={() => setPaletteOpen(true)}
+              />
+              <Kbd keys="mod+k" />
+            </HStack>
+          ) : (
+            <IconButton
+              label={t('search')}
+              tooltip={t('search')}
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={Search} size="sm" />}
+              onClick={() => setPaletteOpen(true)}
+            />
+          )}
           {desktop ? (
             <IconButton
               label={common('refresh')}

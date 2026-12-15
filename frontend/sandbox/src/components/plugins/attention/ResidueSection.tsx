@@ -62,6 +62,9 @@ export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionPr
           {entries.map((entry) => {
             const presentation = residuePresentation(entry.status, entry.staleBackup);
             const needsDiagnostics = entry.status !== 'clean' && entry.status !== 'no-load-context';
+            const hasSeparateNextStep =
+              presentation.nextStepKey !== 'nextResidueStaleBackup' &&
+              presentation.nextStepKey !== 'nextResidueRestartPending';
             return (
               <ListItem
                 key={entry.pluginId}
@@ -78,11 +81,11 @@ export function ResidueSection({ state, count, onOpenResidue }: ResidueSectionPr
                     <Text type="supporting" color="secondary">
                       {t(presentation.noteKey)}
                     </Text>
-                    {presentation.nextStepKey === 'nextResidueStaleBackup' ? null : (
+                    {hasSeparateNextStep ? (
                       <Text type="supporting" color="secondary">
                         {attentionT(presentation.nextStepKey)}
                       </Text>
-                    )}
+                    ) : null}
                   </VStack>
                 }
                 endContent={
