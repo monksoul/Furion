@@ -47,6 +47,19 @@ internal sealed class FurionPluginReclaimer
     private static readonly TimeSpan s_probeCollectionTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
+    /// 首次探测后的补探测等待时间
+    /// </summary>
+    /// <remarks>
+    /// 依次为 25 毫秒、250 毫秒和 1 秒。
+    /// </remarks>
+    private static readonly TimeSpan[] s_followUpProbeDelays =
+    [
+        TimeSpan.FromMilliseconds(25),
+        TimeSpan.FromMilliseconds(250),
+        TimeSpan.FromSeconds(1)
+    ];
+
+    /// <summary>
     /// 立即删除的最大尝试次数，5 次
     /// </summary>
     private const int ImmediateDeleteAttempts = 5;
@@ -106,6 +119,8 @@ internal sealed class FurionPluginReclaimer
         var polled = 0;
         var probedFirst = false;
         var probedLast = false;
+        var followUpProbeIndex = 0;
+        var nextFollowUpProbeAt = DateTimeOffset.MinValue;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -127,14 +142,24 @@ internal sealed class FurionPluginReclaimer
             {
                 var remaining = deadline - _timeProvider.GetUtcNow();
                 var finalProbe = probedFirst && !probedLast && remaining <= s_probeCollectionTimeout;
-                if (!probedFirst || finalProbe)
+                var followUpProbe = probedFirst
+                    && !probedLast
+                    && !finalProbe
+                    && followUpProbeIndex < s_followUpProbeDelays.Length
+                    && _timeProvider.GetUtcNow() >= nextFollowUpProbeAt;
+                if (!probedFirst || finalProbe || followUpProbe)
                 {
                     Interlocked.Increment(ref _probeCollections);
                     var folded = false;
                     bool collected;
-                    if (finalProbe)
+                    if (finalProbe || followUpProbe)
                     {
                         collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
+                        if (followUpProbe)
+                        {
+                            followUpProbeIndex++;
+                            nextFollowUpProbeAt = _timeProvider.GetUtcNow() + s_followUpProbeDelays[Math.Min(followUpProbeIndex, s_followUpProbeDelays.Length - 1)];
+                        }
                     }
                     else
                     {
@@ -145,15 +170,23 @@ internal sealed class FurionPluginReclaimer
 
                     if (folded)
                     {
-                        collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
-                        _logger.LogDebug("The first reclamation probe of plugin {PluginId} reused the throttle window; one unthrottled collection confirms whether the context can already be released.", pluginId);
+                        if (FurionPluginLoadContextProbe.IsAlive(contextReference))
+                        {
+                            collected = await FurionPluginUnloadCollection.CollectForFileReleaseAsync(cancellationToken).ConfigureAwait(false);
+                            _logger.LogDebug("The first reclamation probe of plugin {PluginId} reused the throttle window; one unthrottled collection confirms whether the context can already be released.", pluginId);
+                        }
+                        else
+                        {
+                            collected = true;
+                        }
                     }
 
                     if (!probedFirst)
                     {
                         probedFirst = true;
+                        nextFollowUpProbeAt = _timeProvider.GetUtcNow() + s_followUpProbeDelays[0];
                     }
-                    else if (!folded)
+                    else if (!folded && !followUpProbe)
                     {
                         probedLast = true;
                     }

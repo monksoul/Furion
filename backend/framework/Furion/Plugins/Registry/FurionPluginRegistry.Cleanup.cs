@@ -287,6 +287,8 @@ internal sealed partial class FurionPluginRegistry
             return reconcileRequired;
         }, cancellationToken).ConfigureAwait(false);
 
+        _ledger.FlushPendingCleanupRemovals();
+
         if (reconcileUnloads)
         {
             if (!_pendingRestartCompactionIssued)

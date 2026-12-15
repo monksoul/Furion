@@ -929,6 +929,10 @@
     "trustStatusUntrusted": "Untrusted",
     "trustStatusUnknown": "Unknown",
     "installedAt": "Installed at",
+    "followUpTitle": "Checking background status",
+    "followUpDescription": "Waiting for cleanup results. This page updates automatically when finished.",
+    "followUpChecking": "Background check in progress",
+    "followUpRefresh": "Check now",
     "administrationContracts": "Administration contracts",
     "pluginDependents": "Plugins that depend on this plugin",
     "noDependentsDescription": "No plugin depends on this plugin.",
@@ -1324,6 +1328,7 @@
     "kindReload": "Reload",
     "kindUninstall": "Uninstall",
     "kindRestart": "Restart",
+    "followUpChecking": "Confirming background result",
     "stage": {
       "queued": "Queued",
       "uploading": "Uploading and processing",

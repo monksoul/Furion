@@ -601,6 +601,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
 
         using var initiatorExemptionScope = initiatorExemption;
         var initiatorInFlight = initiatorExemption is not null;
+        var mvcRefreshNotified = false;
         DisconnectLongLivedRequests(pluginId, logger);
         var runtime = _runtimes.TryRemove(pluginId, out var removedRuntime) ? removedRuntime : null;
         if (runtime is null)
@@ -632,7 +633,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
         if (runtime is not null)
         {
             var assembly = runtime.Assembly;
-            SafelyRetire(() => FurionApplicationParts.Remove(_services, assembly, pluginId, hadPluginEndpoints, evictRouting: !initiatorInFlight), logger, pluginId,
+            SafelyRetire(() => mvcRefreshNotified = FurionApplicationParts.Remove(_services, assembly, pluginId, hadPluginEndpoints, evictRouting: !initiatorInFlight), logger, pluginId,
                 "remove application parts");
         }
 
@@ -731,7 +732,7 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
                     pluginId, "quarantine dynamic services");
             }
 
-            RefreshApplicationApiSurface(logger, reason);
+            RefreshApplicationApiSurface(logger, reason, mvcRefreshNotified);
 
             if (runtime is not null && canRelease)
             {

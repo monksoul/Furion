@@ -46,20 +46,25 @@ public sealed class FurionEventBusPublishAllocationTests
 
         var buffer = sampleRate is null ? null : new FurionEventBuffer();
         var bus = new FurionEventBus(NullLogger<FurionEventBus>.Instance, options: options, eventBuffer: buffer);
-        using var subscription = bus.Subscribe<Dictionary<string, string>>(static (_, _) => Task.CompletedTask);
+        var payload = new ProbeEvent();
         for (var index = 0; index < 32; index++)
         {
-            bus.PublishAsync(new Dictionary<string, string> { ["k"] = "v" }, cancellationToken).GetAwaiter().GetResult(); // furion-wait-discipline-ignore: allocation sampling must stay synchronous on the calling thread | 为何有界: 只做本线程 GC 分配采样，无外部等待
+            bus.PublishAsync(payload, cancellationToken).GetAwaiter().GetResult(); // furion-wait-discipline-ignore: allocation sampling must stay synchronous on the calling thread | 为何有界: 只做本线程 GC 分配采样，无外部等待
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var index = 0; index < 256; index++)
         {
-            bus.PublishAsync(new Dictionary<string, string> { ["k"] = "v" }, cancellationToken).GetAwaiter().GetResult(); // furion-wait-discipline-ignore: allocation sampling must stay synchronous on the calling thread | 为何有界: 只做本线程 GC 分配采样，无外部等待
+            bus.PublishAsync(payload, cancellationToken).GetAwaiter().GetResult(); // furion-wait-discipline-ignore: allocation sampling must stay synchronous on the calling thread | 为何有界: 只做本线程 GC 分配采样，无外部等待
         }
 
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         bus.RemoveAllAsync("sampling-probe").GetAwaiter().GetResult(); // furion-wait-discipline-ignore: allocation sampling must stay synchronous on the calling thread | 为何有界: 只做本线程 GC 分配采样，无外部等待
         return allocated;
     }
+
+    /// <summary>
+    /// 可观测测试事件
+    /// </summary>
+    private sealed class ProbeEvent : IFurionObservableEvent;
 }

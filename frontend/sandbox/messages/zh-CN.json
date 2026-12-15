@@ -929,6 +929,10 @@
     "trustStatusUntrusted": "不受信",
     "trustStatusUnknown": "未知",
     "installedAt": "安装时间",
+    "followUpTitle": "正在确认后台状态",
+    "followUpDescription": "正在等待回收与清理结果，完成后当前页面会自动更新。",
+    "followUpChecking": "后台确认中",
+    "followUpRefresh": "立即检查",
     "administrationContracts": "管理面契约",
     "pluginDependents": "依赖当前插件的插件",
     "noDependentsDescription": "没有插件依赖它。",
@@ -1324,6 +1328,7 @@
     "kindReload": "重载",
     "kindUninstall": "卸载",
     "kindRestart": "重启",
+    "followUpChecking": "正在确认后台结果",
     "stage": {
       "queued": "排队中",
       "uploading": "正在上传并处理",

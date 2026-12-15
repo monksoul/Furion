@@ -20,6 +20,7 @@ namespace Furion.Sandbox.Models;
 /// <param name="System">是否系统级插件</param>
 /// <param name="IconUrl">图标地址，可直接交给浏览器加载，未声明或路径越界时为空</param>
 /// <param name="PublicPath">公开访问地址，未启用或无法解析时为空</param>
+/// <param name="InstalledAtUtc">安装或升级时间，UTC 时间</param>
 public sealed record FurionSandboxPluginRow(
     string PluginId,
     string Name,
@@ -29,7 +30,8 @@ public sealed record FurionSandboxPluginRow(
     string Slot,
     bool System,
     string? IconUrl,
-    string? PublicPath)
+    string? PublicPath,
+    DateTimeOffset InstalledAtUtc)
 {
     /// <summary>
     /// 依赖当前插件的插件标识清单

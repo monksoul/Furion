@@ -30,6 +30,7 @@ export const PluginRowSchema = z
     iconUrl: NullableText,
     publicPath: NullableText,
     dependents: z.array(z.string()).optional(),
+    installedAtUtc: NullableText.optional(),
   })
   .loose();
 export type PluginRow = z.infer<typeof PluginRowSchema>;

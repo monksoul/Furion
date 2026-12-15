@@ -145,17 +145,19 @@ internal sealed partial class FurionPluginRuntimeHost
     /// </remarks>
     /// <param name="logger">日志记录器</param>
     /// <param name="reason">退役缘由</param>
-    private void RefreshApplicationApiSurface(ILogger logger, FurionDiscoveryRetireReason reason)
+    /// <param name="mvcRefreshNotified">移除应用部件时是否已通知 MVC 刷新，默认假</param>
+    private void RefreshApplicationApiSurface(ILogger logger, FurionDiscoveryRetireReason reason, bool mvcRefreshNotified = false)
     {
         try
         {
-            if (_services.GetService<FurionActionDescriptorChangeProvider>() is { } changeProvider)
+            var apiSurface = _services.GetService<IApiDescriptionGroupCollectionProvider>();
+            var clearedApiDescriptionCache = FurionApiSurfaceRefreshPolicy.TryInvalidateApiDescriptionCache(_services);
+            if (!mvcRefreshNotified && !clearedApiDescriptionCache)
             {
-                changeProvider.Notify();
+                _services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
             }
 
-            if (FurionApiSurfaceRefreshPolicy.NeedsEagerRebuild(reason)
-                && _services.GetService<IApiDescriptionGroupCollectionProvider>() is { } apiSurface)
+            if (FurionApiSurfaceRefreshPolicy.NeedsEagerRebuild(reason) && apiSurface is not null)
             {
                 _ = apiSurface.ApiDescriptionGroups;
             }

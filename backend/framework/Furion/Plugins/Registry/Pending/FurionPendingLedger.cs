@@ -70,6 +70,16 @@ internal sealed class FurionPendingLedger
     private FurionPendingLedgerDocument? _pendingWrite;
 
     /// <summary>
+    /// 已清理但尚未写回台账的条目，键是插件标识，值是登记时刻
+    /// </summary>
+    private readonly Dictionary<string, DateTimeOffset> _pendingCleanupRemovals = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 待移除清理条目的写回阈值，64 条
+    /// </summary>
+    private const int PendingCleanupRemovalFlushThreshold = 64;
+
+    /// <summary>
     /// 获取待办台账的数据目录写锁
     /// </summary>
     /// <returns>目录写锁句柄，未获取时为空</returns>
@@ -183,6 +193,38 @@ internal sealed class FurionPendingLedger
                 return;
             }
             if (document.Restarts.RemoveAll(entry => entry.PluginId == pluginId && string.Equals(entry.Reason, reason, StringComparison.Ordinal)) > 0)
+            {
+                Save(document, dataLockHeld: dataLock is not null);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 移除同一插件的多个待重启原因
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="reasons">待移除的原因</param>
+    /// <exception cref="ArgumentNullException">插件标识、待移除项清单或任一待移除项为空时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识或任一待移除项为空或只含空白时抛出</exception>
+    public void RemoveRestarts(string pluginId, params string[] reasons)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        ArgumentNullException.ThrowIfNull(reasons);
+        foreach (var reason in reasons)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        }
+
+        using var dataLock = AcquireDataLock();
+        lock (_sync)
+        {
+            if (!TryLoadForMutation(dataLock is not null, out var document))
+            {
+                LogUnavailable();
+                return;
+            }
+            if (document.Restarts.RemoveAll(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
+                    && reasons.Contains(entry.Reason, StringComparer.Ordinal)) > 0)
             {
                 Save(document, dataLockHeld: dataLock is not null);
             }
@@ -383,9 +425,10 @@ internal sealed class FurionPendingLedger
     /// <param name="pluginId">插件标识</param>
     /// <param name="removeData">是否一并删除插件数据目录，默认假</param>
     /// <param name="removeRecord">是否一并删除持久化插件记录，默认假</param>
+    /// <param name="clearRestarts">是否同时移除插件的卸载、禁用与升级待重启原因，默认假</param>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-    public void RegisterCleanup(string pluginId, bool removeData = false, bool removeRecord = false)
+    public void RegisterCleanup(string pluginId, bool removeData = false, bool removeRecord = false, bool clearRestarts = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         using var dataLock = AcquireDataLock();
@@ -409,6 +452,14 @@ internal sealed class FurionPendingLedger
                 existing.RecordedAt = recordedAt;
                 existing.Attempts = 0;
                 existing.Abandoned = false;
+            }
+
+            if (clearRestarts)
+            {
+                document.Restarts.RemoveAll(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
+                    && (string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUnload, StringComparison.Ordinal)
+                        || string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonDisable, StringComparison.Ordinal)
+                        || string.Equals(entry.Reason, FurionDefaults.PendingRestartReasonUpgrade, StringComparison.Ordinal)));
             }
 
             Save(document, dataLockHeld: dataLock is not null);
@@ -487,6 +538,9 @@ internal sealed class FurionPendingLedger
     /// <summary>
     /// 移除待清理插件，活动或已放弃条目一并撤销
     /// </summary>
+    /// <remarks>
+    /// 还有其他条目时，移除结果在下一次写回或刷新台账时落盘。
+    /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
@@ -501,10 +555,93 @@ internal sealed class FurionPendingLedger
                 LogUnavailable();
                 return;
             }
+            var removedEntry = document.Cleanups.FirstOrDefault(entry => entry.PluginId == pluginId);
             if (document.Cleanups.RemoveAll(entry => entry.PluginId == pluginId) > 0)
+            {
+                if (document.Cleanups.Count == 0 && document.Restarts.Count == 0 && document.Operations.Count == 0)
+                {
+                    DeleteEmptyFile(document, dataLock is not null);
+                }
+                else if (removedEntry is not null)
+                {
+                    _pendingCleanupRemovals[pluginId] = removedEntry.RecordedAt;
+                    _document = document;
+                    if (_pendingCleanupRemovals.Count >= PendingCleanupRemovalFlushThreshold)
+                    {
+                        Save(document, dataLockHeld: dataLock is not null);
+                    }
+                }
+                else
+                {
+                    Save(document, dataLockHeld: dataLock is not null);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// 写回待落盘的清理移除结果
+    /// </summary>
+    public void FlushPendingCleanupRemovals()
+    {
+        lock (_sync)
+        {
+            if (_pendingCleanupRemovals.Count == 0)
+            {
+                return;
+            }
+        }
+
+        using var dataLock = AcquireDataLock();
+        lock (_sync)
+        {
+            if (_pendingCleanupRemovals.Count == 0)
+            {
+                return;
+            }
+
+            if (!TryLoadForMutation(dataLock is not null, out var document))
+            {
+                LogUnavailable();
+                return;
+            }
+
+            if (document.Cleanups.Count == 0 && document.Restarts.Count == 0 && document.Operations.Count == 0)
+            {
+                DeleteEmptyFile(document, dataLock is not null);
+            }
+            else
             {
                 Save(document, dataLockHeld: dataLock is not null);
             }
+        }
+    }
+
+    /// <summary>
+    /// 删除没有待办的台账文件
+    /// </summary>
+    /// <param name="document">空文档</param>
+    /// <param name="dataLockHeld">调用方已获取数据目录写锁时为真</param>
+    private void DeleteEmptyFile(FurionPendingLedgerDocument document, bool dataLockHeld)
+    {
+        if (_readUnavailable)
+        {
+            Save(document, dataLockHeld);
+            return;
+        }
+
+        try
+        {
+            File.Delete(_filePath);
+            _document = document;
+            _pendingWrite = null;
+            _cleanupFailureDirty = false;
+            _pendingCleanupRemovals.Clear();
+            _writeCount++;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Save(document, dataLockHeld);
         }
     }
 
@@ -616,6 +753,7 @@ internal sealed class FurionPendingLedger
         if (_pendingWrite is not null)
         {
             var retry = _pendingWrite;
+            ApplyPendingCleanupRemovals(retry);
             Save(retry, dataLockHeld);
             if (_pendingWrite is not null)
             {
@@ -633,10 +771,26 @@ internal sealed class FurionPendingLedger
                 MergeCleanupFailureState(fresh, cached);
             }
 
+            ApplyPendingCleanupRemovals(fresh);
             _document = fresh;
         }
 
         return TryLoad(out document);
+    }
+
+    /// <summary>
+    /// 从最新文档中移除已清理成功但尚未写回的条目
+    /// </summary>
+    /// <param name="document">最新文档</param>
+    private void ApplyPendingCleanupRemovals(FurionPendingLedgerDocument document)
+    {
+        if (_pendingCleanupRemovals.Count == 0)
+        {
+            return;
+        }
+
+        document.Cleanups.RemoveAll(entry => _pendingCleanupRemovals.TryGetValue(entry.PluginId, out var recordedAt)
+            && entry.RecordedAt == recordedAt);
     }
 
     /// <summary>
@@ -731,6 +885,7 @@ internal sealed class FurionPendingLedger
             _document = document;
             _pendingWrite = null;
             _cleanupFailureDirty = false;
+            _pendingCleanupRemovals.Clear();
             _writeCount++;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

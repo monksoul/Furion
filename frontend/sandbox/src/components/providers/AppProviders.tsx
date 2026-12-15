@@ -21,6 +21,7 @@ import { useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
 import { AppLinkProvider } from '@/components/providers/AppLinkProvider';
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
+import { useTaskFollowUpObserver } from '@/features/tasks/task-follow-up';
 import { setQueryNavigator } from '@/lib/query';
 
 /** 登录后同步宿主公布的 apiPrefix */
@@ -62,6 +63,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
   setRequestCulture(locale);
   const booted = useRef(false);
   const mode: ThemeMode = usePreferences((state) => state.theme);
+  useTaskFollowUpObserver();
 
   useLayoutEffect(() => {
     let stored: string | null;

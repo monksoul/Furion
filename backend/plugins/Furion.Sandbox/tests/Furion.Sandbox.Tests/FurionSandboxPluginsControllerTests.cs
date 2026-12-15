@@ -395,6 +395,28 @@ public sealed class FurionSandboxPluginsControllerTests
     }
 
     /// <summary>
+    /// 验证列表按安装或升级时间倒序并返回时间戳
+    /// </summary>
+    [Test]
+    public async Task List_OrdersByInstalledAtDescending()
+    {
+        var older = MakeRecord("older", new FurionPluginManifest { Id = "older", Name = "Older", Version = "1.0.0" }, FurionPluginState.Enabled)
+            with { InstalledAtUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) };
+        var newer = MakeRecord("newer", new FurionPluginManifest { Id = "newer", Name = "Newer", Version = "1.0.0" }, FurionPluginState.Enabled)
+            with { InstalledAtUtc = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero) };
+        var controller = new PluginsController(
+            new StubPluginAdministration { RunningRecords = [older, newer] },
+            new StubManifestLocalizer(),
+            new StubHttpContextAccessor());
+
+        var result = controller.List();
+
+        var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginListResult>())!;
+        await Assert.That(body.Items.Select(item => item.PluginId)).IsEquivalentTo(["newer", "older"]);
+        await Assert.That(body.Items[0].InstalledAtUtc).IsEqualTo(newer.InstalledAtUtc);
+    }
+
+    /// <summary>
     /// 验证列表与详情采用清单声明的图标与主页
     /// </summary>
     [Test]

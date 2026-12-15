@@ -75,19 +75,38 @@ export function filterPlugins<
     slot: string;
     system: boolean;
     version: string;
+    installedAtUtc?: string | null;
   },
 >(items: T[], filters: PluginFilterState): T[] {
   const needle = filters.q.trim().toLowerCase();
-  return items.filter((plugin) => {
-    if (filters.state !== null && plugin.state !== filters.state) return false;
-    if (filters.source !== null && plugin.source !== filters.source) return false;
-    if (filters.slot !== null && plugin.slot !== filters.slot) return false;
-    if (filters.system !== null && plugin.system !== filters.system) return false;
-    if (needle.length === 0) return true;
-    return (
-      plugin.name.toLowerCase().includes(needle) ||
-      plugin.pluginId.toLowerCase().includes(needle) ||
-      plugin.version.toLowerCase().includes(needle)
-    );
-  });
+  return items
+    .filter((plugin) => {
+      if (filters.state !== null && plugin.state !== filters.state) return false;
+      if (filters.source !== null && plugin.source !== filters.source) return false;
+      if (filters.slot !== null && plugin.slot !== filters.slot) return false;
+      if (filters.system !== null && plugin.system !== filters.system) return false;
+      if (needle.length === 0) return true;
+      return (
+        plugin.name.toLowerCase().includes(needle) ||
+        plugin.pluginId.toLowerCase().includes(needle) ||
+        plugin.version.toLowerCase().includes(needle)
+      );
+    })
+    .sort(comparePluginInstalledAt);
+}
+
+/** 按安装或升级时间从新到旧排列插件 */
+function comparePluginInstalledAt<T extends { pluginId: string; installedAtUtc?: string | null }>(
+  left: T,
+  right: T,
+): number {
+  const leftTime =
+    left.installedAtUtc === null || left.installedAtUtc === undefined ? NaN : Date.parse(left.installedAtUtc);
+  const rightTime =
+    right.installedAtUtc === null || right.installedAtUtc === undefined ? NaN : Date.parse(right.installedAtUtc);
+  const leftValid = Number.isFinite(leftTime);
+  const rightValid = Number.isFinite(rightTime);
+  if (leftValid && rightValid && leftTime !== rightTime) return rightTime - leftTime;
+  if (leftValid !== rightValid) return leftValid ? -1 : 1;
+  return left.pluginId < right.pluginId ? -1 : left.pluginId > right.pluginId ? 1 : 0;
 }

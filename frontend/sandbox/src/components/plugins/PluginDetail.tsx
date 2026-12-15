@@ -26,6 +26,7 @@ import { PluginDependenciesCard } from '@/components/plugins/detail/PluginDepend
 import { PluginDeploymentCard } from '@/components/plugins/detail/PluginDeploymentCard';
 import { PluginDetailHeader } from '@/components/plugins/detail/PluginDetailHeader';
 import { PluginLastReceipt } from '@/components/plugins/detail/PluginLastReceipt';
+import { PluginOperationStatus } from '@/components/plugins/PluginOperationStatus';
 import { PluginRuntimeStrip } from '@/components/plugins/detail/PluginRuntimeStrip';
 import { PluginEndpointsCard } from '@/components/plugins/detail/PluginEndpointsCard';
 import { PluginSignatureCard } from '@/components/plugins/detail/PluginSignatureCard';
@@ -153,6 +154,8 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
           />
         }
       />
+
+      <PluginOperationStatus pluginId={pluginId} />
 
       <PluginRuntimeStrip pluginId={pluginId} state={state} locale={locale} />
 

@@ -17,6 +17,13 @@ namespace Furion.Hosting.Mvc;
 /// </remarks>
 internal sealed class FurionControllerFeatureProvider : ControllerFeatureProvider
 {
+    /// <summary>
+    /// 判断类型是否为控制器
+    /// </summary>
+    /// <param name="typeInfo">待判定类型</param>
+    /// <returns>类型是控制器时返回真</returns>
+    internal bool IsControllerType(TypeInfo typeInfo) => IsController(typeInfo);
+
     /// <inheritdoc />
     protected override bool IsController(TypeInfo typeInfo)
     {

@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+
 namespace Furion.Plugins.Runtime;
 
 /// <summary>
@@ -20,4 +22,32 @@ internal static class FurionApiSurfaceRefreshPolicy
     /// <returns>需要立刻重建时返回真</returns>
     internal static bool NeedsEagerRebuild(FurionDiscoveryRetireReason reason) =>
         reason is not FurionDiscoveryRetireReason.Disabled;
+
+    /// <summary>
+    /// 清空 API 描述缓存
+    /// </summary>
+    /// <param name="services">服务提供器</param>
+    /// <returns>找到并清空缓存字段时返回真</returns>
+    internal static bool TryInvalidateApiDescriptionCache(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        if (services.GetService<IApiDescriptionGroupCollectionProvider>() is not { } apiSurface)
+        {
+            return false;
+        }
+
+        for (var type = apiSurface.GetType(); type is not null; type = type.BaseType)
+        {
+            var field = type.GetField("_apiDescriptionGroups", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (field is null)
+            {
+                continue;
+            }
+
+            field.SetValue(apiSurface, null);
+            return true;
+        }
+
+        return false;
+    }
 }

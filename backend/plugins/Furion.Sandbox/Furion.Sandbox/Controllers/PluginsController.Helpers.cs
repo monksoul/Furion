@@ -142,7 +142,8 @@ public sealed partial class PluginsController
             manifest.MountAt.ToString().ToLowerInvariant(),
             manifest.IsSystem,
             enabled ? BuildIconUrl(record.PluginId, manifest) : null,
-            publicPath)
+            publicPath,
+            record.InstalledAtUtc)
         {
             Dependents = administration.FindDependents(record.PluginId)
         };

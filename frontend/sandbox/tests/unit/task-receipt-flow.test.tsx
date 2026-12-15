@@ -50,6 +50,26 @@ describe('生命周期任务回执', () => {
     expect(task?.resultPlugins).toEqual(['demo']);
     expect(task?.resultState).toBe('completed');
     expect(task?.error).toBeNull();
+    expect(task?.followUpUntil).toBeUndefined();
+  });
+
+  it('重载完成后进入后台确认窗口', async () => {
+    stubFetchRoutes([
+      { method: 'POST', path: 'plugins/demo/reload', body: { plugins: ['demo'], state: 'completed' } },
+      { path: 'plugins/demo', body: ENABLED_DETAIL },
+      ...EMPTY_LEDGERS,
+      { path: 'plugins', body: { items: [ENABLED_ROW] } },
+    ]);
+    const { result } = renderTaskActions();
+
+    await act(async () => {
+      await result.current.startLifecycle('reload', { pluginId: 'demo', name: 'Demo', system: false }, false);
+    });
+
+    const task = onlyTask();
+    expect(task?.status).toBe('success');
+    expect(task?.receipt?.outcome).toBe('completed');
+    expect(task?.followUpUntil).toBeGreaterThan(Date.now());
   });
 
   it('禁用后回读仍存在 disable 待重启时结论为待重启', async () => {

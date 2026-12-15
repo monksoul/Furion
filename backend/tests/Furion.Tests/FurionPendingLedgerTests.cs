@@ -666,6 +666,84 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
+    /// 验证还有其他待清理条目时延后写回，刷新后只保留其余条目
+    /// </summary>
+    [Test]
+    public async Task RemoveCleanup_OtherEntryRemains_CoalescesUntilFlush()
+    {
+        var ledger = CreateLedger(out var directory);
+        ledger.RegisterCleanup("a");
+        ledger.RegisterCleanup("b");
+        var writesBeforeRemoval = ledger.WriteCount;
+
+        ledger.RemoveCleanup("a");
+        await Assert.That(ledger.WriteCount).IsEqualTo(writesBeforeRemoval);
+        await Assert.That(ledger.GetCleanups()).IsEquivalentTo(["b"], CollectionOrdering.Matching);
+
+        ledger.FlushPendingCleanupRemovals();
+
+        var reopened = OpenLedger(directory);
+        await Assert.That(reopened.GetCleanups()).IsEquivalentTo(["b"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证下一次台账变更会写回清理移除，只落盘一次
+    /// </summary>
+    [Test]
+    public async Task RemoveCleanup_NextMutation_MergesPendingRemoval()
+    {
+        var ledger = CreateLedger(out var directory);
+        ledger.RegisterCleanup("a");
+        ledger.RegisterCleanup("b");
+        var writesBeforeRemoval = ledger.WriteCount;
+        ledger.RemoveCleanup("a");
+
+        ledger.RegisterCleanup("c");
+
+        await Assert.That(ledger.WriteCount).IsEqualTo(writesBeforeRemoval + 1);
+        var reopened = OpenLedger(directory);
+        await Assert.That(reopened.GetCleanups()).IsEquivalentTo(["b", "c"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证刷新清理移除时保留其他实例重新登记的条目
+    /// </summary>
+    [Test]
+    public async Task RemoveCleanup_FlushKeepsReRegisteredEntry()
+    {
+        var ledger = CreateLedger(out var directory);
+        ledger.RegisterCleanup("a");
+        ledger.RegisterCleanup("b");
+        ledger.RemoveCleanup("a");
+
+        var other = OpenLedger(directory);
+        other.RegisterCleanup("a");
+        ledger.FlushPendingCleanupRemovals();
+
+        var reopened = OpenLedger(directory);
+        await Assert.That(reopened.GetCleanups()).IsEquivalentTo(["a", "b"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证登记清理并清除待重启条目时移除卸载、禁用和升级原因
+    /// </summary>
+    [Test]
+    public async Task RegisterCleanup_ClearRestarts_RemovesOnlyUnloadReasons()
+    {
+        var ledger = CreateLedger(out _);
+        ledger.RegisterRestart("a", "1.0.0", FurionDefaults.PendingRestartReasonUnload);
+        ledger.RegisterRestart("a", "1.0.0", FurionDefaults.PendingRestartReasonDisable);
+        ledger.RegisterRestart("a", "1.0.0", FurionDefaults.PendingRestartReasonUpgrade);
+        ledger.RegisterRestart("a", "1.0.0", FurionDefaults.PendingRestartReasonContract);
+
+        ledger.RegisterCleanup("a", clearRestarts: true);
+
+        await Assert.That(ledger.GetCleanups()).IsEquivalentTo(["a"], CollectionOrdering.Matching);
+        var remaining = await Assert.That(ledger.GetRestarts()).HasSingleItem();
+        await Assert.That(remaining!.Reason).IsEqualTo(FurionDefaults.PendingRestartReasonContract);
+    }
+
+    /// <summary>
     /// 创建临时台账
     /// </summary>
     /// <param name="directory">临时目录</param>
@@ -675,6 +753,14 @@ public sealed class FurionPendingLedgerTests
         directory = TestHelpers.CreateTempDirectory();
         return new FurionPendingLedger(new FurionOptions(), new TestHelpers.FakeEnvironment(directory), NullLogger<FurionPendingLedger>.Instance);
     }
+
+    /// <summary>
+    /// 打开指定目录的台账
+    /// </summary>
+    /// <param name="directory">临时目录</param>
+    /// <returns>台账实例</returns>
+    private static FurionPendingLedger OpenLedger(string directory) =>
+        new(new FurionOptions(), new TestHelpers.FakeEnvironment(directory), NullLogger<FurionPendingLedger>.Instance);
 
     /// <summary>
     /// 验证待清理清单转换器注册到选项后不会无限递归

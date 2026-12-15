@@ -6,6 +6,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Code } from '@astryxdesign/core/Code';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
@@ -16,6 +17,7 @@ import { goToQueryUrl } from '@/lib/query';
 import { restartRequiredForCode } from '@/lib/tasks/task-feedback';
 import { cancelTask, useTaskActions } from '@/lib/tasks/use-task-actions';
 import { taskStatusDotTone } from '@/lib/status-tone';
+import { isTaskFollowUpVisible } from '@/features/tasks/task-follow-up';
 import type { TaskRecord } from '@/stores/tasks';
 import { Diagnostics } from '@/components/common/Diagnostics';
 import { OperationReceiptView } from '@/components/common/OperationReceiptView';
@@ -215,6 +217,14 @@ export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: Task
             {t('reselectFileNext')}
           </Text>
         </VStack>
+      ) : null}
+      {isTaskFollowUpVisible(task) ? (
+        <HStack gap={2} vAlign="center">
+          <Spinner size="sm" aria-label={t('followUpChecking')} />
+          <Text type="supporting" color="secondary">
+            {t('followUpChecking')}
+          </Text>
+        </HStack>
       ) : null}
     </>
   );

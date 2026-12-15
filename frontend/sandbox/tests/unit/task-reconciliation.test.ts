@@ -65,6 +65,28 @@ function pendingReloadTask() {
   };
 }
 
+function completedReloadTask(followUpUntil: number) {
+  return {
+    ...buildTaskRecord({
+      kind: 'reload',
+      targetId: 'demo',
+      targetLabel: 'Demo',
+      status: 'success',
+      stage: 'stage.completed',
+    }),
+    followUpUntil,
+    receipt: {
+      outcome: 'completed' as const,
+      messageKey: 'task.receipt.reloaded',
+      caveatKey: null,
+      nextStepKey: null,
+      reason: null,
+      targetVersion: null,
+      detail: null,
+    },
+  };
+}
+
 describe('任务收尾复核', () => {
   beforeEach(() => {
     readEvidenceMock.mockReset();
@@ -199,5 +221,88 @@ describe('任务收尾复核', () => {
 
     expect(result).toEqual({ checked: 1, updated: 0, completed: 0 });
     expect(useTasks.getState().tasks[0]?.status).toBe('pending');
+  });
+
+  it('后台确认发现待重启时更新回执并结束确认', async () => {
+    useTasks.setState({ tasks: [completedReloadTask(Date.now() + 25_000)] });
+    readEvidenceMock.mockResolvedValue(
+      evidence({
+        row: enabledRow,
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }],
+      }),
+    );
+
+    const result = await reconcileOpenTasks();
+
+    const task = useTasks.getState().tasks[0];
+    expect(result.updated).toBe(1);
+    expect(task?.status).toBe('pending');
+    expect(task?.receipt?.outcome).toBe('pending-restart');
+    expect(task?.followUpUntil).toBeNull();
+  });
+
+  it('后台确认无变化时保留截止时刻并在到期后停止读取', async () => {
+    const deadline = Date.now() + 25_000;
+    useTasks.setState({ tasks: [completedReloadTask(deadline)] });
+    readEvidenceMock.mockResolvedValue(evidence({ row: enabledRow }));
+
+    await reconcileOpenTasks();
+
+    const task = useTasks.getState().tasks[0];
+    expect(task?.followUpUntil).toBe(deadline);
+    expect(task?.receipt?.outcome).toBe('completed');
+
+    useTasks.setState({ tasks: [{ ...task!, followUpUntil: Date.now() - 1 }] });
+    readEvidenceMock.mockClear();
+    const result = await reconcileOpenTasks();
+
+    expect(result.checked).toBe(0);
+    expect(readEvidenceMock).not.toHaveBeenCalled();
+    expect(useTasks.getState().tasks[0]?.followUpUntil).toBeNull();
+  });
+
+  it('卸载收到明确的残留报告后结束后台确认', async () => {
+    const task = {
+      ...buildTaskRecord({
+        kind: 'uninstall',
+        targetId: 'demo',
+        targetLabel: 'Demo',
+        status: 'success',
+        stage: 'stage.completed',
+      }),
+      followUpUntil: Date.now() + 25_000,
+      receipt: {
+        outcome: 'completed' as const,
+        messageKey: 'task.receipt.uninstalledNoReport',
+        caveatKey: 'task.receipt.caveatNoResidueReport',
+        nextStepKey: null,
+        reason: null,
+        targetVersion: null,
+        detail: null,
+      },
+    };
+    useTasks.setState({ tasks: [task] });
+    readEvidenceMock.mockResolvedValue(
+      evidence({
+        residues: [
+          {
+            pluginId: 'demo',
+            status: 'clean',
+            checkedAtUtc: '2026-12-16T00:00:00Z',
+            staleBackup: false,
+            leaks: [],
+            probes: [],
+            suspectedCauses: [],
+          },
+        ],
+      }),
+    );
+
+    await reconcileOpenTasks();
+
+    const updated = useTasks.getState().tasks[0];
+    expect(updated?.status).toBe('success');
+    expect(updated?.receipt?.messageKey).toBe('task.receipt.uninstalled');
+    expect(updated?.followUpUntil).toBeNull();
   });
 });

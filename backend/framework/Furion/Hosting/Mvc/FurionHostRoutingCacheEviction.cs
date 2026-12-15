@@ -24,6 +24,11 @@ namespace Furion.Hosting.Mvc;
 internal static class FurionHostRoutingCacheEviction
 {
     /// <summary>
+    /// 按弱键缓存类型的实例字段
+    /// </summary>
+    private static readonly ConditionalWeakTable<Type, FieldInfo[]> s_instanceFields = new();
+
+    /// <summary>
     /// 对象图扫描上限
     /// </summary>
     private const int MaxScannedObjects = 100000;
@@ -113,7 +118,7 @@ internal static class FurionHostRoutingCacheEviction
     /// <param name="instance">缓存宿主</param>
     private static void ClearCollectibleDictionaryFields(object instance)
     {
-        foreach (var field in instance.GetType().GetFields(InstanceMembers))
+        foreach (var field in s_instanceFields.GetValue(instance.GetType(), static type => type.GetFields(InstanceMembers)))
         {
             if (field.GetValue(instance) is not IDictionary dictionary || !IsConcurrentDictionary(dictionary))
             {
@@ -160,7 +165,7 @@ internal static class FurionHostRoutingCacheEviction
         Traverse([root], maxDepth, MaxScannedObjects, 32, followDelegates: false,
             instance =>
             {
-                foreach (var field in instance.GetType().GetFields(InstanceMembers))
+                foreach (var field in s_instanceFields.GetValue(instance.GetType(), static type => type.GetFields(InstanceMembers)))
                 {
                     if (field.GetValue(instance) is IDictionary dictionary && IsConcurrentDictionary(dictionary))
                     {
@@ -249,7 +254,7 @@ internal static class FurionHostRoutingCacheEviction
                 continue;
             }
 
-            foreach (var field in item.GetType().GetFields(InstanceMembers))
+            foreach (var field in s_instanceFields.GetValue(item.GetType(), static type => type.GetFields(InstanceMembers)))
             {
                 if (field.GetValue(item) is not { } value ||
                     value.GetType().FullName?.Contains("DataSourceDependentCache", StringComparison.Ordinal) != true)
@@ -473,7 +478,7 @@ internal static class FurionHostRoutingCacheEviction
                 continue;
             }
 
-            foreach (var field in instance.GetType().GetFields(InstanceMembers))
+            foreach (var field in s_instanceFields.GetValue(instance.GetType(), static type => type.GetFields(InstanceMembers)))
             {
                 object? value;
                 try

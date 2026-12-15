@@ -49,7 +49,24 @@ describe('运行中插件应用', () => {
     ]);
 
     expect(apps).toHaveLength(1);
-    expect(apps[0]).toEqual({ pluginId: 'demo', name: 'Demo', version: '1.0.0', iconUrl: null, url: '/furion/demo/' });
+    expect(apps[0]).toEqual({
+      pluginId: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      iconUrl: null,
+      installedAtUtc: null,
+      url: '/furion/demo/',
+    });
+  });
+
+  it('按安装或升级时间从新到旧排列', () => {
+    const apps = pluginApps([
+      row({ pluginId: 'old', installedAtUtc: '2026-01-01T00:00:00Z' }),
+      row({ pluginId: 'new', installedAtUtc: '2026-02-01T00:00:00Z' }),
+      row({ pluginId: 'middle', installedAtUtc: '2026-01-15T00:00:00Z' }),
+    ]);
+
+    expect(apps.map((app) => app.pluginId)).toEqual(['new', 'middle', 'old']);
   });
 
   it('优先使用引导载荷里的插件前端地址', () => {
@@ -117,6 +134,7 @@ describe('运行中插件应用', () => {
         name: 'Only Frontend',
         version: '1.0.0',
         iconUrl: null,
+        installedAtUtc: null,
         url: '/furion/only-frontend/',
       },
     ]);

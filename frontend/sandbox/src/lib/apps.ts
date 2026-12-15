@@ -13,6 +13,8 @@ export interface PluginApp {
   version: string;
   /** 插件图标地址 */
   iconUrl: string | null;
+  /** 插件安装或升级时间 */
+  installedAtUtc: string | null;
   /** 插件前端访问地址 */
   url: string;
 }
@@ -66,7 +68,14 @@ export function pluginApps(
     if (url === null && item.slot === 'plugin' && apiPrefix !== null) url = pluginSlotUrl(apiPrefix, item.pluginId);
     if (url === null) continue;
     seen.add(item.pluginId);
-    apps.push({ pluginId: item.pluginId, name: item.name, version: item.version, iconUrl: item.iconUrl, url });
+    apps.push({
+      pluginId: item.pluginId,
+      name: item.name,
+      version: item.version,
+      iconUrl: item.iconUrl,
+      installedAtUtc: item.installedAtUtc ?? null,
+      url,
+    });
   }
 
   for (const frontend of frontends) {
@@ -81,11 +90,23 @@ export function pluginApps(
       name: frontend.name,
       version: frontend.version,
       iconUrl: row?.iconUrl ?? null,
+      installedAtUtc: row?.installedAtUtc ?? null,
       url,
     });
   }
 
-  return apps;
+  return apps.sort(comparePluginAppInstalledAt);
+}
+
+/** 按安装或升级时间从新到旧排列应用 */
+function comparePluginAppInstalledAt(left: PluginApp, right: PluginApp): number {
+  const leftTime = left.installedAtUtc === null ? NaN : Date.parse(left.installedAtUtc);
+  const rightTime = right.installedAtUtc === null ? NaN : Date.parse(right.installedAtUtc);
+  const leftValid = Number.isFinite(leftTime);
+  const rightValid = Number.isFinite(rightTime);
+  if (leftValid && rightValid && leftTime !== rightTime) return rightTime - leftTime;
+  if (leftValid !== rightValid) return leftValid ? -1 : 1;
+  return left.pluginId < right.pluginId ? -1 : left.pluginId > right.pluginId ? 1 : 0;
 }
 
 /** 应用 iframe 刷新事件名 */

@@ -763,12 +763,15 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
     }
 
     /// <summary>
-    /// 等待后台回收结束
+    /// 等待后台回收结束并写回清理台账
     /// </summary>
     /// <param name="pluginId">插件标识，空表示全部</param>
     /// <param name="cancellationToken">取消令牌</param>
-    internal Task DrainReclamationsAsync(string? pluginId, CancellationToken cancellationToken)
-        => _reclamation.DrainAsync(pluginId, cancellationToken);
+    internal async Task DrainReclamationsAsync(string? pluginId, CancellationToken cancellationToken)
+    {
+        await _reclamation.DrainAsync(pluginId, cancellationToken).ConfigureAwait(false);
+        _ledger.FlushPendingCleanupRemovals();
+    }
 
     /// <summary>
     /// 为待回收插件构造装载上下文弱引用
@@ -836,7 +839,7 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
         {
             if (eraseInstall)
             {
-                _ledger.RegisterCleanup(record.PluginId, removeData, removeRecord: true);
+                _ledger.RegisterCleanup(record.PluginId, removeData, removeRecord: true, clearRestarts: !deactivationDeferred);
             }
 
             FurionSharedContracts.Remove(record.PluginId);
@@ -882,11 +885,10 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
         {
             uninstalledAssembly = null;
             FurionAbandonedCallbackRegistry.Remove(record.PluginId);
-            if (!deactivationDeferred)
+            if (!deactivationDeferred && !eraseInstall)
             {
-                _ledger.RemoveRestart(record.PluginId, FurionDefaults.PendingRestartReasonUnload);
-                _ledger.RemoveRestart(record.PluginId, FurionDefaults.PendingRestartReasonDisable);
-                _ledger.RemoveRestart(record.PluginId, FurionDefaults.PendingRestartReasonUpgrade);
+                _ledger.RemoveRestarts(record.PluginId, FurionDefaults.PendingRestartReasonUnload,
+                    FurionDefaults.PendingRestartReasonDisable, FurionDefaults.PendingRestartReasonUpgrade);
             }
 
             _ = _reclamation.Schedule(record.PluginId, record.Manifest.Version, contextReference, eraseInstall,

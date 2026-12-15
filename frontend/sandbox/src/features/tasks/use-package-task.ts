@@ -4,13 +4,14 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import useSWRMutation from 'swr/mutation';
 import { uploadPackage, type PackageUploadOptions } from '@/lib/api/upload';
-import { refreshAttentionSurfaces, refreshPluginSurfaces, scheduleSurfaceRefresh } from '@/lib/api/hooks';
+import { refreshAttentionSurfaces, refreshPluginSurfaces } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
 import { buildPackageReceipt } from '@/lib/tasks/receipt';
 import { useTasks, type TaskOptions, type TaskRecord } from '@/stores/tasks';
 import { openTaskTray } from '@/stores/ui';
 import { registerTaskController, releaseTaskController } from './controllers';
 import { parseOperation, readEvidence, unconfirmedReceipt } from './receipt-runner';
+import { startTaskFollowUp } from './task-follow-up';
 import { applyFailure, applyReceipt, buildTaskRecord, failureStage } from './task-updates';
 import type { TaskNotifications } from './use-task-notifications';
 
@@ -102,8 +103,8 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
               : buildPackageReceipt('install', evidence);
         refreshPluginSurfaces();
         if (task.kind === 'upgrade') refreshAttentionSurfaces();
-        if (task.kind === 'upgrade') scheduleSurfaceRefresh();
         applyReceipt(task.id, receipt, result);
+        if (task.kind === 'upgrade') startTaskFollowUp(task.id, receipt);
         notifyReceipt(receipt, task.id);
       } catch (error) {
         if (error instanceof ApiError && error.kind === 'trust') {

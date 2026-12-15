@@ -62,6 +62,8 @@ export interface TaskRecord {
   resultState: string | null;
   /** 写操作回读得到的回执 */
   receipt: OperationReceipt | null;
+  /** 后台确认截止时刻 */
+  followUpUntil?: number | null;
   /** 升级前的版本 */
   versionBefore: string | null;
   /** 重启前宿主实例标识 */

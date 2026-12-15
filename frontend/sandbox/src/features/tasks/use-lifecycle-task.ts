@@ -6,13 +6,13 @@ import {
   clearPluginHealth,
   refreshAttentionSurfaces,
   refreshPluginSurfaces,
-  scheduleSurfaceRefresh,
   useLifecycleMutation,
 } from '@/lib/api/hooks';
 import { buildLifecycleReceipt } from '@/lib/tasks/receipt';
 import { lifecycleActionKey } from '@/lib/tasks/task-feedback';
 import { useTasks } from '@/stores/tasks';
 import { parseOperation, readEvidence, unconfirmedReceipt } from './receipt-runner';
+import { startTaskFollowUp } from './task-follow-up';
 import { applyFailure, applyReceipt, buildTaskRecord } from './task-updates';
 import type { TaskNotifications } from './use-task-notifications';
 
@@ -79,6 +79,7 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
         const evidence = await readEvidence(plugin.pluginId, null, kind !== 'uninstall');
         const receipt = evidence === null ? unconfirmedReceipt() : buildLifecycleReceipt(kind, evidence);
         applyReceipt(task.id, receipt, result);
+        if (kind !== 'enable') startTaskFollowUp(task.id, receipt);
         notifyReceipt(receipt, task.id);
         if (receipt.outcome === 'completed' || (kind === 'uninstall' && receipt.outcome !== 'failed')) onSuccess?.();
       } catch (error) {
@@ -88,7 +89,6 @@ export function useLifecycleTask(notifications: TaskNotifications): LifecycleTas
         if (kind !== 'uninstall') await clearPluginHealth(plugin.pluginId);
         refreshPluginSurfaces(kind === 'uninstall' ? plugin.pluginId : undefined);
         refreshAttentionSurfaces();
-        if (kind !== 'enable') scheduleSurfaceRefresh(kind === 'uninstall' ? plugin.pluginId : undefined);
       }
     },
     [notifyFailure, notifyReceipt, t],

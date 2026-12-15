@@ -5,6 +5,7 @@
 using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Hosting.Mvc.Views;
 using Furion.Plugins.Loading;
+using Furion.Plugins.Runtime;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
@@ -19,9 +20,9 @@ namespace Furion.Hosting.Mvc;
 /// 把插件程序集登记为 MVC 应用部件
 /// </summary>
 /// <remarks>
-/// 插件装载时加入，插件卸载时移除并通知 MVC 重建。
+/// 插件装载时加入，卸载时移除。
+/// 部件含控制器或编译视图时通知 MVC 重建。
 /// 登记按程序集实例去重，重复加入不生效。
-/// 宿主没有使用 MVC 时不做处理。
 /// </remarks>
 internal static class FurionApplicationParts
 {
@@ -108,8 +109,18 @@ internal static class FurionApplicationParts
 
         if (changed)
         {
-            ResetRazorAfterPartsChange(services);
-            services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
+            if (NeedsMvcRefresh(services, assembly, registered))
+            {
+                ResetRazorAfterPartsChange(services);
+                services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
+            }
+            else
+            {
+                if (!FurionApiSurfaceRefreshPolicy.TryInvalidateApiDescriptionCache(services))
+                {
+                    services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
+                }
+            }
         }
     }
 
@@ -118,28 +129,29 @@ internal static class FurionApplicationParts
     /// </summary>
     /// <param name="services">服务提供器</param>
     /// <param name="assembly">插件程序集</param>
-    /// <param name="pluginId">插件标识，空表示不按插件筛除端点</param>
-    /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点，默认否</param>
+    /// <param name="pluginId">插件标识，默认空，空时不按插件筛除端点</param>
+    /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点，默认假</param>
     /// <param name="evictRouting">是否同时清理宿主路由缓存，默认真</param>
+    /// <returns>移除的部件需要刷新 MVC 操作描述时返回真</returns>
     /// <exception cref="ArgumentNullException">服务提供器或程序集为空时抛出</exception>
-    public static void Remove(IServiceProvider services, Assembly assembly, string? pluginId = null, bool hadPluginEndpoints = false, bool evictRouting = true)
+    public static bool Remove(IServiceProvider services, Assembly assembly, string? pluginId = null, bool hadPluginEndpoints = false, bool evictRouting = true)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(assembly);
         var manager = services.GetService<ApplicationPartManager>();
         if (manager is null)
         {
-            return;
+            return false;
         }
 
         if (!s_registeredParts.TryGetValue(assembly, out _))
         {
-            return;
+            return false;
         }
 
         lock (s_partsLock)
         {
-            RemoveCore(services, manager, assembly, pluginId, hadPluginEndpoints, evictRouting);
+            return RemoveCore(services, manager, assembly, pluginId, hadPluginEndpoints, evictRouting);
         }
     }
 
@@ -152,11 +164,12 @@ internal static class FurionApplicationParts
     /// <param name="pluginId">插件标识</param>
     /// <param name="hadPluginEndpoints">卸载前是否登记过插件端点</param>
     /// <param name="evictRouting">是否同时清理宿主路由缓存</param>
-    private static void RemoveCore(IServiceProvider services, ApplicationPartManager manager, Assembly assembly, string? pluginId, bool hadPluginEndpoints, bool evictRouting)
+    /// <returns>移除的部件需要刷新 MVC 操作描述时返回真</returns>
+    private static bool RemoveCore(IServiceProvider services, ApplicationPartManager manager, Assembly assembly, string? pluginId, bool hadPluginEndpoints, bool evictRouting)
     {
         if (!s_registeredParts.TryGetValue(assembly, out var registered))
         {
-            return;
+            return false;
         }
 
         s_registeredParts.Remove(assembly);
@@ -177,14 +190,85 @@ internal static class FurionApplicationParts
 
         if (changed)
         {
-            ResetRazorAfterPartsChange(services);
-            services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
-            AwaitActionDescriptorRefresh(services, assembly);
+            var mvcRefreshed = NeedsMvcRefresh(services, assembly, registered);
+            if (mvcRefreshed)
+            {
+                ResetRazorAfterPartsChange(services);
+                services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
+                AwaitActionDescriptorRefresh(services, assembly);
+            }
+            else
+            {
+                if (!FurionApiSurfaceRefreshPolicy.TryInvalidateApiDescriptionCache(services))
+                {
+                    services.GetService<FurionActionDescriptorChangeProvider>()?.Notify();
+                }
+            }
+
             if (needsRoutingEviction && evictRouting)
             {
                 FurionHostRoutingCacheEviction.Evict(services, pluginId);
             }
+
+            return mvcRefreshed;
         }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 判断应用部件变化是否需要刷新 MVC 操作描述
+    /// </summary>
+    /// <param name="services">服务提供器</param>
+    /// <param name="assembly">插件入口程序集</param>
+    /// <param name="registered">已登记的应用部件</param>
+    /// <returns>需要刷新 MVC 操作描述时返回真</returns>
+    private static bool NeedsMvcRefresh(IServiceProvider services, Assembly assembly, IReadOnlyList<ApplicationPart> registered)
+    {
+        if (services.GetService<IActionDescriptorCollectionProvider>() is null)
+        {
+            return true;
+        }
+
+        if (HasCompiledViews(assembly) || registered.Any(static part => part is CompiledRazorAssemblyPart or FurionPluginCompiledRazorPart))
+        {
+            return true;
+        }
+
+        return ContainsControllers(assembly);
+    }
+
+    /// <summary>
+    /// 判断程序集是否包含控制器类型
+    /// </summary>
+    /// <param name="assembly">程序集</param>
+    /// <returns>包含控制器或类型读取失败时返回真</returns>
+    private static bool ContainsControllers(Assembly assembly)
+    {
+        Type[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException)
+        {
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return true;
+        }
+
+        var provider = new FurionControllerFeatureProvider();
+        foreach (var type in types)
+        {
+            if (provider.IsControllerType(type.GetTypeInfo()))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

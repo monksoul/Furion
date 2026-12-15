@@ -1,12 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  refreshAttentionSurfaces,
-  scheduleSurfaceRefresh,
-  usePendingCleanup,
-  usePendingRestarts,
-  useResidue,
-} from '@/lib/api/hooks';
+import { refreshAttentionSurfaces, usePendingCleanup, usePendingRestarts, useResidue } from '@/lib/api/hooks';
 import { applyTokens } from '@/lib/auth/session';
 
 function jsonResponse(body: unknown): Response {
@@ -81,20 +75,5 @@ describe('待处理面板刷新', () => {
 
     await waitFor(() => expect(requested.some((url) => url.includes('/plugins/pending-cleanup'))).toBe(true));
     await waitFor(() => expect(requested.some((url) => url.includes('/plugins/residue'))).toBe(true));
-  });
-
-  it('生命周期动作后按延迟时点继续刷新，等后台落账', async () => {
-    const { result } = renderHook(() => usePendingRestarts());
-    await waitFor(() => expect(result.current.data).toEqual([]));
-
-    pendingRestarts = [{ pluginId: 'demo', version: '1.0.0', reason: 'unload' }];
-    requested = [];
-    scheduleSurfaceRefresh();
-    expect(requested).toHaveLength(0);
-
-    await waitFor(() => expect(requested.some((url) => url.includes('/plugins/pending-restarts'))).toBe(true), {
-      timeout: 6000,
-    });
-    await waitFor(() => expect(result.current.data).toHaveLength(1));
   });
 });

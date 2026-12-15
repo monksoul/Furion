@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@astryxdesign/core/Toast';
 import { apiRequest } from '@/lib/api/client';
-import { refreshHealthSurfaces, refreshPluginSurfaces, scheduleSurfaceRefresh } from '@/lib/api/hooks';
+import { refreshHealthSurfaces, refreshPluginSurfaces } from '@/lib/api/hooks';
 import { RestartResultSchema } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
 import { useSession } from '@/stores/session';
@@ -161,7 +161,6 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
         });
         refreshHealthSurfaces();
         refreshPluginSurfaces();
-        scheduleSurfaceRefresh();
         return;
       }
       const probe = await probeRestartHealth(controller.signal);
@@ -218,7 +217,6 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
       }
       refreshHealthSurfaces();
       refreshPluginSurfaces();
-      scheduleSurfaceRefresh();
       if (lastStatus !== null) void reconcileOpenTasks();
     } catch (error) {
       applyFailure(task.id, error, 'restart');

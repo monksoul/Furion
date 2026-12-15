@@ -1,13 +1,13 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const refreshAllSurfaces = vi.hoisted(() => vi.fn<() => Promise<void>>(() => Promise.resolve()));
 
 vi.mock('@/lib/api/refresh-all', () => ({ refreshAllSurfaces }));
 
-import { useScheduledFullRefresh } from '@/components/shell/use-full-refresh';
+import { useFullRefresh } from '@/components/shell/use-full-refresh';
 
-describe('总览页进入后的全量刷新时点', () => {
+describe('总览页全量刷新', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     refreshAllSurfaces.mockClear();
@@ -17,22 +17,13 @@ describe('总览页进入后的全量刷新时点', () => {
     vi.useRealTimers();
   });
 
-  it('按 3s / 8s / 15s / 25s 各触发一次，离开页面后停止', () => {
-    const { unmount } = renderHook(() => useScheduledFullRefresh());
+  it('只在手动刷新时触发全量刷新', () => {
+    const { result } = renderHook(() => useFullRefresh());
 
-    vi.advanceTimersByTime(2999);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(0);
-    vi.advanceTimersByTime(1);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(5000);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(2);
-    vi.advanceTimersByTime(7000);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(3);
-    vi.advanceTimersByTime(10_000);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(4);
-
-    unmount();
     vi.advanceTimersByTime(60_000);
-    expect(refreshAllSurfaces).toHaveBeenCalledTimes(4);
+    expect(refreshAllSurfaces).toHaveBeenCalledTimes(0);
+
+    act(() => result.current.refreshAll());
+    expect(refreshAllSurfaces).toHaveBeenCalledTimes(1);
   });
 });

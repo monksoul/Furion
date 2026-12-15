@@ -1,11 +1,8 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { refreshAllSurfaces } from '@/lib/api/refresh-all';
 import { useUi } from '@/stores/ui';
-
-/** 进入页面后等待后台落账的刷新时点，3 秒、8 秒、15 秒、25 秒 */
-const OVERVIEW_REFRESH_DELAYS = [3000, 8000, 15_000, 25_000];
 
 /** 全量刷新动作与进行状态 */
 export interface FullRefresh {
@@ -24,18 +21,4 @@ export function useFullRefresh(): FullRefresh {
   }, []);
 
   return { isRefreshing, refreshAll };
-}
-
-/** 页面每次挂载时按 3/8/15/25 秒触发全量刷新，离开页面时取消未触发的刷新 */
-export function useScheduledFullRefresh(): void {
-  useEffect(() => {
-    const timers = OVERVIEW_REFRESH_DELAYS.map((delay) =>
-      setTimeout(() => {
-        void refreshAllSurfaces();
-      }, delay),
-    );
-    return () => {
-      for (const timer of timers) clearTimeout(timer);
-    };
-  }, []);
 }

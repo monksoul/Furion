@@ -374,7 +374,8 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
         var rows = installedRecords
             .Select(record => running.GetValueOrDefault(record.PluginId, record))
             .Concat(running.Values.Where(record => !installed.Contains(record.PluginId)))
-            .OrderBy(static record => record.PluginId, StringComparer.Ordinal)
+            .OrderByDescending(static record => record.InstalledAtUtc)
+            .ThenBy(static record => record.PluginId, StringComparer.Ordinal)
             .Select(record => ToRow(record, Localize(record), installed.Contains(record.PluginId)))
             .ToArray();
         return new OkObjectResult(new FurionSandboxPluginListResult(rows));

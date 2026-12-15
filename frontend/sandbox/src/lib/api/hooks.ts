@@ -7,7 +7,6 @@ export {
   refreshAttentionSurfaces,
   refreshHealthSurfaces,
   refreshPluginSurfaces,
-  scheduleSurfaceRefresh,
 } from '@/lib/api/invalidation';
 export {
   useApproveAuthorMutation,
