@@ -65,4 +65,24 @@ internal static partial class FurionCacheReflection
             return null;
         }
     }
+
+    /// <summary>
+    /// 在类型及基类上查找实例字段
+    /// </summary>
+    /// <param name="type">起点类型</param>
+    /// <param name="name">字段名</param>
+    /// <returns>字段，找不到时为空</returns>
+    public static FieldInfo? FindInstanceFieldInHierarchy(Type type, string name)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (current.GetField(name, InstanceMembers) is { } field)
+            {
+                return field;
+            }
+        }
+
+        return null;
+    }
+
 }

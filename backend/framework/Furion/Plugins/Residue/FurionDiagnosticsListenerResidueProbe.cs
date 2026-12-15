@@ -197,7 +197,7 @@ internal sealed class FurionDiagnosticsListenerResidueProbe : IFurionPluginResid
                 continue;
             }
 
-            var instrumentsField = meter.GetType().GetField("_instruments", FurionCacheReflection.InstanceMembers);
+            var instrumentsField = FurionCacheReflection.FindInstanceFieldInHierarchy(meter.GetType(), "_instruments");
             if (instrumentsField is null)
             {
                 incomplete.Add("Meter._instruments could not be resolved");
@@ -216,7 +216,7 @@ internal sealed class FurionDiagnosticsListenerResidueProbe : IFurionPluginResid
                     continue;
                 }
 
-                var subscriptionsField = instrument.GetType().GetField("_subscriptions", FurionCacheReflection.InstanceMembers);
+                var subscriptionsField = FurionCacheReflection.FindInstanceFieldInHierarchy(instrument.GetType(), "_subscriptions");
                 if (subscriptionsField is null)
                 {
                     incomplete.Add("Instrument._subscriptions could not be resolved");

@@ -280,7 +280,7 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
         {
             foreach (var meter in meters.Cast<object?>().ToArray())
             {
-                if (meter is null || meter.GetType().GetField("_instruments", InstanceMembers)?.GetValue(meter) is not IEnumerable instruments)
+                if (meter is null || FindInstanceFieldInHierarchy(meter.GetType(), "_instruments")?.GetValue(meter) is not IEnumerable instruments)
                 {
                     continue;
                 }
@@ -288,7 +288,7 @@ internal sealed class FurionDiagnosticsListenerCacheAnchor : IFurionCacheAnchor
                 foreach (var instrument in instruments.Cast<object?>().ToArray())
                 {
                     if (instrument is null
-                        || instrument.GetType().GetField("_subscriptions", InstanceMembers)?.GetValue(instrument) is not { } subscriptions
+                        || FindInstanceFieldInHierarchy(instrument.GetType(), "_subscriptions")?.GetValue(instrument) is not { } subscriptions
                         || AsEnumerable(subscriptions) is not { } subscriptionItems)
                     {
                         continue;

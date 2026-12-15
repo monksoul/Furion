@@ -81,6 +81,53 @@ public sealed class FurionDiagnosticsListenerResidueProbeTests
     }
 
     /// <summary>
+    /// 验证派生仪表上的仪器订阅仍能报告残留
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Inspect_MeterListenerWithDerivedMeter_ReportsLeak_AndAnchorDisposesIt(CancellationToken cancellationToken)
+    {
+        var loadContext = new AssemblyLoadContext("diagnostics-listener-derived-meter", isCollectible: true);
+        try
+        {
+            var pluginAssembly = loadContext.LoadFromAssemblyPath(_fixture.AssemblyPath);
+            var callbacks = pluginAssembly.GetType("Plugin.PluginCallbacks", throwOnError: true)!;
+            var method = callbacks.GetMethod("OnInstrumentPublished", BindingFlags.Public | BindingFlags.Static)!;
+            var onPublished = (Action<Instrument, MeterListener>)Delegate.CreateDelegate(
+                typeof(Action<Instrument, MeterListener>),
+                method);
+            using var meter = new DerivedMeter("furion-diagnostics-derived-probe-" + Guid.NewGuid().ToString("N"));
+            using var listener = new MeterListener { InstrumentPublished = onPublished };
+            listener.Start();
+            _ = meter.CreateCounter<int>("furion.diagnostics.derived.subscription");
+            using var services = new ServiceCollection().BuildServiceProvider();
+            var context = new FurionCacheEvictionContext(
+                "diagnostics-listener-derived-meter",
+                pluginAssembly,
+                loadContext,
+                services);
+            var probe = new FurionDiagnosticsListenerResidueProbe();
+            var weakContext = new WeakReference<AssemblyLoadContext>(loadContext);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var leak = probe.Inspect("diagnostics-listener-derived-meter", weakContext);
+
+            await Assert.That(leak).IsNotNull();
+            await Assert.That(leak!.Detail).Contains("Instrument._subscriptions");
+            await Assert.That(leak.Detail).DoesNotContain("scan incomplete");
+
+            new FurionDiagnosticsListenerCacheAnchor().Evict(context);
+
+            await Assert.That(context.Failures).IsEmpty();
+            await Assert.That(probe.Inspect("diagnostics-listener-derived-meter", weakContext)).IsNull();
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
+    }
+
+    /// <summary>
     /// 验证探针报告全局表与活动源列表里的插件监听器
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -217,4 +264,10 @@ public sealed class FurionDiagnosticsListenerResidueProbeTests
         /// <inheritdoc />
         public void OnNext(T value) => onNext(value);
     }
+
+    /// <summary>
+    /// 计量仪表的派生类型
+    /// </summary>
+    /// <param name="name">仪表名</param>
+    private sealed class DerivedMeter(string name) : Meter(name);
 }
