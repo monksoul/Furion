@@ -4,6 +4,7 @@
 
 using Furion.Modules;
 using Furion.Plugins.Scope;
+using Furion.Sandbox.HostMonitoring;
 using Furion.Sandbox.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -30,5 +31,19 @@ public sealed class FurionSandboxModule : IFurionModule
             var auditDirectory = Path.Combine(Path.GetDirectoryName(pluginDataPath) ?? pluginDataPath, "management-audit");
             return new FurionSandboxAuditStore(auditDirectory, provider.GetService<ILogger<FurionSandboxAuditStore>>());
         });
+        AddHostMonitoring(context.Services);
+    }
+
+    /// <summary>
+    /// 登记宿主监控服务与采样后台服务
+    /// </summary>
+    /// <param name="services">服务集合</param>
+    internal static void AddHostMonitoring(IServiceCollection services)
+    {
+        services.TryAddSingleton<IFurionSandboxHostResourceProbe, FurionSandboxHostResourceProbe>();
+        services.TryAddSingleton<FurionSandboxHostMetricsSampler>();
+        services.AddHostedService(static provider => provider.GetRequiredService<FurionSandboxHostMetricsSampler>());
+        services.TryAddSingleton<FurionSandboxHostSystemInspector>();
+        services.TryAddSingleton<IFurionSandboxHostMonitor, FurionSandboxHostMonitor>();
     }
 }

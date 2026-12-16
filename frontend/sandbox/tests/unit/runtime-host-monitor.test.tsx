@@ -1,0 +1,179 @@
+import type { ReactNode } from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { SWRConfig } from 'swr';
+import { LayerProvider } from '@astryxdesign/core/Layer';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import zhCN from '../../messages/zh-CN.json';
+import { RuntimeView } from '@/components/runtime/RuntimeView';
+import { HostMonitorView } from '@/components/runtime/HostMonitorView';
+import HostTrendChart from '@/components/runtime/monitor/HostTrendChart';
+import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
+import { stubApi } from '../support/api';
+import { HOST_MONITOR } from '../support/host-monitor';
+
+const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
+vi.mock('@/lib/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/query')>();
+  return { ...actual, useQueryParams: () => queryState.params };
+});
+vi.mock('next/dynamic', () => ({ default: () => () => null }));
+
+function renderConsole(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhCN}>
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+        <LayerProvider>{ui}</LayerProvider>
+      </SWRConfig>
+    </NextIntlClientProvider>,
+  );
+}
+
+function monitorRoutes() {
+  return [{ path: '/host/monitor', body: HOST_MONITOR }];
+}
+
+describe('运行工作区资源视图', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    queryState.params = new URLSearchParams();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+  });
+
+  it('view=monitor 按顺序展示硬件资源、系统信息、应用信息与采样趋势', async () => {
+    signIn();
+    queryState.params = new URLSearchParams('view=monitor');
+    const requested = stubApi(monitorRoutes());
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      zhCN.hostMonitor.overviewTitle,
+      zhCN.hostMonitor.systemTitle,
+      zhCN.hostMonitor.applicationTitle,
+    ]);
+    expect(screen.getByRole('heading', { level: 3, name: zhCN.hostMonitor.diskTitle })).toBeInTheDocument();
+    expect(screen.getByText('prod-host')).toBeInTheDocument();
+    expect(screen.getByText('Ubuntu 24.04 LTS')).toBeInTheDocument();
+    expect(screen.getByText('linux-x64')).toBeInTheDocument();
+    expect(screen.getByText('6.0.0-preview.19')).toBeInTheDocument();
+    expect(screen.getByText('/srv/furion/host')).toBeInTheDocument();
+    expect(screen.getByText('192.168.1.5')).toBeInTheDocument();
+    expect(screen.getByText('http://0.0.0.0:5120')).toBeInTheDocument();
+    expect(screen.getByText('12.5%')).toBeInTheDocument();
+    expect(screen.getAllByText('50%').length).toBeGreaterThan(0);
+    expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(screen.getByText('4321')).toBeInTheDocument();
+    expect(screen.getByText('371')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.hostMonitor.processCount)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.hostMonitor.resourceUsage)).toBeInTheDocument();
+    expect(screen.getByText('CPU 使用率 3.7%')).toBeInTheDocument();
+    expect(screen.getByText('内存占用 256 MB')).toBeInTheDocument();
+    expect(document.body.textContent).toContain('Asia/Shanghai');
+    await waitFor(() => expect(requested.some((url) => url.endsWith('/host/monitor'))).toBe(true));
+    expect(requested.every((url) => url.endsWith('/host/monitor'))).toBe(true);
+  });
+
+  it('只有 host.view 权限时默认进入资源视图，且不请求其他宿主端点', async () => {
+    signIn({
+      settingsView: false,
+      settingsManage: false,
+      hostRestart: false,
+      pluginsView: false,
+      healthView: false,
+      hostView: true,
+    });
+    const requested = stubApi(monitorRoutes());
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.hostView)).toBeInTheDocument();
+    expect(screen.getAllByText(zhCN.runtime.monitorView).length).toBeGreaterThan(0);
+    expect(screen.queryByText(zhCN.runtime.configView)).toBeNull();
+    expect(screen.queryByRole('button', { name: zhCN.runtime.restart })).toBeNull();
+    await waitFor(() => expect(requested.some((url) => url.includes('/host/monitor'))).toBe(true));
+    expect(
+      requested.some((url) => url.includes('/health') || url.includes('/frontend') || url.includes('/settings')),
+    ).toBe(false);
+  });
+
+  it('缺少 host.view 时 view=monitor 回退宿主视图并提示权限', async () => {
+    signIn({ hostView: false });
+    queryState.params = new URLSearchParams('view=monitor');
+    const requested = stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+      {
+        path: '/health',
+        body: {
+          instanceId: 'instance-1',
+          startedAtUtc: '2026-01-01T00:00:00Z',
+          status: 'healthy',
+          totalDurationMs: 1,
+          checks: [],
+        },
+      },
+    ]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.runtime.monitorViewForbidden)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.monitorViewForbiddenDescription)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.runtime.hostFactsTitle)).toBeInTheDocument();
+    expect(requested.some((url) => url.includes('/host/monitor'))).toBe(false);
+  });
+
+  it('快照请求失败显示可重试错误', async () => {
+    signIn();
+    const requested = stubApi([
+      { path: '/host/monitor', body: { code: 'test.failure', detail: 'monitor unavailable' }, status: 500 },
+    ]);
+    renderConsole(<HostMonitorView locale="zh-CN" />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    const before = requested.filter((url) => url.endsWith('/host/monitor')).length;
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.retry }));
+    await waitFor(() =>
+      expect(requested.filter((url) => url.endsWith('/host/monitor')).length).toBeGreaterThan(before),
+    );
+  });
+
+  it('磁盘为空与进程数不可用时显示空态和占位', async () => {
+    signIn();
+    const requested = stubApi([
+      {
+        path: '/host/monitor',
+        body: {
+          ...HOST_MONITOR,
+          hardware: { ...HOST_MONITOR.hardware, disks: [], processCount: null },
+        },
+      },
+    ]);
+    renderConsole(<HostMonitorView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.hostMonitor.noDisks)).toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    expect(screen.getByText(zhCN.hostMonitor.processCount)).toBeInTheDocument();
+    expect(requested.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('宿主采样趋势图', () => {
+  it('存在采样点时展示最新摘要与采样口径', async () => {
+    renderConsole(<HostTrendChart trend={HOST_MONITOR.trend} locale="zh-CN" />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.trendTitle })).toBeInTheDocument();
+    expect(document.body.textContent).toContain('最新 CPU 12.5%，内存 50%');
+    expect(screen.getByText(zhCN.hostMonitor.trendHint)).toBeInTheDocument();
+  });
+
+  it('没有采样点时显示等待空态', async () => {
+    renderConsole(<HostTrendChart trend={{ ...HOST_MONITOR.trend, samples: [] }} locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.hostMonitor.trendEmpty)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.hostMonitor.trendEmptyDescription)).toBeInTheDocument();
+  });
+});

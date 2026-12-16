@@ -38,7 +38,7 @@ const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }
   { name: EXTRA_ACCOUNT.groupHealth, labels: [zhCN.account.cap_healthView] },
   { name: EXTRA_ACCOUNT.groupObservability, labels: [zhCN.account.cap_observabilityView] },
   { name: EXTRA_ACCOUNT.groupSettings, labels: [zhCN.account.cap_settingsView, zhCN.account.cap_settingsManage] },
-  { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostRestart] },
+  { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostView, zhCN.account.cap_hostRestart] },
 ];
 
 function renderAccount(ui: ReactNode) {
@@ -60,7 +60,7 @@ describe('账户能力清单', () => {
     resetConsoleSession();
   });
 
-  it('14 项能力按五个分组呈现，标签走账户文案并说明权限来源', async () => {
+  it('15 项能力按五个分组呈现，标签走账户文案并说明权限来源', async () => {
     renderAccount(<AccountView locale="zh-CN" />);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();

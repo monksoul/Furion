@@ -24,6 +24,7 @@ export const apiKeys = {
   audits: (limit: number) => withQuery('/plugins/audits', { limit }),
   hostHealth: '/health',
   pluginHealthList: '/health/plugins',
+  hostMonitor: '/host/monitor',
   metrics: '/observability/metrics',
   events: (plugin: string | null, level: string | null, eventType: string | null, page: number) =>
     withQuery('/observability/events', { pluginId: plugin, level, eventType, page: page > 1 ? page : null }),

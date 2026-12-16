@@ -37,7 +37,7 @@ const CAPABILITY_GROUPS: ReadonlyArray<{ key: string; capabilities: readonly Cap
   { key: 'groupHealth', capabilities: ['healthView'] },
   { key: 'groupObservability', capabilities: ['observabilityView'] },
   { key: 'groupSettings', capabilities: ['settingsView', 'settingsManage'] },
-  { key: 'groupHost', capabilities: ['hostRestart'] },
+  { key: 'groupHost', capabilities: ['hostView', 'hostRestart'] },
 ];
 
 /** 全部能力项 */

@@ -36,8 +36,9 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   const account = useSession((state) => state.account);
   const collapsed = usePreferences((state) => state.railCollapsed);
   const setCollapsed = usePreferences((state) => state.setRailCollapsed);
-  const can = (capability: 'pluginsView' | 'settingsView' | 'hostRestart' | 'observabilityView' | 'healthView') =>
-    account?.capabilities[capability] === true;
+  const can = (
+    capability: 'pluginsView' | 'settingsView' | 'hostView' | 'hostRestart' | 'observabilityView' | 'healthView',
+  ) => account?.capabilities[capability] === true;
   const canHealth = can('healthView');
   const health = useHostHealth(canHealth);
   const { apps, isLoading: appsLoading, isError: appsError } = usePluginApps(can('pluginsView'));
@@ -127,7 +128,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
                 href={navHref('plugins')}
               />
             ) : null}
-            {can('settingsView') || can('hostRestart') ? (
+            {can('settingsView') || can('hostRestart') || can('hostView') ? (
               <SideNavItem
                 label={t('runtime')}
                 icon={<Icon icon={ServerCog} size="sm" />}

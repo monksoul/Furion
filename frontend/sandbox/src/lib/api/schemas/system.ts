@@ -60,6 +60,7 @@ export interface Capabilities {
   observabilityView: boolean;
   settingsView: boolean;
   settingsManage: boolean;
+  hostView: boolean;
   hostRestart: boolean;
 }
 

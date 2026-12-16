@@ -63,6 +63,7 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
       pluginsTrust: account?.capabilities.pluginsTrust === true,
       pluginsManage: account?.capabilities.pluginsManage === true,
       settingsView: account?.capabilities.settingsView === true,
+      hostView: account?.capabilities.hostView === true,
       hostRestart: account?.capabilities.hostRestart === true,
       observabilityView: account?.capabilities.observabilityView === true,
     }),

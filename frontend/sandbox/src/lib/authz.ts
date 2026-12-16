@@ -15,6 +15,7 @@ export const SANDBOX_PERMISSIONS = {
   observabilityView: 'furion-sandbox.observability.view',
   settingsView: 'furion-sandbox.settings.view',
   settingsManage: 'furion-sandbox.settings.manage',
+  hostView: 'furion-sandbox.host.view',
   hostRestart: 'furion-sandbox.host.restart',
 } as const;
 

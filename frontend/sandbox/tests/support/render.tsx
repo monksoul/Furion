@@ -25,6 +25,7 @@ export const ALL_CAPABILITIES: Capabilities = {
   observabilityView: true,
   settingsView: true,
   settingsManage: true,
+  hostView: true,
   hostRestart: true,
 };
 

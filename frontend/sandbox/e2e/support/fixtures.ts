@@ -31,7 +31,78 @@ export function mockAccessToken(permissions: string[] = DEFAULT_PERMISSIONS): st
 
 const now = '2026-01-02T03:04:05Z';
 
+const hostMonitorFixture = {
+  systemInfo: {
+    operatingSystem: 'Ubuntu 24.04 LTS',
+    architecture: 'X64',
+    hostName: 'prod-host',
+    is64BitOperatingSystem: true,
+    environment: 'Production',
+    dotNetVersion: '11.0.0',
+    runtime: '.NET 11.0.0',
+    runtimeIdentifier: 'linux-x64',
+    timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
+  },
+  applicationInfo: {
+    version: '6.0.0-preview.19+build.1',
+    processPath: '/srv/furion/host',
+    baseDirectory: '/srv/furion/',
+    startedAtUtc: '2026-01-01T00:00:00Z',
+    uptimeSeconds: 90061,
+    processId: 4321,
+    processCpuUsagePercent: 3.7,
+    processWorkingSetBytes: 268435456,
+    localAddresses: [{ address: '192.168.1.5', family: 'IPv4', interfaceName: 'eth0', isLoopback: false }],
+    listeningAddresses: ['http://0.0.0.0:5120'],
+    timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
+  },
+  hardware: {
+    logicalProcessors: 16,
+    physicalCores: 8,
+    processCount: 371,
+    totalMemoryBytes: 17179869184,
+    usedMemoryBytes: 8589934592,
+    availableMemoryBytes: 8589934592,
+    memoryUsagePercent: 50,
+    cpuUsagePercent: 12.5,
+    disks: [
+      {
+        name: '/dev/sda1',
+        mountPoint: '/',
+        fileSystem: 'ext4',
+        driveType: 'Fixed',
+        totalBytes: 107374182400,
+        usedBytes: 64424509440,
+        availableBytes: 42949672960,
+        usagePercent: 60,
+      },
+    ],
+    sampledAtUtc: now,
+  },
+  trend: {
+    intervalSeconds: 2,
+    capacity: 60,
+    samples: [
+      {
+        timestampUtc: '2026-01-02T03:04:03Z',
+        cpuUsagePercent: 10,
+        memoryUsagePercent: 49,
+        memoryUsedBytes: 8589934592,
+        memoryTotalBytes: 17179869184,
+      },
+      {
+        timestampUtc: now,
+        cpuUsagePercent: 12.5,
+        memoryUsagePercent: 50,
+        memoryUsedBytes: 8589934592,
+        memoryTotalBytes: 17179869184,
+      },
+    ],
+  },
+};
+
 const api: Array<[string, unknown]> = [
+  ['/host/monitor', hostMonitorFixture],
   ['/auth/providers', [{ pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]],
   ['/furion-identity/setup/status', { initialized: true, setupRequired: false, setupAvailable: false }],
   [

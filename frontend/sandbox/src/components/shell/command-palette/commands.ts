@@ -48,6 +48,8 @@ export interface CommandPermissions {
   settingsView: boolean;
   /** 重启宿主 */
   hostRestart: boolean;
+  /** 查看宿主资源 */
+  hostView?: boolean;
   /** 查看观测 */
   observabilityView: boolean;
 }
@@ -141,7 +143,7 @@ export function buildCommands({
       },
     });
   }
-  if (permissions.settingsView || permissions.hostRestart) {
+  if (permissions.settingsView || permissions.hostRestart || permissions.hostView === true) {
     list.push({
       id: 'go-runtime',
       label: t('goRuntime'),

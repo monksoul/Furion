@@ -79,8 +79,8 @@ describe('运行时页门控', () => {
     expect(screen.queryByText(zhCN.runtime.restartCardTitle)).toBeNull();
   });
 
-  it('两项能力都没有时只显示无权限说明，且不发起任何请求', async () => {
-    signIn({ settingsView: false, hostRestart: false });
+  it('运行相关能力都没有时只显示无权限说明，且不发起任何请求', async () => {
+    signIn({ settingsView: false, hostRestart: false, hostView: false });
     const requested = stubApi([]);
     renderConsole(<RuntimeView locale="zh-CN" />);
 
@@ -88,7 +88,8 @@ describe('运行时页门控', () => {
     expect(screen.getByText(zhCN.forbidden.description)).toBeInTheDocument();
     expect(screen.getByText(SANDBOX_PERMISSIONS.settingsView)).toBeInTheDocument();
     expect(screen.getByText(SANDBOX_PERMISSIONS.hostRestart)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.runtime.gateOr)).toBeInTheDocument();
+    expect(screen.getByText(SANDBOX_PERMISSIONS.hostView)).toBeInTheDocument();
+    expect(screen.getAllByText(zhCN.runtime.gateOr)).toHaveLength(2);
     expect(requested).toEqual([]);
   });
 

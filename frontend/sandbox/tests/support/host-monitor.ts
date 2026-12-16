@@ -1,0 +1,71 @@
+import type { HostMonitor } from '@/lib/api/schemas';
+
+export const HOST_MONITOR: HostMonitor = {
+  systemInfo: {
+    operatingSystem: 'Ubuntu 24.04 LTS',
+    architecture: 'X64',
+    hostName: 'prod-host',
+    is64BitOperatingSystem: true,
+    environment: 'Production',
+    dotNetVersion: '11.0.0',
+    runtime: '.NET 11.0.0',
+    runtimeIdentifier: 'linux-x64',
+    timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
+  },
+  applicationInfo: {
+    version: '6.0.0-preview.19+build.1',
+    processPath: '/srv/furion/host',
+    baseDirectory: '/srv/furion/',
+    startedAtUtc: '2026-01-01T00:00:00Z',
+    uptimeSeconds: 90061,
+    processId: 4321,
+    processCpuUsagePercent: 3.7,
+    processWorkingSetBytes: 256 * 1024 * 1024,
+    localAddresses: [{ address: '192.168.1.5', family: 'IPv4', interfaceName: 'eth0', isLoopback: false }],
+    listeningAddresses: ['http://0.0.0.0:5120'],
+    timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
+  },
+  hardware: {
+    logicalProcessors: 16,
+    physicalCores: 8,
+    processCount: 371,
+    totalMemoryBytes: 16 * 1024 * 1024 * 1024,
+    usedMemoryBytes: 8 * 1024 * 1024 * 1024,
+    availableMemoryBytes: 8 * 1024 * 1024 * 1024,
+    memoryUsagePercent: 50,
+    cpuUsagePercent: 12.5,
+    disks: [
+      {
+        name: '/dev/sda1',
+        mountPoint: '/',
+        fileSystem: 'ext4',
+        driveType: 'Fixed',
+        totalBytes: 100 * 1024 * 1024 * 1024,
+        usedBytes: 60 * 1024 * 1024 * 1024,
+        availableBytes: 40 * 1024 * 1024 * 1024,
+        usagePercent: 60,
+      },
+    ],
+    sampledAtUtc: '2026-01-02T03:04:05Z',
+  },
+  trend: {
+    intervalSeconds: 2,
+    capacity: 60,
+    samples: [
+      {
+        timestampUtc: '2026-01-02T03:04:03Z',
+        cpuUsagePercent: 10,
+        memoryUsagePercent: 49,
+        memoryUsedBytes: 8 * 1024 * 1024 * 1024,
+        memoryTotalBytes: 16 * 1024 * 1024 * 1024,
+      },
+      {
+        timestampUtc: '2026-01-02T03:04:05Z',
+        cpuUsagePercent: 12.5,
+        memoryUsagePercent: 50,
+        memoryUsedBytes: 8 * 1024 * 1024 * 1024,
+        memoryTotalBytes: 16 * 1024 * 1024 * 1024,
+      },
+    ],
+  },
+};

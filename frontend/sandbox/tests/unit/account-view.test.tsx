@@ -63,7 +63,7 @@ describe('账户页', () => {
   it('权限区给出授予数量摘要', () => {
     renderWithIntl(<AccountView locale="zh-CN" />);
 
-    expect(screen.getByText('已授予 14/14 项能力')).toBeInTheDocument();
+    expect(screen.getByText('已授予 15/15 项能力')).toBeInTheDocument();
   });
 
   it('账户没有角色时给出占位说明', () => {

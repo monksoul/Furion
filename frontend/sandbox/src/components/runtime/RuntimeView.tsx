@@ -20,10 +20,11 @@ import { PageLayout } from '@/components/common/PageLayout';
 import { QueryTabs } from '@/components/common/QueryTabs';
 import { QueryViewNotice } from '@/components/common/QueryViewNotice';
 import { HostView } from '@/components/runtime/HostView';
+import { HostMonitorView } from '@/components/runtime/HostMonitorView';
 import { ConfigView } from '@/components/runtime/ConfigView';
 
 /** 运行时视图 */
-const VIEWS = ['host', 'config'] as const;
+const VIEWS = ['host', 'monitor', 'config'] as const;
 
 /** 无权访问运行时工作区时的提示 */
 function PermissionNotice({ locale }: { locale: string }) {
@@ -56,6 +57,10 @@ function PermissionNotice({ locale }: { locale: string }) {
           {runtimeT('gateOr')}
         </Text>
         <Code>{SANDBOX_PERMISSIONS.hostRestart}</Code>
+        <Text type="supporting" color="secondary">
+          {runtimeT('gateOr')}
+        </Text>
+        <Code>{SANDBOX_PERMISSIONS.hostView}</Code>
       </HStack>
     </Banner>
   );
@@ -73,10 +78,19 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
   const params = useQueryParams();
   const account = useSession((state) => state.account);
   const canConfig = account?.capabilities.settingsView === true;
-  const canEnter = canConfig || account?.capabilities.hostRestart === true;
-  const parsed = readQueryView(params.get('view'), VIEWS, 'host');
+  const canMonitor = account?.capabilities.hostView === true;
+  const canHost = account?.capabilities.hostRestart === true;
+  const canEnter = canConfig || canMonitor || canHost;
+  const defaultView = canConfig || canHost ? 'host' : 'monitor';
+  const parsed = readQueryView(params.get('view'), VIEWS, defaultView);
   const configBlocked = parsed.view === 'config' && !canConfig;
-  const view = canConfig ? parsed.view : 'host';
+  const monitorBlocked = parsed.view === 'monitor' && !canMonitor;
+  const view = configBlocked || monitorBlocked ? defaultView : parsed.view;
+  const tabs = [
+    { value: 'host', label: t('hostView') },
+    ...(canMonitor ? [{ value: 'monitor', label: t('monitorView') }] : []),
+    ...(canConfig ? [{ value: 'config', label: t('configView') }] : []),
+  ];
   const notices = [
     parsed.unknown ? (
       <QueryViewNotice
@@ -92,6 +106,13 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
         descriptionKey="runtime.configViewForbiddenDescription"
       />
     ) : null,
+    monitorBlocked ? (
+      <QueryViewNotice
+        key="monitor"
+        titleKey="runtime.monitorViewForbidden"
+        descriptionKey="runtime.monitorViewForbiddenDescription"
+      />
+    ) : null,
   ].filter((notice) => notice !== null);
   return (
     <PageLayout
@@ -100,16 +121,7 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
 
       headerExtra={
         <VStack gap={2} width="100%">
-          {canConfig ? (
-            <QueryTabs
-              label={t('title')}
-              value={view}
-              tabs={[
-                { value: VIEWS[0], label: t('hostView') },
-                { value: VIEWS[1], label: t('configView') },
-              ]}
-            />
-          ) : null}
+          {tabs.length > 1 ? <QueryTabs label={t('title')} value={view} tabs={tabs} /> : null}
           {notices.length > 0 ? notices : null}
         </VStack>
       }
@@ -120,6 +132,8 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
         </Section>
       ) : view === 'config' ? (
         <ConfigView />
+      ) : view === 'monitor' ? (
+        <HostMonitorView locale={locale} />
       ) : (
         <HostView locale={locale} />
       )}

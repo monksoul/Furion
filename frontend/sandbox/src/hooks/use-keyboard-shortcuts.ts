@@ -43,7 +43,8 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
       if (
         workspace === 'runtime' &&
         account?.capabilities.settingsView !== true &&
-        account?.capabilities.hostRestart !== true
+        account?.capabilities.hostRestart !== true &&
+        account?.capabilities.hostView !== true
       )
         return false;
       if (workspace === 'observe' && account?.capabilities.observabilityView !== true) return false;

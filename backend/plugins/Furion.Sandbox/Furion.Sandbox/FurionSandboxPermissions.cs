@@ -68,6 +68,11 @@ internal static class FurionSandboxPermissions
     public const string ViewHealth = "health.view";
 
     /// <summary>
+    /// 查看宿主系统信息
+    /// </summary>
+    public const string ViewHost = "host.view";
+
+    /// <summary>
     /// 重启宿主
     /// </summary>
     public const string RestartHost = "host.restart";
