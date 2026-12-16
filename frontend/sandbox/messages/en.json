@@ -763,7 +763,8 @@
       "viewDetail": "View details",
       "more": "More actions",
       "moreFor": "More actions for {name}",
-      "retry": "Retry"
+      "retry": "Retry",
+      "openInApp": "Open in app"
     },
     "installForm": {
       "fileLabel": "Package",
@@ -1573,6 +1574,8 @@
     "processCount": "Process count",
     "appCpuUsage": "CPU usage",
     "appMemoryUsage": "Memory usage",
-    "resourceUsage": "Resource usage"
+    "resourceUsage": "Resource usage",
+    "systemUptime": "System uptime",
+    "kernelVersion": "Kernel version"
   }
 }

@@ -9,6 +9,10 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Grid } from '@astryxdesign/core/Grid';
 import { VStack } from '@astryxdesign/core/VStack';
 import { usePluginDetail, usePlugins } from '@/lib/api/hooks';
+import { consoleHref } from '@/lib/api/base';
+import { useAdminBase } from '@/lib/location';
+import { goToQueryUrl } from '@/lib/query';
+import { usePluginApps } from '@/hooks/use-plugin-apps';
 import { useSession } from '@/stores/session';
 import { isActiveStatus, useTasks } from '@/stores/tasks';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
@@ -58,6 +62,8 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   const account = useSession((state) => state.account);
   const detail = usePluginDetail(pluginId);
   const plugins = usePlugins();
+  const { apps } = usePluginApps(true);
+  const base = useAdminBase(locale);
   const tasks = useTasks((state) => state.tasks);
   const { startLifecycle } = useTaskActions();
   const [pending, setPending] = useState<PluginDestructiveAction | null>(null);
@@ -65,6 +71,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
 
   const plugin: PluginDetailModel | undefined = detail.data;
   const publicPath = plugins.data?.items.find((item) => item.pluginId === pluginId)?.publicPath ?? null;
+  const app = apps.find((candidate) => candidate.pluginId === pluginId);
   const capabilities = account?.capabilities ?? null;
   const canHealth = capabilities?.healthView === true;
   const canTrustSystem = capabilities?.pluginsTrust === true || capabilities?.pluginsManage === true;
@@ -151,6 +158,11 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
             systemDependents={(plugin.dependents ?? []).filter(
               (dependent) => plugins.data?.items.find((item) => item.pluginId === dependent)?.system === true,
             )}
+            onOpenApp={
+              app === undefined
+                ? null
+                : () => goToQueryUrl(consoleHref(base, locale, 'apps?app=' + encodeURIComponent(app.pluginId)))
+            }
           />
         }
       />

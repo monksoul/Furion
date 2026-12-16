@@ -64,6 +64,8 @@ public sealed class FurionSandboxHostMonitorControllerTests
         await Assert.That(json).Contains("\"is64BitOperatingSystem\":");
         await Assert.That(json).Contains("\"dotNetVersion\":");
         await Assert.That(json).Contains("\"runtimeIdentifier\":");
+        await Assert.That(json).Contains("\"kernelVersion\":\"6.8.0-generic\"");
+        await Assert.That(json).Contains("\"uptimeSeconds\":277620.5");
         await Assert.That(json).Contains("\"processId\":");
         await Assert.That(json).Contains("\"processCpuUsagePercent\":");
         await Assert.That(json).Contains("\"processWorkingSetBytes\":");
@@ -89,7 +91,7 @@ public sealed class FurionSandboxHostMonitorControllerTests
         var timeZone = new FurionSandboxHostTimeZoneRow("Asia/Shanghai", "China Standard Time", "+08:00");
         var timestamp = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
         return new FurionSandboxHostMonitorRow(
-            new FurionSandboxHostSystemInfoRow("Linux", "X64", "host-1", true, "Production", "11.0.0", ".NET 11.0.0", "linux-x64", timeZone),
+            new FurionSandboxHostSystemInfoRow("Linux", "X64", "host-1", true, "Production", "11.0.0", ".NET 11.0.0", "linux-x64", 277620.5, "6.8.0-generic", timeZone),
             new FurionSandboxHostApplicationInfoRow(
                 "6.0.0-preview.19",
                 "/srv/host",

@@ -86,6 +86,11 @@ internal sealed class FurionSandboxHostSystemInspector
     private readonly Lazy<string> _applicationPath;
 
     /// <summary>
+    /// 内核版本缓存
+    /// </summary>
+    private readonly Lazy<string?> _kernelVersion;
+
+    /// <summary>
     /// 本机地址缓存时长
     /// </summary>
     private static readonly TimeSpan s_localAddressCacheDuration = TimeSpan.FromSeconds(30);
@@ -139,6 +144,7 @@ internal sealed class FurionSandboxHostSystemInspector
         _systemTimeZone = new Lazy<TimeZoneInfo>(ResolveSystemTimeZone, LazyThreadSafetyMode.ExecutionAndPublication);
         _applicationVersion = new Lazy<string>(ResolveApplicationVersion, LazyThreadSafetyMode.ExecutionAndPublication);
         _applicationPath = new Lazy<string>(ResolveApplicationPath, LazyThreadSafetyMode.ExecutionAndPublication);
+        _kernelVersion = new Lazy<string?>(probe.ReadKernelVersion, LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
     /// <summary>
@@ -162,6 +168,10 @@ internal sealed class FurionSandboxHostSystemInspector
             Environment.Version.ToString(),
             RuntimeInformation.FrameworkDescription,
             RuntimeInformation.RuntimeIdentifier,
+            _probe.ReadSystemUptimeSeconds() is { } systemUptime
+                ? Math.Round(Math.Max(0d, systemUptime), 2)
+                : null,
+            _kernelVersion.Value,
             ToTimeZoneRow(systemTimeZone, now));
         var applicationInfo = new FurionSandboxHostApplicationInfoRow(
             _applicationVersion.Value,

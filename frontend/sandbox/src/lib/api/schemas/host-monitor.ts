@@ -21,6 +21,8 @@ export const HostSystemInfoSchema = z
     dotNetVersion: z.string(),
     runtime: z.string(),
     runtimeIdentifier: z.string(),
+    uptimeSeconds: z.number().nullable(),
+    kernelVersion: z.string().nullable(),
     timeZone: HostTimeZoneSchema,
   })
   .loose();

@@ -282,6 +282,35 @@ internal static class FurionSandboxHostSystemParsers
     }
 
     /// <summary>
+    /// 解析 Linux 系统运行时长
+    /// </summary>
+    /// <param name="content">/proc/uptime 文件文本</param>
+    /// <returns>系统已运行秒数，无法解析时为空</returns>
+    internal static double? ParseProcUptime(string content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return null;
+        }
+
+        var span = content.AsSpan().Trim();
+        var end = 0;
+        while (end < span.Length && !char.IsWhiteSpace(span[end]))
+        {
+            end++;
+        }
+
+        if (!double.TryParse(span[..end], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds)
+            || !double.IsFinite(seconds)
+            || seconds < 0)
+        {
+            return null;
+        }
+
+        return Math.Round(seconds, 2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
     /// 解析 Linux 挂载信息
     /// </summary>
     /// <param name="content">/proc/self/mountinfo 文件文本</param>

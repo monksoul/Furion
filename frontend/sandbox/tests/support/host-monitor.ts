@@ -10,6 +10,8 @@ export const HOST_MONITOR: HostMonitor = {
     dotNetVersion: '11.0.0',
     runtime: '.NET 11.0.0',
     runtimeIdentifier: 'linux-x64',
+    uptimeSeconds: 277620,
+    kernelVersion: '6.8.0-45-generic',
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
   },
   applicationInfo: {

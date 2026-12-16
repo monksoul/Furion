@@ -3,12 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { PluginDetail } from '@/components/plugins/PluginDetail';
+import { goToQueryUrl } from '@/lib/query';
 import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import type { ApiRoute } from '../support/api';
 import { stubApi } from '../support/api';
 
 vi.mock('@/components/plugins/plugin-icon.stylex', () => ({ pluginIconTile: {} }));
+vi.mock('@/lib/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/query')>();
+  return { ...actual, goToQueryUrl: vi.fn() };
+});
 
 function pluginDetail(
   options: {
@@ -83,6 +88,7 @@ const EMPTY_LEDGERS: ApiRoute[] = [
 
 function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMPTY_LEDGERS) {
   return [
+    { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
     { path: `/plugins/${body.identity.pluginId}/health`, body: HEALTH },
     { path: `/plugins/${body.identity.pluginId}`, body },
     ...ledgers,
@@ -135,6 +141,7 @@ describe('插件详情动作显隐', () => {
     applyTestTokens();
     signIn();
     useTasks.setState({ tasks: [] });
+    vi.mocked(goToQueryUrl).mockClear();
   });
 
   afterEach(() => {
@@ -143,7 +150,7 @@ describe('插件详情动作显隐', () => {
     useTasks.setState({ tasks: [] });
   });
 
-  it('运行中的普通插件主操作是禁用，重载、升级与卸载收进更多菜单', async () => {
+  it('运行中的普通插件提供禁用与更多操作，重载、升级与卸载收进更多菜单', async () => {
     stubApi(routes(pluginDetail()));
     renderDetail();
 
@@ -164,6 +171,25 @@ describe('插件详情动作显隐', () => {
     expect(await screen.findByRole('heading', { name: 'Demo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.plugins.actions.enable })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.plugins.actions.disable })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.plugins.actions.openInApp })).not.toBeInTheDocument();
+  });
+
+  it('已启用且有应用入口的插件可在应用中打开', async () => {
+    stubApi(routes(pluginDetail()));
+    renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Demo' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.actions.openInApp }));
+
+    expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/apps/?app=demo');
+  });
+
+  it.each(['furion-sandbox', 'furion-identity'])('系统插件 %s 不提供在应用中打开', async (pluginId) => {
+    stubApi(routes(pluginDetail({ pluginId, name: pluginId, system: true })));
+    renderDetail({ pluginId });
+
+    expect(await screen.findByRole('heading', { name: pluginId })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.plugins.actions.openInApp })).not.toBeInTheDocument();
   });
 
   it('开发模式插件不提供启停主操作，菜单项显示为禁用并说明来源限制', async () => {

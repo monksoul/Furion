@@ -63,6 +63,20 @@ public sealed class FurionSandboxHostSystemParsersTests
     }
 
     /// <summary>
+    /// 验证 /proc/uptime 读取首个秒数并过滤非法值
+    /// </summary>
+    [Test]
+    public async Task ParseProcUptime_ReadsSeconds()
+    {
+        await Assert.That(FurionSandboxHostSystemParsers.ParseProcUptime("277620.456 12345.00\n")).IsEqualTo(277620.46);
+        await Assert.That(FurionSandboxHostSystemParsers.ParseProcUptime("42.1 3.0")).IsEqualTo(42.1);
+        await Assert.That(FurionSandboxHostSystemParsers.ParseProcUptime(string.Empty)).IsNull();
+        await Assert.That(FurionSandboxHostSystemParsers.ParseProcUptime("abc 1.0")).IsNull();
+        await Assert.That(FurionSandboxHostSystemParsers.ParseProcUptime("-1 0")).IsNull();
+        await Assert.That(FurionSandboxHostSystemParsers.ParseProcUptime("NaN 0")).IsNull();
+    }
+
+    /// <summary>
     /// 验证 /proc/cpuinfo 按物理包号与内核号去重统计物理内核
     /// </summary>
     [Test]

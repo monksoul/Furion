@@ -76,7 +76,7 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
             <VStack gap={5} width="100%">
               <HostHardwareSection hardware={data.hardware} locale={locale} />
               <Grid columns={{ minWidth: 320, max: 2, repeat: 'fit' }} gap={4} align="stretch">
-                <HostSystemSection systemInfo={data.systemInfo} />
+                <HostSystemSection systemInfo={data.systemInfo} locale={locale} />
                 <HostApplicationSection applicationInfo={data.applicationInfo} locale={locale} />
               </Grid>
               <HostTrendChart trend={data.trend} locale={locale} />

@@ -34,6 +34,8 @@ public sealed class FurionSandboxHostSystemInspectorTests
             PhysicalCores = 4,
             ProcessCount = 371,
             ProcessUsage = new FurionSandboxHostProcessUsage(512L * 1024 * 1024, TimeSpan.FromSeconds(1)),
+            SystemUptimeSeconds = 277620.456,
+            KernelVersion = "6.8.0-test",
             Disks =
             [
                 new FurionSandboxHostDiskReading("C:", "C:\\", "NTFS", "Fixed", 1000, 250),
@@ -66,6 +68,8 @@ public sealed class FurionSandboxHostSystemInspectorTests
         await Assert.That(snapshot.SystemInfo.DotNetVersion).IsEqualTo(Environment.Version.ToString());
         await Assert.That(snapshot.SystemInfo.Runtime).IsEqualTo(RuntimeInformation.FrameworkDescription);
         await Assert.That(snapshot.SystemInfo.RuntimeIdentifier).IsEqualTo(RuntimeInformation.RuntimeIdentifier);
+        await Assert.That(snapshot.SystemInfo.UptimeSeconds).IsEqualTo(277620.46);
+        await Assert.That(snapshot.SystemInfo.KernelVersion).IsEqualTo("6.8.0-test");
         await Assert.That(snapshot.SystemInfo.TimeZone.Id).IsNotEmpty();
         await Assert.That(snapshot.SystemInfo.TimeZone.UtcOffset).Matches("^[+-][0-9]{2}:[0-9]{2}$");
         await Assert.That(snapshot.ApplicationInfo.Version).IsNotEmpty();
@@ -159,6 +163,8 @@ public sealed class FurionSandboxHostSystemInspectorTests
         await Assert.That(snapshot.Trend.Samples[0].MemoryUsagePercent).IsNull();
         await Assert.That(snapshot.ApplicationInfo.ProcessCpuUsagePercent).IsNull();
         await Assert.That(snapshot.ApplicationInfo.ProcessWorkingSetBytes).IsNull();
+        await Assert.That(snapshot.SystemInfo.UptimeSeconds).IsNull();
+        await Assert.That(snapshot.SystemInfo.KernelVersion).IsNull();
         await Assert.That(snapshot.SystemInfo.OperatingSystem).IsNotEmpty();
     }
 

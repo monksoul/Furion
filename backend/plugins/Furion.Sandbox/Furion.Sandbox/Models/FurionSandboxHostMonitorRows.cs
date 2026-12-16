@@ -23,6 +23,8 @@ public sealed record FurionSandboxHostTimeZoneRow(string Id, string DisplayName,
 /// <param name="DotNetVersion">.NET 版本号</param>
 /// <param name="Runtime">运行时描述</param>
 /// <param name="RuntimeIdentifier">运行时标识</param>
+/// <param name="UptimeSeconds">系统已运行秒数，无法读取时为空</param>
+/// <param name="KernelVersion">内核版本，无法读取时为空</param>
 /// <param name="TimeZone">系统时区</param>
 public sealed record FurionSandboxHostSystemInfoRow(
     string OperatingSystem,
@@ -33,6 +35,8 @@ public sealed record FurionSandboxHostSystemInfoRow(
     string DotNetVersion,
     string Runtime,
     string RuntimeIdentifier,
+    double? UptimeSeconds,
+    string? KernelVersion,
     FurionSandboxHostTimeZoneRow TimeZone);
 
 /// <summary>

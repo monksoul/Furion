@@ -25,6 +25,10 @@ test('Runtime resources shows hardware, system, application, and trend in order'
   expect(architectureLabelBox!.y).toBeGreaterThan(osLabelBox!.y);
   await expect(page.getByText('prod-host')).toBeVisible();
   await expect(page.getByText('Ubuntu 24.04 LTS')).toBeVisible();
+  await expect(page.getByText('内核版本')).toBeVisible();
+  await expect(page.getByText('6.8.0-45-generic')).toBeVisible();
+  await expect(page.getByText('系统运行时长')).toBeVisible();
+  await expect(page.getByText('3天 5小时')).toBeVisible();
   await expect(page.getByText('12.5%').first()).toBeVisible();
   await expect(page.getByText('进程数')).toBeVisible();
   await expect(page.getByText('371')).toBeVisible();

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import type { HostSystemInfo } from '@/lib/api/schemas';
+import { formatUptime } from '@/lib/host-monitor';
 import { PageSection } from '@/components/common/PageSection';
 import { HostTimeZoneValue } from './HostTimeZoneValue';
 
@@ -11,16 +12,23 @@ import { HostTimeZoneValue } from './HostTimeZoneValue';
 export interface HostSystemSectionProps {
   /** 系统信息 */
   systemInfo: HostSystemInfo;
+  /** 当前语言 */
+  locale: string;
 }
 
 /** 系统信息区块 */
-export function HostSystemSection({ systemInfo }: HostSystemSectionProps) {
+export function HostSystemSection({ systemInfo, locale }: HostSystemSectionProps) {
   const t = useTranslations('hostMonitor');
   return (
     <PageSection title={t('systemTitle')} description={t('systemDescription')}>
       <MetadataList columns={1} label={{ position: 'start' }}>
         <MetadataListItem label={t('operatingSystem')}>
           <Text type="body">{systemInfo.operatingSystem}</Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('kernelVersion')}>
+          <Text type="code" wordBreak="break-all">
+            {systemInfo.kernelVersion ?? '—'}
+          </Text>
         </MetadataListItem>
         <MetadataListItem label={t('architecture')}>
           <Text type="body">{systemInfo.architecture}</Text>
@@ -32,6 +40,11 @@ export function HostSystemSection({ systemInfo }: HostSystemSectionProps) {
         </MetadataListItem>
         <MetadataListItem label={t('systemBitness')}>
           <Text type="body">{systemInfo.is64BitOperatingSystem ? t('bit64') : t('bit32')}</Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('systemUptime')}>
+          <Text type="body" hasTabularNumbers>
+            {formatUptime(systemInfo.uptimeSeconds, locale)}
+          </Text>
         </MetadataListItem>
         <MetadataListItem label={t('environment')}>
           <Text type="body">{systemInfo.environment}</Text>

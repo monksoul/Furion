@@ -27,7 +27,7 @@
     "targetFurionVersion": {
       "type": "string",
       "pattern": "^\\d+(?:\\.\\d+)?$",
-      "description": "构建基线大版本，由打包目标按入口程序集引用自动生成，不得手写，如 6 或 6.0；安装期按不高于宿主放行，缺失表示不校验"
+      "description": "构建基线版本，如 6 或 6.0；furion pack 会从入口程序集引用推导并写入，不需要手写；安装期只在主版本高于宿主时拒绝，缺失表示不校验"
     },
     "packageSha256": {
       "type": "string",
@@ -75,7 +75,7 @@
       "type": "object",
       "propertyNames": { "pattern": "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$" },
       "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9]([A-Za-z0-9.+_-]*[A-Za-z0-9])?$" },
-      "description": "随包 NuGet 依赖清单，由打包目标按包内实际携带的第三方 NuGet 依赖自动生成，键为包标识、值为精确版本，不得手写"
+      "description": "随包 NuGet 依赖清单，键为包标识、值为精确版本；furion pack 按 .deps.json 与实际随包资产推导写入，不需要手写"
     },
     "entry": {
       "type": "string",
@@ -114,7 +114,7 @@
     },
     "signature": {
       "$ref": "#/$defs/signature",
-      "description": "作者 RSA-SHA256 签名，无签名允许安装但如实标记"
+      "description": "作者 RSA-SHA256 签名（协议 v4）；未签名包是否放行由宿主 PackageTrustPolicy、随宿主分发通道或一次性的 AllowUnsigned 决定，默认 Strict 策略拒绝未签名包"
     },
     "licensing": {
       "$ref": "#/$defs/licensing",
@@ -123,7 +123,7 @@
     "sharedContracts": {
       "type": "array",
       "items": { "$ref": "#/$defs/contractName" },
-      "description": "共享契约程序集简单名清单，如 Furion.X.Contracts，与 Furion.Abstractions 同等待遇，打包时剔除这些程序集；不得填共享框架、宿主框架或宿主入口程序集的名称"
+      "description": "共享契约程序集简单名清单，如 Furion.X.Contracts；契约程序集随提供方包携带（打包时不会剔除），装载后进入默认上下文并全局唯一驻留；不得填共享框架、宿主框架或宿主入口程序集的名称"
     },
     "administrationContracts": {
       "type": "array",
@@ -408,7 +408,7 @@
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "required": { "type": "boolean", "default": false, "description": "为真即付费插件，激活时校验官方市场签发的宿主绑定许可" }
+        "required": { "type": "boolean", "default": false, "description": "为真即付费插件；激活时校验与宿主绑定的许可文件，缺失或许可无效会分别以 plugin.license_missing / plugin.license_invalid 拒绝激活" }
       }
     },
     "process": {

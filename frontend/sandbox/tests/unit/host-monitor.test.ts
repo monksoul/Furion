@@ -21,6 +21,7 @@ describe('宿主资源数据与格式化', () => {
     expect(formatUptime(59, 'en')).toContain('59');
     expect(formatUptime(90061, 'en')).toContain('1');
     expect(formatUptime(-1, 'en')).toBe('—');
+    expect(formatUptime(null, 'en')).toBe('—');
     expect(formatUptimeLong(90061, 'en').endsWith('01:01:01')).toBe(true);
     expect(formatUptimeLong(NaN, 'en')).toBe('—');
     expect(formatTrendTime('2026-01-02T03:04:05Z', 'zh-CN')).toMatch(/^\d{2}:\d{2}:\d{2}$/);

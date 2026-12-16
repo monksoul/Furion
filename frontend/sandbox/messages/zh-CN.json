@@ -763,7 +763,8 @@
       "viewDetail": "查看详情",
       "more": "更多操作",
       "moreFor": "更多操作：{name}",
-      "retry": "重试"
+      "retry": "重试",
+      "openInApp": "在应用中打开"
     },
     "installForm": {
       "fileLabel": "插件包",
@@ -1573,6 +1574,8 @@
     "processCount": "进程数",
     "appCpuUsage": "CPU 使用率",
     "appMemoryUsage": "内存占用",
-    "resourceUsage": "资源占用"
+    "resourceUsage": "资源占用",
+    "systemUptime": "系统运行时长",
+    "kernelVersion": "内核版本"
   }
 }

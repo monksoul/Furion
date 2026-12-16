@@ -95,6 +95,18 @@ internal interface IFurionSandboxHostResourceProbe
     /// </summary>
     /// <returns>磁盘卷列表，无法读取时为空数组</returns>
     IReadOnlyList<FurionSandboxHostDiskReading> ReadDisks();
+
+    /// <summary>
+    /// 读取系统运行秒数
+    /// </summary>
+    /// <returns>系统已运行秒数，无法读取时为空</returns>
+    double? ReadSystemUptimeSeconds();
+
+    /// <summary>
+    /// 读取内核版本
+    /// </summary>
+    /// <returns>内核版本文本，无法读取时为空</returns>
+    string? ReadKernelVersion();
 }
 
 /// <summary>

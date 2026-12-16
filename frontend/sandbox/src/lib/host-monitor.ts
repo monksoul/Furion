@@ -45,8 +45,8 @@ export function formatPercent(value: number | null | undefined, locale: string):
 }
 
 /** 格式化秒数时长的两个最大单位 */
-export function formatUptime(seconds: number, locale: string): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return '—';
+export function formatUptime(seconds: number | null | undefined, locale: string): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return '—';
   const total = Math.floor(seconds);
   const days = Math.floor(total / 86400);
   const hours = Math.floor((total % 86400) / 3600);

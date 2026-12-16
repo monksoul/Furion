@@ -46,6 +46,16 @@ internal sealed class FurionSandboxHostTestProbe : IFurionSandboxHostResourcePro
     public IReadOnlyList<FurionSandboxHostDiskReading> Disks { get; set; } = [];
 
     /// <summary>
+    /// 系统运行秒数
+    /// </summary>
+    public double? SystemUptimeSeconds { get; set; }
+
+    /// <summary>
+    /// 内核版本
+    /// </summary>
+    public string? KernelVersion { get; set; }
+
+    /// <summary>
     /// 非空时所有读取抛出该异常
     /// </summary>
     public Exception? Failure { get; set; }
@@ -108,6 +118,20 @@ internal sealed class FurionSandboxHostTestProbe : IFurionSandboxHostResourcePro
         ThrowIfFailed();
         DiskReads++;
         return Disks;
+    }
+
+    /// <inheritdoc />
+    public double? ReadSystemUptimeSeconds()
+    {
+        ThrowIfFailed();
+        return SystemUptimeSeconds;
+    }
+
+    /// <inheritdoc />
+    public string? ReadKernelVersion()
+    {
+        ThrowIfFailed();
+        return KernelVersion;
     }
 
     /// <summary>

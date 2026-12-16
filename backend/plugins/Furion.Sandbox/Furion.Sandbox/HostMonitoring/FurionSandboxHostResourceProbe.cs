@@ -81,6 +81,54 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
     }
 
     /// <inheritdoc />
+    public double? ReadSystemUptimeSeconds()
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return Math.Round(Math.Max(0, Environment.TickCount64) / 1000d, 2, MidpointRounding.AwayFromZero);
+            }
+
+            if (OperatingSystem.IsLinux())
+            {
+                return FurionSandboxHostSystemParsers.ParseProcUptime(File.ReadAllText("/proc/uptime"));
+            }
+
+            return OperatingSystem.IsMacOS() ? ReadMacSystemUptimeSeconds() : null;
+        }
+        catch (Exception exception) when (FurionSandboxHostProbeFailures.IsRecoverable(exception))
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public string? ReadKernelVersion()
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var version = Environment.OSVersion.Version;
+                return $"{version.Major}.{version.Minor}.{version.Build}";
+            }
+
+            if (OperatingSystem.IsLinux())
+            {
+                var kernelVersion = File.ReadAllText("/proc/sys/kernel/osrelease").Trim();
+                return kernelVersion.Length > 0 ? kernelVersion : null;
+            }
+
+            return OperatingSystem.IsMacOS() ? ReadMacString("kern.osrelease") : null;
+        }
+        catch (Exception exception) when (FurionSandboxHostProbeFailures.IsRecoverable(exception))
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
     public int? ReadPhysicalCoreCount()
     {
         try
@@ -543,6 +591,69 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
             var availablePages = Math.Max(0, free) + Math.Max(0, inactive) + Math.Max(0, purgeable) + Math.Max(0, speculative);
             var available = Math.Min(total.Value, availablePages * pageSize.Value);
             return new FurionSandboxHostMemoryReading(total.Value, available);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>
+    /// 读取 macOS 系统运行时长
+    /// </summary>
+    /// <returns>系统已运行秒数，调用失败时为空</returns>
+    private static double? ReadMacSystemUptimeSeconds()
+    {
+        var buffer = Marshal.AllocHGlobal(16);
+        try
+        {
+            nuint length = 16;
+            if (FurionSandboxHostNativeMethods.sysctlbyname("kern.boottime", buffer, ref length, IntPtr.Zero, 0) != 0
+                || length < sizeof(long))
+            {
+                return null;
+            }
+
+            var bootSeconds = Marshal.ReadInt64(buffer);
+            if (bootSeconds <= 0)
+            {
+                return null;
+            }
+
+            var uptime = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - bootSeconds;
+            return Math.Max(0, uptime);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>
+    /// 读取 macOS sysctl 字符串
+    /// </summary>
+    /// <param name="name">sysctl 名称</param>
+    /// <returns>字符串结果，读取失败时为空</returns>
+    private static string? ReadMacString(string name)
+    {
+        nuint length = 0;
+        if (FurionSandboxHostNativeMethods.sysctlbyname(name, IntPtr.Zero, ref length, IntPtr.Zero, 0) != 0
+            || length == 0
+            || length > 4096)
+        {
+            return null;
+        }
+
+        var buffer = Marshal.AllocHGlobal((int)length);
+        try
+        {
+            if (FurionSandboxHostNativeMethods.sysctlbyname(name, buffer, ref length, IntPtr.Zero, 0) != 0)
+            {
+                return null;
+            }
+
+            var value = Marshal.PtrToStringUTF8(buffer, (int)length)?.TrimEnd('\0').Trim();
+            return string.IsNullOrWhiteSpace(value) ? null : value;
         }
         finally
         {

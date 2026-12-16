@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { MoreHorizontal, Play } from 'lucide-react';
+import { AppWindow, MoreHorizontal, Play } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -39,6 +39,8 @@ export interface PluginActionsProps {
   onPendingChange: (action: PluginDestructiveAction | null) => void;
   /** 依赖当前插件的系统插件标识，默认空 */
   systemDependents?: readonly string[];
+  /** 在应用中打开的回调，不可用时为空 */
+  onOpenApp?: (() => void) | null;
 }
 
 /** 「更多」菜单里的动作 */
@@ -52,6 +54,7 @@ export function PluginActions({
   pending,
   onPendingChange,
   systemDependents = [],
+  onOpenApp = null,
 }: PluginActionsProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);
@@ -84,7 +87,7 @@ export function PluginActions({
       },
     });
   }
-  if (primary === null && moreItems.length === 0) return null;
+  if (primary === null && moreItems.length === 0 && onOpenApp === null) return null;
 
   const backToList = (): void => {
     writeQuery((next) => {
@@ -97,6 +100,15 @@ export function PluginActions({
   return (
     <>
       <HStack gap={2} vAlign="center" wrap="wrap">
+        {onOpenApp !== null ? (
+          <Button
+            label={t('actions.openInApp')}
+            variant="primary"
+            size="sm"
+            icon={<Icon icon={AppWindow} size="sm" />}
+            onClick={onOpenApp}
+          />
+        ) : null}
         {primary === 'enable' ? (
           <Button
             label={t('actions.enable')}

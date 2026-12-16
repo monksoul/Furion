@@ -146,6 +146,16 @@ describe('运行中插件应用', () => {
     expect(pluginApps([row({ system: true })])).toEqual([]);
     expect(pluginApps([row({ publicPath: '/' })])).toEqual([]);
   });
+
+  it('排除系统插件 furion-identity 与 furion-sandbox', () => {
+    const apps = pluginApps([
+      row({ pluginId: 'furion-identity', system: true }),
+      row({ pluginId: 'furion-sandbox', system: true }),
+      row({ pluginId: 'demo' }),
+    ]);
+
+    expect(apps.map((app) => app.pluginId)).toEqual(['demo']);
+  });
 });
 
 describe('iframe 嵌入限制', () => {

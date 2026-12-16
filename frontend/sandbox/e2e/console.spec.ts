@@ -106,6 +106,22 @@ test('插件详情展示信任状态、管理面契约、端点说明与依赖�
   await expect(page.getByText('furion-identity', { exact: true }).first()).toBeVisible();
 });
 
+test('插件详情可在应用中打开对应应用', async ({ page }) => {
+  await mockConsole(page);
+  await page.route('**/furion/demo/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><html><body>Demo application</body></html>',
+    });
+  });
+  await openConsole(page, 'zh-CN/plugins/?view=detail&id=demo');
+
+  await page.getByRole('button', { name: '在应用中打开' }).click();
+  await expect(page).toHaveURL(/\/zh-CN\/apps\/\?app=demo$/);
+  await expect(page.getByTitle('Demo')).toBeVisible();
+});
+
 test('运行时配置展示来源与覆盖标记', async ({ page }) => {
   await mockConsole(page);
   await openConsole(page, 'zh-CN/runtime/?view=config');

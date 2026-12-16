@@ -30,6 +30,8 @@ public sealed class FurionSandboxHostResourceProbeTests
         var processCount = probe.ReadProcessCount();
         var processUsage = probe.ReadProcessUsage();
         var disks = probe.ReadDisks();
+        var systemUptime = probe.ReadSystemUptimeSeconds();
+        var kernelVersion = probe.ReadKernelVersion();
 
         await Assert.That(cpu).IsNotNull();
         await Assert.That(cpu!.Value.TotalTicks).IsGreaterThan(0);
@@ -51,6 +53,10 @@ public sealed class FurionSandboxHostResourceProbeTests
         await Assert.That(processUsage.Value.TotalProcessorTime).IsGreaterThanOrEqualTo(TimeSpan.Zero);
         await Assert.That(disks.Count).IsGreaterThan(0);
         await Assert.That(disks.All(static disk => disk.TotalBytes > 0 && disk.AvailableBytes >= 0 && disk.AvailableBytes <= disk.TotalBytes)).IsTrue();
+        await Assert.That(systemUptime).IsNotNull();
+        await Assert.That(systemUptime!.Value).IsGreaterThan(0d);
+        await Assert.That(kernelVersion).IsNotNull();
+        await Assert.That(kernelVersion!.Trim()).IsNotEmpty();
     }
 
     /// <summary>
@@ -78,6 +84,10 @@ public sealed class FurionSandboxHostResourceProbeTests
         await Assert.That(snapshot.SystemInfo.OperatingSystem).IsNotEmpty();
         await Assert.That(snapshot.SystemInfo.HostName).IsNotEmpty();
         await Assert.That(snapshot.SystemInfo.TimeZone.Id).IsNotEmpty();
+        await Assert.That(snapshot.SystemInfo.UptimeSeconds).IsNotNull();
+        await Assert.That(snapshot.SystemInfo.UptimeSeconds!.Value).IsGreaterThan(0d);
+        await Assert.That(snapshot.SystemInfo.KernelVersion).IsNotNull();
+        await Assert.That(snapshot.SystemInfo.KernelVersion!.Trim()).IsNotEmpty();
         await Assert.That(snapshot.ApplicationInfo.ProcessId).IsEqualTo(Environment.ProcessId);
         await Assert.That(snapshot.Hardware.LogicalProcessors).IsGreaterThan(0);
         await Assert.That(snapshot.Hardware.TotalMemoryBytes).IsNotNull();
