@@ -123,7 +123,20 @@ export const useTasks = create<TaskState>()(
   persist(
     (set) => ({
       tasks: [],
-      add: (task) => set((state) => ({ tasks: [task, ...state.tasks].slice(0, MAX_TASKS) })),
+      add: (task) =>
+        set((state) => ({
+          tasks: [
+            task,
+            ...state.tasks.map((existing) =>
+              task.targetId !== null &&
+              existing.targetId === task.targetId &&
+              existing.followUpUntil !== undefined &&
+              existing.followUpUntil !== null
+                ? { ...existing, followUpUntil: null }
+                : existing,
+            ),
+          ].slice(0, MAX_TASKS),
+        })),
       patch: (id, patch) =>
         set((state) => ({
           tasks: state.tasks.map((task) => {

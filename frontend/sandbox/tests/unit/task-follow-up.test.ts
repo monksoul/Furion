@@ -67,4 +67,17 @@ describe('任务后台确认', () => {
 
     expect(useTasks.getState().tasks.map((item) => item.followUpUntil)).toEqual([undefined, undefined]);
   });
+
+  it('同一插件的新任务会结束旧任务的后台确认', () => {
+    const previous = task(receipt('completed'));
+    useTasks.setState({ tasks: [previous] });
+    startTaskFollowUp(previous.id, previous.receipt);
+
+    const next = task(receipt('completed'));
+    useTasks.getState().add(next);
+
+    const state = useTasks.getState().tasks;
+    expect(state.find((item) => item.id === previous.id)?.followUpUntil).toBeNull();
+    expect(state.find((item) => item.id === next.id)?.followUpUntil).toBeUndefined();
+  });
 });

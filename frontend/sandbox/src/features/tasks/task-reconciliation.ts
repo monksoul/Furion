@@ -62,6 +62,11 @@ function isReceiptChanged(previous: OperationReceipt | null, next: OperationRece
   );
 }
 
+/** 判断已完成的任务是否被后续状态误降级为待确认 */
+function isAcceptedDowngrade(task: TaskRecord, receipt: OperationReceipt): boolean {
+  return task.receipt?.outcome === 'completed' && receipt.outcome === 'accepted';
+}
+
 /** 回读证据与回执 */
 interface RebuiltReceipt {
   /** 回执 */
@@ -112,7 +117,7 @@ async function runReconcile(): Promise<ReconcileResult> {
     const receipt = rebuilt.receipt;
     if (receipt === null) continue;
     const status = statusOfReceipt(receipt);
-    if (status !== task.status || isReceiptChanged(task.receipt, receipt)) {
+    if (!isAcceptedDowngrade(task, receipt) && (status !== task.status || isReceiptChanged(task.receipt, receipt))) {
       updated += 1;
       if (status === 'success') completed += 1;
       useTasks.getState().patch(task.id, {

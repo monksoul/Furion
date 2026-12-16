@@ -261,6 +261,30 @@ describe('任务收尾复核', () => {
     expect(useTasks.getState().tasks[0]?.followUpUntil).toBeNull();
   });
 
+  it('已完成任务不因插件被重新启用而降级为待确认', async () => {
+    const deadline = Date.now() + 25_000;
+    const previous = completedReloadTask(deadline);
+    useTasks.setState({
+      tasks: [
+        {
+          ...previous,
+          kind: 'disable',
+          receipt: { ...previous.receipt!, messageKey: 'task.receipt.disabled' },
+        },
+      ],
+    });
+    readEvidenceMock.mockResolvedValue(evidence({ row: enabledRow }));
+
+    const result = await reconcileOpenTasks();
+
+    const task = useTasks.getState().tasks[0];
+    expect(result.updated).toBe(0);
+    expect(task?.status).toBe('success');
+    expect(task?.receipt?.outcome).toBe('completed');
+    expect(task?.receipt?.messageKey).toBe('task.receipt.disabled');
+    expect(task?.followUpUntil).toBe(deadline);
+  });
+
   it('卸载收到明确的残留报告后结束后台确认', async () => {
     const task = {
       ...buildTaskRecord({
