@@ -39,7 +39,7 @@
           ]
         },
         {
-          "condition": "(Shape != 'in-process')",
+          "condition": "(Shape != \"in-process\")",
           "exclude": [
             "Furion.Plugin1/**",
             "Furion.Plugin1.Contracts/**",
@@ -51,7 +51,7 @@
           ]
         },
         {
-          "condition": "(Shape == 'in-process' && Views == 'None')",
+          "condition": "(Shape == \"in-process\" && Views == \"None\")",
           "exclude": [
             "Furion.Plugin1/Views/**",
             "Furion.Plugin1/wwwroot/**",
@@ -76,42 +76,42 @@
     {
       "source": "./manifests/in-process-none",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'in-process' && Views == 'None')"
+      "condition": "(Shape == \"in-process\" && Views == \"None\")"
     },
     {
       "source": "./manifests/in-process-razor",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'in-process' && Views == 'Razor')"
+      "condition": "(Shape == \"in-process\" && Views == \"Razor\")"
     },
     {
       "source": "./manifests/in-process-root",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'in-process' && Views == 'Root')"
+      "condition": "(Shape == \"in-process\" && Views == \"Root\")"
     },
     {
       "source": "./manifests/in-process-admin",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'in-process' && Views == 'Admin')"
+      "condition": "(Shape == \"in-process\" && Views == \"Admin\")"
     },
     {
       "source": "./manifests/frontend",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'frontend')"
+      "condition": "(Shape == \"frontend\")"
     },
     {
       "source": "./manifests/root-frontend",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'root-frontend')"
+      "condition": "(Shape == \"root-frontend\")"
     },
     {
       "source": "./manifests/process",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'process')"
+      "condition": "(Shape == \"process\")"
     },
     {
       "source": "./process",
       "target": "./",
-      "condition": "(Shape == 'process')",
+      "condition": "(Shape == \"process\")",
       "modifiers": [
         {
           "exclude": [
@@ -124,7 +124,7 @@
     {
       "source": "./frontend",
       "target": "./",
-      "condition": "(Shape == 'frontend')",
+      "condition": "(Shape == \"frontend\")",
       "modifiers": [
         {
           "exclude": [
@@ -137,7 +137,7 @@
     {
       "source": "./root-frontend",
       "target": "./",
-      "condition": "(Shape == 'root-frontend')",
+      "condition": "(Shape == \"root-frontend\")",
       "modifiers": [
         {
           "exclude": [
@@ -150,27 +150,27 @@
     {
       "source": "./licenses/MIT",
       "target": "./Furion.Plugin1",
-      "condition": "(License == 'MIT')"
+      "condition": "(License == \"MIT\")"
     },
     {
       "source": "./licenses/Apache-2.0",
       "target": "./Furion.Plugin1",
-      "condition": "(License == 'Apache-2.0')"
+      "condition": "(License == \"Apache-2.0\")"
     },
     {
       "source": "./licenses/Other",
       "target": "./Furion.Plugin1",
-      "condition": "(License != 'MIT' && License != 'Apache-2.0')"
+      "condition": "(License != \"MIT\" && License != \"Apache-2.0\")"
     },
     {
       "source": "./csproj-plain",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'in-process' && Views == 'None')"
+      "condition": "(Shape == \"in-process\" && Views == \"None\")"
     },
     {
       "source": "./csproj-razor",
       "target": "./Furion.Plugin1",
-      "condition": "(Shape == 'in-process' && Views != 'None')"
+      "condition": "(Shape == \"in-process\" && Views != \"None\")"
     }
   ],
   "symbols": {
@@ -222,7 +222,7 @@
       ],
       "defaultValue": "None",
       "shortName": "V",
-      "isEnabled": "(Shape == 'in-process')"
+      "isEnabled": "(Shape == \"in-process\")"
     },
     "PluginId": {
       "type": "parameter",
