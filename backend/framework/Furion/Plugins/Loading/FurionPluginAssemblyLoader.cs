@@ -101,6 +101,7 @@ internal static class FurionPluginAssemblyLoader
     /// <param name="timeProvider">限时时钟，空使用系统时钟</param>
     /// <param name="mount">插件端点挂载槽位，默认 <see cref="FurionPluginMountSlot.Plugin" /></param>
     /// <param name="routePrefix">统一路由前缀，默认 /furion</param>
+    /// <param name="hostAssemblies">宿主提供的程序集简单名清单，默认空</param>
     /// <returns>装载上下文、程序集、入口类型与实例，无入口类型时后两项为空</returns>
     /// <exception cref="ArgumentNullException">插件标识、安装目录或入口文件名为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识、安装目录或入口文件名为空或只含空白，或入口路径越出安装目录时抛出</exception>
@@ -109,7 +110,8 @@ internal static class FurionPluginAssemblyLoader
     internal static (AssemblyLoadContext LoadContext, Assembly Assembly, Type? PluginType, IFurionPlugin? Instance) Load(
         string pluginId, string installPath, string entryFile, TimeSpan? activationTimeout = null,
         ILogger? logger = null, TimeProvider? timeProvider = null,
-        FurionPluginMountSlot mount = FurionPluginMountSlot.Plugin, string routePrefix = FurionDefaults.RoutePrefix)
+        FurionPluginMountSlot mount = FurionPluginMountSlot.Plugin, string routePrefix = FurionDefaults.RoutePrefix,
+        IReadOnlyCollection<string>? hostAssemblies = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(installPath);
@@ -133,7 +135,7 @@ internal static class FurionPluginAssemblyLoader
             logger?.LogWarning("Plugin assemblies load from disk because the process-level assembly location override is already configured elsewhere. Managed plugin DLLs stay mapped until the load context is reclaimed.");
         }
 
-        var loadContext = new FurionPluginLoadContext(pluginId, entryPath, mount, routePrefix);
+        var loadContext = new FurionPluginLoadContext(pluginId, entryPath, mount, routePrefix, hostAssemblies);
         try
         {
             var assembly = LoadPluginAssembly(loadContext, entryPath);

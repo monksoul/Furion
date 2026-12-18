@@ -46,7 +46,7 @@ const hostMonitorFixture = {
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
   },
   applicationInfo: {
-    version: '6.0.0-preview.19+build.1',
+    version: '6.0.0-preview.20+build.1',
     processPath: '/srv/furion/host',
     baseDirectory: '/srv/furion/',
     startedAtUtc: '2026-01-01T00:00:00Z',
@@ -177,6 +177,7 @@ const api: Array<[string, unknown]> = [
         hasProcess: false,
         targetFrameworks: ['net11.0'],
         sharedContracts: [],
+        hostAssemblies: [],
         administrationContracts: ['Furion.Sandbox.Contracts.IPluginManagement'],
       },
       dependencies: [],

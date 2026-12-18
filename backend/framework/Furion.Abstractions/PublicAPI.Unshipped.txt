@@ -912,6 +912,8 @@ Furion.Plugins.Manifest.FurionPluginManifest.Home.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.FurionPluginManifest() -> void
 Furion.Plugins.Manifest.FurionPluginManifest.Homepage.get -> string?
 Furion.Plugins.Manifest.FurionPluginManifest.Homepage.init -> void
+Furion.Plugins.Manifest.FurionPluginManifest.HostAssemblies.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Plugins.Manifest.FurionPluginManifest.HostAssemblies.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.Id.get -> string!
 Furion.Plugins.Manifest.FurionPluginManifest.Id.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.IsSystem.get -> bool

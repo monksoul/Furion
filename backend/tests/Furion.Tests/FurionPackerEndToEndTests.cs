@@ -1091,6 +1091,106 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
+    /// 验证清单声明的宿主提供程序集不随包携带
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PackAsync_DeclaredHostAssemblies_AreExcludedWithArtifacts(CancellationToken cancellationToken)
+    {
+        var stage = NewDirectory("stage-host-assemblies");
+        const string entryName = "Pack.HostAssemblies.dll";
+        File.Copy(RealEntryDllPath, Path.Combine(stage, entryName), overwrite: true);
+        File.WriteAllBytes(Path.Combine(stage, "Acme.Common.dll"), [0x01]);
+        File.WriteAllBytes(Path.Combine(stage, "Acme.Common.pdb"), [0x02]);
+        File.WriteAllText(Path.Combine(stage, "Acme.Common.xml"), "<doc />");
+        Directory.CreateDirectory(Path.Combine(stage, "fr"));
+        File.WriteAllBytes(Path.Combine(stage, "fr", "Acme.Common.resources.dll"), [0x03]);
+        File.WriteAllBytes(Path.Combine(stage, "Acme.Keep.dll"), [0x04]);
+        await File.WriteAllTextAsync(Path.Combine(stage, "Pack.HostAssemblies.deps.json"), """
+        {
+          "libraries": {
+            "Acme.Common/2.0.0": { "type": "package" },
+            "Acme.Keep/1.0.0": { "type": "package" },
+            "Pack.HostAssemblies/1.0.0": { "type": "project" }
+          },
+          "targets": {
+            "net11.0": {
+              "Acme.Common/2.0.0": { "runtime": { "lib/net11.0/Acme.Common.dll": {} } },
+              "Acme.Keep/1.0.0": { "runtime": { "lib/net11.0/Acme.Keep.dll": {} } }
+            }
+          }
+        }
+        """, cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(stage, "furion-plugin.json"), """
+        {
+          "id": "pack-host-assemblies",
+          "name": "pack-host-assemblies",
+          "version": "1.0.0",
+          "entry": "Pack.HostAssemblies.dll",
+          "hostAssemblies": ["Acme.Common.dll"]
+        }
+        """, cancellationToken);
+        var output = NewOutputPath();
+
+        var result = await new FurionPacker().PackAsync(new FurionPackOptions
+        {
+            SourceDirectory = stage,
+            OutputPath = output,
+            IncludeXmlDocs = true
+        }, cancellationToken);
+
+        using (var archive = ZipFile.OpenRead(output))
+        {
+            var names = archive.Entries.Select(static entry => entry.FullName).ToHashSet(StringComparer.Ordinal);
+            await Assert.That(names).DoesNotContain("Acme.Common.dll");
+            await Assert.That(names).DoesNotContain("Acme.Common.pdb");
+            await Assert.That(names).DoesNotContain("Acme.Common.xml");
+            await Assert.That(names).DoesNotContain("fr/Acme.Common.resources.dll");
+            await Assert.That(names).Contains("Acme.Keep.dll");
+            using var reader = new StreamReader(archive.GetEntry("furion-plugin.json")!.Open());
+            var manifest = JsonNode.Parse(await reader.ReadToEndAsync(cancellationToken))!.AsObject();
+            var packages = manifest["nugetPackages"]!.AsObject();
+            await Assert.That(packages["Acme.Keep"]!.GetValue<string>()).IsEqualTo("1.0.0");
+            await Assert.That(packages.ContainsKey("Acme.Common")).IsFalse();
+            await Assert.That(manifest["hostAssemblies"]!.AsArray().Select(static node => node!.GetValue<string>()))
+                .IsEquivalentTo(["Acme.Common.dll"], CollectionOrdering.Matching);
+        }
+
+        await Assert.That(result.ExcludedProvidedAssemblies ?? []).Contains("Acme.Common");
+        await Assert.That(result.Warnings ?? []).DoesNotContain(static warning => warning.Contains("Acme.Common", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证声明但未暂存的宿主提供程序集给出提示
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PackAsync_DeclaredHostAssemblyNotStaged_Warns(CancellationToken cancellationToken)
+    {
+        var stage = NewDirectory("stage-host-assembly-missing");
+        const string entryName = "Pack.HostAssemblyMissing.dll";
+        File.Copy(RealEntryDllPath, Path.Combine(stage, entryName), overwrite: true);
+        await File.WriteAllTextAsync(Path.Combine(stage, "furion-plugin.json"), """
+        {
+          "id": "pack-host-missing",
+          "name": "pack-host-missing",
+          "version": "1.0.0",
+          "entry": "Pack.HostAssemblyMissing.dll",
+          "hostAssemblies": ["Acme.Absent"]
+        }
+        """, cancellationToken);
+
+        var result = await new FurionPacker().PackAsync(new FurionPackOptions
+        {
+            SourceDirectory = stage,
+            OutputPath = NewOutputPath()
+        }, cancellationToken);
+
+        await Assert.That(result.Warnings).IsNotNull();
+        await Assert.That(result.Warnings!).Contains(warning => warning.Contains("Acme.Absent", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// 在工作目录下新建子目录
     /// </summary>
     /// <param name="name">子目录名前缀</param>

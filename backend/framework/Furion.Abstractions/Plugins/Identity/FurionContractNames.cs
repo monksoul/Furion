@@ -26,6 +26,16 @@ internal static partial class FurionContractNames
     internal static bool IsValid(string? assemblyName) => assemblyName is not null && NameRegex().IsMatch(assemblyName);
 
     /// <summary>
+    /// 去掉程序集名末尾的 .dll 扩展名
+    /// </summary>
+    /// <param name="assemblyName">程序集名</param>
+    /// <returns>不带 .dll 扩展名的程序集简单名</returns>
+    internal static string TrimDllExtension(string assemblyName) =>
+        assemblyName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)
+            ? assemblyName[..^4]
+            : assemblyName;
+
+    /// <summary>
     /// 契约程序集简单名校验正则
     /// </summary>
     /// <returns>正则对象</returns>

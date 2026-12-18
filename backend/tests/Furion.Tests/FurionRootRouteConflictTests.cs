@@ -141,5 +141,4 @@ public sealed class FurionRootRouteConflictTests
         await Assert.That(conflictIndex).IsGreaterThan(startupIndex)
             .Because("the root-slot conflict check must run after plugins are activated so that the route table is populated");
     }
-
 }

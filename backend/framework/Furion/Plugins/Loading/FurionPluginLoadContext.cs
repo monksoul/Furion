@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Identity;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Storage;
@@ -15,7 +16,7 @@ namespace Furion.Plugins.Loading;
 /// </summary>
 /// <remarks>
 /// 每个插件一个上下文，卸载插件时整个上下文一起回收。
-/// 共享契约与平台程序集回默认上下文，插件私有依赖按 deps.json 解析到本上下文。
+/// 共享契约、宿主程序集与平台程序集回默认上下文，私有依赖按 deps.json 解析到本上下文。
 /// 默认上下文回退要求宿主程序集版本不低于插件请求版本。
 /// </remarks>
 internal sealed class FurionPluginLoadContext : AssemblyLoadContext
@@ -52,6 +53,14 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     private readonly Lazy<FrozenSet<string>> _privateAssemblies;
 
     /// <summary>
+    /// 宿主提供的程序集名集合
+    /// </summary>
+    /// <remarks>
+    /// 命中即从默认上下文解析，插件目录里的同名副本不参与装载。
+    /// </remarks>
+    private readonly FrozenSet<string> _hostAssemblies;
+
+    /// <summary>
     /// 必须共享自默认上下文的程序集名集合
     /// </summary>
     /// <remarks>
@@ -86,10 +95,11 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <param name="entryPath">入口程序集完整路径</param>
     /// <param name="mount">插件端点挂载槽位，默认普通插件槽</param>
     /// <param name="routePrefix">统一路由前缀，默认 /furion</param>
+    /// <param name="hostAssemblies">宿主提供的程序集名清单，可带 .dll 扩展名，默认空</param>
     /// <exception cref="ArgumentNullException">插件标识或入口程序集路径为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识或入口程序集路径为空或只含空白时抛出</exception>
     public FurionPluginLoadContext(string pluginId, string entryPath, FurionPluginMountSlot mount = FurionPluginMountSlot.Plugin,
-        string routePrefix = FurionDefaults.RoutePrefix) : base(ContextNamePrefix + Guid.NewGuid().ToString("N"),
+        string routePrefix = FurionDefaults.RoutePrefix, IReadOnlyCollection<string>? hostAssemblies = null) : base(ContextNamePrefix + Guid.NewGuid().ToString("N"),
         isCollectible: true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
@@ -98,6 +108,9 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
         _pluginDirectory = Path.GetDirectoryName(entryPath)!;
         _resolver = new Lazy<AssemblyDependencyResolver>(() => new AssemblyDependencyResolver(entryPath));
         _privateAssemblies = new Lazy<FrozenSet<string>>(() => ReadPrivateAssemblyNames(entryPath));
+        _hostAssemblies = hostAssemblies is { Count: > 0 }
+            ? hostAssemblies.Select(FurionContractNames.TrimDllExtension).ToFrozenSet(StringComparer.OrdinalIgnoreCase)
+            : FrozenSet<string>.Empty;
         Mount = mount;
         RoutePrefix = routePrefix;
     }
@@ -279,7 +292,8 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
         {
             if (FurionHostAssemblyNames.IsFrameworkAssembly(name)
                 || FurionSharedContracts.Contains(name)
-                || SharedFrameworkAssemblies.Value.Contains(name))
+                || SharedFrameworkAssemblies.Value.Contains(name)
+                || _hostAssemblies.Contains(name))
             {
                 continue;
             }
@@ -360,12 +374,19 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <param name="assemblyName">程序集名</param>
     /// <returns>解析到的程序集，空时交回默认上下文</returns>
     /// <exception cref="FurionSharedContractException">共享契约缺失或已装载的契约不一致时抛出</exception>
-    /// <exception cref="FurionPluginOperationException">私有依赖缺失或宿主程序集版本过低时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">宿主未提供声明的宿主程序集、私有依赖缺失或宿主程序集版本过低时抛出</exception>
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         if (assemblyName.ContentType == AssemblyContentType.WindowsRuntime)
         {
             return null;
+        }
+
+        if (assemblyName.Name is { } name && _hostAssemblies.Contains(name))
+        {
+            return ResolveByDefault(assemblyName)
+                   ?? throw FurionPluginOperationException.AssemblyLoadFailed(_pluginId,
+                       $"{name} (declared host assembly is not available in the host)");
         }
 
         if (FurionHostAssemblyNames.IsHostProvided(assemblyName.Name) || IsShared(assemblyName))
@@ -657,7 +678,7 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// </summary>
     /// <remarks>
     /// 共享契约、共享框架与默认上下文里的框架程序集按名共享。
-    /// 宿主的第三方程序集不算共享，只按默认上下文回退命中。
+    /// 清单声明的宿主提供程序集按宿主副本解析，其余第三方程序集只按默认上下文回退命中。
     /// </remarks>
     /// <param name="name">程序集名</param>
     /// <returns>共享时返回真</returns>

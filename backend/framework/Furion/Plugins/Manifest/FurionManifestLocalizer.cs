@@ -322,6 +322,7 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
             Signature = baseManifest.Signature,
             Licensing = baseManifest.Licensing,
             SharedContracts = baseManifest.SharedContracts,
+            HostAssemblies = baseManifest.HostAssemblies,
             AdministrationContracts = baseManifest.AdministrationContracts,
             TargetFrameworks = baseManifest.TargetFrameworks,
             MountAt = baseManifest.MountAt,

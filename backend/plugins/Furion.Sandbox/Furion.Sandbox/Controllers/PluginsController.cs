@@ -942,6 +942,7 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             manifest.Process is not null,
             manifest.TargetFrameworks,
             manifest.SharedContracts,
+            manifest.HostAssemblies,
             manifest.AdministrationContracts)
         {
             Home = manifest.Home
@@ -966,5 +967,4 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             Dependents = administration.FindDependents(record.PluginId)
         };
     }
-
 }

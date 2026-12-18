@@ -720,6 +720,7 @@
     "noEndpoints": "清单未声明公开端点。",
     "targetFrameworks": "目标框架",
     "sharedContracts": "共享契约",
+    "hostAssemblies": "宿主程序集",
     "shape": "形态",
     "entry": "入口程序集",
     "homeDestination": "根地址落点",

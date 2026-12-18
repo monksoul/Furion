@@ -218,7 +218,7 @@ internal static partial class FurionPluginManifestParser
         var errors = Validate(manifest);
         return errors.Count > 0
             ? throw FurionPluginPackageException.InvalidManifest(errors)
-            : NormalizePermissions(manifest);
+            : NormalizeManifest(manifest);
     }
 
     /// <summary>
@@ -257,16 +257,23 @@ internal static partial class FurionPluginManifestParser
     }
 
     /// <summary>
-    /// 按清单标识补全端点权限前缀
+    /// 规范化清单字段
     /// </summary>
     /// <remarks>
-    /// 权限为空或已带前缀时原样保留。
+    /// 补全端点权限前缀。
+    /// 把宿主程序集名统一为不带 .dll 的简单名。
     /// </remarks>
     /// <param name="manifest">已校验清单</param>
-    /// <returns>补全端点权限后的清单</returns>
-    private static FurionPluginManifest NormalizePermissions(FurionPluginManifest manifest)
+    /// <returns>规范化后的清单</returns>
+    private static FurionPluginManifest NormalizeManifest(FurionPluginManifest manifest)
     {
-        if (manifest.Endpoints.Count == 0)
+        IReadOnlyList<string> hostAssemblies = manifest.HostAssemblies;
+        if (hostAssemblies.Any(static name => name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
+        {
+            hostAssemblies = [.. hostAssemblies.Select(FurionContractNames.TrimDllExtension)];
+        }
+
+        if (manifest.Endpoints.Count == 0 && ReferenceEquals(hostAssemblies, manifest.HostAssemblies))
         {
             return manifest;
         }
@@ -291,34 +298,36 @@ internal static partial class FurionPluginManifestParser
             Entry = manifest.Entry,
             Shape = manifest.Shape,
             IsSystem = manifest.IsSystem,
-            Endpoints =
-            [
-                .. manifest.Endpoints.Select(endpoint => new FurionPluginEndpoint
-                {
-                    Method = endpoint.Method,
-                    Path = endpoint.Path,
-                    Description = endpoint.Description,
-                    Permission =
-                        string.IsNullOrEmpty(endpoint.Permission)
-                            ? endpoint.Permission
-                            : FurionPluginCodeQualifier.Qualify(manifest.Id, endpoint.Permission),
-                    Handler = endpoint.Handler,
-                    File = endpoint.File,
-                    Text = endpoint.Text,
-                    ContentType = endpoint.ContentType,
-                    Anonymous = endpoint.Anonymous,
-                    Integrity = endpoint.Integrity,
-                    InteropOnly = endpoint.InteropOnly,
-                    Tags = endpoint.Tags,
-                    InteropCallers = endpoint.InteropCallers
-                })
-            ],
+            Endpoints = manifest.Endpoints.Count == 0
+                ? manifest.Endpoints
+                : [
+                    .. manifest.Endpoints.Select(endpoint => new FurionPluginEndpoint
+                    {
+                        Method = endpoint.Method,
+                        Path = endpoint.Path,
+                        Description = endpoint.Description,
+                        Permission =
+                            string.IsNullOrEmpty(endpoint.Permission)
+                                ? endpoint.Permission
+                                : FurionPluginCodeQualifier.Qualify(manifest.Id, endpoint.Permission),
+                        Handler = endpoint.Handler,
+                        File = endpoint.File,
+                        Text = endpoint.Text,
+                        ContentType = endpoint.ContentType,
+                        Anonymous = endpoint.Anonymous,
+                        Integrity = endpoint.Integrity,
+                        InteropOnly = endpoint.InteropOnly,
+                        Tags = endpoint.Tags,
+                        InteropCallers = endpoint.InteropCallers
+                    })
+                ],
             Frontend = manifest.Frontend,
             Home = manifest.Home,
             MountAt = manifest.MountAt,
             Signature = manifest.Signature,
             Licensing = manifest.Licensing,
             SharedContracts = manifest.SharedContracts,
+            HostAssemblies = hostAssemblies,
             AdministrationContracts = manifest.AdministrationContracts,
             TargetFrameworks = manifest.TargetFrameworks,
             Process = manifest.Process,
@@ -370,6 +379,7 @@ internal static partial class FurionPluginManifestParser
         AddIfNull(errors, manifest.NuGetPackages, "nugetPackages");
         AddIfNull(errors, manifest.Endpoints, "endpoints");
         AddIfNull(errors, manifest.SharedContracts, "sharedContracts");
+        AddIfNull(errors, manifest.HostAssemblies, "hostAssemblies");
         AddIfNull(errors, manifest.AdministrationContracts, "administrationContracts");
         AddIfNull(errors, manifest.TargetFrameworks, "targetFrameworks");
         if (manifest.Process is { } processFields)
@@ -398,6 +408,7 @@ internal static partial class FurionPluginManifestParser
         }
 
         AddIfNullItem(errors, manifest.SharedContracts, "sharedContracts");
+        AddIfNullItem(errors, manifest.HostAssemblies, "hostAssemblies");
         AddIfNullItem(errors, manifest.AdministrationContracts, "administrationContracts");
         AddIfNullItem(errors, manifest.TargetFrameworks, "targetFrameworks");
 

@@ -720,6 +720,7 @@
     "noEndpoints": "The manifest declares no public endpoints.",
     "targetFrameworks": "Target frameworks",
     "sharedContracts": "Shared contracts",
+    "hostAssemblies": "Host assemblies",
     "shape": "Shape",
     "entry": "Entry assembly",
     "homeDestination": "Root landing",

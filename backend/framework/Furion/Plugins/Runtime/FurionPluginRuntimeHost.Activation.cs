@@ -46,7 +46,7 @@ internal sealed partial class FurionPluginRuntimeHost
         {
             throw FurionPluginOperationException.ActivationFailed(pluginId, FurionDefaults.WatchdogActivationPhase, "entry assembly", new InvalidOperationException($"Plugin '{pluginId}' has no entry assembly recorded. In-process plugins must declare 'entry' in the manifest."));
         }
-        var (loadContext, assembly, pluginType, instance) = FurionPluginAssemblyLoader.Load(pluginId, record.InstallPath, entryFile, _options.PluginHost.StartupTimeout, runtimeLogger, _timeProvider, mount, _options.RoutePrefix);
+        var (loadContext, assembly, pluginType, instance) = FurionPluginAssemblyLoader.Load(pluginId, record.InstallPath, entryFile, _options.PluginHost.StartupTimeout, runtimeLogger, _timeProvider, mount, _options.RoutePrefix, record.Manifest.HostAssemblies);
         var pluginConfiguration = _services.GetRequiredService<IConfiguration>().GetSection(FurionDefaults.PluginsConfigurationSectionPrefix + pluginId);
         var dataPath = Path.Combine(_services.GetRequiredService<IHostEnvironment>().ContentRootPath, _options.PluginHost.DataDirectory, pluginId);
         var environment = new FurionPluginEnvironment(pluginId, record.InstallPath, dataPath, pluginConfiguration);

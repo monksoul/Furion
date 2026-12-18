@@ -80,6 +80,7 @@ export const PluginDeploymentSchema = z
     hasProcess: z.boolean(),
     targetFrameworks: z.array(z.string()),
     sharedContracts: z.array(z.string()),
+    hostAssemblies: z.array(z.string()),
     administrationContracts: z.array(z.string()).optional(),
     home: NullableText.optional(),
   })

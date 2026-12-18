@@ -185,24 +185,32 @@ internal sealed partial class FurionPacker
     /// <summary>
     /// 收集待打包文件
     /// </summary>
+    /// <remarks>
+    /// 大脑、契约与清单声明的宿主提供程序集不随包携带。
+    /// </remarks>
     /// <param name="candidates">源目录内全部常规文件绝对路径</param>
     /// <param name="sourceFull">源目录绝对路径</param>
     /// <param name="outputFull">产物绝对路径</param>
     /// <param name="options">打包选项</param>
     /// <param name="includeRuntimeConfig">是否携带运行时配置文件</param>
+    /// <param name="hostAssemblies">清单声明的宿主提供程序集简单名清单</param>
     /// <param name="excludedProvided">由宿主提供、未随本包携带的程序集简单名清单</param>
+    /// <param name="unmatchedHostAssemblies">声明了宿主提供但暂存目录无匹配文件的程序集名</param>
     /// <param name="excludedXml">因未开启 XML 文档随包而剔除的文件数</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>条目名到源文件绝对路径的映射</returns>
     /// <exception cref="FurionPackException">源目录逃逸、条目名不安全或大小写冲突时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌被触发时抛出</exception>
     private static SortedDictionary<string, string> CollectFiles(IReadOnlyList<string> candidates, string sourceFull,
-        string outputFull, FurionPackOptions options, bool includeRuntimeConfig,
-        out IReadOnlyList<string> excludedProvided, out int excludedXml, CancellationToken cancellationToken)
+        string outputFull, FurionPackOptions options, bool includeRuntimeConfig, IReadOnlyList<string> hostAssemblies,
+        out IReadOnlyList<string> excludedProvided, out IReadOnlyList<string> unmatchedHostAssemblies, out int excludedXml,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var excluded = new SortedSet<string>(StringComparer.Ordinal);
+        var hostAssemblyNames = hostAssemblies.ToDictionary(static name => name, StringComparer.OrdinalIgnoreCase);
+        var matchedHostAssemblies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var entryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         excludedXml = 0;
 
@@ -244,6 +252,13 @@ internal sealed partial class FurionPacker
                     FurionPackCodes.PackageInvalid);
             }
 
+            if (TryMatchHostAssembly(entryName, hostAssemblyNames, out var hostAssembly))
+            {
+                matchedHostAssemblies.Add(hostAssembly);
+                excluded.Add(hostAssembly);
+                continue;
+            }
+
             if (IsProvidedAssembly(entryName, out var providedAssembly))
             {
                 excluded.Add(providedAssembly);
@@ -272,6 +287,8 @@ internal sealed partial class FurionPacker
         }
 
         excludedProvided = [.. excluded];
+        unmatchedHostAssemblies = [.. hostAssemblies.Where(name => !matchedHostAssemblies.Contains(name))
+            .OrderBy(static name => name, StringComparer.Ordinal)];
         return files;
     }
 
@@ -498,15 +515,53 @@ internal sealed partial class FurionPacker
     private static bool IsProvidedAssembly(string entryName, out string assemblyName)
     {
         assemblyName = Path.GetFileNameWithoutExtension(entryName);
-        var extension = Path.GetExtension(entryName);
-        if (!string.Equals(extension, ".dll", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(extension, ".pdb", StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(extension, ".xml", StringComparison.OrdinalIgnoreCase))
+        return HasAssemblyArtifactExtension(entryName) && FurionHostAssemblyNames.IsFrameworkAssembly(assemblyName);
+    }
+
+    /// <summary>
+    /// 匹配条目对应的宿主提供程序集
+    /// </summary>
+    /// <param name="entryName">条目相对路径</param>
+    /// <param name="hostAssemblies">程序集简单名到清单声明名的映射</param>
+    /// <param name="assemblyName">命中的清单声明名</param>
+    /// <returns>命中时返回真</returns>
+    private static bool TryMatchHostAssembly(string entryName, IReadOnlyDictionary<string, string> hostAssemblies, out string assemblyName)
+    {
+        assemblyName = string.Empty;
+        if (!HasAssemblyArtifactExtension(entryName)
+            || !hostAssemblies.TryGetValue(GetAssemblySimpleName(entryName), out var matched))
         {
             return false;
         }
 
-        return FurionHostAssemblyNames.IsFrameworkAssembly(assemblyName);
+        assemblyName = matched;
+        return true;
+    }
+
+    /// <summary>
+    /// 判断文件扩展名是否属于程序集产物
+    /// </summary>
+    /// <param name="entryName">条目相对路径</param>
+    /// <returns>扩展名为 dll、pdb 或 xml 时返回真</returns>
+    private static bool HasAssemblyArtifactExtension(string entryName)
+    {
+        var extension = Path.GetExtension(entryName);
+        return string.Equals(extension, ".dll", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".pdb", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".xml", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 读取文件名里的程序集简单名
+    /// </summary>
+    /// <param name="fileName">文件名或相对路径</param>
+    /// <returns>去掉扩展名与卫星资源后缀的简单名</returns>
+    private static string GetAssemblySimpleName(string fileName)
+    {
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        return stem.EndsWith(".resources", StringComparison.OrdinalIgnoreCase)
+            ? stem[..^".resources".Length]
+            : stem;
     }
 
     /// <summary>

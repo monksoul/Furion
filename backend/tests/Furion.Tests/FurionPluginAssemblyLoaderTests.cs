@@ -4,6 +4,8 @@
 
 using Furion.Plugins.Loading;
 using Furion.Plugins.Registry;
+using System.Reflection.Emit;
+using System.Runtime.Loader;
 
 namespace Furion.Tests;
 
@@ -146,6 +148,54 @@ public sealed class FurionPluginAssemblyLoaderTests
         {
             TestHelpers.TryDeleteDirectory(directory);
         }
+    }
+
+    /// <summary>
+    /// 验证装载器把宿主提供程序集清单传给装载上下文
+    /// </summary>
+    [Test]
+    public async Task Load_HostAssemblies_SharedWithDefaultContext()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var name = "Furion.LoaderHostProbe" + Guid.NewGuid().ToString("N");
+            var hostAssembly = AssemblyLoadContext.Default.LoadFromStream(new MemoryStream(CreateLibrary(new Version(15, 0, 0, 0), name)));
+            File.WriteAllBytes(Path.Combine(directory, name + ".dll"), CreateLibrary(new Version(13, 0, 0, 0), name));
+            File.WriteAllText(Path.Combine(directory, "plugin.cs"), SimpleEntrySource);
+            var entry = FurionTestPluginCompiler.Compile(directory, "hostedplugin", ["plugin.cs"]);
+
+            var loaded = FurionPluginAssemblyLoader.Load("hostedplugin", directory, entry, hostAssemblies: [name]);
+            try
+            {
+                var assembly = loaded.LoadContext.LoadFromAssemblyName(new AssemblyName(name));
+                await Assert.That(assembly).IsSameReferenceAs(hostAssembly);
+            }
+            finally
+            {
+                loaded.LoadContext.Unload();
+            }
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
+        }
+    }
+
+    /// <summary>
+    /// 创建同名测试程序集
+    /// </summary>
+    /// <param name="version">程序集版本</param>
+    /// <param name="name">程序集名</param>
+    /// <returns>程序集字节</returns>
+    private static byte[] CreateLibrary(Version version, string name)
+    {
+        var builder = new PersistedAssemblyBuilder(new AssemblyName(name) { Version = version }, typeof(object).Assembly);
+        var module = builder.DefineDynamicModule(name);
+        module.DefineType(name + ".Marker", TypeAttributes.Public | TypeAttributes.Class).CreateType();
+        using var stream = new MemoryStream();
+        builder.Save(stream);
+        return stream.ToArray();
     }
 
     /// <summary>

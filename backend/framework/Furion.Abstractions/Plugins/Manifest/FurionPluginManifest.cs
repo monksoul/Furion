@@ -276,6 +276,17 @@ public sealed class FurionPluginManifest
     public IReadOnlyList<string> SharedContracts { get; init; } = [];
 
     /// <summary>
+    /// 宿主提供程序集
+    /// </summary>
+    /// <remarks>
+    /// 默认空列表，元素是宿主提供且插件包不携带的程序集简单名。
+    /// 打包时剔除同名 dll、pdb、xml 与卫星资源文件，装载时按宿主副本解析。
+    /// 仅进程内插件可声明，不能与共享契约或入口程序集重名。
+    /// </remarks>
+    [JsonPropertyName("hostAssemblies")]
+    public IReadOnlyList<string> HostAssemblies { get; init; } = [];
+
+    /// <summary>
     /// 管理面契约类型全名清单
     /// </summary>
     /// <remarks>

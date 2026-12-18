@@ -927,5 +927,4 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
             environment,
             runtime.Resources);
     }
-
 }

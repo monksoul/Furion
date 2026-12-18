@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.ExternalProcess;
 using Furion.Plugins.Manifest;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -264,21 +265,160 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
+    /// 验证宿主提供程序集声明随端点规范化保留
+    /// </summary>
+    [Test]
+    public async Task Parse_HostAssemblies_ArePreservedWithEndpoints()
+    {
+        var manifest = FurionPluginManifestParser.Parse("""
+            {
+              "id": "demo",
+              "name": "演示",
+              "version": "1.0.0",
+              "entry": "demo.dll",
+              "hostAssemblies": ["Acme.Common", "Acme.Data"],
+              "endpoints": [ { "method": "GET", "path": "/ping", "text": "pong", "anonymous": true } ]
+            }
+            """);
+
+        await Assert.That(manifest.HostAssemblies).IsEquivalentTo(["Acme.Common", "Acme.Data"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证带 .dll 后缀的宿主提供程序集名规范化为简单名
+    /// </summary>
+    [Test]
+    public async Task Parse_HostAssembliesWithDllSuffix_AreNormalizedToSimpleNames()
+    {
+        var manifest = FurionPluginManifestParser.Parse("""
+            {
+              "id": "demo",
+              "name": "演示",
+              "version": "1.0.0",
+              "entry": "demo.dll",
+              "hostAssemblies": ["Acme.Common", "Acme.Data.dll", "Acme.Logging.DLL"]
+            }
+            """);
+
+        await Assert.That(manifest.HostAssemblies).IsEquivalentTo(["Acme.Common", "Acme.Data", "Acme.Logging"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证缺失宿主提供程序集声明时默认为空
+    /// </summary>
+    [Test]
+    public async Task Parse_MissingHostAssemblies_ReturnsEmpty()
+    {
+        var manifest = FurionPluginManifestParser.Parse("""{ "id": "demo", "name": "演示", "version": "1.0.0", "entry": "demo.dll" }""");
+
+        await Assert.That(manifest.HostAssemblies).IsEmpty();
+    }
+
+    /// <summary>
+    /// 验证非法宿主提供程序集声明被拒绝
+    /// </summary>
+    /// <param name="assembly">非法声明</param>
+    /// <param name="expected">期望错误片段</param>
+    [Test]
+    [Arguments("", "entry is required")]
+    [Arguments(" ", "entry is required")]
+    [Arguments("Acme/Common", "not a valid assembly simple name")]
+    [Arguments(".dll", "not a valid assembly simple name")]
+    [Arguments("Acme/Common.dll", "not a valid assembly simple name")]
+    public async Task Validate_HostAssembliesInvalid_CollectsError(string assembly, string expected)
+    {
+        var errors = FurionPluginManifestParser.Validate(Manifest(hostAssemblies: [assembly]));
+
+        await Assert.That(errors).Contains(error => error.Contains(expected, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证重复的宿主提供程序集声明被拒绝
+    /// </summary>
+    [Test]
+    public async Task Validate_HostAssembliesDuplicate_CollectsError()
+    {
+        var errors = FurionPluginManifestParser.Validate(Manifest(hostAssemblies: ["Acme.Common", "acme.common.dll"]));
+
+        await Assert.That(errors).Contains(error => error.StartsWith("Duplicate host assembly", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证与共享契约重名的宿主提供程序集声明被拒绝
+    /// </summary>
+    [Test]
+    public async Task Validate_HostAssembliesSharedContractConflict_CollectsError()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "演示",
+            Version = "1.0.0",
+            Entry = "demo.dll",
+            SharedContracts = ["Acme.Common"],
+            HostAssemblies = ["acme.common.dll"]
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("sharedContracts", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证入口程序集不能声明为宿主提供
+    /// </summary>
+    [Test]
+    public async Task Validate_HostAssembliesEntryConflict_CollectsError()
+    {
+        var errors = FurionPluginManifestParser.Validate(Manifest(entry: "Demo.dll", hostAssemblies: ["demo.dll"]));
+
+        await Assert.That(errors).Contains(error => error.Contains("entry assembly", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证非进程内插件不能声明宿主提供程序集
+    /// </summary>
+    /// <param name="shape">插件形态</param>
+    [Test]
+    [Arguments(FurionPluginShape.Process)]
+    [Arguments(FurionPluginShape.Frontend)]
+    public async Task Validate_HostAssembliesOutsideInProcess_CollectsError(FurionPluginShape shape)
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "演示",
+            Version = "1.0.0",
+            Shape = shape,
+            Process = shape is FurionPluginShape.Process ? new FurionPluginProcess { Command = ["dotnet"] } : null,
+            Frontend = shape is FurionPluginShape.Frontend ? new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" } : null,
+            HostAssemblies = ["Acme.Common"]
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("Only in-process plugins", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// 构建带可选字段的清单
     /// </summary>
     /// <param name="targetFurionVersion">平台声明，默认空</param>
     /// <param name="nugetPackages">随包依赖清单，键为包标识、值为精确版本，默认空</param>
     /// <param name="targetFrameworks">目标框架清单，默认空</param>
+    /// <param name="entry">入口程序集文件名，默认 demo.dll</param>
+    /// <param name="hostAssemblies">宿主提供程序集清单，默认空</param>
     /// <returns>插件清单</returns>
-    private static FurionPluginManifest Manifest(string? targetFurionVersion = null, IReadOnlyDictionary<string, string>? nugetPackages = null, IReadOnlyList<string>? targetFrameworks = null) => new()
+    private static FurionPluginManifest Manifest(string? targetFurionVersion = null, IReadOnlyDictionary<string, string>? nugetPackages = null, IReadOnlyList<string>? targetFrameworks = null, string entry = "demo.dll", IReadOnlyList<string>? hostAssemblies = null) => new()
     {
         Id = "demo",
         Name = "演示",
         Version = "1.0.0",
-        Entry = "demo.dll",
+        Entry = entry,
         TargetFurionVersion = targetFurionVersion,
         NuGetPackages = nugetPackages ?? new Dictionary<string, string>(),
-        TargetFrameworks = targetFrameworks ?? []
+        TargetFrameworks = targetFrameworks ?? [],
+        HostAssemblies = hostAssemblies ?? []
     };
 
     /// <summary>

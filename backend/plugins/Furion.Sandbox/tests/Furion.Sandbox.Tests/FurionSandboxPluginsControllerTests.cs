@@ -401,9 +401,11 @@ public sealed class FurionSandboxPluginsControllerTests
     public async Task List_OrdersByInstalledAtDescending()
     {
         var older = MakeRecord("older", new FurionPluginManifest { Id = "older", Name = "Older", Version = "1.0.0" }, FurionPluginState.Enabled)
-            with { InstalledAtUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) };
+            with
+        { InstalledAtUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) };
         var newer = MakeRecord("newer", new FurionPluginManifest { Id = "newer", Name = "Newer", Version = "1.0.0" }, FurionPluginState.Enabled)
-            with { InstalledAtUtc = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero) };
+            with
+        { InstalledAtUtc = new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero) };
         var controller = new PluginsController(
             new StubPluginAdministration { RunningRecords = [older, newer] },
             new StubManifestLocalizer(),
@@ -866,6 +868,7 @@ public sealed class FurionSandboxPluginsControllerTests
             Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/list", Permission = "read", Anonymous = false }],
             TargetFrameworks = ["net11.0"],
             SharedContracts = ["Demo.Contracts"],
+            HostAssemblies = ["Acme.Common"],
             Signature = new FurionPluginSignature
             {
                 Algorithm = "RSA-SHA256",
@@ -908,6 +911,8 @@ public sealed class FurionSandboxPluginsControllerTests
         await Assert.That(body.Deployment.TargetFrameworks).HasSingleItem();
         await Assert.That(body.Deployment.TargetFrameworks[0]).IsEqualTo("net11.0");
         await Assert.That(body.Deployment.SharedContracts).HasSingleItem();
+        await Assert.That(body.Deployment.HostAssemblies).HasSingleItem();
+        await Assert.That(body.Deployment.HostAssemblies[0]).IsEqualTo("Acme.Common");
         var dependency = (await Assert.That(body.Dependencies).HasSingleItem())!;
         await Assert.That(dependency.Id).IsEqualTo("furion-sqlite");
         await Assert.That(dependency.Constraint).IsEqualTo(">=1.0.0 <2.0.0");
@@ -955,6 +960,7 @@ public sealed class FurionSandboxPluginsControllerTests
         await Assert.That(body.Deployment.System).IsFalse();
         await Assert.That(body.Deployment.TargetFrameworks).IsEmpty();
         await Assert.That(body.Deployment.SharedContracts).IsEmpty();
+        await Assert.That(body.Deployment.HostAssemblies).IsEmpty();
         await Assert.That(body.Dependencies).IsEmpty();
         await Assert.That(body.NuGetPackages).IsEmpty();
         await Assert.That(body.Endpoints).IsEmpty();

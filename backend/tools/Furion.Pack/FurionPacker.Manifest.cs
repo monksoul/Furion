@@ -306,10 +306,12 @@ internal sealed partial class FurionPacker
     /// <param name="sourceFull">源目录绝对路径</param>
     /// <param name="entry">入口程序集相对路径，可为空</param>
     /// <param name="files">收集后随包携带的条目名到源文件映射</param>
+    /// <param name="hostAssemblies">清单声明的宿主提供程序集简单名清单</param>
     /// <param name="warnings">打包期提示收集容器</param>
     /// <returns>入口程序集在包内的全部物理相对路径</returns>
     /// <exception cref="FurionPackException">目标 Furion 版本更高或目标框架不符时抛出</exception>
-    private static IReadOnlyList<string> ApplyGeneratedFields(JsonObject root, string sourceFull, string? entry, IReadOnlyDictionary<string, string> files, List<string> warnings)
+    private static IReadOnlyList<string> ApplyGeneratedFields(JsonObject root, string sourceFull, string? entry,
+        IReadOnlyDictionary<string, string> files, IReadOnlyList<string> hostAssemblies, List<string> warnings)
     {
         var targetFrameworks = ResolveTargetFrameworks(sourceFull, entry);
         var physicalEntries = FurionPackageEntryPaths.Resolve(files.Keys, entry, targetFrameworks);
@@ -342,7 +344,7 @@ internal sealed partial class FurionPacker
             warnings.Add($"Could not derive the target Furion major version from entry '{entry}' because it does not reference Furion.Abstractions; the host will skip compatibility gating. Add a reference to Furion.Abstractions and rebuild.");
         }
 
-        var packages = ResolveNuGetPackages(sourceFull, entry, physicalEntries, files, warnings);
+        var packages = ResolveNuGetPackages(sourceFull, entry, physicalEntries, files, hostAssemblies, warnings);
         if (packages.Count > 0)
         {
             MergeDerivedObject(root, "nugetPackages", packages, warnings);
@@ -464,15 +466,16 @@ internal sealed partial class FurionPacker
     /// <remarks>
     /// 只登记依赖清单里类型为 package、非平台包自身，且运行时资产随包携带的条目。
     /// 键为包标识，值为精确版本。
-    /// 确有可携带运行时资产却一个都未随包携带时给出提示，元包等空资产集不提示。
+    /// 确有可携带运行时资产却一个都未随包携带时给出提示，元包与声明为宿主提供的包不提示。
     /// </remarks>
     /// <param name="sourceFull">源目录绝对路径</param>
     /// <param name="entry">入口程序集相对路径</param>
     /// <param name="physicalEntries">入口程序集在包内的全部物理相对路径</param>
     /// <param name="files">随包携带的条目名到源文件映射</param>
+    /// <param name="hostAssemblies">清单声明的宿主提供程序集简单名清单</param>
     /// <param name="warnings">打包期提示收集容器</param>
     /// <returns>按包标识排序的依赖版本映射</returns>
-    private static IReadOnlyDictionary<string, string> ResolveNuGetPackages(string sourceFull, string? entry, IReadOnlyList<string> physicalEntries, IReadOnlyDictionary<string, string> files, List<string> warnings)
+    private static IReadOnlyDictionary<string, string> ResolveNuGetPackages(string sourceFull, string? entry, IReadOnlyList<string> physicalEntries, IReadOnlyDictionary<string, string> files, IReadOnlyList<string> hostAssemblies, List<string> warnings)
     {
         if (entry is not { Length: > 0 } || files.Count == 0)
         {
@@ -486,10 +489,11 @@ internal sealed partial class FurionPacker
         }
 
         var carried = new HashSet<string>(files.Keys.Select(Path.GetFileName)!, StringComparer.OrdinalIgnoreCase);
+        var excludedHostAssemblies = hostAssemblies.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var packages = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var dependencyPath in dependencyPaths)
         {
-            ReadPackagesFromDependencyManifest(dependencyPath, carried, packages, warnings);
+            ReadPackagesFromDependencyManifest(dependencyPath, carried, excludedHostAssemblies, packages, warnings);
         }
 
         return packages;
@@ -548,9 +552,10 @@ internal sealed partial class FurionPacker
     /// </remarks>
     /// <param name="dependencyPath">依赖清单绝对路径</param>
     /// <param name="carried">随包携带的运行时文件名集合</param>
+    /// <param name="hostAssemblies">宿主提供程序集简单名集合</param>
     /// <param name="packages">累计的依赖条目集合，键为包标识、值为精确版本</param>
     /// <param name="warnings">打包期提示收集容器</param>
-    private static void ReadPackagesFromDependencyManifest(string dependencyPath, HashSet<string> carried, SortedDictionary<string, string> packages, List<string> warnings)
+    private static void ReadPackagesFromDependencyManifest(string dependencyPath, HashSet<string> carried, HashSet<string> hostAssemblies, SortedDictionary<string, string> packages, List<string> warnings)
     {
         try
         {
@@ -582,6 +587,11 @@ internal sealed partial class FurionPacker
 
                 if (!assets.Any(carried.Contains))
                 {
+                    if (assets.All(asset => hostAssemblies.Contains(GetAssemblySimpleName(asset))))
+                    {
+                        continue;
+                    }
+
                     warnings.Add($"NuGet package '{library.Name}' is declared in the dependency manifest '{Path.GetFileName(dependencyPath)}' but none of its runtime assets are staged; the host can load it only if the host or another plugin provides it.");
                     continue;
                 }

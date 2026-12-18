@@ -125,6 +125,15 @@
       "items": { "$ref": "#/$defs/contractName" },
       "description": "共享契约程序集简单名清单，如 Furion.X.Contracts；契约程序集随提供方包携带（打包时不会剔除），装载后进入默认上下文并全局唯一驻留；不得填共享框架、宿主框架或宿主入口程序集的名称"
     },
+    "hostAssemblies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*([.][dD][lL][lL])?$"
+      },
+      "description": "宿主提供、插件包不携带的程序集名清单，如 Acme.Common 或 Acme.Common.dll；末尾 .dll 扩展名可有可无，解析时统一为简单名；打包时剔除同名 dll、pdb、xml 与卫星资源文件，装载时按宿主副本解析；仅进程内插件可声明，不能与 sharedContracts 或 entry 重名"
+    },
     "administrationContracts": {
       "type": "array",
       "uniqueItems": true,

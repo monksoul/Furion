@@ -116,6 +116,7 @@ public sealed record FurionSandboxPluginAbout(
 /// <param name="HasProcess">是否声明了进程启动节</param>
 /// <param name="TargetFrameworks">目标框架清单</param>
 /// <param name="SharedContracts">共享契约程序集清单</param>
+/// <param name="HostAssemblies">宿主提供程序集清单</param>
 /// <param name="AdministrationContracts">管理面契约类型清单</param>
 public sealed record FurionSandboxPluginDeployment(
     string Shape,
@@ -126,6 +127,7 @@ public sealed record FurionSandboxPluginDeployment(
     bool HasProcess,
     IReadOnlyList<string> TargetFrameworks,
     IReadOnlyList<string> SharedContracts,
+    IReadOnlyList<string> HostAssemblies,
     IReadOnlyList<string> AdministrationContracts)
 {
     /// <summary>

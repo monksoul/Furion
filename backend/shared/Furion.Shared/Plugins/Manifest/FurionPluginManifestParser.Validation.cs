@@ -659,6 +659,8 @@ internal static partial class FurionPluginManifestParser
             }
         }
 
+        ValidateHostAssemblies(manifest, errors);
+
         if (manifest.AdministrationContracts.Count > FurionDefaults.MaxManifestAdministrationContracts)
         {
             errors.Add(
@@ -718,6 +720,59 @@ internal static partial class FurionPluginManifestParser
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// 校验宿主提供程序集声明
+    /// </summary>
+    /// <param name="manifest">插件清单</param>
+    /// <param name="errors">错误清单</param>
+    private static void ValidateHostAssemblies(FurionPluginManifest manifest, List<string> errors)
+    {
+        if (manifest.HostAssemblies.Count == 0)
+        {
+            return;
+        }
+
+        if (manifest.Shape is not FurionPluginShape.InProcess)
+        {
+            errors.Add(
+                "Only in-process plugins can declare 'hostAssemblies'; process and frontend plugins cannot share host assemblies.");
+        }
+
+        var sharedContracts = manifest.SharedContracts.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var entryAssembly = string.IsNullOrWhiteSpace(manifest.Entry)
+            ? null
+            : Path.GetFileNameWithoutExtension(manifest.Entry.Replace('\\', '/'));
+        var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var assembly in manifest.HostAssemblies)
+        {
+            if (string.IsNullOrWhiteSpace(assembly))
+            {
+                errors.Add("hostAssemblies entry is required.");
+                continue;
+            }
+
+            var simpleName = FurionContractNames.TrimDllExtension(assembly);
+            if (!FurionContractNames.IsValid(simpleName))
+            {
+                errors.Add($"hostAssemblies entry is not a valid assembly simple name: '{assembly}'.");
+            }
+            else if (!declared.Add(simpleName))
+            {
+                errors.Add($"Duplicate host assembly '{assembly}'.");
+            }
+            else if (sharedContracts.Contains(simpleName))
+            {
+                errors.Add(
+                    $"hostAssemblies entry '{assembly}' is also declared in sharedContracts; an assembly cannot be both host-provided and a shared contract.");
+            }
+            else if (entryAssembly is not null && string.Equals(entryAssembly, simpleName, StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add(
+                    $"hostAssemblies entry '{assembly}' is the plugin entry assembly and cannot be host-provided.");
+            }
+        }
     }
 
     /// <summary>

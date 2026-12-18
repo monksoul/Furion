@@ -13,7 +13,7 @@ namespace Furion.Pack;
 /// </summary>
 /// <remarks>
 /// 把暂存目录打成 .fpkg 插件包。
-/// 大脑与平台契约程序集由宿主提供，不随包携带。
+/// 大脑、平台契约与清单声明的宿主提供程序集不随包携带。
 /// 提供作者私钥时包内写入 RSA-SHA256 签名。
 /// </remarks>
 internal sealed partial class FurionPacker
@@ -112,7 +112,8 @@ internal sealed partial class FurionPacker
         var outputFull = Path.GetFullPath(options.OutputPath);
         EnsureOutputKeepsSource(manifestPath, outputFull);
 
-        var files = CollectFiles(sourceFiles, sourceFull, outputFull, options, manifest.Shape is FurionPluginShape.Process, out var excludedProvided, out var excludedXml, cancellationToken);
+        var files = CollectFiles(sourceFiles, sourceFull, outputFull, options, manifest.Shape is FurionPluginShape.Process,
+            manifest.HostAssemblies, out var excludedProvided, out var unmatchedHostAssemblies, out var excludedXml, cancellationToken);
         EnsureEntryFilePresent(entry, files);
         EnsureEndpointFilesPresent(manifest, files);
         EnsureIconFilePresent(manifest, files);
@@ -120,12 +121,17 @@ internal sealed partial class FurionPacker
         EnsureProcessCommandPresent(manifest, files);
         ValidateSharedContracts(files, ownedContracts);
         var warnings = new List<string>();
+        foreach (var name in unmatchedHostAssemblies)
+        {
+            warnings.Add($"Manifest declares host assembly '{name}' but no matching file was staged; nothing was excluded for it.");
+        }
+
         if (excludedXml > 0)
         {
             warnings.Add($"{excludedXml} XML documentation file(s) were excluded because IncludeXmlDocs is false. Set IncludeXmlDocs to true if the package should carry XML documentation.");
         }
 
-        var physicalEntries = ApplyGeneratedFields(root, sourceFull, entry, files, warnings);
+        var physicalEntries = ApplyGeneratedFields(root, sourceFull, entry, files, manifest.HostAssemblies, warnings);
 
         var derivedFrameworks = ReadDerivedTargetFrameworks(root);
         ValidateEntryAssembly(sourceFull, entry, files, manifest, derivedFrameworks);

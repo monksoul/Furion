@@ -58,6 +58,7 @@ function pluginDetail(
       hasProcess: false,
       targetFrameworks: ['net11.0'],
       sharedContracts: [],
+      hostAssemblies: [],
       administrationContracts: ['Furion.Sandbox.Contracts.IPluginManagement'],
     },
     dependencies: [],

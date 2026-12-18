@@ -101,6 +101,7 @@ export const ENABLED_DETAIL = {
     hasProcess: false,
     targetFrameworks: [],
     sharedContracts: [],
+    hostAssemblies: [],
   },
   dependencies: [],
   nugetPackages: {},
