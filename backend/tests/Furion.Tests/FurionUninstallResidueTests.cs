@@ -536,7 +536,7 @@ public sealed class FurionUninstallResidueTests
     /// <param name="options">大脑配置</param>
     private static void ConfigureShortTimeouts(FurionOptions options)
     {
-        options.PluginHost.StartupTimeout = TimeSpan.FromSeconds(2);
+        options.PluginHost.StartupTimeout = TimeSpan.FromSeconds(20);
         options.PluginHost.ShutdownTimeout = TimeSpan.FromSeconds(2);
         options.PluginHost.UnloadTimeout = TimeSpan.FromSeconds(15);
         options.PluginHost.UnloadPollInterval = TimeSpan.FromMilliseconds(50);

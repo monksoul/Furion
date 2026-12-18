@@ -601,6 +601,11 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
 
         using var initiatorExemptionScope = initiatorExemption;
         var initiatorInFlight = initiatorExemption is not null;
+        if (initiatorInFlight)
+        {
+            FurionSelfInitiatedRetirementRegistry.Record(pluginId);
+        }
+
         var mvcRefreshNotified = false;
         DisconnectLongLivedRequests(pluginId, logger);
         var runtime = _runtimes.TryRemove(pluginId, out var removedRuntime) ? removedRuntime : null;

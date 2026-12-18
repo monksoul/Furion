@@ -111,4 +111,12 @@ public static class FurionPluginResidueSources
     /// 原生库按路径映射，装载上下文回收前不释放。
     /// </remarks>
     public const string NativeLibraries = "native-libraries";
+
+    /// <summary>
+    /// 由插件自身请求发起的停用
+    /// </summary>
+    /// <remarks>
+    /// 插件承载管理面时，重载或升级请求由插件自己的端点执行，发起请求的栈帧钉住旧装载上下文。
+    /// </remarks>
+    public const string SelfInitiatedRetirement = "self-initiated-retirement";
 }

@@ -20,6 +20,7 @@ const Furion.Plugins.Residue.FurionPluginResidueSources.MemoryCache = "memory-ca
 const Furion.Plugins.Residue.FurionPluginResidueSources.NativeLibraries = "native-libraries" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.NonCollectibleLoads = "non-collectible-loads" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.Runtime = "runtime" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.SelfInitiatedRetirement = "self-initiated-retirement" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.StaticCaches = "static-caches" -> string!
 Furion.Configuration.IFurionConfigurationAdministration
 Furion.Configuration.IFurionConfigurationAdministration.InspectAsync(string? section = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Configuration.FurionConfigurationEntry!>!>!
