@@ -8,11 +8,6 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@astryxdesign/build@0.7.25'
-  - '@astryxdesign/cli@0.7.25'
-  - '@astryxdesign/core@0.7.25'
-  - '@astryxdesign/theme-neutral@0.7.25'
-  - '@hookform/resolvers@7.0.16'
   - '@types/react@19.3.4'
   - '@typescript-eslint/eslint-plugin@8.76.0'
   - '@typescript-eslint/parser@8.76.0'
@@ -25,7 +20,6 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/utils@8.76.0'
   - '@typescript-eslint/visitor-keys@8.76.0'
   - 'jsdom@31.3.0'
-  - 'next-intl@4.17.3'
   - 'prettier@3.10.3'
   - 'typescript-eslint@8.76.0'
 minimumReleaseAgeExcludePrune: true
