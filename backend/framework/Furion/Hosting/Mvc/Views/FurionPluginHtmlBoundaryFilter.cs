@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Web.Endpoints;
+using Furion.Web.Frontend;
 using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -19,6 +20,9 @@ namespace Furion.Hosting.Mvc.Views;
 internal sealed class FurionPluginHtmlBoundaryFilter : IAsyncResultFilter
 {
     /// <inheritdoc />
+    /// <remarks>
+    /// 插件视图响应写入安全响应头。
+    /// </remarks>
     /// <exception cref="ArgumentNullException">结果上下文或执行委托为空时抛出</exception>
     public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
@@ -51,6 +55,7 @@ internal sealed class FurionPluginHtmlBoundaryFilter : IAsyncResultFilter
         var prefix = CombinePrefix(pathBase, metadata.ScopeRootBody());
         var rewritten = FurionPluginHtmlBoundaryRewriter.Rewrite(html, metadata.RoutePrefix, prefix, pathBase);
         var bytes = Encoding.UTF8.GetBytes(rewritten);
+        FurionFrontendSecurityHeaders.Apply(httpContext.Response);
         httpContext.Response.ContentLength = bytes.Length;
         await originalBody.WriteAsync(bytes, httpContext.RequestAborted);
     }

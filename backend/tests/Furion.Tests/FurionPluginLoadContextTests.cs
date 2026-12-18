@@ -21,6 +21,27 @@ namespace Furion.Tests;
 public sealed class FurionPluginLoadContextTests
 {
     /// <summary>
+    /// 验证越出插件目录的原生库候选被丢弃
+    /// </summary>
+    [Test]
+    public async Task GetUnmanagedProbePaths_EscapingName_IsDropped()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var name = Path.Combine("..", "..", "..", "..", "..", "evil.dll");
+            var paths = FurionPluginLoadContext.GetUnmanagedProbePaths(directory, name);
+
+            await Assert.That(paths).IsEmpty()
+                .Because("a native library name that escapes the plugin directory must never be probed.");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 验证空白参数抛出参数异常并指出参数名
     /// </summary>
     /// <param name="pluginId">插件标识</param>

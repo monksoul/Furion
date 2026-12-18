@@ -17,11 +17,51 @@ namespace Furion.Tests;
 /// <remarks>
 /// 插件按根视角写本地地址，边界补插件前缀。
 /// 外部绝对地址保持原样。
-/// 协议相对地址按本地路径前置斜杠中和，不跳出站点。
+/// 协议相对地址按本地路径收敛为站内路径，不跳出站点。
 /// 宿主请求基址参与拼接且不重复前置。
 /// </remarks>
 public sealed class FurionPluginScopedLocationTests
 {
+    /// <summary>
+    /// 验证反斜杠协议相对地址被收敛为站内路径
+    /// </summary>
+    /// <param name="location">插件写出的位置头</param>
+    [Test]
+    [Arguments("/\\evil.com/x")]
+    [Arguments("\\\\evil.com/x")]
+    [Arguments("\\evil.com/x")]
+    public async Task BackslashProtocolRelativeLocation_IsNeutralized(string location)
+    {
+        var context = CreateContext();
+        context.Response.Headers.Location = location;
+
+        FurionPluginScopedLocationMiddleware.RewriteLocation(context, CreateMetadata(FurionPluginMountSlot.Root));
+
+        var rewritten = context.Response.Headers.Location.ToString();
+        await Assert.That(new Uri(new Uri("http://host:8080/page"), rewritten).Host).IsEqualTo("host")
+            .Because("a backslash protocol-relative location must be neutralized into a local path and never leave the site.");
+    }
+
+    /// <summary>
+    /// 验证普通插件槽下反斜杠协议相对地址被收进插件作用域
+    /// </summary>
+    /// <param name="location">插件写出的位置头</param>
+    [Test]
+    [Arguments("/\\evil.com/x")]
+    [Arguments("\\\\evil.com/x")]
+    [Arguments("\\evil.com/x")]
+    public async Task BackslashProtocolRelativeLocation_PluginSlot_IsScoped(string location)
+    {
+        var context = CreateContext();
+        context.Response.Headers.Location = location;
+
+        FurionPluginScopedLocationMiddleware.RewriteLocation(context, CreatePluginMetadata());
+
+        var rewritten = context.Response.Headers.Location.ToString();
+        await Assert.That(rewritten).IsEqualTo("/furion/acs-orders/evil.com/x");
+        await Assert.That(new Uri(new Uri("http://host:8080/page"), rewritten).Host).IsEqualTo("host");
+    }
+
     /// <summary>
     /// 验证本地地址按插件作用域改写
     /// </summary>
@@ -42,7 +82,7 @@ public sealed class FurionPluginScopedLocationTests
     }
 
     /// <summary>
-    /// 验证外部绝对地址保留、协议相对地址被中和
+    /// 验证外部绝对地址保留、协议相对地址被收敛
     /// </summary>
     [Test]
     public async Task ExternalLocation_Preserved_ProtocolRelativeLocation_Neutralized()

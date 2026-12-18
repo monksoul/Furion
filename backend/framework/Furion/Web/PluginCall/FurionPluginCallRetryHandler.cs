@@ -57,6 +57,9 @@ internal sealed class FurionPluginCallRetryHandler : DelegatingHandler
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// 原签名不成立时不代为重签，也不重试。
+    /// </remarks>
     /// <exception cref="ArgumentNullException">请求为空时抛出</exception>
     /// <exception cref="HttpRequestException">网络异常且重试耗尽时抛出</exception>
     /// <exception cref="OperationCanceledException">请求取消，或超时重试耗尽时抛出</exception>
@@ -74,6 +77,10 @@ internal sealed class FurionPluginCallRetryHandler : DelegatingHandler
         if (signed)
         {
             bodyHash = await FurionPluginCallProtocol.ComputeBodySha256Async(request.Content, _maxBodyBytes, cancellationToken).ConfigureAwait(false);
+            if (!CanResign(request, bodyHash))
+            {
+                return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            }
         }
         else if (request.Content is not null)
         {
@@ -129,6 +136,34 @@ internal sealed class FurionPluginCallRetryHandler : DelegatingHandler
         SetHeader(request, FurionDefaults.PluginCallTimestampHeader, timestamp);
         SetHeader(request, FurionDefaults.PluginCallNonceHeader, nonce);
         SetHeader(request, FurionDefaults.PluginCallSignatureHeader, _key.Sign(caller, payload));
+    }
+
+    /// <summary>
+    /// 判断请求能否按原调用方身份重签
+    /// </summary>
+    /// <remarks>
+    /// 原签名必须是主密钥为该调用方签出的真签名。
+    /// </remarks>
+    /// <param name="request">待发送请求</param>
+    /// <param name="bodyHash">请求体摘要</param>
+    /// <returns>可重签时返回真</returns>
+    private bool CanResign(HttpRequestMessage request, string bodyHash)
+    {
+        var caller = ReadHeader(request, FurionDefaults.PluginCallCallerHeader);
+        if (string.IsNullOrWhiteSpace(caller))
+        {
+            return false;
+        }
+
+        var tenant = ReadHeader(request, FurionDefaults.TenantHeaderName);
+        var depth = ReadHeader(request, FurionDefaults.PluginCallDepthHeader);
+        var timestamp = ReadHeader(request, FurionDefaults.PluginCallTimestampHeader);
+        var nonce = ReadHeader(request, FurionDefaults.PluginCallNonceHeader);
+        var signature = ReadHeader(request, FurionDefaults.PluginCallSignatureHeader);
+        var pathAndQuery = request.RequestUri?.PathAndQuery ?? "/";
+        var payload = FurionPluginCallProtocol.BuildPayload(caller, tenant, depth, timestamp, nonce,
+            request.Method.Method, pathAndQuery, bodyHash);
+        return _key.Verify(caller, payload, signature);
     }
 
     /// <summary>

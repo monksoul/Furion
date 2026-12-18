@@ -4,6 +4,7 @@
 
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
+using Furion.Plugins.Storage;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 
@@ -182,12 +183,17 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <summary>
     /// 计算原生库探测路径
     /// </summary>
+    /// <remarks>
+    /// 越出插件目录的候选路径不返回。
+    /// 非法路径按越界处理。
+    /// </remarks>
     /// <param name="pluginDirectory">插件目录</param>
     /// <param name="unmanagedDllName">原生库文件名</param>
     /// <returns>探测路径清单</returns>
     internal static IReadOnlyList<string> GetUnmanagedProbePaths(string pluginDirectory, string unmanagedDllName)
     {
-        var paths = new List<string>
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(pluginDirectory));
+        var candidates = new List<string>
         {
             Path.Combine(pluginDirectory, unmanagedDllName),
             Path.Combine(pluginDirectory, "runtimes", RuntimeInformation.RuntimeIdentifier, "native",
@@ -204,11 +210,38 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
                     continue;
                 }
 
-                paths.Add(Path.Combine(ridDirectory, "native", unmanagedDllName));
+                candidates.Add(Path.Combine(ridDirectory, "native", unmanagedDllName));
+            }
+        }
+
+        var paths = new List<string>(candidates.Count);
+        foreach (var candidate in candidates)
+        {
+            if (IsInsideRoot(root, candidate))
+            {
+                paths.Add(candidate);
             }
         }
 
         return paths;
+    }
+
+    /// <summary>
+    /// 判断候选路径是否落在插件目录内
+    /// </summary>
+    /// <param name="root">插件目录根路径</param>
+    /// <param name="candidate">候选路径</param>
+    /// <returns>落在插件目录内时返回真</returns>
+    private static bool IsInsideRoot(string root, string candidate)
+    {
+        try
+        {
+            return FurionPluginPaths.IsWithin(root, Path.GetFullPath(candidate));
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

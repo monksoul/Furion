@@ -75,6 +75,7 @@ internal static class FurionPluginHomeResolver
     /// </summary>
     /// <remarks>
     /// 纯路径不含空白、路由占位符与反斜杠。
+    /// 含父级穿越段的落点不返回真。
     /// </remarks>
     /// <param name="body">去掉首尾斜杠的落点</param>
     /// <returns>是纯路径时返回真</returns>
@@ -91,6 +92,11 @@ internal static class FurionPluginHomeResolver
             {
                 return false;
             }
+        }
+
+        if (body.Split('/').Any(static segment => segment is "." or ".."))
+        {
+            return false;
         }
 
         return true;

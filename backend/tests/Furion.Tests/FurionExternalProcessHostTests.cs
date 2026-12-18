@@ -1042,6 +1042,15 @@ public sealed class FurionExternalProcessHostTests
     [Arguments("DYLD_INSERT_LIBRARIES")]
     [Arguments("CORECLR_PROFILER_PATH")]
     [Arguments("DOTNET_STARTUP_HOOKS")]
+    [Arguments("LD_LIBRARY_PATH")]
+    [Arguments("NODE_OPTIONS")]
+    [Arguments("PATH")]
+    [Arguments("PATHEXT")]
+    [Arguments("DOTNET_ROOT")]
+    [Arguments("DOTNET_HOST_PATH")]
+    [Arguments("PYTHONPATH")]
+    [Arguments("RUBYOPT")]
+    [Arguments("JAVA_TOOL_OPTIONS")]
     public async Task BuildEnvironment_ManifestInstrumentationVariable_IsRejected(string variable)
     {
         var host = CreateHost();

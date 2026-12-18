@@ -35,20 +35,46 @@ internal sealed partial class FurionExternalProcessHost
     /// <summary>
     /// 清单禁止设置的原生加载器与启动钩子变量
     /// </summary>
+    /// <remarks>
+    /// 清单设置其中任意变量时直接报错拒绝。
+    /// </remarks>
     private static readonly FrozenSet<string> s_forbiddenManifestEnvironmentVariables = FrozenSet.ToFrozenSet(
     [
         "LD_PRELOAD",
         "LD_AUDIT",
+        "LD_LIBRARY_PATH",
         "DYLD_INSERT_LIBRARIES",
         "DYLD_FRAMEWORK_PATH",
         "DYLD_LIBRARY_PATH",
         "DYLD_FORCE_FLAT_NAMESPACE",
         "DOTNET_STARTUP_HOOKS",
+        "DOTNET_ADDITIONAL_DEPS",
+        "DOTNET_HOST_PATH",
+        "DOTNET_ROOT",
+        "DOTNET_ROOT_X64",
+        "DOTNET_ROOT_X86",
+        "DOTNET_ROOT_ARM",
+        "DOTNET_ROOT_ARM64",
+        "DOTNET_ROOT(x86)",
+        "DOTNET_DiagnosticPorts",
         "CORECLR_ENABLE_PROFILING",
         "CORECLR_PROFILER",
         "CORECLR_PROFILER_PATH",
         "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES",
-        "DOTNET_ADDITIONAL_DEPS"
+        "NODE_OPTIONS",
+        "NODE_PATH",
+        "PATH",
+        "PATHEXT",
+        "PYTHONPATH",
+        "PYTHONHOME",
+        "PERL5LIB",
+        "PERL5OPT",
+        "RUBYLIB",
+        "RUBYOPT",
+        "GEM_HOME",
+        "GEM_PATH",
+        "JAVA_TOOL_OPTIONS",
+        "JDK_JAVA_OPTIONS"
     ], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>

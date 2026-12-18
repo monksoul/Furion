@@ -93,6 +93,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
             var fixedSeparator = fixedRest.IndexOf('/');
             var fixedPluginId = fixedSeparator < 0 ? fixedRest : fixedRest[..fixedSeparator];
             if (fixedPluginId.Length > 0
+                && CanForwardToPlugin(context)
                 && host.TryGetProxyTarget(fixedPluginId, FurionPluginMountSlot.Fixed, out var fixedPort,
                     out var fixedToken, out _))
             {
@@ -108,7 +109,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
         if (path.Equals(_proxyPrefix.TrimEnd('/'), StringComparison.Ordinal)
             || path.StartsWith(_proxyPrefix, StringComparison.Ordinal))
         {
-            if (context.GetEndpoint() is null
+            if (CanForwardToPlugin(context)
                 && host.TryGetProxyTarget(FurionPluginMountSlot.Admin, out var adminPort, out var adminToken))
             {
                 var adminPrefix = pathBase + _proxyPrefix.TrimEnd('/');
@@ -122,6 +123,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
                 var separator = rest.IndexOf('/');
                 var pluginId = separator < 0 ? rest : rest[..separator];
                 if (pluginId.Length > 0
+                    && CanForwardToPlugin(context)
                     && host.TryGetProxyTarget(pluginId, FurionPluginMountSlot.Plugin, out var port,
                         out var channelToken, out var preservePath))
                 {
@@ -134,7 +136,7 @@ internal sealed class FurionExternalProcessProxyMiddleware(
             }
         }
 
-        if (context.GetEndpoint() is null
+        if (CanForwardToPlugin(context)
             && !context.Response.HasStarted
             && !IsRootReservedPath(path)
             && host.TryGetProxyTarget(FurionPluginMountSlot.Root, out var rootPort, out var rootToken))
@@ -145,6 +147,21 @@ internal sealed class FurionExternalProcessProxyMiddleware(
         }
 
         await next(context);
+    }
+
+    /// <summary>
+    /// 判断请求能否交给插件进程代理
+    /// </summary>
+    /// <remarks>
+    /// 宿主已注册端点时返回假。
+    /// </remarks>
+    /// <param name="context">HTTP 上下文</param>
+    /// <returns>宿主没有匹配端点时返回真</returns>
+    /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
+    internal static bool CanForwardToPlugin(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return context.GetEndpoint() is null;
     }
 
     /// <summary>
@@ -391,21 +408,38 @@ internal sealed class FurionExternalProcessProxyMiddleware(
     /// <remarks>
     /// 绝对地址与非斜杠开头的地址原样放行。
     /// 本地地址补公开前缀，已在前缀内的不重复前置。
-    /// 根槽空前缀时把协议相对地址收敛为同源路径。
+    /// 以双斜杠或反斜杠开头的地址收敛为站内路径。
     /// </remarks>
     /// <param name="location">子进程返回的地址</param>
     /// <param name="publicPrefix">宿主公开前缀</param>
     /// <returns>改写后的地址</returns>
     internal static string RewriteLocation(string location, string publicPrefix)
     {
-        if (IsAbsoluteHttpLocation(location) || !location.StartsWith('/'))
+        if (IsAbsoluteHttpLocation(location))
+        {
+            return location;
+        }
+
+        var leadingSeparators = 0;
+        while (leadingSeparators < location.Length
+               && (location[leadingSeparators] == '/' || location[leadingSeparators] == '\\'))
+        {
+            leadingSeparators++;
+        }
+
+        if (leadingSeparators >= 2 || (leadingSeparators == 1 && location[0] == '\\'))
+        {
+            location = "/" + location[leadingSeparators..];
+        }
+
+        if (!location.StartsWith('/'))
         {
             return location;
         }
 
         if (publicPrefix.Length == 0)
         {
-            return location.StartsWith("//", StringComparison.Ordinal) ? "/" + location.TrimStart('/') : location;
+            return location;
         }
 
         var end = location.IndexOfAny(['?', '#']);

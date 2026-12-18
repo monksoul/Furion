@@ -301,7 +301,7 @@ public sealed class FurionPluginOperationException : FurionException
     /// <param name="pluginId">插件标识</param>
     /// <param name="variable">被拒绝的环境变量名</param>
     /// <returns>操作异常</returns>
-    public static FurionPluginOperationException ProcessEnvironmentForbidden(string pluginId, string variable) => new(FurionDefaults.PluginProcessEnvironmentForbiddenCode, $"Plugin '{pluginId}' declares the forbidden environment variable '{variable}'. Instrumentation and native-loader variables cannot be set from a plugin manifest.");
+    public static FurionPluginOperationException ProcessEnvironmentForbidden(string pluginId, string variable) => new(FurionDefaults.PluginProcessEnvironmentForbiddenCode, $"Plugin '{pluginId}' declares the forbidden environment variable '{variable}'. Instrumentation, native-loader, runtime-path and toolchain environment variables cannot be set from a plugin manifest.");
 
     /// <summary>
     /// 同一插件标识的进程已在运行

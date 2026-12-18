@@ -757,6 +757,10 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
     /// <summary>
     /// 把备份标识解析为备份目录
     /// </summary>
+    /// <remarks>
+    /// 备份标识只接受单个名字，不接受路径分隔符。
+    /// 解析结果必须落在备份根目录内。
+    /// </remarks>
     /// <param name="backupId">备份标识</param>
     /// <returns>备份目录绝对路径</returns>
     /// <exception cref="ArgumentNullException">备份标识为空时抛出</exception>
@@ -766,12 +770,16 @@ internal sealed class FurionFileSystemPluginStorage : IFurionPluginStorage, IFur
         ArgumentException.ThrowIfNullOrWhiteSpace(backupId);
         if (backupId.Contains(Path.DirectorySeparatorChar)
             || backupId.Contains(Path.AltDirectorySeparatorChar)
-            || backupId.Contains("..", StringComparison.Ordinal))
+            || !FurionPluginPaths.IsSafeRelativePath(backupId))
         {
             throw new ArgumentException($"Invalid backup id '{backupId}'.", nameof(backupId));
         }
 
-        return Path.Combine(_backupRoot, backupId);
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_backupRoot));
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(root, backupId)));
+        return !FurionPluginPaths.IsWithin(root, path)
+            ? throw new ArgumentException($"Invalid backup id '{backupId}'.", nameof(backupId))
+            : path;
     }
 
     /// <summary>

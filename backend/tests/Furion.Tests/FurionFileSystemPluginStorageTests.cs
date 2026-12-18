@@ -20,6 +20,27 @@ namespace Furion.Tests;
 public sealed class FurionFileSystemPluginStorageTests : IDisposable
 {
     /// <summary>
+    /// 验证越界写法的备份标识被拒绝
+    /// </summary>
+    /// <param name="backupId">备份标识</param>
+    [Test]
+    [Arguments("C:evil")]
+    [Arguments("../evil")]
+    [Arguments("a/b")]
+    public async Task BackupId_EscapingForm_IsRejected(string backupId)
+    {
+        var storage = CreateStorage();
+
+        var exception = (await Assert.That(() =>
+        {
+            storage.DiscardBackup(backupId);
+            return true;
+        }).ThrowsExactly<ArgumentException>())!;
+
+        await Assert.That(exception.ParamName).IsEqualTo("backupId");
+    }
+
+    /// <summary>
     /// 临时目录
     /// </summary>
     private readonly string _tempDirectory = TestHelpers.CreateTempDirectory();

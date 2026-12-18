@@ -15,6 +15,39 @@ namespace Furion.Tests;
 public sealed class FurionProxyProtocolRelativeLocationTests
 {
     /// <summary>
+    /// 验证根槽空前缀下反斜杠协议相对地址被收敛为站内路径
+    /// </summary>
+    /// <param name="location">子进程返回的地址</param>
+    [Test]
+    [Arguments("/\\evil.com/x")]
+    [Arguments("\\\\evil.com/x")]
+    [Arguments("\\evil.com/x")]
+    public async Task BackslashProtocolRelativeLocation_RootSlot_IsNeutralized(string location)
+    {
+        var result = FurionExternalProcessProxyMiddleware.RewriteLocation(location, string.Empty);
+        var resolved = new Uri(new Uri("http://host:8080/page"), result);
+
+        await Assert.That(result).IsEqualTo("/evil.com/x");
+        await Assert.That(resolved.Host).IsEqualTo("host");
+        await Assert.That(resolved.PathAndQuery).IsEqualTo("/evil.com/x");
+    }
+
+    /// <summary>
+    /// 验证公开前缀下反斜杠协议相对地址被收敛并补前缀
+    /// </summary>
+    /// <param name="location">子进程返回的地址</param>
+    [Test]
+    [Arguments("/\\evil.com/x")]
+    [Arguments("\\\\evil.com/x")]
+    [Arguments("\\evil.com/x")]
+    public async Task BackslashProtocolRelativeLocation_PrefixedSlot_IsNeutralized(string location)
+    {
+        var result = FurionExternalProcessProxyMiddleware.RewriteLocation(location, Prefix);
+
+        await Assert.That(result).IsEqualTo(Prefix + "/evil.com/x");
+    }
+
+    /// <summary>
     /// 插件公开前缀
     /// </summary>
     private const string Prefix = "/furion/myservice";
@@ -32,7 +65,7 @@ public sealed class FurionProxyProtocolRelativeLocationTests
     }
 
     /// <summary>
-    /// 验证根槽空前缀下协议相对地址被中和为同源路径
+    /// 验证根槽空前缀下协议相对地址被收敛为站内路径
     /// </summary>
     /// <remarks>
     /// 断言以浏览器解析相对地址的结果为准。

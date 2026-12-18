@@ -294,6 +294,9 @@ internal sealed class FurionPluginScopedLocationMiddleware
     /// <summary>
     /// 把插件根视角的本地地址补上插件前缀
     /// </summary>
+    /// <remarks>
+    /// 以双斜杠或反斜杠开头的地址收敛为站内路径。
+    /// </remarks>
     /// <param name="value">位置头的值</param>
     /// <param name="metadata">插件端点归属信息</param>
     /// <param name="pathBase">宿主请求基址，为空时不带基址</param>
@@ -318,9 +321,16 @@ internal sealed class FurionPluginScopedLocationMiddleware
                 "/" + targetPluginId + boundaryPath;
         }
 
-        if (value.StartsWith("//", StringComparison.Ordinal))
+        var leadingSeparators = 0;
+        while (leadingSeparators < value.Length
+               && (value[leadingSeparators] == '/' || value[leadingSeparators] == '\\'))
         {
-            value = value[1..];
+            leadingSeparators++;
+        }
+
+        if (leadingSeparators >= 2 || (leadingSeparators == 1 && value[0] == '\\'))
+        {
+            value = "/" + value[leadingSeparators..];
         }
 
         var virtualPath = value.StartsWith("~/", StringComparison.Ordinal);

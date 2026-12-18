@@ -45,6 +45,9 @@ internal sealed class FurionPluginCallSignatureMiddleware
     /// <summary>
     /// 执行验签并续行
     /// </summary>
+    /// <remarks>
+    /// 白名单未声明的调用方直接拒绝，不读取请求体。
+    /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="key">插件调用密钥</param>
     /// <param name="nonces">插件互调专用的随机串重放记录</param>
@@ -121,9 +124,17 @@ internal sealed class FurionPluginCallSignatureMiddleware
             BeforeBodyAsync = _ =>
             {
                 effectiveDepth = Math.Max(requestDepth, depth.Current + 1);
-                return Task.FromResult(effectiveDepth > options.PluginCall.MaxDepth
-                    ? new FurionHmacVerification(FurionHmacOutcome.ProtocolRejected, FurionRequestErrorCodes.PluginCallDepthExceeded)
-                    : (FurionHmacVerification?)null);
+                FurionHmacVerification? rejection = null;
+                if (effectiveDepth > options.PluginCall.MaxDepth)
+                {
+                    rejection = new FurionHmacVerification(FurionHmacOutcome.ProtocolRejected, FurionRequestErrorCodes.PluginCallDepthExceeded);
+                }
+                else if (metadata?.InteropCallers is { Count: > 0 } allowed && !allowed.Contains(caller, StringComparer.Ordinal))
+                {
+                    rejection = new FurionHmacVerification(FurionHmacOutcome.ProtocolRejected, FurionRequestErrorCodes.PluginCallDenied);
+                }
+
+                return Task.FromResult(rejection);
             },
             NonceKey = (_, requestHeaders) => "caller:" + caller + ":" + requestHeaders.Nonce,
             Partition = (_, _) => caller
@@ -170,6 +181,12 @@ internal sealed class FurionPluginCallSignatureMiddleware
         {
             return WriteErrorAsync(context, FurionRequestErrorCodes.PluginCallDepthExceeded,
                 "The interop call chain exceeds the configured depth limit.");
+        }
+
+        if (verification.ErrorCode == FurionRequestErrorCodes.PluginCallDenied)
+        {
+            return WriteErrorAsync(context, FurionRequestErrorCodes.PluginCallDenied,
+                "The claimed caller is not declared in the interop caller list of this endpoint.");
         }
 
         return verification.Outcome switch
