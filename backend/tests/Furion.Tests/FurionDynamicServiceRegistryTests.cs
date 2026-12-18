@@ -76,6 +76,61 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
+    /// 验证注册表在并发读写下不抛集合被修改异常
+    /// </summary>
+    /// <remarks>
+    /// 查找归属与登记、注销同时进行。
+    /// </remarks>
+    [Test]
+    public async Task FindSingletonHostScopedOwner_ConcurrentRegistration_DoesNotThrow()
+    {
+        var hostServices = new ServiceCollection();
+        hostServices.AddScoped<HostScopedDependency>();
+        var root = hostServices.BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root, hostLifetimes: new FurionHostServiceLifetimes(hostServices));
+        registry.Register("demo", ServiceDescriptor.Singleton<ISingletonConsumer, SingletonConsumer>());
+
+        var failures = new ConcurrentBag<Exception>();
+        var stop = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var writer = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                try
+                {
+                    var descriptor = ServiceDescriptor.Singleton<ISingletonConsumer, SingletonConsumer>();
+                    registry.Register("demo", descriptor);
+                    registry.Unregister("demo", descriptor);
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                    return;
+                }
+            }
+        });
+
+        var reader = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                try
+                {
+                    _ = registry.FindSingletonHostScopedOwner(typeof(ISingletonConsumer));
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                    return;
+                }
+            }
+        });
+
+        await Task.WhenAll(writer, reader);
+        await Assert.That(failures).IsEmpty();
+    }
+
+    /// <summary>
     /// 验证请求宿主作用域生效时插件作用域服务取到同一宿主实例
     /// </summary>
     [Test]

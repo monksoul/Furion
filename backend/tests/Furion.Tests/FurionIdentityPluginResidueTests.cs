@@ -157,7 +157,8 @@ public sealed class FurionIdentityPluginResidueTests
             await Assert.That(pendingRestart).IsNotNull();
             await Assert.That(pendingRestart!.Reason).IsEqualTo(FurionDefaults.PendingRestartReasonUnload);
             await Assert.That(residue).IsNotNull();
-            await Assert.That(residue!.Leaks).IsEmpty();
+            await Assert.That(residue!.Leaks.Select(static leak => leak.Source))
+                .IsEquivalentTo([FurionPluginResidueSources.NativeLibraries]);
             if (OperatingSystem.IsWindows())
             {
                 await Assert.That(ledger.GetCleanups()).Contains(PluginId);

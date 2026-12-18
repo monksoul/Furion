@@ -68,7 +68,7 @@ public sealed class FurionIdentityResidueTests
 
             await Assert.That(loadContext.IsAlive).IsTrue().Because("The pinned identity load context was unexpectedly collected; revisit the restart-pending expectations.");
             await AssertUnloadRestartPendingRegistered(host);
-            await AssertRestartPendingReportWithoutLeaks(host);
+            await AssertRestartPendingReportWithNativeLibraries(host);
             GC.KeepAlive(pinnedPlugin);
         }
         finally
@@ -156,7 +156,7 @@ public sealed class FurionIdentityResidueTests
             await Assert.That(loadContext.IsAlive).IsTrue().Because("The pinned identity load context was unexpectedly collected; revisit the restart-pending expectations.");
             await AssertUpgradeRestartPendingRegistered(host);
             await AssertPendingUpgradeStaged(host);
-            await AssertRestartPendingReportWithoutLeaks(host);
+            await AssertRestartPendingReportWithNativeLibraries(host);
             GC.KeepAlive(pinnedPlugin);
         }
         finally
@@ -260,15 +260,16 @@ public sealed class FurionIdentityResidueTests
     }
 
     /// <summary>
-    /// 断言身份插件的残留诊断报告为待重启且全部探针零泄漏
+    /// 断言身份插件的残留诊断报告为待重启且只报原生库持有源
     /// </summary>
     /// <param name="host">测试宿主</param>
-    private static async Task AssertRestartPendingReportWithoutLeaks(TestHelpers.FurionTestApp host)
+    private static async Task AssertRestartPendingReportWithNativeLibraries(TestHelpers.FurionTestApp host)
     {
         var report = host.App.Services.GetRequiredService<FurionPluginResidueDiagnoser>().Find(PluginId);
         await Assert.That(report).IsNotNull();
         await Assert.That(report.Status).IsEqualTo(FurionPluginResidueStatus.RestartPending);
-        await Assert.That(report.Leaks).IsEmpty();
+        await Assert.That(report.Leaks.Select(static leak => leak.Source))
+            .IsEquivalentTo([FurionPluginResidueSources.NativeLibraries]);
     }
 
     /// <summary>

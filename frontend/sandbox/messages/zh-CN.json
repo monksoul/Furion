@@ -659,6 +659,7 @@
       "residueSourceMemoryCache": "宿主内存缓存",
       "residueSourceDiagnosticsListeners": "运行时诊断监听器",
       "residueSourceNonCollectibleLoads": "不可回收的程序集副本",
+      "residueSourceNativeLibraries": "插件目录里仍被映射的原生库",
       "residueSourceUnknown": "其他来源",
       "noPendingRestartsDescription": "没有等待重启的插件。",
       "noPendingCleanupDescription": "没有待清理的文件。",

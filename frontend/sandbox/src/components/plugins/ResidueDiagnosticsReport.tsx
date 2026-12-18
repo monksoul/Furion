@@ -62,6 +62,8 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
       return t('residueSourceDiagnosticsListeners');
     case 'non-collectible-loads':
       return t('residueSourceNonCollectibleLoads');
+    case 'native-libraries':
+      return t('residueSourceNativeLibraries');
     case 'api-descriptions':
       return t('residueSourceApiDescriptions');
     case 'application-parts':

@@ -103,4 +103,12 @@ public static class FurionPluginResidueSources
     /// 插件程序集被 <c>Assembly.LoadFile</c>、<c>Assembly.LoadFrom</c> 或默认上下文再装载一份时的持有源。
     /// </remarks>
     public const string NonCollectibleLoads = "non-collectible-loads";
+
+    /// <summary>
+    /// 插件目录里仍被进程映射的原生库
+    /// </summary>
+    /// <remarks>
+    /// 原生库按路径映射，装载上下文回收前不释放。
+    /// </remarks>
+    public const string NativeLibraries = "native-libraries";
 }

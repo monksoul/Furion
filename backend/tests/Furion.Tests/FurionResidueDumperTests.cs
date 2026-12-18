@@ -42,6 +42,29 @@ public sealed class FurionResidueDumperTests
     }
 
     /// <summary>
+    /// 验证运行时强句柄直接指向装载上下文时给出重启建议
+    /// </summary>
+    [Test]
+    public async Task ClassifyPath_RuntimeStrongHandleOnLoadContext_ReportsRestartAdvice()
+    {
+        var causes = FurionResidueDumper.ClassifyPath("StrongHandle Furion.Plugins.Loading.FurionPluginLoadContext");
+
+        var cause = (await Assert.That(causes).HasSingleItem(entry => entry.Cause.Contains("strong handle", StringComparison.OrdinalIgnoreCase)))!;
+        await Assert.That(cause.Fix).Contains("restart").WithComparison(StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 验证强句柄后面还有引用链时不误判成运行时直接持有
+    /// </summary>
+    [Test]
+    public async Task ClassifyPath_StrongHandleWithIntermediateChain_DoesNotReportDirectHandle()
+    {
+        var causes = FurionResidueDumper.ClassifyPath("StrongHandle System.Object Furion.Plugins.Loading.FurionPluginLoadContext");
+
+        await Assert.That(causes.Any(entry => entry.Cause.Contains("strong handle", StringComparison.OrdinalIgnoreCase))).IsFalse();
+    }
+
+    /// <summary>
     /// 验证堆栈符号缓存根因给出重启建议且不引用运行时锚点
     /// </summary>
     [Test]

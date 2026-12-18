@@ -659,6 +659,7 @@
       "residueSourceMemoryCache": "Host memory cache",
       "residueSourceDiagnosticsListeners": "Runtime diagnostics listeners",
       "residueSourceNonCollectibleLoads": "Non-collectible assembly copies",
+      "residueSourceNativeLibraries": "Native libraries still mapped from the plugin directory",
       "residueSourceUnknown": "Other source",
       "noPendingRestartsDescription": "No plugins are waiting for a restart.",
       "noPendingCleanupDescription": "No files are waiting for cleanup.",

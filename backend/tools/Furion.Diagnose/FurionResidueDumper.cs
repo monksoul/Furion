@@ -135,6 +135,14 @@ internal static partial class FurionResidueDumper
     private static partial Regex DiagnosticsListenersRootRegex();
 
     /// <summary>
+    /// 匹配运行时强句柄直接指向装载上下文的 GC 根
+    /// </summary>
+    /// <returns>运行时强句柄根因正则</returns>
+    [GeneratedRegex(@"^StrongHandle(\s\[pinned\])?\s+Furion\.Plugins\.Loading\.FurionPluginLoadContext$",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex RuntimeStrongHandleRootRegex();
+
+    /// <summary>
     /// 匹配序列化器元数据缓存 GC 根关键词
     /// </summary>
     /// <returns>序列化缓存根因正则</returns>
@@ -148,6 +156,9 @@ internal static partial class FurionResidueDumper
     /// </summary>
     private static readonly (Regex Pattern, string Cause, string Fix)[] s_rootRules =
     [
+        (RuntimeStrongHandleRootRegex(),
+            "The runtime itself holds a strong handle to the plugin load context.",
+            "Runtime strong handles are created for types that are still in use and have no public release API. The plugin load context can only be released by restarting the host."),
         (TimerRootRegex(),
             "A Timer is still running and keeps a plugin object alive.",
             "Dispose timers when the plugin unloads (IAsyncDisposable/IDisposable or a cache anchor)."),
@@ -580,18 +591,26 @@ internal static partial class FurionResidueDumper
         var parent = new Dictionary<ulong, ulong>();
         var rootByAddress = new Dictionary<ulong, ClrRoot>();
         var queue = new Queue<ulong>();
+        var hits = new Dictionary<ulong, ulong>();
+        var wanted = Math.Min(targets.Count, Math.Max(1, maxContexts));
         foreach (var root in roots)
         {
             var address = root.Object.Address;
-            if (parent.TryAdd(address, 0))
+            if (!parent.TryAdd(address, 0))
             {
-                rootByAddress[address] = root;
-                queue.Enqueue(address);
+                continue;
             }
+
+            rootByAddress[address] = root;
+            if (targets.Contains(address) && hits.Count < wanted)
+            {
+                _ = hits.TryAdd(address, address);
+                continue;
+            }
+
+            queue.Enqueue(address);
         }
 
-        var wanted = Math.Min(targets.Count, Math.Max(1, maxContexts));
-        var hits = new Dictionary<ulong, ulong>();
         long visited = 0;
         while (queue.Count > 0 && hits.Count < wanted && visited < MaxVisitedObjects)
         {
@@ -653,7 +672,7 @@ internal static partial class FurionResidueDumper
         foreach (var hit in hits)
         {
             var root = WalkToRoot(hit.Value, parent, rootByAddress);
-            var path = BuildPath(heap, root.Key, hit.Value, parent);
+            var path = BuildPath(heap, root.Key, hit.Value, hit.Key, parent);
             chains.Add(new FurionResidueChain(DescribeRoot(root.Value), path));
             Classify(root.Value, path, seenCauses, causes);
         }
@@ -689,12 +708,18 @@ internal static partial class FurionResidueDumper
     /// <param name="heap">转储堆</param>
     /// <param name="rootAddress">GC 根地址</param>
     /// <param name="predecessor">命中装载上下文的前驱地址</param>
+    /// <param name="target">命中的装载上下文地址</param>
     /// <param name="parent">地址到前驱的映射，根的前驱为 0</param>
     /// <returns>类型名引用链</returns>
-    private static IReadOnlyList<string> BuildPath(ClrHeap heap, ulong rootAddress, ulong predecessor,
+    private static IReadOnlyList<string> BuildPath(ClrHeap heap, ulong rootAddress, ulong predecessor, ulong target,
         Dictionary<ulong, ulong> parent)
     {
         var reverse = new List<string> { LoadContextTypeName };
+        if (predecessor == 0 || predecessor == target)
+        {
+            return reverse;
+        }
+
         var current = predecessor;
         var guard = 0;
         while (current != 0 && guard < MaxPathFrames)

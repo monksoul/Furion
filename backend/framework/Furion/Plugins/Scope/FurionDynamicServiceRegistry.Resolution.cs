@@ -370,7 +370,13 @@ internal sealed partial class FurionDynamicServiceRegistry
                 continue;
             }
 
-            foreach (var descriptor in descriptors)
+            ServiceDescriptor[] snapshot;
+            lock (_sync)
+            {
+                snapshot = [.. descriptors];
+            }
+
+            foreach (var descriptor in snapshot)
             {
                 if (descriptor.ServiceType != serviceType || descriptor.ImplementationType is not { } implementationType)
                 {
