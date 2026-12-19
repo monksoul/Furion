@@ -314,11 +314,7 @@ internal sealed class FurionPluginResidueDiagnoser
     /// 插件重新安装或升级后应调用本方法清除旧报告。
     /// </remarks>
     /// <param name="pluginId">插件标识</param>
-    public void Clear(string pluginId)
-    {
-        _reports.TryRemove(pluginId, out _);
-        FurionSelfInitiatedRetirementRegistry.Remove(pluginId);
-    }
+    public void Clear(string pluginId) => _reports.TryRemove(pluginId, out _);
 
     /// <summary>
     /// 刷新旧版本副本残留标记

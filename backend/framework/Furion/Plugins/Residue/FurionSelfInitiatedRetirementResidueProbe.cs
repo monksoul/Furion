@@ -24,7 +24,7 @@ internal sealed class FurionSelfInitiatedRetirementResidueProbe : IFurionPluginR
             return null;
         }
 
-        return FurionSelfInitiatedRetirementRegistry.Contains(pluginId)
+        return FurionSelfInitiatedRetirementRegistry.Contains(pluginId, unloadedContext)
             ? new FurionPluginResidueLeak(
                 Source,
                 "This plugin was reloaded or upgraded by a request served by the plugin itself, so the request that started the operation keeps the previous load context alive until it finishes. The other probes stay clean because nothing else holds the plugin; restart the host to finish the cleanup, or trigger the operation from outside this plugin's own endpoints.")

@@ -208,7 +208,10 @@ internal sealed partial class FurionPluginRegistry : IFurionPluginRegistry, IFur
             core.Logger,
             Find,
             RunExclusiveAsync,
-            () => _gate.IsHeld);
+            () => _gate.IsHeld,
+            pluginId => _host is FurionPluginRuntimeHost selfReleasingHost
+                ? selfReleasingHost.GetPendingDeferredSelfRelease(pluginId)
+                : null);
         _pendingUpgrades = new FurionPluginPendingUpgradeApplier(
             core.Storage,
             core.Options,

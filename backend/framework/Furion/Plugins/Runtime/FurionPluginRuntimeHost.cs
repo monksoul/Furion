@@ -601,14 +601,14 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
 
         using var initiatorExemptionScope = initiatorExemption;
         var initiatorInFlight = initiatorExemption is not null;
-        if (initiatorInFlight)
-        {
-            FurionSelfInitiatedRetirementRegistry.Record(pluginId);
-        }
 
         var mvcRefreshNotified = false;
         DisconnectLongLivedRequests(pluginId, logger);
         var runtime = _runtimes.TryRemove(pluginId, out var removedRuntime) ? removedRuntime : null;
+        if (initiatorInFlight && runtime is not null)
+        {
+            FurionSelfInitiatedRetirementRegistry.Record(pluginId, runtime.LoadContext);
+        }
         if (runtime is null)
         {
             logger.LogDebug(
@@ -890,6 +890,19 @@ internal sealed partial class FurionPluginRuntimeHost : IFurionPluginHost
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         return _deferredSelfReleases.ContainsKey(pluginId);
+    }
+
+    /// <summary>
+    /// 读取插件未完成的自停用延迟释放任务
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <returns>延迟释放任务，没有未完成的延迟释放时为空</returns>
+    /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
+    /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
+    internal Task? GetPendingDeferredSelfRelease(string pluginId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        return _deferredSelfReleases.TryGetValue(pluginId, out var completion) ? completion.Task : null;
     }
 
     /// <summary>

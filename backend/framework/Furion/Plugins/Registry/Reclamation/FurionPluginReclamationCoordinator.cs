@@ -68,6 +68,11 @@ internal sealed class FurionPluginReclamationCoordinator
     private readonly Func<bool> _gateHeld;
 
     /// <summary>
+    /// 按插件标识读取未完成的自停用延迟释放任务
+    /// </summary>
+    private readonly Func<string, Task?>? _pendingSelfRelease;
+
+    /// <summary>
     /// 回收状态同步锁
     /// </summary>
     private readonly Lock _sync = new();
@@ -95,7 +100,8 @@ internal sealed class FurionPluginReclamationCoordinator
     /// <param name="find">按插件标识读取记录</param>
     /// <param name="runExclusive">在变更锁内执行清理</param>
     /// <param name="gateHeld">当前执行上下文是否已持有变更锁</param>
-    /// <exception cref="ArgumentNullException">除残留诊断器外任一参数为空时抛出</exception>
+    /// <param name="pendingSelfRelease">按插件标识读取未完成的自停用延迟释放任务，默认空</param>
+    /// <exception cref="ArgumentNullException">除残留诊断器与自停用延迟释放委托外任一参数为空时抛出</exception>
     public FurionPluginReclamationCoordinator(
         IFurionPluginStorage storage,
         FurionPluginReclaimer reclaimer,
@@ -106,7 +112,8 @@ internal sealed class FurionPluginReclamationCoordinator
         ILogger logger,
         Func<string, FurionPluginRecord?> find,
         Func<Func<Task<bool>>, CancellationToken, Task<bool>> runExclusive,
-        Func<bool> gateHeld)
+        Func<bool> gateHeld,
+        Func<string, Task?>? pendingSelfRelease = null)
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(reclaimer);
@@ -127,6 +134,7 @@ internal sealed class FurionPluginReclamationCoordinator
         _find = find;
         _runExclusive = runExclusive;
         _gateHeld = gateHeld;
+        _pendingSelfRelease = pendingSelfRelease;
     }
 
     /// <summary>
@@ -456,6 +464,7 @@ internal sealed class FurionPluginReclamationCoordinator
                 return;
             }
 
+            await WaitForPendingSelfReleaseAsync(pluginId).ConfigureAwait(false);
             var outcome = await _reclaimer.ReclaimAsync(pluginId, contextReference, eraseInstall, eraseData, CancellationToken.None).ConfigureAwait(false);
             ApplyFileOutcome(pluginId, version, outcome, eraseInstall, eraseData);
 
@@ -597,6 +606,31 @@ internal sealed class FurionPluginReclamationCoordinator
         if (_residueDiagnoser is not null)
         {
             await _residueDiagnoser.DiagnoseHotUnloadAsync(pluginId, contextReference: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// 等待插件未完成的自停用延迟释放
+    /// </summary>
+    /// <remarks>
+    /// 等待上限取 <see cref="FurionPluginHostOptions.UnloadTimeout" />，超出上限后继续回收。
+    /// </remarks>
+    /// <param name="pluginId">插件标识</param>
+    private async Task WaitForPendingSelfReleaseAsync(string pluginId)
+    {
+        if (_pendingSelfRelease?.Invoke(pluginId) is not { } pending)
+        {
+            return;
+        }
+
+        try
+        {
+            await pending.WaitAsync(_options.PluginHost.UnloadTimeout, CancellationToken.None).ConfigureAwait(false);
+            _logger.LogDebug("The deferred self release of plugin {PluginId} finished before its reclamation window started.", pluginId);
+        }
+        catch (TimeoutException)
+        {
+            _logger.LogDebug("The deferred self release of plugin {PluginId} did not finish within the reclamation window; reclamation continues.", pluginId);
         }
     }
 
