@@ -39,15 +39,16 @@ internal static class FurionServiceLedger
         {
             var source = sources.GetValueOrDefault(descriptor, FurionModuleSource.Platform);
             var serviceTypeName = descriptor.ServiceType.FullName!;
+            var serviceAssemblyName = descriptor.ServiceType.Assembly.GetName().Name ?? string.Empty;
             if (positions.TryGetValue(serviceTypeName, out var position))
             {
                 var existing = entries[position];
-                entries[position] = new FurionServiceRegistration(existing.ServiceTypeName, descriptor.ImplementationType?.FullName, descriptor.Lifetime, source, existing.Count + 1);
+                entries[position] = new FurionServiceRegistration(existing.ServiceTypeName, descriptor.ImplementationType?.FullName, descriptor.Lifetime, source, existing.Count + 1, serviceAssemblyName);
             }
             else
             {
                 positions[serviceTypeName] = entries.Count;
-                entries.Add(new FurionServiceRegistration(serviceTypeName, descriptor.ImplementationType?.FullName, descriptor.Lifetime, source, 1));
+                entries.Add(new FurionServiceRegistration(serviceTypeName, descriptor.ImplementationType?.FullName, descriptor.Lifetime, source, 1, serviceAssemblyName));
             }
         }
 

@@ -10,13 +10,18 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 /** 表格密度偏好 */
 export type Density = 'compact' | 'balanced' | 'spacious';
 
+/** 应用总览视图偏好 */
+export type AppsView = 'grid' | 'compact';
+
 interface PreferencesState {
   theme: ThemeMode;
   railCollapsed: boolean;
   density: Density;
+  appsView: AppsView;
   setTheme: (theme: ThemeMode) => void;
   setRailCollapsed: (collapsed: boolean) => void;
   setDensity: (density: Density) => void;
+  setAppsView: (view: AppsView) => void;
 }
 
 function applyRootTheme(theme: ThemeMode): void {
@@ -54,12 +59,14 @@ export const usePreferences = create<PreferencesState>()(
       theme: 'system',
       railCollapsed: false,
       density: 'balanced',
+      appsView: 'grid',
       setTheme: (theme) => {
         applyRootTheme(theme);
         set({ theme });
       },
       setRailCollapsed: (railCollapsed) => set({ railCollapsed }),
       setDensity: (density) => set({ density }),
+      setAppsView: (appsView) => set({ appsView }),
     }),
     {
       name: 'furion.sandbox.preferences',
@@ -70,6 +77,7 @@ export const usePreferences = create<PreferencesState>()(
         theme: state.theme,
         railCollapsed: state.railCollapsed,
         density: state.density,
+        appsView: state.appsView,
       }),
     },
   ),

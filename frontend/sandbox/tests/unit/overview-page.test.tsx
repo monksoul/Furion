@@ -264,6 +264,26 @@ describe('总览页', () => {
     expect(screen.getByText(zhCN.attention.nextHealth)).toBeInTheDocument();
   });
 
+  it('系统状态卡片可跳转到对应状态的插件列表', async () => {
+    stubApi(routes());
+    renderWithIntl(<OverviewView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.overview.pluginTotal)).toBeInTheDocument();
+    const hrefs = screen.getAllByRole('link').map((card) => card.getAttribute('href') ?? '');
+    expect(hrefs.some((href) => href.endsWith('/zh-CN/plugins/'))).toBe(true);
+    expect(hrefs.some((href) => href.endsWith('/zh-CN/plugins/?state=enabled'))).toBe(true);
+    expect(hrefs.some((href) => href.endsWith('/zh-CN/plugins/?state=disabled'))).toBe(true);
+    expect(hrefs.some((href) => href.endsWith('/zh-CN/plugins/?state=failed'))).toBe(true);
+  });
+
+  it('快捷操作提供系统资源入口', async () => {
+    stubApi(routes());
+    renderWithIntl(<OverviewView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.overview.systemResources)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.overview.systemResourcesDescription)).toBeInTheDocument();
+  });
+
   it('快捷操作按权限隐藏，缺少观测权限时不渲染最近活动', async () => {
     signIn({ pluginsInstall: false, hostRestart: false, observabilityView: false });
     stubApi(routes());

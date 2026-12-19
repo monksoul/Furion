@@ -28,7 +28,6 @@ const METRICS = {
   buffers: { events: 0, logs: 0 },
   watchdog: { timeouts: 0, activeGuards: 0 },
 };
-
 function observeApi(): string[] {
   return stubApi([
     { path: '/observability/events', body: EVENTS },

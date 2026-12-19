@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Button } from '@astryxdesign/core/Button';
@@ -27,6 +27,12 @@ const HostTrendChart = dynamic(() => import('./monitor/HostTrendChart'), {
 
 /** 快照刷新间隔（毫秒） */
 const MONITOR_REFRESH_MS = 3000;
+
+/** 系统和应用信息 Grid 样式 */
+const SYSTEM_GRID_STYLE = {
+  '--container-padding-block-start': '0px',
+  '--container-padding-block-end': '0px',
+} as CSSProperties;
 
 /** 宿主资源视图属性 */
 export interface HostMonitorViewProps {
@@ -75,7 +81,12 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
           {data !== undefined ? (
             <VStack gap={5} width="100%">
               <HostHardwareSection hardware={data.hardware} locale={locale} />
-              <Grid columns={{ minWidth: 320, max: 2, repeat: 'fit' }} gap={4} align="stretch">
+              <Grid
+                columns={{ minWidth: 320, max: 2, repeat: 'fit' }}
+                gap={4}
+                align="stretch"
+                style={SYSTEM_GRID_STYLE}
+              >
                 <HostSystemSection systemInfo={data.systemInfo} locale={locale} />
                 <HostApplicationSection applicationInfo={data.applicationInfo} locale={locale} />
               </Grid>

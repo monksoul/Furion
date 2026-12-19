@@ -12,9 +12,11 @@ namespace Furion.Modules;
 /// <param name="Lifetime">生命周期</param>
 /// <param name="Source">来源</param>
 /// <param name="Count">被注册次数</param>
+/// <param name="ServiceAssemblyName">服务类型所在程序集简单名</param>
 public sealed record FurionServiceRegistration(
     string ServiceTypeName,
     string? ImplementationTypeName,
     ServiceLifetime Lifetime,
     FurionModuleSource Source,
-    int Count);
+    int Count,
+    string ServiceAssemblyName = "");

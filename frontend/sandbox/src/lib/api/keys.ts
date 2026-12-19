@@ -25,6 +25,8 @@ export const apiKeys = {
   hostHealth: '/health',
   pluginHealthList: '/health/plugins',
   hostMonitor: '/host/monitor',
+  /** 模块装配快照 */
+  composition: '/host/composition',
   metrics: '/observability/metrics',
   events: (plugin: string | null, level: string | null, eventType: string | null, page: number) =>
     withQuery('/observability/events', { pluginId: plugin, level, eventType, page: page > 1 ? page : null }),

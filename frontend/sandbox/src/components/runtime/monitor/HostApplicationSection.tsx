@@ -12,6 +12,7 @@ import type { HostApplicationInfo } from '@/lib/api/schemas';
 import { formatDateTime, formatVersion } from '@/lib/format';
 import { formatBytes, formatPercent, formatUptime } from '@/lib/host-monitor';
 import { PageSection } from '@/components/common/PageSection';
+import { ExternalText } from '@/components/common/ExternalText';
 import { HostTimeZoneValue } from './HostTimeZoneValue';
 
 /** 应用信息区块属性 */
@@ -25,94 +26,91 @@ export interface HostApplicationSectionProps {
 /** 应用信息区块 */
 export function HostApplicationSection({ applicationInfo, locale }: HostApplicationSectionProps) {
   const t = useTranslations('hostMonitor');
+  const common = useTranslations('common');
   return (
     <PageSection title={t('applicationTitle')} description={t('applicationDescription')}>
-      <VStack gap={2}>
-        <MetadataList columns={1} label={{ position: 'start' }}>
-          <MetadataListItem label={t('appVersion')}>
-            <Text type="body" hasTabularNumbers>
-              {formatVersion(applicationInfo.version)}
+      <MetadataList columns={1} label={{ position: 'start' }}>
+        <MetadataListItem label={t('appVersion')}>
+          <Text type="body" hasTabularNumbers>
+            {formatVersion(applicationInfo.version)}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('processPath')}>
+          <Text type="code" wordBreak="break-all">
+            {applicationInfo.processPath}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('baseDirectory')}>
+          <Text type="code" wordBreak="break-all">
+            {applicationInfo.baseDirectory}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('uptime')}>
+          <Text type="body" hasTabularNumbers>
+            {formatUptime(applicationInfo.uptimeSeconds, locale)}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('startedAt')}>
+          <Text type="body" hasTabularNumbers>
+            {formatDateTime(applicationInfo.startedAtUtc, locale)}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('processId')}>
+          <Text type="body" hasTabularNumbers>
+            {applicationInfo.processId}
+          </Text>
+        </MetadataListItem>
+        <MetadataListItem label={t('resourceUsage')}>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <Badge
+              variant="neutral"
+              icon={<Icon icon={Cpu} size="sm" />}
+              label={t('appCpuUsage') + ' ' + formatPercent(applicationInfo.processCpuUsagePercent, locale)}
+            />
+            <Badge
+              variant="neutral"
+              icon={<Icon icon={MemoryStick} size="sm" />}
+              label={t('appMemoryUsage') + ' ' + formatBytes(applicationInfo.processWorkingSetBytes, locale)}
+            />
+          </HStack>
+        </MetadataListItem>
+        <MetadataListItem label={t('localAddresses')}>
+          {applicationInfo.localAddresses.length === 0 ? (
+            <Text type="supporting" color="secondary">
+              {t('noAddresses')}
             </Text>
-          </MetadataListItem>
-          <MetadataListItem label={t('processPath')}>
-            <Text type="code" wordBreak="break-all">
-              {applicationInfo.processPath}
-            </Text>
-          </MetadataListItem>
-          <MetadataListItem label={t('baseDirectory')}>
-            <Text type="code" wordBreak="break-all">
-              {applicationInfo.baseDirectory}
-            </Text>
-          </MetadataListItem>
-          <MetadataListItem label={t('uptime')}>
-            <Text type="body" hasTabularNumbers>
-              {formatUptime(applicationInfo.uptimeSeconds, locale)}
-            </Text>
-          </MetadataListItem>
-          <MetadataListItem label={t('startedAt')}>
-            <Text type="body" hasTabularNumbers>
-              {formatDateTime(applicationInfo.startedAtUtc, locale)}
-            </Text>
-          </MetadataListItem>
-          <MetadataListItem label={t('processId')}>
-            <Text type="body" hasTabularNumbers>
-              {applicationInfo.processId}
-            </Text>
-          </MetadataListItem>
-          <MetadataListItem label={t('resourceUsage')}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Badge
-                variant="neutral"
-                icon={<Icon icon={Cpu} size="sm" />}
-                label={t('appCpuUsage') + ' ' + formatPercent(applicationInfo.processCpuUsagePercent, locale)}
-              />
-              <Badge
-                variant="neutral"
-                icon={<Icon icon={MemoryStick} size="sm" />}
-                label={t('appMemoryUsage') + ' ' + formatBytes(applicationInfo.processWorkingSetBytes, locale)}
-              />
-            </HStack>
-          </MetadataListItem>
-          <MetadataListItem label={t('localAddresses')}>
-            {applicationInfo.localAddresses.length === 0 ? (
-              <Text type="supporting" color="secondary">
-                {t('noAddresses')}
-              </Text>
-            ) : (
-              <VStack gap={1}>
-                {applicationInfo.localAddresses.map((item) => (
-                  <HStack key={item.address} gap={2} vAlign="center" wrap="wrap">
-                    <Text type="code">{item.address}</Text>
-                    <Text type="supporting" color="secondary">
-                      {item.family} · {item.interfaceName}
-                    </Text>
-                  </HStack>
-                ))}
-              </VStack>
-            )}
-          </MetadataListItem>
-          <MetadataListItem label={t('listeningAddresses')}>
-            {applicationInfo.listeningAddresses.length === 0 ? (
-              <Text type="supporting" color="secondary">
-                {t('noAddresses')}
-              </Text>
-            ) : (
-              <VStack gap={1}>
-                {applicationInfo.listeningAddresses.map((address) => (
-                  <Text key={address} type="code" wordBreak="break-all">
-                    {address}
+          ) : (
+            <VStack gap={1}>
+              {applicationInfo.localAddresses.map((item) => (
+                <HStack key={item.address} gap={2} vAlign="center" wrap="wrap">
+                  <Text type="code">{item.address}</Text>
+                  <Text type="supporting" color="secondary">
+                    {item.family} · {item.interfaceName}
                   </Text>
-                ))}
-              </VStack>
-            )}
-          </MetadataListItem>
-          <MetadataListItem label={t('appTimeZone')}>
-            <Text type="supporting">
-              <HostTimeZoneValue zone={applicationInfo.timeZone} />
+                </HStack>
+              ))}
+            </VStack>
+          )}
+        </MetadataListItem>
+        <MetadataListItem label={t('listeningAddresses')}>
+          {applicationInfo.listeningAddresses.length === 0 ? (
+            <Text type="supporting" color="secondary">
+              {t('noAddresses')}
             </Text>
-          </MetadataListItem>
-        </MetadataList>
-      </VStack>
+          ) : (
+            <VStack gap={1}>
+              {applicationInfo.listeningAddresses.map((address) => (
+                <ExternalText key={address} value={address} newTabLabel={common('openInNewTab')} />
+              ))}
+            </VStack>
+          )}
+        </MetadataListItem>
+        <MetadataListItem label={t('appTimeZone')}>
+          <Text type="supporting">
+            <HostTimeZoneValue zone={applicationInfo.timeZone} />
+          </Text>
+        </MetadataListItem>
+      </MetadataList>
     </PageSection>
   );
 }

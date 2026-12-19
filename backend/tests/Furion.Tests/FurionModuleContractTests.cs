@@ -321,7 +321,8 @@ public sealed class FurionModuleContractTests
     {
         var step = new FurionModuleStep(1, "Ns.OrderModule", "Host", null, FurionModuleSource.Host, ["Ns.Z"], []);
         var pluginStep = new FurionModuleStep(2, step.ModuleTypeName, step.AssemblyName, "acme", FurionModuleSource.Plugin, step.AfterTypeNames, step.BeforeTypeNames);
-        var registration = new FurionServiceRegistration("Ns.IService", "Ns.Service", ServiceLifetime.Singleton, FurionModuleSource.Plugin, 3);
+        var registration = new FurionServiceRegistration("Ns.IService", "Ns.Service", ServiceLifetime.Singleton, FurionModuleSource.Plugin, 3, "Ns.Contracts");
+        var withoutAssembly = new FurionServiceRegistration("Ns.IOther", null, ServiceLifetime.Transient, FurionModuleSource.Platform, 1);
 
         await Assert.That(pluginStep.Index).IsEqualTo(2);
         await Assert.That(pluginStep.PluginId).IsEqualTo("acme");
@@ -329,6 +330,8 @@ public sealed class FurionModuleContractTests
         await Assert.That(pluginStep).IsNotEqualTo(step);
         await Assert.That(registration.ServiceTypeName).IsEqualTo("Ns.IService");
         await Assert.That(registration.ImplementationTypeName).IsEqualTo("Ns.Service");
+        await Assert.That(registration.ServiceAssemblyName).IsEqualTo("Ns.Contracts");
+        await Assert.That(withoutAssembly.ServiceAssemblyName).IsEqualTo("");
         await Assert.That(registration.Lifetime).IsEqualTo(ServiceLifetime.Singleton);
         await Assert.That(registration.Source).IsEqualTo(FurionModuleSource.Plugin);
         await Assert.That(registration.Count).IsEqualTo(3);

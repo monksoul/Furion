@@ -42,6 +42,13 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
 
   const items: DropdownMenuOption[] = [
     {
+      id: 'user',
+      label: displayName,
+      icon: <Icon icon={UserRound} size="sm" />,
+      isDisabled: true,
+    },
+    { type: 'divider' },
+    {
       id: 'shortcuts',
       label: shortcuts('title'),
       icon: <Icon icon={CircleHelp} size="sm" />,
@@ -85,7 +92,7 @@ export function UserMenu({ locale, displayName, isCompact, onOpenShortcuts }: Us
     <DropdownMenu
       button={{
         label: displayName,
-        isIconOnly: isCompact,
+        isIconOnly: true,
         variant: 'ghost',
         size: 'md',
         tooltip: t('userMenu'),

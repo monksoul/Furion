@@ -76,11 +76,11 @@ dotnet run --project Acme.Greeter.DevHost -- --urls http://127.0.0.1:5189
 
 ## 文档
 
-- [文档](https://next.furion.net/docs)
-- [快速开始](https://next.furion.net/docs/getting-started/quickstart)
-- [架构](https://next.furion.net/docs/core/architecture)
-- [CLI 命令参考](https://next.furion.net/docs/reference/cli)
-- [版本动态](https://next.furion.net/changelog)
+- [文档](https://furion.net/docs)
+- [快速开始](https://furion.net/docs/getting-started/quickstart)
+- [架构](https://furion.net/docs/core/architecture)
+- [CLI 命令参考](https://furion.net/docs/reference/cli)
+- [版本动态](https://furion.net/changelog)
 
 ## 贡献
 

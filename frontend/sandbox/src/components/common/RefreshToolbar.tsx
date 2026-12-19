@@ -7,8 +7,8 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Icon } from '@astryxdesign/core/Icon';
 
-/** 观测视图筛选条属性 */
-export interface ObserveToolbarProps {
+/** 刷新工具条属性 */
+export interface RefreshToolbarProps {
   /** 工具栏可访问名 */
   label: string;
   /** 起始区内容 */
@@ -21,8 +21,8 @@ export interface ObserveToolbarProps {
   onRefresh: () => void;
 }
 
-/** 观测视图筛选条 */
-export function ObserveToolbar({ label, startContent, refreshLabel, isRefreshing, onRefresh }: ObserveToolbarProps) {
+/** 刷新工具条 */
+export function RefreshToolbar({ label, startContent, refreshLabel, isRefreshing, onRefresh }: RefreshToolbarProps) {
   return (
     <Toolbar
       label={label}

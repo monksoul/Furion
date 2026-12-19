@@ -27,7 +27,7 @@ export interface PluginIconProps {
 export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
   const [failed, setFailed] = useState(false);
   const showImage = iconUrl !== null && !failed;
-  const fallbackSize = size === 40 ? 'lg' : 'sm';
+  const fallbackSize = size >= 40 ? 'lg' : size >= 24 ? 'md' : 'sm';
   return (
     <HStack width={size} height={size} vAlign="center" justify="center">
       {showImage ? (

@@ -25,7 +25,7 @@ import { setQueryValue, useQueryParams } from '@/lib/query';
 import { useDesktop } from '@/lib/media';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { useSession } from '@/stores/session';
-import { ObserveToolbar } from '@/components/observe/ObserveToolbar';
+import { RefreshToolbar } from '@/components/common/RefreshToolbar';
 
 /** 看门狗明细单类条数选项 */
 const WATCHDOG_LIMITS = [20, 50, 100, 200] as const;
@@ -96,7 +96,7 @@ export function WatchdogView({ locale }: { locale: string }) {
         <Text type="supporting" color="secondary">
           {t('watchdogScopeHint')}
         </Text>
-        <ObserveToolbar
+        <RefreshToolbar
           label={t('watchdogView')}
           refreshLabel={common('refresh')}
           isRefreshing={watchdog.isValidating}

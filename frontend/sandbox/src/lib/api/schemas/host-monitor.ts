@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { NullableText } from './shared';
 
 /** 宿主时区 */
 export const HostTimeZoneSchema = z
@@ -121,3 +122,39 @@ export const HostMonitorSchema = z
   })
   .loose();
 export type HostMonitor = z.infer<typeof HostMonitorSchema>;
+
+/** 模块装配步骤行 */
+export const ModuleStepSchema = z
+  .object({
+    index: z.number(),
+    moduleTypeName: z.string(),
+    assemblyName: z.string(),
+    pluginId: NullableText,
+    source: z.string(),
+    afterTypeNames: z.array(z.string()),
+    beforeTypeNames: z.array(z.string()),
+  })
+  .loose();
+export type ModuleStep = z.infer<typeof ModuleStepSchema>;
+
+/** 服务注册记录行 */
+export const ServiceRegistrationSchema = z
+  .object({
+    serviceTypeName: z.string(),
+    serviceAssemblyName: z.string(),
+    implementationTypeName: NullableText,
+    lifetime: z.string(),
+    source: z.string(),
+    count: z.number(),
+  })
+  .loose();
+export type ServiceRegistration = z.infer<typeof ServiceRegistrationSchema>;
+
+/** 模块装配快照响应 */
+export const CompositionSchema = z
+  .object({
+    modules: z.array(ModuleStepSchema),
+    services: z.array(ServiceRegistrationSchema),
+  })
+  .loose();
+export type Composition = z.infer<typeof CompositionSchema>;

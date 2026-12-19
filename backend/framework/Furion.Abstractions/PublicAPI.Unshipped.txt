@@ -42,9 +42,9 @@ Furion.Modules.FurionModuleStep.Deconstruct(out int Index, out string! ModuleTyp
 Furion.Modules.FurionModuleStep.Equals(Furion.Modules.FurionModuleStep? other) -> bool
 Furion.Modules.FurionModuleStep.FurionModuleStep(int Index, string! ModuleTypeName, string! AssemblyName, string? PluginId, Furion.Modules.FurionModuleSource Source, System.Collections.Generic.IReadOnlyList<string!>! AfterTypeNames, System.Collections.Generic.IReadOnlyList<string!>! BeforeTypeNames) -> void
 Furion.Modules.FurionServiceRegistration.<Clone>$() -> Furion.Modules.FurionServiceRegistration!
-Furion.Modules.FurionServiceRegistration.Deconstruct(out string! ServiceTypeName, out string? ImplementationTypeName, out Microsoft.Extensions.DependencyInjection.ServiceLifetime Lifetime, out Furion.Modules.FurionModuleSource Source, out int Count) -> void
+Furion.Modules.FurionServiceRegistration.Deconstruct(out string! ServiceTypeName, out string? ImplementationTypeName, out Microsoft.Extensions.DependencyInjection.ServiceLifetime Lifetime, out Furion.Modules.FurionModuleSource Source, out int Count, out string! ServiceAssemblyName) -> void
 Furion.Modules.FurionServiceRegistration.Equals(Furion.Modules.FurionServiceRegistration? other) -> bool
-Furion.Modules.FurionServiceRegistration.FurionServiceRegistration(string! ServiceTypeName, string? ImplementationTypeName, Microsoft.Extensions.DependencyInjection.ServiceLifetime Lifetime, Furion.Modules.FurionModuleSource Source, int Count) -> void
+Furion.Modules.FurionServiceRegistration.FurionServiceRegistration(string! ServiceTypeName, string? ImplementationTypeName, Microsoft.Extensions.DependencyInjection.ServiceLifetime Lifetime, Furion.Modules.FurionModuleSource Source, int Count, string! ServiceAssemblyName = "") -> void
 Furion.Plugins.Registry.FurionActivePluginSnapshot.<Clone>$() -> Furion.Plugins.Registry.FurionActivePluginSnapshot!
 Furion.Plugins.Registry.FurionActivePluginSnapshot.Deconstruct(out string! PluginId, out string! Version, out string! AssemblyName) -> void
 Furion.Plugins.Registry.FurionActivePluginSnapshot.Equals(Furion.Plugins.Registry.FurionActivePluginSnapshot? other) -> bool
@@ -722,6 +722,8 @@ Furion.Modules.FurionServiceRegistration.ImplementationTypeName.get -> string?
 Furion.Modules.FurionServiceRegistration.ImplementationTypeName.init -> void
 Furion.Modules.FurionServiceRegistration.Lifetime.get -> Microsoft.Extensions.DependencyInjection.ServiceLifetime
 Furion.Modules.FurionServiceRegistration.Lifetime.init -> void
+Furion.Modules.FurionServiceRegistration.ServiceAssemblyName.get -> string!
+Furion.Modules.FurionServiceRegistration.ServiceAssemblyName.init -> void
 Furion.Modules.FurionServiceRegistration.ServiceTypeName.get -> string!
 Furion.Modules.FurionServiceRegistration.ServiceTypeName.init -> void
 Furion.Modules.FurionServiceRegistration.Source.get -> Furion.Modules.FurionModuleSource

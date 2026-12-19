@@ -5,6 +5,7 @@ import zhCN from '../../messages/zh-CN.json';
 import { AppsView } from '@/components/apps/AppsView';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
+import { usePreferences } from '@/stores/preferences';
 
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -47,10 +48,12 @@ describe('应用工作区', () => {
   beforeEach(() => {
     applyTestTokens();
     signIn();
+    usePreferences.setState({ appsView: 'grid' });
   });
 
   afterEach(() => {
     window.localStorage.clear();
+    usePreferences.setState({ appsView: 'grid' });
     vi.unstubAllGlobals();
     resetConsoleSession();
   });
@@ -93,6 +96,51 @@ describe('应用工作区', () => {
     await userEvent.clear(screen.getByRole('searchbox'));
     expect(screen.getByText('Demo')).toBeInTheDocument();
     expect(screen.getByText('Acme Plugin')).toBeInTheDocument();
+  });
+
+  it('总览默认使用卡片视图，安装按钮为强调主题且详情按钮带图标', async () => {
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    const install = screen.getByRole('button', { name: zhCN.apps.installTitle });
+    expect(install).toHaveAttribute('data-variant', 'primary');
+    const detail = screen.getByRole('button', { name: zhCN.plugins.actions.viewDetail });
+    expect(detail.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: zhCN.apps.viewModeGrid })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: zhCN.apps.viewModeCompact })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('切换为简洁列表后整卡可打开应用，且视图状态写入浏览器偏好', async () => {
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    await screen.findByText('Demo');
+    await userEvent.click(screen.getByRole('button', { name: zhCN.apps.viewModeCompact }));
+
+    expect(screen.getByRole('button', { name: zhCN.apps.viewModeCompact })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: zhCN.plugins.actions.viewDetail })).toBeNull();
+    expect(screen.queryByRole('button', { name: zhCN.apps.openApp })).toBeNull();
+    const icon = screen
+      .getByRole('heading', { name: 'Demo' })
+      .parentElement?.firstElementChild?.querySelector('[data-size]');
+    expect(icon).toHaveAttribute('data-size', 'lg');
+
+    const stored = window.localStorage.getItem('furion.sandbox.preferences');
+    expect(stored).not.toBeNull();
+    expect(JSON.parse(stored ?? '{}').state.appsView).toBe('compact');
+
+    await userEvent.click(screen.getByRole('button', { name: '打开 Demo' }));
+    expect(new URLSearchParams(window.location.search).get('app')).toBe('demo');
+  });
+
+  it('重新进入总览时沿用浏览器记忆的简洁视图', async () => {
+    usePreferences.getState().setAppsView('compact');
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    expect(await screen.findByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.plugins.actions.viewDetail })).toBeNull();
   });
 
   it('没有运行中应用时给出独立空态并引导打开插件工作区', async () => {

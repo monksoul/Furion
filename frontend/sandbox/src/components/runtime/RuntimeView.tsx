@@ -22,9 +22,10 @@ import { QueryViewNotice } from '@/components/common/QueryViewNotice';
 import { HostView } from '@/components/runtime/HostView';
 import { HostMonitorView } from '@/components/runtime/HostMonitorView';
 import { ConfigView } from '@/components/runtime/ConfigView';
+import { CompositionView } from '@/components/runtime/composition/CompositionView';
 
 /** 运行时视图 */
-const VIEWS = ['host', 'monitor', 'config'] as const;
+const VIEWS = ['host', 'monitor', 'config', 'composition'] as const;
 
 /** 无权访问运行时工作区时的提示 */
 function PermissionNotice({ locale }: { locale: string }) {
@@ -85,11 +86,13 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
   const parsed = readQueryView(params.get('view'), VIEWS, defaultView);
   const configBlocked = parsed.view === 'config' && !canConfig;
   const monitorBlocked = parsed.view === 'monitor' && !canMonitor;
-  const view = configBlocked || monitorBlocked ? defaultView : parsed.view;
+  const compositionBlocked = parsed.view === 'composition' && !canMonitor;
+  const view = configBlocked || monitorBlocked || compositionBlocked ? defaultView : parsed.view;
   const tabs = [
     { value: 'host', label: t('hostView') },
     ...(canMonitor ? [{ value: 'monitor', label: t('monitorView') }] : []),
     ...(canConfig ? [{ value: 'config', label: t('configView') }] : []),
+    ...(canMonitor ? [{ value: 'composition', label: t('compositionView') }] : []),
   ];
   const notices = [
     parsed.unknown ? (
@@ -113,11 +116,18 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
         descriptionKey="runtime.monitorViewForbiddenDescription"
       />
     ) : null,
+    compositionBlocked ? (
+      <QueryViewNotice
+        key="composition"
+        titleKey="runtime.compositionViewForbidden"
+        descriptionKey="runtime.compositionViewForbiddenDescription"
+      />
+    ) : null,
   ].filter((notice) => notice !== null);
   return (
     <PageLayout
       title={t('title')}
-      description={t('subtitle')}
+      description={view === 'composition' ? t('compositionDescription') : t('subtitle')}
 
       headerExtra={
         <VStack gap={2} width="100%">
@@ -134,6 +144,8 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
         <ConfigView />
       ) : view === 'monitor' ? (
         <HostMonitorView locale={locale} />
+      ) : view === 'composition' ? (
+        <CompositionView />
       ) : (
         <HostView locale={locale} />
       )}

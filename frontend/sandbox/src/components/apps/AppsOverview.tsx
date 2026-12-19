@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AppWindow, ArrowRight, Plus, Search } from 'lucide-react';
+import { AppWindow, ArrowRight, Eye, LayoutGrid, List, Plus, Search } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -13,6 +14,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton';
 import { VStack } from '@astryxdesign/core/VStack';
 import { usePluginDetail } from '@/lib/api/hooks';
 import type { PluginApp } from '@/lib/apps';
@@ -20,6 +22,7 @@ import { PageLayout } from '@/components/common/PageLayout';
 import { PageSection } from '@/components/common/PageSection';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { PluginIcon } from '@/components/plugins/PluginRowItem';
+import { usePreferences } from '@/stores/preferences';
 
 /** 应用总览属性 */
 export interface AppsOverviewProps {
@@ -86,7 +89,13 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
             {app.pluginId}
           </Text>
           <HStack gap={2} vAlign="center" justify="between" wrap="wrap" width="100%">
-            <Button label={pluginsT('actions.viewDetail')} variant="ghost" size="sm" onClick={onViewDetails} />
+            <Button
+              label={pluginsT('actions.viewDetail')}
+              variant="ghost"
+              size="sm"
+              icon={<Icon icon={Eye} size="sm" />}
+              onClick={onViewDetails}
+            />
             <Button
               label={t('openApp')}
               aria-label={t('openAppFor', { name: app.name })}
@@ -99,6 +108,29 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
         </VStack>
       </VStack>
     </Card>
+  );
+}
+
+/** 简洁应用卡片属性 */
+interface AppCompactCardProps {
+  /** 当前应用 */
+  app: PluginApp;
+  /** 打开应用 */
+  onOpen: () => void;
+}
+
+/** 简洁应用卡片 */
+function AppCompactCard({ app, onOpen }: AppCompactCardProps) {
+  const t = useTranslations('apps');
+  return (
+    <ClickableCard label={t('openAppFor', { name: app.name })} onClick={onOpen} padding={3}>
+      <HStack gap={3} vAlign="center">
+        <PluginIcon iconUrl={app.iconUrl} size={40} />
+        <Heading level={3} maxLines={1}>
+          {app.name}
+        </Heading>
+      </HStack>
+    </ClickableCard>
   );
 }
 
@@ -115,6 +147,8 @@ function filterApps(apps: readonly PluginApp[], query: string): PluginApp[] {
 export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onInstall }: AppsOverviewProps) {
   const t = useTranslations('apps');
   const [query, setQuery] = useState('');
+  const appsView = usePreferences((state) => state.appsView);
+  const setAppsView = usePreferences((state) => state.setAppsView);
   const visibleApps = useMemo(() => filterApps(apps, query), [apps, query]);
 
   return (
@@ -126,7 +160,7 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
         canInstall && apps.length > 0 ? (
           <Button
             label={t('installTitle')}
-            variant="secondary"
+            variant="primary"
             icon={<Icon icon={Plus} size="sm" />}
             onClick={onInstall}
           />
@@ -151,6 +185,28 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
                 startIcon={<Icon icon={Search} size="sm" color="secondary" />}
                 width={240}
               />
+              <ToggleButtonGroup
+                label={t('viewModeLabel')}
+                value={appsView}
+                onChange={(value) => {
+                  if (value === 'grid' || value === 'compact') setAppsView(value);
+                }}
+              >
+                <ToggleButton
+                  value="grid"
+                  label={t('viewModeGrid')}
+                  tooltip={t('viewModeGrid')}
+                  icon={<Icon icon={LayoutGrid} size="sm" />}
+                  isIconOnly
+                />
+                <ToggleButton
+                  value="compact"
+                  label={t('viewModeCompact')}
+                  tooltip={t('viewModeCompact')}
+                  icon={<Icon icon={List} size="sm" />}
+                  isIconOnly
+                />
+              </ToggleButtonGroup>
             </HStack>
           ) : undefined
         }
@@ -173,6 +229,12 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
             actions={<Button label={t('clearSearch')} variant="secondary" onClick={() => setQuery('')} />}
             isCompact
           />
+        ) : appsView === 'compact' ? (
+          <Grid columns={{ minWidth: 200, max: 6, repeat: 'fill' }} gap={2} align="stretch">
+            {visibleApps.map((app) => (
+              <AppCompactCard key={app.pluginId} app={app} onOpen={() => onOpenApp(app.pluginId)} />
+            ))}
+          </Grid>
         ) : (
           <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={3} align="stretch">
             {visibleApps.map((app) => (

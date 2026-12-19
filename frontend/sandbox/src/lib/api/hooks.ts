@@ -18,7 +18,7 @@ export {
 export { useAuthProviders, useBootstrap } from './queries/bootstrap';
 export { initializeSetup, useFirstSetupStatus, useSetupStatus } from './queries/setup';
 export { useHostHealth, usePluginHealth, usePluginHealthList } from './queries/health';
-export { useHostMonitor } from './queries/host-monitor';
+export { useComposition, useHostMonitor } from './queries/host-monitor';
 export { useDiscovery, useEvents, useLogs, useMetrics, useWatchdog } from './queries/observability';
 export {
   isCleanupDeadLettersUnavailable,

@@ -17,7 +17,7 @@ test('Runtime resources shows hardware, system, application, and trend in order'
   expect(systemBox).not.toBeNull();
   expect(applicationBox).not.toBeNull();
   expect(applicationBox!.x).toBeGreaterThan(systemBox!.x);
-  expect(Math.abs(applicationBox!.y - systemBox!.y)).toBeLessThan(80);
+  expect(Math.abs(applicationBox!.y - systemBox!.y)).toBeLessThan(2);
   const osLabelBox = await page.getByText('操作系统', { exact: true }).boundingBox();
   const architectureLabelBox = await page.getByText('架构', { exact: true }).boundingBox();
   expect(osLabelBox).not.toBeNull();

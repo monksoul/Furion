@@ -83,6 +83,18 @@ describe('运行工作区资源视图', () => {
     expect(requested.every((url) => url.endsWith('/host/monitor'))).toBe(true);
   });
 
+  it('监听地址渲染为可在新窗口打开的外链', async () => {
+    signIn();
+    queryState.params = new URLSearchParams('view=monitor');
+    stubApi(monitorRoutes());
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    const link = await screen.findByRole('link', { name: /http:\/\/0\.0\.0\.0:5120/ });
+    expect(link).toHaveAttribute('href', 'http://0.0.0.0:5120/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
   it('只有 host.view 权限时默认进入资源视图，且不请求其他宿主端点', async () => {
     signIn({
       settingsView: false,

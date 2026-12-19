@@ -165,7 +165,7 @@ test('插件列表有依赖者时禁用重载并允许级联卸载', async ({ pa
   await dialog.getByRole('button', { name: '取消' }).click();
 });
 
-test('应用入口打开应用首页而不是默认插件', async ({ page }) => {
+test('全部应用打开应用首页而不是默认插件', async ({ page }) => {
   await mockConsole(page);
   let pluginRequests = 0;
   page.on('request', (request) => {
@@ -176,7 +176,7 @@ test('应用入口打开应用首页而不是默认插件', async ({ page }) => 
   await page.getByRole('link', { name: '应用', exact: true }).click();
   await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
   await expect(page.getByRole('heading', { name: '总览', level: 1 })).toBeVisible();
-  await expect(page.getByText('应用入口', { exact: true })).toBeVisible();
+  await expect(page.getByText('全部应用', { exact: true })).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect(page.getByText('Demo', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('示例插件', { exact: true })).toBeVisible();
@@ -221,7 +221,7 @@ test('根入口默认进入应用页', async ({ page }) => {
   await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
   await waitForConsoleReady(page);
   await expect(page.getByRole('heading', { name: '总览', level: 1 })).toBeVisible();
-  await expect(page.getByText('应用入口', { exact: true })).toBeVisible();
+  await expect(page.getByText('全部应用', { exact: true })).toBeVisible();
 });
 
 test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 打开并可切换', async ({ page }) => {
@@ -300,7 +300,7 @@ test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 
 
   await page.getByRole('link', { name: '应用', exact: true }).click();
   await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
-  await expect(page.getByText('应用入口', { exact: true })).toBeVisible();
+  await expect(page.getByText('全部应用', { exact: true })).toBeVisible();
   await expect(page.locator('iframe')).toHaveCount(0);
 
   await page.getByRole('link', { name: '管理' }).click();

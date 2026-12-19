@@ -413,7 +413,7 @@ describe('外壳顶栏与一级导航', () => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('顶栏显示产品名与免费标签，并提供命令、刷新、语言与账户控制', async () => {
+  it('顶栏显示产品名与版本标签，并提供命令、刷新、语言与账户控制', async () => {
     renderWithIntl(
       <LocationProvider>
         <CommandBar locale="zh-CN" />
@@ -421,7 +421,7 @@ describe('外壳顶栏与一级导航', () => {
     );
 
     expect(await screen.findByText(zhCN.app.name)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.app.free)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.app.edition)).toBeInTheDocument();
     expect(screen.queryByText(zhCN.rail.plugins)).toBeNull();
     expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.search })).toBeInTheDocument();
@@ -429,6 +429,22 @@ describe('外壳顶栏与一级导航', () => {
     expect(screen.queryByRole('button', { name: zhCN.commandBar.theme })).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.language })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: zhCN.plugins.attention.title + ' 1' })).toBeInTheDocument();
+  });
+
+  it('账户入口只显示头像，用户名作为下拉首项且不可点击', async () => {
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    const trigger = await screen.findByRole('button', { name: 'Furion Admin' });
+    expect(trigger).toHaveAttribute('aria-label', 'Furion Admin');
+
+    await userEvent.click(trigger);
+    const items = within(await screen.findByRole('menu')).getAllByRole('menuitem');
+    expect(items[0]).toHaveAccessibleName('Furion Admin');
+    expect(items[0]).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('顶栏提供应用与管理两个一级入口', async () => {
@@ -462,7 +478,7 @@ describe('外壳顶栏与一级导航', () => {
     );
 
     expect(await screen.findByText(zhCN.app.brandShort)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.app.free)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.app.edition)).toBeInTheDocument();
     expect(screen.queryByText('Demo')).toBeNull();
     expect(screen.getByRole('button', { name: zhCN.commandBar.search })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.commandBar.theme })).toBeNull();

@@ -19,7 +19,7 @@ import { useMetrics } from '@/lib/api/hooks';
 import { formatNumber } from '@/lib/format';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
-import { ObserveToolbar } from '@/components/observe/ObserveToolbar';
+import { RefreshToolbar } from '@/components/common/RefreshToolbar';
 
 /** 图表只在客户端加载 */
 const MetricsCharts = dynamic(() => import('@/components/observe/MetricsCharts'), {
@@ -71,7 +71,7 @@ export function MetricsView({ locale }: MetricsViewProps) {
   return (
     <Section variant="transparent" padding={4}>
       <VStack gap={3} width="100%">
-        <ObserveToolbar
+        <RefreshToolbar
           label={t('metricsView')}
           startContent={
             <Text type="supporting" color="secondary">

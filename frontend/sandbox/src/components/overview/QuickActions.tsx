@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { ComponentType, SVGProps } from 'react';
-import { ArrowRight, Download, LayoutGrid, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Cpu, Download, LayoutGrid, RotateCcw, ShieldCheck } from 'lucide-react';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
 import { List, ListItem } from '@astryxdesign/core/List';
@@ -53,7 +53,8 @@ export function QuickActions({ locale }: QuickActionsProps) {
   const canInstall = account?.capabilities.pluginsInstall === true;
   const canPlugins = account?.capabilities.pluginsView === true;
   const canRestart = account?.capabilities.hostRestart === true;
-  const hasActions = canInstall || canPlugins || canRestart;
+  const canMonitor = account?.capabilities.hostView === true;
+  const hasActions = canInstall || canPlugins || canRestart || canMonitor;
 
   return (
     <PageSection title={t('quickActionsTitle')} description={t('quickActionsDescription')}>
@@ -73,6 +74,14 @@ export function QuickActions({ locale }: QuickActionsProps) {
               title={common('openPlugins')}
               description={t('openPluginsDescription')}
               onAction={() => goToQueryUrl(consoleHref(base, locale, 'plugins'))}
+            />
+          ) : null}
+          {canMonitor ? (
+            <ActionRow
+              icon={Cpu}
+              title={t('systemResources')}
+              description={t('systemResourcesDescription')}
+              onAction={() => goToQueryUrl(consoleHref(base, locale, 'runtime?view=monitor'))}
             />
           ) : null}
           {canRestart ? (
