@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Activity, AppWindow, Blocks, Info, LayoutDashboard, LayoutGrid, ServerCog, UserRound } from 'lucide-react';
+import { Badge } from '@astryxdesign/core/Badge';
 import { SideNav, SideNavCollapseButton, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Icon } from '@astryxdesign/core/Icon';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -14,6 +15,7 @@ import { goToQueryUrl, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { useAttention } from '@/hooks/use-attention';
 import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { useHealthLabel } from '@/hooks/use-health-label';
 import { healthDotTone } from '@/lib/status-tone';
@@ -41,6 +43,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   ) => account?.capabilities[capability] === true;
   const canHealth = can('healthView');
   const health = useHostHealth(canHealth);
+  const attention = useAttention({ plugins: can('pluginsView'), health: canHealth });
   const { apps, isLoading: appsLoading, isError: appsError } = usePluginApps(can('pluginsView'));
   const selectedApp = selected === 'apps' ? params.get('app') : null;
   const appsMode = selected === 'apps' && can('pluginsView');
@@ -119,6 +122,11 @@ export function GlobalRail({ locale }: GlobalRailProps) {
               icon={<Icon icon={LayoutDashboard} size="sm" />}
               isSelected={selected === 'overview'}
               href={navHref('overview')}
+              endContent={
+                attention.count > 0 ? (
+                  <Badge variant="warning" label={attention.count > 99 ? '99+' : String(attention.count)} />
+                ) : undefined
+              }
             />
             {can('pluginsView') ? (
               <SideNavItem

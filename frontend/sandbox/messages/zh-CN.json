@@ -366,7 +366,12 @@
     "unavailableTitle": "应用不可用",
     "unavailableDescription": "该应用不存在、未启用，或没有可用的公开地址。",
     "clearSelection": "返回应用列表",
-    "openAppFor": "打开 {name}"
+    "openAppFor": "打开 {name}",
+    "searchLabel": "搜索应用",
+    "searchPlaceholder": "搜索应用名称或插件标识",
+    "clearSearch": "清除搜索",
+    "noSearchResultsTitle": "没有匹配的应用",
+    "noSearchResultsDescription": "试试其他名称或插件标识。"
   },
   "auth": {
     "title": "登录控制台",

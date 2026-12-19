@@ -366,7 +366,12 @@
     "unavailableTitle": "App unavailable",
     "unavailableDescription": "The app does not exist, is not enabled, or has no public address.",
     "clearSelection": "Back to apps",
-    "openAppFor": "Open {name}"
+    "openAppFor": "Open {name}",
+    "searchLabel": "Search apps",
+    "searchPlaceholder": "Search by app name or plugin ID",
+    "clearSearch": "Clear search",
+    "noSearchResultsTitle": "No matching apps",
+    "noSearchResultsDescription": "Try another name or plugin ID."
   },
   "auth": {
     "title": "Sign in to the console",

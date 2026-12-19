@@ -104,16 +104,18 @@ export function CommandBar({ locale }: CommandBarProps) {
       endContent={
         <HStack gap={2} vAlign="center">
           {wide ? (
-            <HStack gap={1} vAlign="center">
-              <Button
-                label={t('search')}
-                variant="secondary"
-                size="sm"
-                icon={<Icon icon={Search} size="sm" />}
-                onClick={() => setPaletteOpen(true)}
-              />
-              <Kbd keys="mod+k" />
-            </HStack>
+            <Button
+              label={t('search')}
+              variant="secondary"
+              size="sm"
+              icon={<Icon icon={Search} size="sm" />}
+              endContent={
+                <span aria-hidden="true">
+                  <Kbd keys="mod+k" />
+                </span>
+              }
+              onClick={() => setPaletteOpen(true)}
+            />
           ) : (
             <IconButton
               label={t('search')}

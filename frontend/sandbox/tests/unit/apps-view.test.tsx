@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { AppsView } from '@/components/apps/AppsView';
@@ -21,6 +22,13 @@ const DEMO = {
   system: false,
   iconUrl: null,
   publicPath: '/furion/demo',
+};
+
+const ACME = {
+  ...DEMO,
+  pluginId: 'acme',
+  name: 'Acme Plugin',
+  publicPath: '/furion/acme',
 };
 
 function stubPlugins(items: unknown[]): string[] {
@@ -69,6 +77,22 @@ describe('应用工作区', () => {
     expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.apps.installTitle })).toBeInTheDocument();
     expect(screen.queryByTitle('Demo')).toBeNull();
+  });
+
+  it('应用总览可按名称或插件标识筛选应用', async () => {
+    stubPlugins([DEMO, ACME]);
+    renderApps(null);
+
+    await screen.findByText('Demo');
+    expect(screen.getByText('Acme Plugin')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox'), 'acme');
+    expect(screen.queryByText('Demo')).toBeNull();
+    expect(screen.getByText('Acme Plugin')).toBeInTheDocument();
+
+    await userEvent.clear(screen.getByRole('searchbox'));
+    expect(screen.getByText('Demo')).toBeInTheDocument();
+    expect(screen.getByText('Acme Plugin')).toBeInTheDocument();
   });
 
   it('没有运行中应用时给出独立空态并引导打开插件工作区', async () => {

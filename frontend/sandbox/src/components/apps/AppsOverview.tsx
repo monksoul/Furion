@@ -1,7 +1,8 @@
 'use client';
 
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AppWindow, ArrowRight, Plus } from 'lucide-react';
+import { AppWindow, ArrowRight, Plus, Search } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -11,6 +12,7 @@ import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { usePluginDetail } from '@/lib/api/hooks';
 import type { PluginApp } from '@/lib/apps';
@@ -100,9 +102,20 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
   );
 }
 
+/** 按名称、插件标识或版本筛选应用 */
+function filterApps(apps: readonly PluginApp[], query: string): PluginApp[] {
+  const keyword = query.trim().toLocaleLowerCase();
+  if (keyword.length === 0) return [...apps];
+  return apps.filter((app) =>
+    [app.name, app.pluginId, app.version].some((value) => value.toLocaleLowerCase().includes(keyword)),
+  );
+}
+
 /** 应用总览 */
 export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onInstall }: AppsOverviewProps) {
   const t = useTranslations('apps');
+  const [query, setQuery] = useState('');
+  const visibleApps = useMemo(() => filterApps(apps, query), [apps, query]);
 
   return (
     <PageLayout
@@ -120,7 +133,28 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
         ) : undefined
       }
     >
-      <PageSection title={t('entriesTitle')} description={t('entriesDescription')} count={apps.length}>
+      <PageSection
+        title={t('entriesTitle')}
+        description={t('entriesDescription')}
+        count={visibleApps.length}
+        action={
+          apps.length > 0 ? (
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <TextInput
+                type="search"
+                label={t('searchLabel')}
+                isLabelHidden
+                placeholder={t('searchPlaceholder')}
+                value={query}
+                onChange={setQuery}
+                hasClear
+                startIcon={<Icon icon={Search} size="sm" color="secondary" />}
+                width={240}
+              />
+            </HStack>
+          ) : undefined
+        }
+      >
         {apps.length === 0 ? (
           <EmptyState
             title={t('noAppsTitle')}
@@ -131,9 +165,17 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
             }
             isCompact
           />
+        ) : visibleApps.length === 0 ? (
+          <EmptyState
+            title={t('noSearchResultsTitle')}
+            description={t('noSearchResultsDescription')}
+            icon={<Icon icon={Search} size="lg" color="secondary" />}
+            actions={<Button label={t('clearSearch')} variant="secondary" onClick={() => setQuery('')} />}
+            isCompact
+          />
         ) : (
           <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={3} align="stretch">
-            {apps.map((app) => (
+            {visibleApps.map((app) => (
               <AppEntryCard
                 key={app.pluginId}
                 app={app}
