@@ -147,6 +147,17 @@ public sealed class FurionPluginManifest
     public string? Homepage { get; init; }
 
     /// <summary>
+    /// 图标路径
+    /// </summary>
+    /// <remarks>
+    /// 相对插件安装目录的路径，如 assets/icon.svg。
+    /// 图标随插件包分发，不接受互联网地址。
+    /// 可为空。
+    /// </remarks>
+    [JsonPropertyName("icon")]
+    public string? Icon { get; init; }
+
+    /// <summary>
     /// 依赖声明
     /// </summary>
     /// <remarks>

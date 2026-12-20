@@ -459,7 +459,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     /// 验证清单声明的图标在暂存目录缺失时打包拒绝
     /// </summary>
     /// <remarks>
-    /// 图标相对前端资源根目录，缺失时管理界面无法显示图标。
+    /// 图标相对插件安装目录，缺失时管理界面无法显示图标。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -568,8 +568,9 @@ public sealed class FurionPackerEndToEndTests : IDisposable
         var stage = NewDirectory("with-icon");
         await WriteManifestWithIconAsync(stage, "pack-with-icon");
         File.Copy(RealEntryDllPath, Path.Combine(stage, EntryName), overwrite: true);
-        var iconDirectory = Path.Combine(stage, "wwwroot", "assets");
+        var iconDirectory = Path.Combine(stage, "assets");
         Directory.CreateDirectory(iconDirectory);
+        Directory.CreateDirectory(Path.Combine(stage, "wwwroot"));
         await File.WriteAllTextAsync(Path.Combine(stage, "wwwroot", "index.html"), "<!doctype html><title>demo</title>", cancellationToken);
         await File.WriteAllTextAsync(Path.Combine(iconDirectory, "icon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>", cancellationToken);
 
@@ -583,12 +584,12 @@ public sealed class FurionPackerEndToEndTests : IDisposable
         using (var readStream = File.OpenRead(output))
         {
             var manifest = FurionPluginPackageReader.ReadManifest(readStream);
-            await Assert.That(manifest.Frontend?.Icon).IsEqualTo("assets/icon.svg");
+            await Assert.That(manifest.Icon).IsEqualTo("assets/icon.svg");
             await Assert.That(manifest.Homepage).IsEqualTo("https://example.com/demo");
         }
 
         using var archive = ZipFile.OpenRead(output);
-        await Assert.That(archive.Entries.Select(static entry => entry.FullName)).Contains("wwwroot/assets/icon.svg");
+        await Assert.That(archive.Entries.Select(static entry => entry.FullName)).Contains("assets/icon.svg");
     }
 
     /// <summary>
@@ -606,7 +607,8 @@ public sealed class FurionPackerEndToEndTests : IDisposable
             Version = "1.0.0",
             Entry = EntryName,
             Homepage = "https://example.com/demo",
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" }
+            Icon = "assets/icon.svg",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
         };
         return File.WriteAllTextAsync(Path.Combine(stage, "furion-plugin.json"), JsonSerializer.Serialize(manifest, s_camelOptions), cancellationToken);
     }

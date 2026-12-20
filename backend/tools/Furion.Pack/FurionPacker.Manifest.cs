@@ -196,21 +196,19 @@ internal sealed partial class FurionPacker
     /// 校验图标文件随包携带
     /// </summary>
     /// <remarks>
-    /// 图标路径相对前端资源根目录，不在包内即拒绝。
+    /// 图标路径相对插件安装目录，不在包内即拒绝。
     /// </remarks>
     /// <param name="manifest">已校验清单</param>
     /// <param name="files">随包携带的条目名到源文件映射</param>
     /// <exception cref="FurionPackException">图标文件不在随包文件内时抛出</exception>
     private static void EnsureIconFilePresent(FurionPluginManifest manifest, IReadOnlyDictionary<string, string> files)
     {
-        if (string.IsNullOrWhiteSpace(manifest.Frontend?.Icon))
+        if (string.IsNullOrWhiteSpace(manifest.Icon))
         {
             return;
         }
 
-        var root = manifest.Frontend.Path.Replace('\\', '/').Trim('/');
-        var icon = manifest.Frontend.Icon.Replace('\\', '/').TrimStart('/');
-        var normalized = string.IsNullOrEmpty(root) ? icon : root + "/" + icon;
+        var normalized = manifest.Icon.Replace('\\', '/').TrimStart('/');
         var carried = files.Keys.Any(name =>
         {
             var candidate = name.Replace('\\', '/');
@@ -220,7 +218,7 @@ internal sealed partial class FurionPacker
         if (!carried)
         {
             throw new FurionPackException(
-                $"Plugin manifest declares frontend icon '{manifest.Frontend.Icon}' under root '{manifest.Frontend.Path}' but the source directory does not carry it.",
+                $"Plugin manifest declares icon '{manifest.Icon}' but the source directory does not carry it.",
                 FurionPackCodes.PackageInvalidManifest);
         }
     }

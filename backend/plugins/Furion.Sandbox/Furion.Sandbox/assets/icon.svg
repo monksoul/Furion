@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Sandbox">
+  <rect width="64" height="64" rx="14" fill="#0F766E"/>
+  <rect x="12" y="14" width="40" height="8" rx="3" fill="#FFFFFF"/>
+  <rect x="12" y="26" width="17" height="24" rx="3" fill="#FFFFFF"/>
+  <rect x="33" y="26" width="19" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="33" y="40" width="19" height="10" rx="3" fill="#FFFFFF"/>
+</svg>

@@ -442,7 +442,7 @@ internal static class FurionPluginPackageReader
     /// <param name="archive">zip 归档</param>
     /// <param name="manifest">插件清单</param>
     /// <exception cref="ArgumentNullException">归档或清单为空时抛出</exception>
-    /// <exception cref="FurionPluginPackageException">文件端点或前端图标未命中包内文件时抛出</exception>
+    /// <exception cref="FurionPluginPackageException">文件端点或图标未命中包内文件时抛出</exception>
     public static void ValidateContentFiles(ZipArchive archive, FurionPluginManifest manifest)
     {
         ArgumentNullException.ThrowIfNull(archive);
@@ -459,19 +459,17 @@ internal static class FurionPluginPackageReader
             }
         }
 
-        var icon = manifest.Frontend?.Icon;
+        var icon = manifest.Icon;
         if (string.IsNullOrWhiteSpace(icon))
         {
             return;
         }
 
-        var root = manifest.Frontend!.Path.Replace('\\', '/').Trim('/');
-        var relative = icon.Replace('\\', '/').TrimStart('/');
-        var expected = root.Length == 0 ? relative : root + "/" + relative;
+        var expected = icon.Replace('\\', '/').TrimStart('/');
         if (!files.Contains(expected))
         {
             throw FurionPluginPackageException.InvalidPackage(
-                $"Frontend icon '{icon}' is not present in the package at '{expected}'.");
+                $"Icon '{icon}' is not present in the package at '{expected}'.");
         }
     }
 

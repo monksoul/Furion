@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, Package } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -12,6 +12,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { usePluginStateLabel } from '@/hooks/use-enum-label';
+import { usePluginIcon } from '@/hooks/use-plugin-icon';
 import { pluginStateDotTone } from '@/lib/status-tone';
 import type { PluginRow } from '@/lib/api/schemas';
 
@@ -25,21 +26,19 @@ export interface PluginIconProps {
 
 /** 插件图标 */
 export function PluginIcon({ iconUrl, size = 32 }: PluginIconProps) {
-  const [failed, setFailed] = useState(false);
-  const showImage = iconUrl !== null && !failed;
+  const source = usePluginIcon(iconUrl);
   const fallbackSize = size >= 40 ? 'lg' : size >= 24 ? 'md' : 'sm';
   return (
     <HStack width={size} height={size} vAlign="center" justify="center">
-      {showImage ? (
+      {source !== null ? (
         <img
-          src={iconUrl}
+          src={source}
           alt=""
           width={size}
           height={size}
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
         />
       ) : (
         <Icon icon={Package} size={fallbackSize} color="secondary" />

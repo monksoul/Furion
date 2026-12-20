@@ -49,7 +49,6 @@ function accepted<T>(schema: ZodType<T>, value: unknown): T {
 interface BootstrapFrontendFixture {
   path: string;
   entry: string;
-  icon: string | null;
   basePath: string | null;
   cachePolicy: string | null;
 }
@@ -83,7 +82,6 @@ function bootstrapPayload(): BootstrapFixture {
         frontend: {
           path: 'wwwroot',
           entry: 'index.html',
-          icon: '/furion/demo/app/icon.png',
           basePath: 'app',
           cachePolicy: 'no-store',
         },
@@ -263,29 +261,23 @@ describe('console schemas', () => {
 });
 
 describe('引导载荷契约', () => {
-  it('收下 frontend 的 icon 与 cachePolicy，并为 null 值保留字段', () => {
+  it('收下 frontend 的 cachePolicy，并为 null 值保留字段', () => {
     const parsed = accepted(BootstrapSchema, bootstrapPayload());
     expect(parsed.apiPrefix).toBe('/furion');
     expect(parsed.brainVersion).toBe('6.0.0+build.9');
-    expect(parsed.plugins[0]?.frontend.icon).toBe('/furion/demo/app/icon.png');
     expect(parsed.plugins[0]?.frontend.cachePolicy).toBe('no-store');
     expect(parsed.plugins[0]?.frontend.basePath).toBe('app');
 
     const nullables = bootstrapPayload();
     const frontend = nullables.plugins[0]!.frontend;
-    frontend.icon = null;
     frontend.basePath = null;
     frontend.cachePolicy = null;
     const parsedNullables = accepted(BootstrapSchema, nullables);
-    expect(parsedNullables.plugins[0]?.frontend.icon).toBeNull();
+    expect(parsedNullables.plugins[0]?.frontend.basePath).toBeNull();
     expect(parsedNullables.plugins[0]?.frontend.cachePolicy).toBeNull();
   });
 
-  it('frontend 缺少 icon 或 cachePolicy 时判为契约不匹配', () => {
-    const payload = bootstrapPayload();
-    delete (payload.plugins[0]!.frontend as { icon?: unknown }).icon;
-    expect(BootstrapSchema.safeParse(payload).success).toBe(false);
-
+  it('frontend 缺少 cachePolicy 时判为契约不匹配', () => {
     const missingCache = bootstrapPayload();
     delete (missingCache.plugins[0]!.frontend as { cachePolicy?: unknown }).cachePolicy;
     expect(BootstrapSchema.safeParse(missingCache).success).toBe(false);

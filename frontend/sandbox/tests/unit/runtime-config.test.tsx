@@ -218,12 +218,11 @@ describe('运行时配置视图', () => {
     expect(screen.getByText(zhCN.runtime.secretNotConfigured)).toBeInTheDocument();
   });
 
-  it('写入成功后提交键与值，并按 changed/note/storage 提示', async () => {
-    const note = 'The change is persisted to the file-backed configuration store and will survive a host restart.';
+  it('写入成功后提交键与值，并按 changed/storage 提示', async () => {
     const calls = stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
       },
       { match: () => true, body: SETTINGS },
     ]);
@@ -242,14 +241,13 @@ describe('运行时配置视图', () => {
     );
     await waitFor(() => expect(document.body.textContent).toContain(zhCN.runtime.writeSuccess));
     expect(document.body.textContent).toContain(zhCN.runtime.storageFile);
-    expect(document.body.textContent).toContain(note);
   });
 
   it('标记为机密后提交 isSecret', async () => {
     const calls = stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'written' },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
       },
       { match: () => true, body: SETTINGS },
     ]);
@@ -265,11 +263,10 @@ describe('运行时配置视图', () => {
   });
 
   it('内存存储写入成功时提示重启后丢失', async () => {
-    const note = 'The change is stored in memory only and will be lost when the host restarts.';
     stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
       },
       { match: () => true, body: { ...SETTINGS, storage: 'memory' } },
     ]);
@@ -277,7 +274,6 @@ describe('运行时配置视图', () => {
 
     await writeValue(await openFirstEditor(), 'volatile-value');
     await waitFor(() => expect(document.body.textContent).toContain(zhCN.runtime.storageMemory));
-    expect(document.body.textContent).toContain(note);
   });
 
   it('留空提交不做任何修改，也不发写入请求', async () => {
@@ -296,7 +292,7 @@ describe('运行时配置视图', () => {
     const calls = stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'removed' },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
       },
       { match: () => true, body: SETTINGS },
     ]);

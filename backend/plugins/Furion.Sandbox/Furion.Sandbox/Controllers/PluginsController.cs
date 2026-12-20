@@ -872,36 +872,20 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
     /// 拼接插件图标地址
     /// </summary>
     /// <remarks>
-    /// 图标路径相对插件前端资源根目录，前缀由宿主按挂载槽与 <c>basePath</c> 给出。
+    /// 图标地址指向本控制台的图标端点，与插件状态和前端声明无关。
     /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <param name="manifest">插件清单</param>
-    /// <returns>图标地址，未声明或路径越界时为空</returns>
+    /// <returns>图标地址，未声明图标时为空</returns>
     private string? BuildIconUrl(string pluginId, FurionPluginManifest manifest)
     {
-        var icon = manifest.Frontend?.Icon;
-        return string.IsNullOrWhiteSpace(icon) ? null : CombineIconUrl(administration.GetFrontendPrefix(pluginId), icon);
-    }
-
-    /// <summary>
-    /// 拼接图标地址，拒绝绝对路径与上跳段
-    /// </summary>
-    /// <param name="frontendPrefix">插件前端前缀</param>
-    /// <param name="icon">清单声明的图标相对路径</param>
-    /// <returns>图标地址，未声明或路径越界时为空</returns>
-    internal static string? CombineIconUrl(string frontendPrefix, string? icon)
-    {
-        if (string.IsNullOrWhiteSpace(icon)
-            || icon.StartsWith('/')
-            || icon.StartsWith('\\')
-            || icon.Contains('\\')
-            || icon.Split('/').Any(static segment => segment is ".." or "."))
+        if (string.IsNullOrWhiteSpace(manifest.Icon))
         {
             return null;
         }
 
-        var prefix = frontendPrefix.TrimEnd('/');
-        return prefix + "/" + icon.TrimStart('/');
+        var prefix = (identity?.PublicPrefix ?? options?.RoutePrefix ?? FurionDefaults.RoutePrefix).TrimEnd('/');
+        return prefix + "/plugins/" + pluginId + "/icon";
     }
 
     /// <summary>

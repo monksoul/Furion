@@ -283,9 +283,11 @@ public sealed class FurionIdentityResidueTests
         var staging = TestHelpers.CreateTempDirectory();
         try
         {
-            foreach (var file in Directory.EnumerateFiles(source))
+            foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
             {
-                File.Copy(file, Path.Combine(staging, Path.GetFileName(file)));
+                var destination = Path.Combine(staging, Path.GetRelativePath(source, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                File.Copy(file, destination, overwrite: true);
             }
 
             var manifestPath = Path.Combine(staging, "furion-plugin.json");

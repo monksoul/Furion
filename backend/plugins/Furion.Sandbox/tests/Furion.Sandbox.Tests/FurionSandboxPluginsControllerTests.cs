@@ -159,7 +159,7 @@ public sealed class FurionSandboxPluginsControllerTests
     }
 
     /// <summary>
-    /// 验证禁用插件不返回公开地址与图标地址
+    /// 验证禁用插件不返回公开地址
     /// </summary>
     [Test]
     public async Task AdminSurface_DisabledPlugin_PublicPathIsNull()
@@ -169,7 +169,8 @@ public sealed class FurionSandboxPluginsControllerTests
             Id = "disabled-demo",
             Name = "Disabled Demo",
             Version = "1.0.0",
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" }
+            Icon = "assets/icon.svg",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
         };
         var record = MakeRecord("disabled-demo", manifest, FurionPluginState.Disabled);
         var controller = new PluginsController(
@@ -183,8 +184,8 @@ public sealed class FurionSandboxPluginsControllerTests
         await Assert.That(body.Items).HasSingleItem();
         await Assert.That(body.Items[0].PublicPath).IsNull()
             .Because("a disabled plugin has no public mount address.");
-        await Assert.That(body.Items[0].IconUrl).IsNull()
-            .Because("a disabled plugin's frontend assets are not served.");
+        await Assert.That(body.Items[0].IconUrl).IsEqualTo("/furion/plugins/disabled-demo/icon")
+            .Because("a disabled plugin still exposes its icon.");
     }
 
     /// <summary>
@@ -430,7 +431,8 @@ public sealed class FurionSandboxPluginsControllerTests
             Name = "Brand",
             Version = "1.0.0",
             Homepage = "https://example.com/brand",
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" }
+            Icon = "assets/icon.svg",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
         };
         var record = MakeRecord("brand-plugin", manifest, FurionPluginState.Enabled);
         var controller = new PluginsController(
@@ -440,11 +442,11 @@ public sealed class FurionSandboxPluginsControllerTests
 
         var list = (await Assert.That((await Assert.That(controller.List()).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginListResult>())!;
         var listRow = (await Assert.That(list.Items).HasSingleItem())!;
-        await Assert.That(listRow.IconUrl).IsEqualTo("/furion/brand-plugin/assets/icon.svg");
+        await Assert.That(listRow.IconUrl).IsEqualTo("/furion/plugins/brand-plugin/icon");
         await Assert.That(listRow.PublicPath).IsEqualTo("/furion/brand-plugin");
 
         var detail = (await Assert.That((await Assert.That(controller.Detail("brand-plugin")).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginDetail>())!;
-        await Assert.That(detail.About.IconUrl).IsEqualTo("/furion/brand-plugin/assets/icon.svg");
+        await Assert.That(detail.About.IconUrl).IsEqualTo("/furion/plugins/brand-plugin/icon");
         await Assert.That(detail.About.Homepage).IsEqualTo("https://example.com/brand");
     }
 

@@ -129,14 +129,18 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
             return new NotFoundFileInfo(subpath);
         }
 
-        if (!IsNormalPlugin(pluginId))
+        var record = _registry.FindActive(pluginId);
+        if (record is null)
         {
-            return _registry.FindActive(pluginId) is null
-                ? _admin.GetFileInfo(subpath)
-                : new NotFoundFileInfo(subpath);
+            return _admin.GetFileInfo(subpath);
         }
 
-        var root = ResolveRoot(pluginId);
+        if (record.Manifest.MountAt is not FurionPluginMountSlot.Plugin)
+        {
+            return new NotFoundFileInfo(subpath);
+        }
+
+        var root = ResolveRoot(record);
         if (root is null || !StripBasePath(root, ref relativePath) || !FurionPluginPaths.IsSafeAssetPath(relativePath) || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
         {
             return new NotFoundFileInfo(subpath);
@@ -168,14 +172,18 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
             return NotFoundDirectoryContents.Singleton;
         }
 
-        if (!IsNormalPlugin(pluginId))
+        var record = _registry.FindActive(pluginId);
+        if (record is null)
         {
-            return _registry.FindActive(pluginId) is null
-                ? _admin.GetDirectoryContents(subpath)
-                : NotFoundDirectoryContents.Singleton;
+            return _admin.GetDirectoryContents(subpath);
         }
 
-        var root = ResolveRoot(pluginId);
+        if (record.Manifest.MountAt is not FurionPluginMountSlot.Plugin)
+        {
+            return NotFoundDirectoryContents.Singleton;
+        }
+
+        var root = ResolveRoot(record);
         if (root is null || !StripBasePath(root, ref relativePath) || !FurionPluginPaths.IsSafeAssetPath(relativePath) || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
         {
             return NotFoundDirectoryContents.Singleton;
@@ -195,28 +203,14 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     public IChangeToken Watch(string filter) => NullChangeToken.Singleton;
 
     /// <summary>
-    /// 判断首段是否普通插件
-    /// </summary>
-    /// <remarks>
-    /// 普通插件既不是根前端也不是管理控制台。
-    /// </remarks>
-    /// <param name="pluginId">首段插件标识</param>
-    /// <returns>是否普通插件</returns>
-    private bool IsNormalPlugin(string pluginId)
-    {
-        var record = _registry.FindActive(pluginId);
-        return record?.Manifest.MountAt is FurionPluginMountSlot.Plugin;
-    }
-
-    /// <summary>
     /// 解析插件前端物理根
     /// </summary>
-    /// <param name="pluginId">插件标识</param>
+    /// <param name="record">插件记录</param>
     /// <returns>物理根，插件不可用或前端目录缺失时为空</returns>
-    private FurionPluginFrontendRoot? ResolveRoot(string pluginId)
+    private FurionPluginFrontendRoot? ResolveRoot(FurionPluginRecord record)
     {
-        var record = _registry.FindActive(pluginId);
-        if (record is null || record.State is FurionPluginState.Disabled ||
+        var pluginId = record.PluginId;
+        if (record.State is FurionPluginState.Disabled ||
             record.Manifest.MountAt is not FurionPluginMountSlot.Plugin)
         {
             Evict(pluginId);

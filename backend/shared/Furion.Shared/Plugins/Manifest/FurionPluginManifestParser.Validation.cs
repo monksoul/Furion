@@ -457,6 +457,11 @@ internal static partial class FurionPluginManifestParser
             errors.Add("Field 'homepage' must be an absolute HTTP or HTTPS URL.");
         }
 
+        if (!string.IsNullOrWhiteSpace(manifest.Icon) && !FurionPluginPaths.IsSafeRelativePath(manifest.Icon))
+        {
+            errors.Add("Field 'icon' must be a relative path without '..' segments, such as 'assets/icon.svg'.");
+        }
+
         if (manifest.Contact is not null)
         {
             if (string.IsNullOrWhiteSpace(manifest.Contact.Email) && string.IsNullOrWhiteSpace(manifest.Contact.Url))
@@ -547,12 +552,6 @@ internal static partial class FurionPluginManifestParser
             else if (!FurionPluginPaths.IsSafeRelativePath(manifest.Frontend.Entry))
             {
                 errors.Add("Frontend 'entry' must be a relative path without '..' segments.");
-            }
-
-            if (!string.IsNullOrWhiteSpace(manifest.Frontend.Icon) &&
-                !FurionPluginPaths.IsSafeRelativePath(manifest.Frontend.Icon))
-            {
-                errors.Add("Frontend 'icon' must be a relative path without '..' segments, such as 'assets/icon.svg'.");
             }
 
             if (!string.IsNullOrEmpty(manifest.Frontend.BasePath) &&

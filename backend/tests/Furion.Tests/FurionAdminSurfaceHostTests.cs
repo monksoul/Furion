@@ -46,12 +46,12 @@ public sealed class FurionAdminSurfaceHostTests
             await Assert.That(list.Items.Select(static row => row.PluginId).OrderBy(static id => id, StringComparer.Ordinal)).IsEquivalentTo(["admin-alpha", "admin-beta"], CollectionOrdering.Matching);
             foreach (var row in list.Items)
             {
-                await Assert.That(row.IconUrl).IsEqualTo("/furion/" + row.PluginId + "/assets/icon.svg");
+                await Assert.That(row.IconUrl).IsEqualTo("/furion/plugins/" + row.PluginId + "/icon");
             }
 
             var detail = (await Assert.That((await Assert.That(controller.Detail("admin-alpha")).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxPluginDetail>())!;
             await Assert.That(detail.About.Homepage).IsEqualTo("https://example.com/admin-alpha");
-            await Assert.That(detail.About.IconUrl).IsEqualTo("/furion/admin-alpha/assets/icon.svg");
+            await Assert.That(detail.About.IconUrl).IsEqualTo("/furion/plugins/admin-alpha/icon");
 
             var fingerprint = new string('A', 64);
             var approved = (await Assert.That((await Assert.That(
@@ -100,12 +100,13 @@ public sealed class FurionAdminSurfaceHostTests
             Name = id,
             Version = "1.0.0",
             Shape = FurionPluginShape.Frontend,
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" },
+            Icon = "assets/icon.svg",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" },
             Homepage = "https://example.com/" + id
         };
         return TestHelpers.Package(
             ("furion-plugin.json", JsonSerializer.Serialize(manifest)),
             ("wwwroot/index.html", "<!DOCTYPE html><title>" + id + "</title>"),
-            ("wwwroot/assets/icon.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"));
+            ("assets/icon.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"));
     }
 }

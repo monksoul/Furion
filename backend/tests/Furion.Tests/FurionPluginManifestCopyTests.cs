@@ -95,6 +95,7 @@ public sealed class FurionPluginManifestCopyTests
         License = "MIT",
         Repository = "https://example.com/repo",
         Homepage = "https://example.com",
+        Icon = "assets/icon.svg",
         Dependencies = [FurionPluginDependency.Parse("furion-sqlite>=1.0.0")],
         NuGetPackages = new Dictionary<string, string> { ["Acme.Data"] = "1.2.3" },
         Entry = "Demo.dll",
@@ -118,7 +119,6 @@ public sealed class FurionPluginManifestCopyTests
         {
             Path = "wwwroot",
             Entry = "index.html",
-            Icon = "assets/icon.svg",
             BasePath = "ui",
             CachePolicy = FurionPluginFrontend.NoStoreCachePolicy
         },

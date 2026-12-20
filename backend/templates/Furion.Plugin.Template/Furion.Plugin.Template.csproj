@@ -7,6 +7,7 @@
     <Title>Furion Plugin Project Template</Title>
     <Description>用 dotnet new 快速生成可构建、打包、调试和发布插件工程的 Furion 插件模板。</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <TargetFramework>net11.0</TargetFramework>
     <IncludeContentInPack>true</IncludeContentInPack>
     <IncludeBuildOutput>false</IncludeBuildOutput>
@@ -22,6 +23,7 @@
     <None Include="content\**" Exclude="content\**\bin\**;content\**\obj\**" Pack="true" PackagePath="content\" ExcludeFromBuild="true" />
     <None Include="..\..\..\LICENSE" Pack="true" PackagePath="\" />
     <None Include="..\..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

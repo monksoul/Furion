@@ -135,15 +135,30 @@ public sealed class FurionSandboxPluginsControllerAdministrationTests
     }
 
     /// <summary>
-    /// 验证图标路径不得跳出插件前端前缀
+    /// 验证图标路径不得跳出插件安装目录
     /// </summary>
     [Test]
-    public async Task CombineIconUrl_RejectsEscapingPaths()
+    public async Task TryResolveIconFile_RejectsEscapingPaths()
     {
-        await Assert.That(PluginsController.CombineIconUrl("/furion/demo/", "icon.png")).IsEqualTo("/furion/demo/icon.png");
-        await Assert.That(PluginsController.CombineIconUrl("/furion/demo", "../icon.png")).IsNull();
-        await Assert.That(PluginsController.CombineIconUrl("/furion/demo", "app/../../icon.png")).IsNull();
-        await Assert.That(PluginsController.CombineIconUrl("/furion/demo", @"\\host\icon.png")).IsNull();
+        var root = Directory.CreateTempSubdirectory("furion-icon-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(root, "icon.png"), "x");
+
+            await Assert.That(PluginsController.TryResolveIconFile(root, "icon.png", out var path, out var contentType)).IsTrue();
+            await Assert.That(path).IsEqualTo(Path.Combine(root, "icon.png"));
+            await Assert.That(contentType).IsEqualTo("image/png");
+
+            await Assert.That(PluginsController.TryResolveIconFile(root, "../icon.png", out _, out _)).IsFalse();
+            await Assert.That(PluginsController.TryResolveIconFile(root, "app/../../icon.png", out _, out _)).IsFalse();
+            await Assert.That(PluginsController.TryResolveIconFile(root, @"\\host\icon.png", out _, out _)).IsFalse();
+            await Assert.That(PluginsController.TryResolveIconFile(root, "missing.png", out _, out _)).IsFalse();
+            await Assert.That(PluginsController.TryResolveIconFile(root, "icon.txt", out _, out _)).IsFalse();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     /// <summary>

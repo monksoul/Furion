@@ -88,7 +88,7 @@ public sealed record FurionSandboxPluginIdentity(
 /// <param name="License">许可证 SPDX 标识</param>
 /// <param name="Repository">源码仓库地址</param>
 /// <param name="TargetFurionVersion">目标 Furion 大版本</param>
-/// <param name="IconUrl">图标地址，可直接交给浏览器加载，未声明为空</param>
+/// <param name="IconUrl">图标地址，需带管理面令牌读取，未声明图标时为空</param>
 /// <param name="Homepage">项目主页，未声明为空</param>
 public sealed record FurionSandboxPluginAbout(
     string? Description,

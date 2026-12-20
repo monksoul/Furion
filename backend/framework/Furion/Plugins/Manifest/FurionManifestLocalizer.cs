@@ -287,6 +287,7 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
             License = baseManifest.License,
             Repository = baseManifest.Repository,
             Homepage = baseManifest.Homepage,
+            Icon = baseManifest.Icon,
             Dependencies = baseManifest.Dependencies,
             NuGetPackages = baseManifest.NuGetPackages,
             Entry = baseManifest.Entry,

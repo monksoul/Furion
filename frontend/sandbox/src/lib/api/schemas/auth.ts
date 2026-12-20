@@ -6,7 +6,6 @@ export const BootstrapPluginFrontendSchema = z
   .object({
     path: z.string(),
     entry: z.string(),
-    icon: NullableText,
     basePath: NullableText,
     cachePolicy: NullableText,
   })

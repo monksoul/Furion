@@ -65,7 +65,7 @@ describe('运行工作区资源视图', () => {
     expect(screen.getByText('6.8.0-45-generic')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.systemUptime)).toBeInTheDocument();
     expect(screen.getByText('3天 5小时')).toBeInTheDocument();
-    expect(screen.getByText('6.0.0-preview.23')).toBeInTheDocument();
+    expect(screen.getByText('6.0.0-preview.24')).toBeInTheDocument();
     expect(screen.getByText('/srv/furion/host')).toBeInTheDocument();
     expect(screen.getByText('192.168.1.5')).toBeInTheDocument();
     expect(screen.getByText('http://0.0.0.0:5120')).toBeInTheDocument();

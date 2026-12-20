@@ -543,14 +543,14 @@ public sealed class FurionPluginManifestFieldTests
     }
 
     /// <summary>
-    /// 验证前端图标与主页经端点规范化后保留
+    /// 验证图标与主页经端点规范化后保留
     /// </summary>
     /// <remarks>
     /// 端点规范化会重建清单对象。
     /// 图标与主页必须一并复制，否则带端点的插件会丢字段。
     /// </remarks>
     [Test]
-    public async Task Parse_FrontendIconAndHomepage_ArePreservedWithEndpoints()
+    public async Task Parse_IconAndHomepage_ArePreservedWithEndpoints()
     {
         var manifest = FurionPluginManifestParser.Parse("""
             {
@@ -559,17 +559,18 @@ public sealed class FurionPluginManifestFieldTests
               "version": "1.0.0",
               "entry": "Demo.dll",
               "homepage": "https://example.com/demo",
-              "frontend": { "path": "wwwroot", "entry": "index.html", "icon": "assets/icon.svg" },
+              "icon": "assets/icon.svg",
+              "frontend": { "path": "wwwroot", "entry": "index.html" },
               "endpoints": [ { "method": "GET", "path": "/ping", "text": "pong", "anonymous": true } ]
             }
             """);
 
-        await Assert.That(manifest.Frontend?.Icon).IsEqualTo("assets/icon.svg");
+        await Assert.That(manifest.Icon).IsEqualTo("assets/icon.svg");
         await Assert.That(manifest.Homepage).IsEqualTo("https://example.com/demo");
     }
 
     /// <summary>
-    /// 验证前端图标必须是资源目录内的相对路径
+    /// 验证图标必须是安装目录内的相对路径
     /// </summary>
     /// <remarks>
     /// 互联网地址、根路径、上级目录跳转与盘符路径都在装包期拒绝。
@@ -582,7 +583,28 @@ public sealed class FurionPluginManifestFieldTests
     [Arguments("../icon.svg")]
     [Arguments("assets/../icon.svg")]
     [Arguments("C:\\icon.svg")]
-    public async Task Parse_FrontendIconMustBeRelativePath(string icon)
+    public async Task Parse_IconMustBeRelativePath(string icon)
+    {
+        var json = JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["id"] = "demo",
+            ["name"] = "演示",
+            ["version"] = "1.0.0",
+            ["entry"] = "Demo.dll",
+            ["icon"] = icon
+        });
+
+        await Assert.That(() => FurionPluginManifestParser.Parse(json)).ThrowsExactly<FurionPluginPackageException>();
+    }
+
+    /// <summary>
+    /// 验证前端节内的图标按不支持字段拒绝
+    /// </summary>
+    /// <remarks>
+    /// 图标只能声明在清单根节点。
+    /// </remarks>
+    [Test]
+    public async Task Parse_FrontendIcon_IsRejected()
     {
         var json = JsonSerializer.Serialize(new Dictionary<string, object?>
         {
@@ -594,29 +616,8 @@ public sealed class FurionPluginManifestFieldTests
             {
                 ["path"] = "wwwroot",
                 ["entry"] = "index.html",
-                ["icon"] = icon
+                ["icon"] = "assets/icon.svg"
             }
-        });
-
-        await Assert.That(() => FurionPluginManifestParser.Parse(json)).ThrowsExactly<FurionPluginPackageException>();
-    }
-
-    /// <summary>
-    /// 验证根级图标按未知字段拒绝
-    /// </summary>
-    /// <remarks>
-    /// 图标只能声明在前端节内。
-    /// </remarks>
-    [Test]
-    public async Task Parse_RootLevelIcon_IsRejected()
-    {
-        var json = JsonSerializer.Serialize(new Dictionary<string, object?>
-        {
-            ["id"] = "demo",
-            ["name"] = "演示",
-            ["version"] = "1.0.0",
-            ["entry"] = "Demo.dll",
-            ["icon"] = "assets/icon.svg"
         });
 
         await Assert.That(() => FurionPluginManifestParser.Parse(json)).ThrowsExactly<FurionPluginPackageException>();

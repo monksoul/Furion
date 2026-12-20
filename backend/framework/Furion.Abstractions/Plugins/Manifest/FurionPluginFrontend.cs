@@ -50,17 +50,6 @@ public sealed class FurionPluginFrontend
     public required string Entry { get; init; }
 
     /// <summary>
-    /// 图标路径
-    /// </summary>
-    /// <remarks>
-    /// 相对资源目录的路径，如 assets/icon.svg。
-    /// 图标随插件包分发，不接受互联网地址。
-    /// 可为空。
-    /// </remarks>
-    [JsonPropertyName("icon")]
-    public string? Icon { get; init; }
-
-    /// <summary>
     /// 前端静态资源子路径
     /// </summary>
     /// <remarks>

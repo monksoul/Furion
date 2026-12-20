@@ -19,7 +19,7 @@ namespace Furion.Sandbox.Models;
 /// <param name="Slot">路由挂载槽位</param>
 /// <param name="Shape">插件形状标识，inProcess 为进程内，process 为进程型，frontend 为纯前端</param>
 /// <param name="System">是否系统级插件</param>
-/// <param name="IconUrl">图标地址，可直接交给浏览器加载，未声明或路径越界时为空</param>
+/// <param name="IconUrl">图标地址，需带管理面令牌读取，未声明图标时为空</param>
 /// <param name="PublicPath">公开访问地址，未启用或无法解析时为空</param>
 /// <param name="InstalledAtUtc">安装或升级时间，UTC 时间</param>
 public sealed record FurionSandboxPluginRow(

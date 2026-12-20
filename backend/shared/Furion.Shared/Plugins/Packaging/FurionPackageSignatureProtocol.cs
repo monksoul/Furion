@@ -41,7 +41,7 @@ internal sealed class FurionPackageSignatureProtocol : IFurionPackageSignature
     /// </remarks>
     private static readonly FrozenSet<string> s_signedProperties = FrozenSet.ToFrozenSet(
     [
-        "id", "name", "version", "description", "author", "company", "contact", "license", "repository", "homepage",
+        "id", "name", "version", "description", "author", "company", "contact", "license", "repository", "homepage", "icon",
         "dependencies", "entry", "shape", "system", "endpoints", "frontend", "home", "mountAt", "licensing", "sharedContracts", "hostAssemblies", "process",
         PackageDigestPropertyName, "targetFurionVersion", "nugetPackages", "targetFrameworks", "administrationContracts", "tags"
     ], StringComparer.OrdinalIgnoreCase);

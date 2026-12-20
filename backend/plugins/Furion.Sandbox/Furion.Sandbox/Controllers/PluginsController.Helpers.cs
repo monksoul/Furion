@@ -112,7 +112,7 @@ public sealed partial class PluginsController
     /// 把插件记录映射为列表行
     /// </summary>
     /// <remarks>
-    /// 只有已启用的插件返回公开地址与图标地址，未启用、禁用或失败时这两项为空。
+    /// 只有已启用的插件返回公开地址，未启用、禁用或失败时为空。
     /// </remarks>
     /// <param name="record">插件记录</param>
     /// <param name="manifest">本地化后的清单</param>
@@ -142,7 +142,7 @@ public sealed partial class PluginsController
             manifest.MountAt.ToString().ToLowerInvariant(),
             ShapeText(manifest.Shape),
             manifest.IsSystem,
-            enabled ? BuildIconUrl(record.PluginId, manifest) : null,
+            BuildIconUrl(record.PluginId, manifest),
             publicPath,
             record.InstalledAtUtc)
         {

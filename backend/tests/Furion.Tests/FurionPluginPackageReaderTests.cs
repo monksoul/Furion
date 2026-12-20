@@ -419,12 +419,12 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
-    /// 验证前端图标命中包内文件时不抛异常
+    /// 验证图标命中包内文件时不抛异常
     /// </summary>
     [Test]
     public void ValidateContentFiles_IconPresent_Passes()
     {
-        using var package = TestHelpers.Package(("wwwroot/assets/icon.svg", "<svg/>"));
+        using var package = TestHelpers.Package(("assets/icon.svg", "<svg/>"));
         var buffer = FurionPluginPackageReader.CopyToMemory(package, long.MaxValue);
         using var archive = FurionPluginPackageReader.OpenArchive(buffer);
         var manifest = new FurionPluginManifest
@@ -432,14 +432,15 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
             Id = "demo",
             Name = "demo",
             Version = "1.0.0",
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" }
+            Icon = "assets/icon.svg",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
         };
 
         FurionPluginPackageReader.ValidateContentFiles(archive, manifest);
     }
 
     /// <summary>
-    /// 验证前端图标未随包携带时判包无效
+    /// 验证图标未随包携带时判包无效
     /// </summary>
     [Test]
     public async Task ValidateContentFiles_MissingIcon_ThrowsInvalidPackage()
@@ -452,7 +453,8 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
             Id = "demo",
             Name = "demo",
             Version = "1.0.0",
-            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", Icon = "assets/icon.svg" }
+            Icon = "assets/icon.svg",
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
         };
 
         var exception = (await Assert.That(() => FurionPluginPackageReader.ValidateContentFiles(archive, manifest)).ThrowsExactly<FurionPluginPackageException>())!;

@@ -136,6 +136,9 @@
     <_PluginStagingNative Include="$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\runtimes\**\*">
       <Folder>_plugin-staging\furion-identity</Folder>
     </_PluginStagingNative>
+    <_PluginStagingAsset Include="$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\assets\**\*">
+      <Folder>_plugin-staging\furion-identity</Folder>
+    </_PluginStagingAsset>
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.ExceptionStorm\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.ExceptionStorm.*" />
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.InfiniteLoop\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.InfiniteLoop.*" />
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.UninstallException\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.UninstallException.*" />
@@ -150,6 +153,7 @@
     <Copy SourceFiles="@(_PluginStaging)" DestinationFolder="$(OutputPath)%(_PluginStaging.Folder)\" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_PluginStagingWeb)" DestinationFolder="$(OutputPath)%(_PluginStagingWeb.Folder)\wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_PluginStagingNative)" DestinationFolder="$(OutputPath)%(_PluginStagingNative.Folder)\runtimes\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_PluginStagingAsset)" DestinationFolder="$(OutputPath)%(_PluginStagingAsset.Folder)\assets\%(RecursiveDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_PluginStagingRootFile)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_ExternalDemoStaging)" DestinationFolder="$(OutputPath)external-demo\" SkipUnchangedFiles="true" />
     <Exec Command="chmod +x &quot;$(OutputPath)external-demo/Furion.ExternalProcessDemo&quot;" Condition="$([MSBuild]::IsOSUnixLike()) And Exists('$(OutputPath)external-demo/Furion.ExternalProcessDemo')" />

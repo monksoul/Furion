@@ -66,6 +66,11 @@
       "pattern": "^https?://",
       "description": "项目主页，须为绝对 HTTP 或 HTTPS 地址"
     },
+    "icon": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)(?!.*:)(?!.*\\\\).+$",
+      "description": "图标路径，相对插件安装目录，如 assets/icon.svg；不接受互联网地址，文件必须随包携带"
+    },
     "dependencies": {
       "type": "array",
       "items": { "$ref": "#/$defs/dependency" },
@@ -401,7 +406,6 @@
       "properties": {
         "path": { "type": "string", "minLength": 1, "description": "前端资源目录，相对安装目录，不含上级目录跳转" },
         "entry": { "type": "string", "minLength": 1, "description": "入口页面文件名" },
-        "icon": { "type": "string", "pattern": "^(?!/)(?!.*\\.\\.)(?!.*:)(?!.*\\\\).+$", "description": "图标路径，相对资源目录，如 assets/icon.svg；不接受互联网地址" },
         "basePath": { "type": "string", "description": "普通插件前端静态资源挂载子路径，相对路径且不含上级目录跳转；只改变前端静态文件 URL，不改变控制器、页面、声明式端点、最小 API、中间件或后端链接生成" },
         "cachePolicy": { "type": "string", "enum": ["default", "no-store"], "default": "default", "description": "前端静态资源缓存策略；default 交给浏览器默认缓存，no-store 表示入口与全部静态资源不缓存，用于升级后必须立即生效的管理控制台外壳" }
       }

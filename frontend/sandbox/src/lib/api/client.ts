@@ -21,6 +21,8 @@ interface RequestOptions {
   retryAuth?: boolean;
   /** 显式内容类型 */
   contentType?: string;
+  /** 路径已是站内绝对路径 */
+  absolute?: boolean;
 }
 
 function isAbortError(error: unknown): boolean {
@@ -53,7 +55,8 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
       ? AbortSignal.any([options.signal, AbortSignal.timeout(timeout)])
       : (options.signal ?? AbortSignal.timeout(timeout));
 
-  return fetch(apiUrl(path, getApiBase()), {
+  const target = options.absolute === true ? path : apiUrl(path, getApiBase());
+  return fetch(target, {
     method: options.method ?? 'GET',
     headers,
     body: options.body ?? null,
@@ -90,45 +93,68 @@ function isAuthenticationGateError(error: ApiError): boolean {
   );
 }
 
+/** 发送带 Bearer 认证的请求并返回响应 */
+async function sendWithAuth(path: string, options: RequestOptions): Promise<Response> {
+  if (options.anonymous !== true && getAccessToken() === null && options.retryAuth !== false) {
+    const restored = await renewAccessToken();
+    if (restored === 'rejected') {
+      expireSession();
+      throw sessionExpiredError();
+    }
+    if (restored === 'transient') {
+      throw sessionRenewalError();
+    }
+  }
+
+  let response = await send(path, options);
+  if (response.status === 401 && options.anonymous !== true && options.retryAuth !== false) {
+    const failed = await toApiError(response);
+    if (isAuthenticationGateError(failed)) throw failed;
+    const renewed = await renewAccessToken(true);
+    if (renewed === 'rejected') {
+      expireSession();
+      throw sessionExpiredError();
+    }
+    if (renewed === 'transient') {
+      throw sessionRenewalError();
+    }
+    response = await send(path, options);
+    if (response.status === 401) {
+      const retryFailed = await toApiError(response);
+      if (isAuthenticationGateError(retryFailed)) throw retryFailed;
+      expireSession();
+      throw sessionExpiredError();
+    }
+  }
+
+  if (!response.ok) {
+    throw await toApiError(response);
+  }
+
+  return response;
+}
+
+/** 把请求异常归一成 ApiError */
+function toRequestError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (isAbortError(error)) {
+    return new ApiError({ status: 0, code: 'console.aborted', message: 'Aborted', kind: 'aborted' });
+  }
+  if (isTimeoutError(error)) {
+    return new ApiError({ status: 0, code: 'console.timeout', message: 'The request timed out.', kind: 'timeout' });
+  }
+  return new ApiError({
+    status: 0,
+    code: 'console.network',
+    message: error instanceof Error ? error.message : 'Network request failed',
+    kind: 'network',
+  });
+}
+
 /** 发送带 Bearer 认证的管理 API 请求 */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   try {
-    if (options.anonymous !== true && getAccessToken() === null && options.retryAuth !== false) {
-      const restored = await renewAccessToken();
-      if (restored === 'rejected') {
-        expireSession();
-        throw sessionExpiredError();
-      }
-      if (restored === 'transient') {
-        throw sessionRenewalError();
-      }
-    }
-
-    let response = await send(path, options);
-    if (response.status === 401 && options.anonymous !== true && options.retryAuth !== false) {
-      const failed = await toApiError(response);
-      if (isAuthenticationGateError(failed)) throw failed;
-      const renewed = await renewAccessToken(true);
-      if (renewed === 'rejected') {
-        expireSession();
-        throw sessionExpiredError();
-      }
-      if (renewed === 'transient') {
-        throw sessionRenewalError();
-      }
-      response = await send(path, options);
-      if (response.status === 401) {
-        const retryFailed = await toApiError(response);
-        if (isAuthenticationGateError(retryFailed)) throw retryFailed;
-        expireSession();
-        throw sessionExpiredError();
-      }
-    }
-
-    if (!response.ok) {
-      throw await toApiError(response);
-    }
-
+    const response = await sendWithAuth(path, options);
     if (response.status === 204) {
       return undefined as T;
     }
@@ -138,18 +164,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     }
     return (await response.text()) as T;
   } catch (error) {
-    if (error instanceof ApiError) throw error;
-    if (isAbortError(error)) {
-      throw new ApiError({ status: 0, code: 'console.aborted', message: 'Aborted', kind: 'aborted' });
-    }
-    if (isTimeoutError(error)) {
-      throw new ApiError({ status: 0, code: 'console.timeout', message: 'The request timed out.', kind: 'timeout' });
-    }
-    throw new ApiError({
-      status: 0,
-      code: 'console.network',
-      message: error instanceof Error ? error.message : 'Network request failed',
-      kind: 'network',
-    });
+    throw toRequestError(error);
+  }
+}
+
+/** 发送带 Bearer 认证的请求并返回字节内容 */
+export async function apiRequestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  try {
+    const response = await sendWithAuth(path, options);
+    return await response.blob();
+  } catch (error) {
+    throw toRequestError(error);
   }
 }

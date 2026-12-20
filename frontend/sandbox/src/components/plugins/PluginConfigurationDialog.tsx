@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Braces } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
+import { Code } from '@astryxdesign/core/Code';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -169,7 +170,7 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
             )
           ) : (
             <>
-              <Text type="code">{'Furion:Plugins:' + pluginId}</Text>
+              <Code>{'Furion:Plugins:' + pluginId}</Code>
               {payload.secretKeys.length > 0 ? (
                 <Text type="supporting" color="secondary">
                   {t('secretHint', { keys: payload.secretKeys.join(', ') })}

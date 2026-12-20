@@ -89,6 +89,15 @@ internal static partial class FurionPluginManifestParser
     };
 
     /// <summary>
+    /// 清单 JSON 文档选项
+    /// </summary>
+    private static readonly JsonDocumentOptions s_documentOptions = new()
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
+    };
+
+    /// <summary>
     /// 支持的 HTTP 方法集合
     /// </summary>
     private static readonly HashSet<string> s_httpMethods = new(StringComparer.OrdinalIgnoreCase)
@@ -187,10 +196,11 @@ internal static partial class FurionPluginManifestParser
             utf8Json = utf8Json[Utf8Bom.Length..];
         }
 
+        var json = Encoding.UTF8.GetString(utf8Json);
         FurionPluginManifest manifest;
         try
         {
-            manifest = JsonSerializer.Deserialize<FurionPluginManifest>(Encoding.UTF8.GetString(utf8Json), s_options) ??
+            manifest = JsonSerializer.Deserialize<FurionPluginManifest>(json, s_options) ??
                        throw new JsonException("Manifest JSON is empty.");
         }
         catch (Exception ex) when (ex is JsonException)
@@ -215,10 +225,50 @@ internal static partial class FurionPluginManifestParser
                 $"Invalid {FurionDefaults.ManifestFileName} JSON: {ex.Message}");
         }
 
+        if (DeclaresFrontendIcon(json))
+        {
+            throw FurionPluginPackageException.InvalidManifest([
+                "Field 'frontend.icon' is not supported; declare the plugin icon at the root with 'icon'."
+            ]);
+        }
+
         var errors = Validate(manifest);
         return errors.Count > 0
             ? throw FurionPluginPackageException.InvalidManifest(errors)
             : NormalizeManifest(manifest);
+    }
+
+    /// <summary>
+    /// 判断清单的前端节是否声明了图标
+    /// </summary>
+    /// <param name="json">清单 JSON 文本</param>
+    /// <returns>前端节声明图标时返回真</returns>
+    private static bool DeclaresFrontendIcon(string json)
+    {
+        using var document = JsonDocument.Parse(json, s_documentOptions);
+        if (document.RootElement.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        foreach (var property in document.RootElement.EnumerateObject())
+        {
+            if (!string.Equals(property.Name, "frontend", StringComparison.OrdinalIgnoreCase)
+                || property.Value.ValueKind is not JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            foreach (var field in property.Value.EnumerateObject())
+            {
+                if (string.Equals(field.Name, "icon", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -293,6 +343,7 @@ internal static partial class FurionPluginManifestParser
             License = manifest.License,
             Repository = manifest.Repository,
             Homepage = manifest.Homepage,
+            Icon = manifest.Icon,
             Dependencies = manifest.Dependencies,
             NuGetPackages = manifest.NuGetPackages,
             Entry = manifest.Entry,
