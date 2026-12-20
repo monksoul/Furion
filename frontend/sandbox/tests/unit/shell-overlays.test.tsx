@@ -432,6 +432,29 @@ describe('外壳顶栏与一级导航', () => {
     expect(await screen.findByRole('button', { name: zhCN.plugins.attention.title + ' 1' })).toBeInTheDocument();
   });
 
+  it('在应用 iframe 中显示更多操作图标', async () => {
+    window.history.replaceState({}, '', '/zh-CN/apps/?app=demo');
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    expect(await screen.findByRole('button', { name: /更多操作/ })).toBeInTheDocument();
+  });
+
+  it('离开应用 iframe 时不显示更多操作图标', async () => {
+    window.history.replaceState({}, '', '/zh-CN/apps/');
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    expect(await screen.findByText(zhCN.app.name)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /更多操作/ })).toBeNull();
+  });
+
   it('账户入口只显示头像，用户名作为下拉首项且不可点击', async () => {
     renderWithIntl(
       <LocationProvider>

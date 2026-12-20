@@ -22,6 +22,7 @@ import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { useTasks, activeTaskCount } from '@/stores/tasks';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
+import { AppFrameMenu } from '@/components/shell/command-bar/AppFrameMenu';
 import { CountButton } from '@/components/shell/command-bar/CountButton';
 import { LanguageMenu } from '@/components/shell/command-bar/LanguageMenu';
 import { UserMenu } from '@/components/shell/command-bar/UserMenu';
@@ -55,7 +56,8 @@ export function CommandBar({ locale }: CommandBarProps) {
   const params = useQueryParams();
   const canApps = account?.capabilities.pluginsView === true;
   const appsHref = consoleHref(base, locale, 'apps');
-  const isAppFrame = selected === 'apps' && params.get('app') !== null;
+  const appId = params.get('app');
+  const isAppFrame = selected === 'apps' && appId !== null;
   const refresh = (): void => {
     if (isAppFrame) {
       refreshAppFrame();
@@ -103,6 +105,7 @@ export function CommandBar({ locale }: CommandBarProps) {
       }
       endContent={
         <HStack gap={2} vAlign="center">
+          {isAppFrame ? <AppFrameMenu locale={locale} pluginId={appId} /> : null}
           {wide ? (
             <Button
               label={t('search')}

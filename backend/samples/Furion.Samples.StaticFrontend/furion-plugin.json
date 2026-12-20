@@ -7,7 +7,8 @@
   "shape": "frontend",
   "frontend": {
     "path": "wwwroot",
-    "entry": "index.html"
+    "entry": "index.html",
+    "cachePolicy": "no-store"
   },
   "tags": [
     "sample",

@@ -7,7 +7,8 @@
   "entry": "Furion.Samples.BlazorPlugin2.dll",
   "frontend": {
     "path": "wwwroot",
-    "entry": "index.html"
+    "entry": "index.html",
+    "cachePolicy": "no-store"
   },
   "tags": [
     "sample",

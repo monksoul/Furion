@@ -8,18 +8,12 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@types/react@19.3.4'
-  - '@typescript-eslint/eslint-plugin@8.76.0'
-  - '@typescript-eslint/parser@8.76.0'
-  - '@typescript-eslint/project-service@8.76.0'
-  - '@typescript-eslint/scope-manager@8.76.0'
-  - '@typescript-eslint/tsconfig-utils@8.76.0'
-  - '@typescript-eslint/type-utils@8.76.0'
-  - '@typescript-eslint/types@8.76.0'
-  - '@typescript-eslint/typescript-estree@8.76.0'
-  - '@typescript-eslint/utils@8.76.0'
-  - '@typescript-eslint/visitor-keys@8.76.0'
-  - 'jsdom@31.3.0'
-  - 'prettier@3.10.3'
-  - 'typescript-eslint@8.76.0'
+  - '@astryxdesign/build@0.7.31'
+  - '@astryxdesign/cli@0.7.31'
+  - '@astryxdesign/core@0.7.31'
+  - '@astryxdesign/theme-neutral@0.7.31'
+  - '@hookform/resolvers@7.0.24'
+  - 'browserslist@4.30.0'
+  - 'flow-estree@0.349.0'
+  - 'flow-parser@0.349.0'
 minimumReleaseAgeExcludePrune: true
