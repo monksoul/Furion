@@ -12,7 +12,7 @@ namespace Furion.Configuration;
 /// </summary>
 /// <remarks>
 /// 受保护键拒绝写入与删除。
-/// 写入串行，读取走不可变快照，遍历期间不受并发写入影响。
+/// 写入串行，读取只读不可变快照。
 /// 订阅者异常只记日志，已提交的写入不回滚也不向调用方传播。
 /// </remarks>
 internal sealed class FurionConfigurationProvider : ConfigurationProvider
@@ -28,22 +28,22 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     private ILogger? _logger;
 
     /// <summary>
-    /// 读写同步锁
+    /// 写同步锁
     /// </summary>
     private readonly Lock _sync = new();
 
     /// <summary>
-    /// 读侧使用的不可变配置快照
+    /// 运行时层的全部键值
     /// </summary>
     /// <remarks>
-    /// 写入提交后整体替换，读取方看到一致的键值视图。
+    /// 写入在锁内构造新快照后整体替换，读取方始终看到一致的键值视图。
     /// </remarks>
     private ImmutableDictionary<string, string?> _snapshot = ImmutableDictionary.Create<string, string?>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 显式声明的机密键
     /// </summary>
-    private readonly HashSet<string> _secrets = new(StringComparer.OrdinalIgnoreCase);
+    private ImmutableHashSet<string> _secrets = ImmutableHashSet.Create<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// 初始化运行时配置提供程序
@@ -65,36 +65,16 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     /// 取运行时层当前快照
     /// </summary>
     /// <remarks>
-    /// 返回副本，调用方遍历期间不受并发写入影响。
+    /// 快照不可变，调用方遍历期间不受并发写入影响。
     /// </remarks>
     /// <returns>运行时层全部键值</returns>
-    internal IReadOnlyDictionary<string, string?> Snapshot()
-    {
-        return new Dictionary<string, string?>(Volatile.Read(ref _snapshot), StringComparer.OrdinalIgnoreCase);
-    }
+    internal IReadOnlyDictionary<string, string?> Snapshot() => Volatile.Read(ref _snapshot);
 
     /// <inheritdoc />
     /// <remarks>
-    /// 读取不可变快照，未命中时才进入写锁。
+    /// 只读不可变快照，不加锁。
     /// </remarks>
-    public override bool TryGet(string key, out string? value)
-    {
-        if (Volatile.Read(ref _snapshot).TryGetValue(key, out value))
-        {
-            return true;
-        }
-
-        lock (_sync)
-        {
-            if (Data.TryGetValue(key, out value))
-            {
-                Volatile.Write(ref _snapshot, Volatile.Read(ref _snapshot).SetItem(key, value!));
-                return true;
-            }
-
-            return false;
-        }
-    }
+    public override bool TryGet(string key, out string? value) => Volatile.Read(ref _snapshot).TryGetValue(key, out value);
 
     /// <inheritdoc />
     /// <remarks>
@@ -154,38 +134,36 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
         bool secret;
         lock (_sync)
         {
-            var current = Data;
-            secret = isSecret || IsSecret(key);
+            var current = Volatile.Read(ref _snapshot);
+            var secrets = Volatile.Read(ref _secrets);
+            secret = isSecret || secrets.Contains(key) || IsSecretKey(key);
             if (value is null)
             {
                 if (current.ContainsKey(key))
                 {
-                    _ = current.Remove(key);
+                    Volatile.Write(ref _snapshot, current.Remove(key));
                     changed = true;
                 }
 
-                _ = _secrets.Remove(key);
+                if (secrets.Contains(key))
+                {
+                    Volatile.Write(ref _secrets, secrets.Remove(key));
+                }
             }
             else
             {
                 if (!current.TryGetValue(key, out var existing) ||
                     !string.Equals(existing, value, StringComparison.Ordinal))
                 {
-                    current[key] = value;
+                    Volatile.Write(ref _snapshot, current.SetItem(key, value));
                     changed = true;
                 }
 
-                if (isSecret && _secrets.Add(key))
+                if (isSecret && !secrets.Contains(key))
                 {
+                    Volatile.Write(ref _secrets, secrets.Add(key));
                     changed = true;
                 }
-            }
-
-            if (changed)
-            {
-                var snapshot = Volatile.Read(ref _snapshot);
-                _ = Data.TryGetValue(key, out var committed);
-                Volatile.Write(ref _snapshot, committed is null ? snapshot.Remove(key) : snapshot.SetItem(key, committed));
             }
         }
 
@@ -245,10 +223,9 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     {
         ArgumentNullException.ThrowIfNull(values);
         var prefix = NormalizeSection(section);
-        IReadOnlyList<string> changed;
+        IReadOnlyList<string>? changed;
         lock (_sync)
         {
-            var current = Data;
             var next = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
             foreach (var pair in values)
             {
@@ -260,78 +237,166 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
                 }
             }
 
-            var changedKeys = new List<string>();
-            foreach (var pair in current)
+            changed = CommitSection(prefix, next, secretKeys);
+        }
+
+        return ReportSectionReplaced(prefix, actor, changed);
+    }
+
+    /// <summary>
+    /// 批量替换整个节，值为空的叶子保留现有值
+    /// </summary>
+    /// <remarks>
+    /// 值未变化时不通知。
+    /// 保留现有值与机密标记在同一次替换里完成。
+    /// 任一键被拒绝时整节不提交。
+    /// </remarks>
+    /// <param name="section">节路径，空表示根节</param>
+    /// <param name="leaves">节内相对叶子键值，值为空表示保留现有值</param>
+    /// <param name="actor">操作者，可为空</param>
+    /// <param name="secretKeys">额外按机密落盘的相对键，默认空时只按键名判定</param>
+    /// <returns>实际变更的键数</returns>
+    /// <exception cref="ArgumentNullException">叶子键值清单为空时抛出</exception>
+    /// <exception cref="ArgumentException">节路径或相对键为空白时抛出</exception>
+    /// <exception cref="FurionConfigurationException">节路径或相对键非法，或命中受保护标记词时抛出</exception>
+    internal int ReplaceSectionKeeping(string? section, IReadOnlyList<FurionPluginConfigurationLeaf> leaves, string? actor, IReadOnlyCollection<string>? secretKeys = null)
+    {
+        ArgumentNullException.ThrowIfNull(leaves);
+        var prefix = NormalizeSection(section);
+        IReadOnlyList<string>? changed;
+        lock (_sync)
+        {
+            var current = Volatile.Read(ref _snapshot);
+            var next = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var leaf in leaves)
             {
-                if (!IsInSection(pair.Key, prefix))
+                var key = Combine(prefix, leaf.Key);
+                ValidateKey(key);
+                if (leaf.Value is not null)
+                {
+                    next[key] = leaf.Value;
+                }
+                else if (current.TryGetValue(key, out var existing))
+                {
+                    next[key] = existing;
+                }
+                else if (leaf.IsNullLiteral)
+                {
+                    next[key] = null;
+                }
+            }
+
+            changed = CommitSection(prefix, next, secretKeys);
+        }
+
+        return ReportSectionReplaced(prefix, actor, changed);
+    }
+
+    /// <summary>
+    /// 提交一节的新键值
+    /// </summary>
+    /// <remarks>
+    /// 调用前需持有写锁。
+    /// 键值与机密标记都没有变化时返回空。
+    /// </remarks>
+    /// <param name="prefix">节路径</param>
+    /// <param name="next">节内全路径键值</param>
+    /// <param name="secretKeys">额外按机密落盘的相对键，可为空</param>
+    /// <returns>实际变更的键清单，没有变更时为空</returns>
+    /// <exception cref="FurionConfigurationException">相对键非法或命中受保护标记词时抛出</exception>
+    private IReadOnlyList<string>? CommitSection(string prefix, Dictionary<string, string?> next, IReadOnlyCollection<string>? secretKeys)
+    {
+        var current = Volatile.Read(ref _snapshot);
+        var secrets = Volatile.Read(ref _secrets);
+        var changedKeys = new List<string>();
+        foreach (var pair in current)
+        {
+            if (!IsInSection(pair.Key, prefix))
+            {
+                continue;
+            }
+
+            if (!next.TryGetValue(pair.Key, out var replacement) ||
+                !string.Equals(pair.Value, replacement, StringComparison.Ordinal))
+            {
+                changedKeys.Add(pair.Key);
+            }
+        }
+
+        foreach (var pair in next)
+        {
+            if (!current.ContainsKey(pair.Key))
+            {
+                changedKeys.Add(pair.Key);
+            }
+        }
+
+        var secretChanged = false;
+        if (secretKeys is not null)
+        {
+            foreach (var secretKey in secretKeys)
+            {
+                if (string.IsNullOrWhiteSpace(secretKey))
                 {
                     continue;
                 }
 
-                if (!next.TryGetValue(pair.Key, out var replacement) ||
-                    !string.Equals(pair.Value, replacement, StringComparison.Ordinal))
+                var secretValueKey = Combine(prefix, secretKey);
+                ValidateKey(secretValueKey);
+                if ((next.ContainsKey(secretValueKey) || current.ContainsKey(secretValueKey)) && !secrets.Contains(secretValueKey))
                 {
-                    changedKeys.Add(pair.Key);
+                    secrets = secrets.Add(secretValueKey);
+                    secretChanged = true;
+                }
+            }
+        }
+
+        if (changedKeys.Count == 0 && !secretChanged)
+        {
+            return null;
+        }
+
+        if (changedKeys.Count > 0)
+        {
+            foreach (var changedKey in changedKeys)
+            {
+                EnsureNotProtected(changedKey);
+            }
+
+            var builder = current.ToBuilder();
+            foreach (var pair in current)
+            {
+                if (IsInSection(pair.Key, prefix) && !next.ContainsKey(pair.Key))
+                {
+                    _ = builder.Remove(pair.Key);
+                    secrets = secrets.Remove(pair.Key);
                 }
             }
 
             foreach (var pair in next)
             {
-                if (!current.ContainsKey(pair.Key))
-                {
-                    changedKeys.Add(pair.Key);
-                }
+                builder[pair.Key] = pair.Value;
             }
 
-            var secretChanged = false;
-            if (secretKeys is not null)
-            {
-                foreach (var secretKey in secretKeys)
-                {
-                    if (string.IsNullOrWhiteSpace(secretKey))
-                    {
-                        continue;
-                    }
+            Volatile.Write(ref _snapshot, builder.ToImmutable());
+        }
 
-                    var secretValueKey = Combine(prefix, secretKey);
-                    ValidateKey(secretValueKey);
-                    if ((next.ContainsKey(secretValueKey) || current.ContainsKey(secretValueKey))
-                        && _secrets.Add(secretValueKey))
-                    {
-                        secretChanged = true;
-                    }
-                }
-            }
+        Volatile.Write(ref _secrets, secrets);
+        return changedKeys;
+    }
 
-            if (changedKeys.Count == 0 && !secretChanged)
-            {
-                return 0;
-            }
-
-            if (changedKeys.Count > 0)
-            {
-                foreach (var changedKey in changedKeys)
-                {
-                    EnsureNotProtected(changedKey);
-                }
-
-                foreach (var pair in current.ToArray())
-                {
-                    if (IsInSection(pair.Key, prefix) && !next.ContainsKey(pair.Key))
-                    {
-                        _ = current.Remove(pair.Key);
-                        _ = _secrets.Remove(pair.Key);
-                    }
-                }
-
-                foreach (var pair in next)
-                {
-                    current[pair.Key] = pair.Value;
-                }
-            }
-
-            changed = changedKeys;
-            PublishSnapshot();
+    /// <summary>
+    /// 记录节替换并触发重载
+    /// </summary>
+    /// <param name="prefix">节路径</param>
+    /// <param name="actor">操作者，可为空</param>
+    /// <param name="changed">实际变更的键清单，可为空</param>
+    /// <returns>实际变更的键数</returns>
+    private int ReportSectionReplaced(string prefix, string? actor, IReadOnlyList<string>? changed)
+    {
+        if (changed is null)
+        {
+            return 0;
         }
 
         _logger?.LogInformation(
@@ -366,7 +431,8 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
         var changedKeys = new List<string>();
         lock (_sync)
         {
-            var current = Data;
+            var current = Volatile.Read(ref _snapshot);
+            var secrets = Volatile.Read(ref _secrets);
             var pending = new List<FurionConfigurationStoredEntry>(entries.Count);
             foreach (var entry in entries)
             {
@@ -389,35 +455,38 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
                 }
                 else if (entry.IsSecret)
                 {
-                    _ = _secrets.Add(entry.Key);
+                    secrets = secrets.Add(entry.Key);
                 }
             }
 
             if (pending.Count == 0)
             {
+                Volatile.Write(ref _secrets, secrets);
                 return 0;
             }
 
+            var builder = current.ToBuilder();
             foreach (var entry in pending)
             {
                 if (entry.Value is null)
                 {
-                    _ = current.Remove(entry.Key);
-                    _ = _secrets.Remove(entry.Key);
+                    _ = builder.Remove(entry.Key);
+                    secrets = secrets.Remove(entry.Key);
                 }
                 else
                 {
-                    current[entry.Key] = entry.Value;
+                    builder[entry.Key] = entry.Value;
                     if (entry.IsSecret)
                     {
-                        _ = _secrets.Add(entry.Key);
+                        secrets = secrets.Add(entry.Key);
                     }
                 }
 
                 changedKeys.Add(entry.Key);
             }
 
-            PublishSnapshot();
+            Volatile.Write(ref _snapshot, builder.ToImmutable());
+            Volatile.Write(ref _secrets, secrets);
         }
 
         foreach (var key in changedKeys)
@@ -435,13 +504,7 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     /// </summary>
     /// <param name="key">配置键全路径</param>
     /// <returns>是否显式声明为机密</returns>
-    internal bool IsMarkedSecret(string key)
-    {
-        lock (_sync)
-        {
-            return _secrets.Contains(key);
-        }
-    }
+    internal bool IsMarkedSecret(string key) => Volatile.Read(ref _secrets).Contains(key);
 
     /// <summary>
     /// 按键名启发式判断是否为机密键
@@ -535,28 +598,10 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     }
 
     /// <summary>
-    /// 判断键是否机密
-    /// </summary>
-    /// <remarks>
-    /// 调用前需持有锁。
-    /// </remarks>
-    /// <param name="key">配置键全路径</param>
-    /// <returns>是否机密</returns>
-    private bool IsSecret(string key) => _secrets.Contains(key) || IsSecretKey(key);
-
-    /// <summary>
     /// 绑定日志记录器
     /// </summary>
     /// <param name="logger">日志记录器</param>
     internal void UseLogger(ILogger logger) => _logger = logger;
-
-    /// <summary>
-    /// 提交新的不可变配置快照
-    /// </summary>
-    /// <remarks>
-    /// 调用前需持有写锁。
-    /// </remarks>
-    private void PublishSnapshot() => Volatile.Write(ref _snapshot, ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase, Data));
 
     /// <summary>
     /// 从配置键取一段子键名

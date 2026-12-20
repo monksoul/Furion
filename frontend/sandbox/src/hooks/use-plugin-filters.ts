@@ -75,6 +75,7 @@ export function filterPlugins<
     slot: string;
     system: boolean;
     version: string;
+    tags?: readonly string[];
     installedAtUtc?: string | null;
   },
 >(items: T[], filters: PluginFilterState): T[] {
@@ -89,7 +90,8 @@ export function filterPlugins<
       return (
         plugin.name.toLowerCase().includes(needle) ||
         plugin.pluginId.toLowerCase().includes(needle) ||
-        plugin.version.toLowerCase().includes(needle)
+        plugin.version.toLowerCase().includes(needle) ||
+        (plugin.tags ?? []).some((tag) => tag.toLowerCase().includes(needle))
       );
     })
     .sort(comparePluginInstalledAt);

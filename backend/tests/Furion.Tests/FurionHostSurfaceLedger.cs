@@ -931,7 +931,7 @@ internal static class FurionHostSurfaceLedger
         Add(entries, FurionHostSurfaceDisposition.Read, "大脑注入插件容器的身份面，只解析本插件身份", null, s_identityRead);
         Add(entries, FurionHostSurfaceDisposition.Read, "可枚举扩展面，插件实现随宿主容器注册", null, s_enumerableRead);
         Add(entries, FurionHostSurfaceDisposition.Read, "大脑发布给插件的共享查询面，经桥接解析", null, s_brainPublishedRead);
-        Add(entries, FurionHostSurfaceDisposition.Read, "大脑发布的全局配置管理面，管理控制台插件检视与写入运行时配置", null, new[] { "Furion.Configuration.IFurionConfigurationAdministration" });
+        Add(entries, FurionHostSurfaceDisposition.Read, "大脑发布的全局配置管理面，管理控制台插件检视与写入运行时配置", null, new[] { "Furion.Configuration.IFurionConfigurationAdministration", "Furion.Configuration.IFurionPluginConfigurationAdministration" });
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "宿主服务器与传输内部，服务器由宿主独占，插件没有登记点", null, s_serverNotApplicable);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "宿主自举期类型，插件激活时宿主面已固定，插件没有登记点", null, s_hostBuildNotApplicable);
         Add(entries, FurionHostSurfaceDisposition.NotApplicable, "宿主生命周期面，插件经大脑生命周期契约参与，不注册本类型", null, s_hostLifetimeNotApplicable);

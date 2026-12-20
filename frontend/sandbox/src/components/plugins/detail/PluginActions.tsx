@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppWindow, MoreHorizontal, Play } from 'lucide-react';
+import { AppWindow, MoreHorizontal, Play, Settings2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -41,6 +41,8 @@ export interface PluginActionsProps {
   systemDependents?: readonly string[];
   /** 在应用中打开的回调，不可用时为空 */
   onOpenApp?: (() => void) | null;
+  /** 打开插件配置对话框的回调，不可用时为空 */
+  onConfigure?: (() => void) | null;
 }
 
 /** 「更多」菜单里的动作 */
@@ -55,6 +57,7 @@ export function PluginActions({
   onPendingChange,
   systemDependents = [],
   onOpenApp = null,
+  onConfigure = null,
 }: PluginActionsProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);
@@ -66,6 +69,16 @@ export function PluginActions({
     system: plugin.deployment.system,
   };
   const moreItems: DropdownMenuOption[] = [];
+  if (onConfigure !== null) {
+    moreItems.push({
+      label: t('actions.configure'),
+      icon: <Icon icon={Settings2} size="sm" />,
+      onClick: onConfigure,
+    });
+    if (MORE_ACTIONS.some((action) => matrix[action].status !== 'hidden')) {
+      moreItems.push({ type: 'divider' });
+    }
+  }
   for (const action of MORE_ACTIONS) {
     const state = matrix[action];
     if (state.status === 'hidden') continue;

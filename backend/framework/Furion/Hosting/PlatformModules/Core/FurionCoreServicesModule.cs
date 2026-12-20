@@ -142,6 +142,7 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddSingleton<IFurionPluginTypeScanner, FurionPluginTypeScanner>();
         services.TryAddSingleton<IFurionConfigurationWriter>(static serviceProvider => new FurionConfigurationWriter(serviceProvider.GetService<IConfiguration>(), FurionDefaults.BrainId, string.Empty));
         services.TryAddSingleton<IFurionConfigurationAdministration>(static serviceProvider => new FurionConfigurationAdministration(serviceProvider.GetService<IConfiguration>(), serviceProvider.GetService<ILogger<FurionConfigurationAdministration>>()));
+        services.TryAddSingleton<IFurionPluginConfigurationAdministration>(static serviceProvider => new FurionPluginConfigurationAdministration(serviceProvider.GetService<IConfiguration>(), serviceProvider.GetService<ILogger<FurionPluginConfigurationAdministration>>()));
     }
 
     /// <inheritdoc />

@@ -160,16 +160,15 @@ public sealed class FurionConfigurationExtensionsTests
     }
 
     /// <summary>
-    /// 验证卸载、禁用与启动失败事件释放插件配置节
+    /// 验证只有卸载事件释放插件配置节
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task ReleaseEvents_ClearPluginSection(CancellationToken cancellationToken)
+    public async Task ReleaseEvents_ClearPluginSectionOnUninstallOnly(CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Configuration.AddFurionConfiguration();
         builder.AddFurion();
-        builder.Services.AddSingleton<IFurionConfigurationStore, FurionInMemoryConfigurationStore>();
         builder.Services.AddSingleton<IFurionConfigurationStore, FurionInMemoryConfigurationStore>();
         using var app = builder.Build();
         app.UseFurion();
@@ -180,21 +179,18 @@ public sealed class FurionConfigurationExtensionsTests
         var bus = app.Services.GetRequiredService<IFurionEventBus>();
 
         await bus.PublishAsync(new FurionPluginDisabledEvent("demo"), cancellationToken);
+        await bus.PublishAsync(new FurionPluginFailedEvent("failed", "activation failed"), cancellationToken);
 
-        await Assert.That(provider.TryGet("Furion:Plugins:demo:Name", out _)).IsFalse();
-        await Assert.That(provider.TryGet("Furion:Plugins:other:Name", out _)).IsTrue();
+        await Assert.That(provider.TryGet("Furion:Plugins:demo:Name", out _)).IsTrue();
+        await Assert.That(provider.TryGet("Furion:Plugins:failed:Name", out _)).IsTrue();
 
         await bus.PublishAsync(new FurionPluginUninstalledEvent("other", "1.0.0", false, null), cancellationToken);
 
         await Assert.That(provider.TryGet("Furion:Plugins:other:Name", out _)).IsFalse();
-
-        await bus.PublishAsync(new FurionPluginFailedEvent("failed", "activation failed"), cancellationToken);
-
-        await Assert.That(provider.TryGet("Furion:Plugins:failed:Name", out _)).IsFalse();
     }
 
     /// <summary>
-    /// 验证配置节清理失败不阻断卸载与禁用事件
+    /// 验证配置节清理失败不阻断卸载事件
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -205,8 +201,6 @@ public sealed class FurionConfigurationExtensionsTests
         _ = new FurionConfigurationReleaser(bus, writer, NullLogger<FurionConfigurationReleaser>.Instance);
 
         await bus.PublishAsync(new FurionPluginUninstalledEvent("demo", "1.0.0", false, null), cancellationToken);
-        await bus.PublishAsync(new FurionPluginDisabledEvent("demo"), cancellationToken);
-        await bus.PublishAsync(new FurionPluginFailedEvent("demo", "activation failed"), cancellationToken);
 
         await Assert.That(writer.Invoked).IsTrue();
     }

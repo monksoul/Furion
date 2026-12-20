@@ -140,12 +140,14 @@ public sealed partial class PluginsController
             StateText(record),
             installed ? "installed" : "developer",
             manifest.MountAt.ToString().ToLowerInvariant(),
+            ShapeText(manifest.Shape),
             manifest.IsSystem,
             enabled ? BuildIconUrl(record.PluginId, manifest) : null,
             publicPath,
             record.InstalledAtUtc)
         {
-            Dependents = administration.FindDependents(record.PluginId)
+            Dependents = administration.FindDependents(record.PluginId),
+            Tags = manifest.Tags
         };
     }
 }

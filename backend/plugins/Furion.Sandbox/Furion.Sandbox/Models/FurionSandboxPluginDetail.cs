@@ -100,7 +100,16 @@ public sealed record FurionSandboxPluginAbout(
     string? Repository,
     string? TargetFurionVersion,
     string? IconUrl,
-    string? Homepage);
+    string? Homepage)
+{
+    /// <summary>
+    /// 插件标签
+    /// </summary>
+    /// <remarks>
+    /// 清单未声明时为空数组。
+    /// </remarks>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+}
 
 /// <summary>
 /// 插件部署形状

@@ -70,7 +70,6 @@ function isNotApplied(error: unknown): boolean {
 /** 运行时配置写入 */
 export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): ConfigWriteState {
   const t = useTranslations('runtime');
-  const common = useTranslations('common');
   const toast = useToast();
   const mutation = useSettingsMutation();
   const [editing, setEditing] = useState<SettingsEntry | null>(null);
@@ -136,11 +135,6 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
               {result.changed ? t('writeSuccess') : t('unchanged')}
             </Text>
             {storageLabel !== null ? <Text type="supporting">{storageLabel}</Text> : null}
-            {result.note.length > 0 ? (
-              <Text type="supporting" color="secondary">
-                {common('hostNote')}: {result.note}
-              </Text>
-            ) : null}
           </VStack>
         ),
       });

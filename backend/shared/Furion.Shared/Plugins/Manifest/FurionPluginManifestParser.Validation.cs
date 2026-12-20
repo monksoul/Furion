@@ -719,7 +719,49 @@ internal static partial class FurionPluginManifestParser
                 "Field 'licensing' requires 'license' to be declared; a plugin that declares commercial licensing terms must state its code license.");
         }
 
+        ValidateTags(manifest, errors);
+
         return errors;
+    }
+
+    /// <summary>
+    /// 校验插件标签声明
+    /// </summary>
+    /// <param name="manifest">插件清单</param>
+    /// <param name="errors">错误清单</param>
+    private static void ValidateTags(FurionPluginManifest manifest, List<string> errors)
+    {
+        if (manifest.Tags.Count > FurionDefaults.MaxManifestTags)
+        {
+            errors.Add(
+                $"Field 'tags' has {manifest.Tags.Count} entries, at most {FurionDefaults.MaxManifestTags} are allowed.");
+        }
+
+        var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tag in manifest.Tags)
+        {
+            if (string.IsNullOrWhiteSpace(tag))
+            {
+                errors.Add("tags entry is required.");
+                continue;
+            }
+
+            if (tag.Length > FurionDefaults.MaxManifestTagLength)
+            {
+                errors.Add(
+                    $"tags entry '{tag}' exceeds {FurionDefaults.MaxManifestTagLength} characters.");
+            }
+
+            if (!string.Equals(tag, tag.Trim(), StringComparison.Ordinal))
+            {
+                errors.Add($"tags entry '{tag}' must not have leading or trailing whitespace.");
+            }
+
+            if (!declared.Add(tag))
+            {
+                errors.Add($"Duplicate tag '{tag}'.");
+            }
+        }
     }
 
     /// <summary>

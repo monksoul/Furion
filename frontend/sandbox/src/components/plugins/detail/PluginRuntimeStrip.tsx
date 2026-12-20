@@ -85,11 +85,11 @@ function residueNextStep(
     case 'leak-suspected':
       return t('runtimeNextResidueLeak');
     case 'clean':
-      return staleBackup ? t('runtimeNextResidueStaleBackup') : t('runtimeNextResidueClean');
+      return staleBackup ? attentionT('staleBackupHint') : t('runtimeNextResidueClean');
     case 'no-load-context':
-      return staleBackup ? t('runtimeNextResidueStaleBackup') : attentionT('residueMeaningNoLoadContext');
+      return staleBackup ? attentionT('staleBackupHint') : attentionT('residueMeaningNoLoadContext');
     case 'stale-backup':
-      return t('runtimeNextResidueStaleBackup');
+      return attentionT('staleBackupHint');
     default:
       return t('runtimeNextResidueUnknown');
   }

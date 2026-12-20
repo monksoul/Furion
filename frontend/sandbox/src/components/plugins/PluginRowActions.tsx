@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUpCircle, Ban, Eye, MoreHorizontal, Play, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowUpCircle, Ban, Eye, MoreHorizontal, Play, RefreshCw, Settings2, Trash2 } from 'lucide-react';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -12,6 +12,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
+import { readsHostConfiguration } from '@/lib/api/schemas';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { isActiveStatus, useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
@@ -26,7 +27,7 @@ import {
 import type { PluginRow } from '@/lib/api/schemas';
 
 /** 行内菜单的动作 */
-export type PluginRowAction = 'view' | PluginActionKind;
+export type PluginRowAction = 'view' | 'configure' | PluginActionKind;
 
 /** 破坏性动作 */
 export type PluginDestructiveAction = 'disable' | 'reload' | 'uninstall';
@@ -81,6 +82,18 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
       },
     },
   ];
+  const canConfigure = capabilities?.settingsView === true && readsHostConfiguration(plugin.shape);
+  if (canConfigure) {
+    items.push({
+      label: t('actions.configure'),
+      icon: <Icon icon={Settings2} size="sm" />,
+      onClick: (event) => {
+        event.stopPropagation();
+        onAction('configure');
+      },
+    });
+    items.push({ type: 'divider' });
+  }
   for (const action of PLUGIN_ACTIONS) {
     const state = matrix[action];
     if (state.status === 'hidden') continue;

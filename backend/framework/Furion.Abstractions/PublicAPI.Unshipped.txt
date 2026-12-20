@@ -196,6 +196,10 @@ static readonly Furion.FurionDefaults.MaxManifestAdministrationContracts -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionEntries -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionsTotalBytes -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionValueBytes -> int
+static readonly Furion.FurionDefaults.MaxManifestTagLength -> int
+static readonly Furion.FurionDefaults.MaxManifestTags -> int
+static readonly Furion.FurionDefaults.MaxPluginConfigurationDepth -> int
+static readonly Furion.FurionDefaults.MaxPluginConfigurationDocumentLength -> int
 static readonly Furion.FurionDefaults.MaxSignedBodyBytes -> long
 const Furion.FurionDefaults.OfficialIdPrefix = "furion-" -> string!
 const Furion.FurionDefaults.PendingRestartReasonContract = "contract" -> string!
@@ -944,6 +948,8 @@ Furion.Plugins.Manifest.FurionPluginManifest.SharedContracts.get -> System.Colle
 Furion.Plugins.Manifest.FurionPluginManifest.SharedContracts.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.Signature.get -> Furion.Plugins.Packaging.FurionPluginSignature?
 Furion.Plugins.Manifest.FurionPluginManifest.Signature.init -> void
+Furion.Plugins.Manifest.FurionPluginManifest.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Plugins.Manifest.FurionPluginManifest.Tags.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.TargetFrameworks.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Furion.Plugins.Manifest.FurionPluginManifest.TargetFrameworks.init -> void
 Furion.Plugins.Manifest.FurionPluginManifest.TargetFurionVersion.get -> string?

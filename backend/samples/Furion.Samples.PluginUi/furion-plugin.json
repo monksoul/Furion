@@ -8,5 +8,9 @@
   "frontend": {
     "path": "wwwroot",
     "entry": "index.html"
-  }
+  },
+  "tags": [
+    "sample",
+    "frontend"
+  ]
 }

@@ -49,6 +49,9 @@ export const EVENT_CAPTURE_KEY = 'Furion:Observability:EventCaptureEnabled';
 /** 口令最大长度 */
 export const MAX_PASSWORD_LENGTH = 128;
 
+/** 插件配置文档最大字符数 */
+export const MAX_PLUGIN_CONFIGURATION_LENGTH = 64 * 1024;
+
 /** 产品文档地址 */
 export const DOCS_URL = 'https://furion.net';
 

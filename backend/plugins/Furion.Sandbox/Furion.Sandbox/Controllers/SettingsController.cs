@@ -88,7 +88,7 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
     {
         if (!settings.IsAvailable)
         {
-            return new ObjectResult(new FurionSandboxSettingsWriteResult(key, false, "The runtime configuration writer is not available; the change was not applied."))
+            return new ObjectResult(new FurionSandboxSettingsWriteResult(key, false))
             {
                 StatusCode = StatusCodes.Status503ServiceUnavailable
             };
@@ -114,9 +114,6 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
             key,
             OperatorName ?? "unknown",
             changed ? "changed" : "unchanged");
-        var note = settings.Persistence is FurionConfigurationPersistence.Memory
-            ? "The change is stored in memory only and will be lost when the host restarts."
-            : "The change is persisted to the file-backed configuration store and will survive a host restart.";
-        return new OkObjectResult(new FurionSandboxSettingsWriteResult(key, changed, note));
+        return new OkObjectResult(new FurionSandboxSettingsWriteResult(key, changed));
     }
 }

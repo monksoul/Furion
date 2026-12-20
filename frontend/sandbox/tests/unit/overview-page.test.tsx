@@ -15,6 +15,7 @@ function pluginRow(pluginId: string, state: string) {
     state,
     source: 'installed',
     slot: 'plugin',
+    shape: 'inProcess',
     system: false,
     iconUrl: null,
     publicPath: null,

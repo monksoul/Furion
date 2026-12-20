@@ -22,5 +22,6 @@
     },
     "startupTimeoutSeconds": 30,
     "shutdownTimeoutSeconds": 10
-  }
+  },
+  "tags": ["sample", "process"]
 }

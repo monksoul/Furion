@@ -35,9 +35,10 @@ import { PluginRuntimeStrip } from '@/components/plugins/detail/PluginRuntimeStr
 import { PluginEndpointsCard } from '@/components/plugins/detail/PluginEndpointsCard';
 import { PluginSignatureCard } from '@/components/plugins/detail/PluginSignatureCard';
 import { PluginHealthPanel } from '@/components/plugins/PluginHealthPanel';
+import { PluginConfigurationDialog } from '@/components/plugins/PluginConfigurationDialog';
 import { PluginDocumentsPanel } from '@/components/plugins/PluginDocumentsPanel';
 import type { PluginDestructiveAction } from '@/components/plugins/PluginRowActions';
-import type { PluginDetail as PluginDetailModel } from '@/lib/api/schemas';
+import { readsHostConfiguration, type PluginDetail as PluginDetailModel } from '@/lib/api/schemas';
 
 /** 插件详情属性 */
 export interface PluginDetailProps {
@@ -67,6 +68,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   const tasks = useTasks((state) => state.tasks);
   const { startLifecycle } = useTaskActions();
   const [pending, setPending] = useState<PluginDestructiveAction | null>(null);
+  const [configurationOpen, setConfigurationOpen] = useState(false);
   const handledActionRef = useRef<string | null>(null);
 
   const plugin: PluginDetailModel | undefined = detail.data;
@@ -74,6 +76,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   const app = apps.find((candidate) => candidate.pluginId === pluginId);
   const capabilities = account?.capabilities ?? null;
   const canHealth = capabilities?.healthView === true;
+  const canConfigure = capabilities?.settingsView === true && readsHostConfiguration(plugin?.deployment.shape);
   const canTrustSystem = capabilities?.pluginsTrust === true || capabilities?.pluginsManage === true;
   const busy = tasks.some((task) => task.targetId === pluginId && isActiveStatus(task.status));
   const matrix: PluginActionMatrix | null =
@@ -163,6 +166,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
                 ? null
                 : () => goToQueryUrl(consoleHref(base, locale, 'apps?app=' + encodeURIComponent(app.pluginId)))
             }
+            onConfigure={canConfigure ? () => setConfigurationOpen(true) : null}
           />
         }
       />
@@ -187,6 +191,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
       <PluginEndpointsCard endpoints={plugin.endpoints} />
       <PluginDocumentsPanel documents={plugin.documents} />
       {canHealth ? <PluginHealthPanel pluginId={pluginId} locale={locale} isRunning={state === 'enabled'} /> : null}
+      <PluginConfigurationDialog pluginId={configurationOpen ? pluginId : null} onOpenChange={setConfigurationOpen} />
     </VStack>
   );
 }

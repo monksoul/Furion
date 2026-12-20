@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AppWindow, ArrowRight, Eye, LayoutGrid, List, Plus, Search } from 'lucide-react';
+import { AppWindow, ArrowRight, Eye, LayoutGrid, List, Pin, PinOff, Plus, Search, Settings2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { ClickableCard } from '@astryxdesign/core/ClickableCard';
@@ -11,12 +11,15 @@ import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
+import { IconButton } from '@astryxdesign/core/IconButton';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
+import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton';
 import { VStack } from '@astryxdesign/core/VStack';
 import { usePluginDetail } from '@/lib/api/hooks';
+import { menuLabel } from '@/hooks/use-app-settings';
 import type { PluginApp } from '@/lib/apps';
 import { PageLayout } from '@/components/common/PageLayout';
 import { PageSection } from '@/components/common/PageSection';
@@ -26,8 +29,12 @@ import { usePreferences } from '@/stores/preferences';
 
 /** 应用总览属性 */
 export interface AppsOverviewProps {
-  /** 可用应用 */
+  /** 可用应用，按设置里的菜单顺序 */
   apps: readonly PluginApp[];
+  /** 置顶且仍然存在的应用 */
+  pinned: readonly PluginApp[];
+  /** 菜单项别名 */
+  aliases: Readonly<Record<string, string>>;
   /** 是否可安装插件 */
   canInstall: boolean;
   /** 打开应用 */
@@ -36,53 +43,113 @@ export interface AppsOverviewProps {
   onViewDetails: (pluginId: string) => void;
   /** 打开插件安装视图 */
   onInstall: () => void;
+  /** 置顶或取消置顶一个应用 */
+  onTogglePin: (pluginId: string) => void;
+  /** 打开应用设置 */
+  onOpenSettings: () => void;
+}
+
+/** 置顶按钮属性 */
+interface PinButtonProps {
+  /** 显示名 */
+  displayName: string;
+  /** 是否已置顶 */
+  isPinned: boolean;
+  /** 置顶或取消置顶 */
+  onTogglePin: () => void;
+}
+
+/** 卡片右上角的置顶按钮 */
+function PinButton({ displayName, isPinned, onTogglePin }: PinButtonProps) {
+  const t = useTranslations('apps');
+  const label = isPinned ? t('unpinFor', { name: displayName }) : t('pinFor', { name: displayName });
+  return (
+    <IconButton
+      label={label}
+      tooltip={label}
+      icon={<Icon icon={isPinned ? PinOff : Pin} size="sm" />}
+      variant="ghost"
+      size="sm"
+      onClick={(event) => {
+        event.stopPropagation();
+        onTogglePin();
+      }}
+    />
+  );
+}
+
+/** 应用简介属性 */
+interface AppDescriptionProps {
+  /** 插件标识 */
+  pluginId: string;
+  /** 最多显示几行 */
+  maxLines: number;
+}
+
+/** 应用简介，加载中显示骨架，没有简介时显示占位文案 */
+function AppDescription({ pluginId, maxLines }: AppDescriptionProps) {
+  const t = useTranslations('apps');
+  const detail = usePluginDetail(pluginId);
+  const description = detail.data?.about.description ?? null;
+  if (description !== null) {
+    return (
+      <Text type="supporting" color="secondary" maxLines={maxLines}>
+        {description}
+      </Text>
+    );
+  }
+
+  return detail.isLoading ? (
+    <Skeleton width="60%" height={14} />
+  ) : (
+    <Text type="supporting" color="secondary" maxLines={maxLines}>
+      {t('noDescription')}
+    </Text>
+  );
 }
 
 /** 应用入口卡片属性 */
 interface AppEntryCardProps {
   /** 当前应用 */
   app: PluginApp;
+  /** 显示名，有别名时是别名 */
+  displayName: string;
+  /** 是否已置顶 */
+  isPinned: boolean;
   /** 打开应用 */
   onOpen: () => void;
   /** 查看插件详情 */
   onViewDetails: () => void;
+  /** 置顶或取消置顶 */
+  onTogglePin: () => void;
 }
 
 /** 应用入口卡片 */
-function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
+function AppEntryCard({ app, displayName, isPinned, onOpen, onViewDetails, onTogglePin }: AppEntryCardProps) {
   const t = useTranslations('apps');
   const pluginsT = useTranslations('plugins');
-  const detail = usePluginDetail(app.pluginId);
-  const description = detail.data?.about.description ?? null;
   return (
     <Card padding={4}>
       <VStack gap={4} height="100%" justify="between">
         <VStack gap={3}>
-          <HStack gap={3} vAlign="center">
+          <HStack gap={3} vAlign="start" width="100%">
             <PluginIcon iconUrl={app.iconUrl} size={40} />
-            <VStack gap={0.5}>
-              <Heading level={3} maxLines={1}>
-                {app.name}
-              </Heading>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <StatusLabel label={pluginsT('enabled')} tone="success" />
-                <Text type="supporting" color="secondary">
-                  {t('versionLabel', { version: app.version })}
-                </Text>
-              </HStack>
-            </VStack>
+            <StackItem size="fill">
+              <VStack gap={0.5}>
+                <Heading level={3} maxLines={1}>
+                  {displayName}
+                </Heading>
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  <StatusLabel label={pluginsT('enabled')} tone="success" />
+                  <Text type="supporting" color="secondary">
+                    {t('versionLabel', { version: app.version })}
+                  </Text>
+                </HStack>
+              </VStack>
+            </StackItem>
+            <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
           </HStack>
-          {description !== null ? (
-            <Text color="secondary" maxLines={2}>
-              {description}
-            </Text>
-          ) : detail.isLoading ? (
-            <Skeleton width="80%" height={16} />
-          ) : (
-            <Text type="supporting" color="secondary">
-              {t('noDescription')}
-            </Text>
-          )}
+          <AppDescription pluginId={app.pluginId} maxLines={2} />
         </VStack>
         <VStack gap={2}>
           <Text type="supporting" color="secondary" maxLines={1}>
@@ -98,7 +165,7 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
             />
             <Button
               label={t('openApp')}
-              aria-label={t('openAppFor', { name: app.name })}
+              aria-label={t('openAppFor', { name: displayName })}
               variant="secondary"
               size="sm"
               endContent={<Icon icon={ArrowRight} size="sm" />}
@@ -115,41 +182,104 @@ function AppEntryCard({ app, onOpen, onViewDetails }: AppEntryCardProps) {
 interface AppCompactCardProps {
   /** 当前应用 */
   app: PluginApp;
+  /** 显示名，有别名时是别名 */
+  displayName: string;
+  /** 是否已置顶 */
+  isPinned: boolean;
   /** 打开应用 */
   onOpen: () => void;
+  /** 置顶或取消置顶 */
+  onTogglePin: () => void;
 }
 
 /** 简洁应用卡片 */
-function AppCompactCard({ app, onOpen }: AppCompactCardProps) {
+function AppCompactCard({ app, displayName, isPinned, onOpen, onTogglePin }: AppCompactCardProps) {
   const t = useTranslations('apps');
   return (
-    <ClickableCard label={t('openAppFor', { name: app.name })} onClick={onOpen} padding={3}>
-      <HStack gap={3} vAlign="center">
+    <ClickableCard label={t('openAppFor', { name: displayName })} onClick={onOpen} padding={3}>
+      <HStack gap={3} vAlign="center" width="100%">
         <PluginIcon iconUrl={app.iconUrl} size={40} />
-        <Heading level={3} maxLines={1}>
-          {app.name}
-        </Heading>
+        <StackItem size="fill">
+          <VStack gap={0.5}>
+            <Heading level={3} maxLines={1}>
+              {displayName}
+            </Heading>
+            <AppDescription pluginId={app.pluginId} maxLines={1} />
+          </VStack>
+        </StackItem>
+        <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
       </HStack>
     </ClickableCard>
   );
 }
 
-/** 按名称、插件标识或版本筛选应用 */
-function filterApps(apps: readonly PluginApp[], query: string): PluginApp[] {
+/** 按显示名、插件标识或版本筛选应用 */
+function filterApps(apps: readonly PluginApp[], query: string, aliases: Readonly<Record<string, string>>): PluginApp[] {
   const keyword = query.trim().toLocaleLowerCase();
   if (keyword.length === 0) return [...apps];
   return apps.filter((app) =>
-    [app.name, app.pluginId, app.version].some((value) => value.toLocaleLowerCase().includes(keyword)),
+    [aliases[app.pluginId] ?? app.name, app.name, app.pluginId, app.version].some((value) =>
+      value.toLocaleLowerCase().includes(keyword),
+    ),
   );
 }
 
 /** 应用总览 */
-export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onInstall }: AppsOverviewProps) {
+export function AppsOverview({
+  apps,
+  pinned,
+  aliases,
+  canInstall,
+  onOpenApp,
+  onViewDetails,
+  onInstall,
+  onTogglePin,
+  onOpenSettings,
+}: AppsOverviewProps) {
   const t = useTranslations('apps');
   const [query, setQuery] = useState('');
   const appsView = usePreferences((state) => state.appsView);
   const setAppsView = usePreferences((state) => state.setAppsView);
-  const visibleApps = useMemo(() => filterApps(apps, query), [apps, query]);
+  const pinnedIds = useMemo(() => new Set(pinned.map((app) => app.pluginId)), [pinned]);
+  const restApps = useMemo(() => apps.filter((app) => !pinnedIds.has(app.pluginId)), [apps, pinnedIds]);
+  const visibleApps = useMemo(() => filterApps(restApps, query, aliases), [restApps, query, aliases]);
+  const isCompact = appsView === 'compact';
+  const isSearching = query.trim().length > 0;
+
+  const renderCards = (items: readonly PluginApp[]): React.ReactNode => {
+    if (isCompact) {
+      return (
+        <Grid columns={{ minWidth: 280, max: 4, repeat: 'fill' }} gap={2} align="stretch">
+          {items.map((app) => (
+            <AppCompactCard
+              key={app.pluginId}
+              app={app}
+              displayName={menuLabel(app, aliases)}
+              isPinned={pinnedIds.has(app.pluginId)}
+              onOpen={() => onOpenApp(app.pluginId)}
+              onTogglePin={() => onTogglePin(app.pluginId)}
+            />
+          ))}
+        </Grid>
+      );
+    }
+
+    return (
+      <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={3} align="stretch">
+        {items.map((app) => (
+          <AppEntryCard
+            key={app.pluginId}
+            app={app}
+            displayName={menuLabel(app, aliases)}
+            isPinned={pinnedIds.has(app.pluginId)}
+            onOpen={() => onOpenApp(app.pluginId)}
+            onViewDetails={() => onViewDetails(app.pluginId)}
+            onTogglePin={() => onTogglePin(app.pluginId)}
+          />
+        ))}
+      </Grid>
+    );
+  };
 
   return (
     <PageLayout
@@ -157,57 +287,80 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
       description={t('homeDescription')}
       isContentScrollable
       actions={
-        canInstall && apps.length > 0 ? (
-          <Button
-            label={t('installTitle')}
-            variant="primary"
-            icon={<Icon icon={Plus} size="sm" />}
-            onClick={onInstall}
-          />
+        apps.length > 0 ? (
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            {canInstall ? (
+              <Button
+                label={t('installTitle')}
+                variant="primary"
+                icon={<Icon icon={Plus} size="sm" />}
+                onClick={onInstall}
+              />
+            ) : null}
+            <IconButton
+              label={t('openSettings')}
+              tooltip={t('openSettings')}
+              icon={<Icon icon={Settings2} size="sm" />}
+              variant="secondary"
+              size="sm"
+              onClick={onOpenSettings}
+            />
+          </HStack>
+        ) : undefined
+      }
+      headerExtra={
+        apps.length > 0 ? (
+          <HStack gap={3} vAlign="center" justify="between" wrap="wrap" width="100%">
+            <TextInput
+              type="search"
+              label={t('searchLabel')}
+              isLabelHidden
+              placeholder={t('searchPlaceholder')}
+              value={query}
+              onChange={setQuery}
+              hasClear
+              startIcon={<Icon icon={Search} size="sm" color="secondary" />}
+              width={280}
+            />
+            <ToggleButtonGroup
+              label={t('viewModeLabel')}
+              value={appsView}
+              onChange={(value) => {
+                if (value === 'grid' || value === 'compact') setAppsView(value);
+              }}
+            >
+              <ToggleButton
+                value="grid"
+                label={t('viewModeGrid')}
+                tooltip={t('viewModeGrid')}
+                icon={<Icon icon={LayoutGrid} size="sm" />}
+                isIconOnly
+              />
+              <ToggleButton
+                value="compact"
+                label={t('viewModeCompact')}
+                tooltip={t('viewModeCompact')}
+                icon={<Icon icon={List} size="sm" />}
+                isIconOnly
+              />
+            </ToggleButtonGroup>
+          </HStack>
         ) : undefined
       }
     >
+      {!isSearching && pinned.length > 0 ? (
+        <PageSection title={t('pinnedTitle')} description={t('pinnedDescription')} count={pinned.length}>
+          {renderCards(pinned)}
+        </PageSection>
+      ) : null}
+
       <PageSection
-        title={t('entriesTitle')}
-        description={t('entriesDescription')}
+        title={isSearching ? t('searchResultsTitle') : t('entriesTitle')}
+        description={isSearching ? t('searchResultsDescription', { query: query.trim() }) : t('entriesDescription')}
         count={visibleApps.length}
         action={
-          apps.length > 0 ? (
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <TextInput
-                type="search"
-                label={t('searchLabel')}
-                isLabelHidden
-                placeholder={t('searchPlaceholder')}
-                value={query}
-                onChange={setQuery}
-                hasClear
-                startIcon={<Icon icon={Search} size="sm" color="secondary" />}
-                width={240}
-              />
-              <ToggleButtonGroup
-                label={t('viewModeLabel')}
-                value={appsView}
-                onChange={(value) => {
-                  if (value === 'grid' || value === 'compact') setAppsView(value);
-                }}
-              >
-                <ToggleButton
-                  value="grid"
-                  label={t('viewModeGrid')}
-                  tooltip={t('viewModeGrid')}
-                  icon={<Icon icon={LayoutGrid} size="sm" />}
-                  isIconOnly
-                />
-                <ToggleButton
-                  value="compact"
-                  label={t('viewModeCompact')}
-                  tooltip={t('viewModeCompact')}
-                  icon={<Icon icon={List} size="sm" />}
-                  isIconOnly
-                />
-              </ToggleButtonGroup>
-            </HStack>
+          isSearching ? (
+            <Button label={t('clearSearch')} variant="ghost" size="sm" onClick={() => setQuery('')} />
           ) : undefined
         }
       >
@@ -221,6 +374,13 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
             }
             isCompact
           />
+        ) : restApps.length === 0 && !isSearching ? (
+          <EmptyState
+            title={t('allPinnedTitle')}
+            description={t('allPinnedDescription')}
+            icon={<Icon icon={Pin} size="lg" color="secondary" />}
+            isCompact
+          />
         ) : visibleApps.length === 0 ? (
           <EmptyState
             title={t('noSearchResultsTitle')}
@@ -229,23 +389,8 @@ export function AppsOverview({ apps, canInstall, onOpenApp, onViewDetails, onIns
             actions={<Button label={t('clearSearch')} variant="secondary" onClick={() => setQuery('')} />}
             isCompact
           />
-        ) : appsView === 'compact' ? (
-          <Grid columns={{ minWidth: 200, max: 6, repeat: 'fill' }} gap={2} align="stretch">
-            {visibleApps.map((app) => (
-              <AppCompactCard key={app.pluginId} app={app} onOpen={() => onOpenApp(app.pluginId)} />
-            ))}
-          </Grid>
         ) : (
-          <Grid columns={{ minWidth: 320, max: 3, repeat: 'fill' }} gap={3} align="stretch">
-            {visibleApps.map((app) => (
-              <AppEntryCard
-                key={app.pluginId}
-                app={app}
-                onOpen={() => onOpenApp(app.pluginId)}
-                onViewDetails={() => onViewDetails(app.pluginId)}
-              />
-            ))}
-          </Grid>
+          renderCards(visibleApps)
         )}
       </PageSection>
     </PageLayout>

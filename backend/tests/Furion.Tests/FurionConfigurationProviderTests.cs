@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Microsoft.Extensions.Primitives;
+using System.Collections.Immutable;
 using System.Globalization;
 
 namespace Furion.Tests;
@@ -188,10 +189,7 @@ public sealed class FurionConfigurationProviderTests
     public async Task ReplaceSection_RemovingProtectedKey_ThrowsWithoutPartialWrite()
     {
         var provider = new FurionConfigurationProvider();
-        var data = (IDictionary<string, string?>)typeof(ConfigurationProvider)
-            .GetProperty("Data", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(provider)!;
-        data["Furion:PluginHost:TrustedAuthors"] = "fingerprint";
+        SeedSnapshot(provider, "Furion:PluginHost:TrustedAuthors", "fingerprint");
 
         var exception = (await Assert.That(() =>
             provider.ReplaceSection("Furion:PluginHost", new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase))).ThrowsExactly<FurionConfigurationException>())!;
@@ -199,6 +197,19 @@ public sealed class FurionConfigurationProviderTests
         await Assert.That(exception.Code).IsEqualTo("configuration.protected_key");
         await Assert.That(provider.TryGet("Furion:PluginHost:TrustedAuthors", out var value)).IsTrue();
         await Assert.That(value).IsEqualTo("fingerprint");
+    }
+
+    /// <summary>
+    /// 直接往运行时层落一个键
+    /// </summary>
+    /// <param name="provider">运行时配置提供程序</param>
+    /// <param name="key">配置键全路径</param>
+    /// <param name="value">配置值</param>
+    private static void SeedSnapshot(FurionConfigurationProvider provider, string key, string? value)
+    {
+        var field = typeof(FurionConfigurationProvider).GetField("_snapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var current = (ImmutableDictionary<string, string?>)field.GetValue(provider)!;
+        field.SetValue(provider, current.SetItem(key, value));
     }
 
     /// <summary>

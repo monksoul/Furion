@@ -156,6 +156,13 @@
       "propertyNames": { "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" },
       "maxProperties": 32,
       "description": "随包固化的扩展元数据，供市场、工具链与宿主管理面透传，大脑只透传不解释；键为带点命名空间名，值为任意 JSON，运行时可变配置应使用插件配置而非本字段"
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "description": "插件标签，供搜索与分类使用；元素不得为空白、首尾不得带空白，忽略大小写不得重复"
     }
   },
   "allOf": [

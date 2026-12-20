@@ -15,20 +15,6 @@ namespace Furion.Configuration;
 /// <param name="logger">日志记录器，默认空时不记录敏感读取留痕</param>
 internal sealed class FurionConfigurationAdministration(IConfiguration? configuration, ILogger? logger = null) : IFurionConfigurationAdministration
 {
-    /// <summary>
-    /// 常见凭据前缀
-    /// </summary>
-    private static readonly string[] s_secretValuePrefixes = ["sk-", "ghp_", "github_pat_", "xoxb-", "AKIA", "AIza"];
-
-    /// <summary>
-    /// 连接串中的凭据标记
-    /// </summary>
-    private static readonly string[] s_connectionStringMarkers =
-    [
-        "password=", "pwd=", "passwd=", "secret=", "client_secret=",
-        "api_key=", "apikey=", "accountkey=", "sharedaccesskey=", "token="
-    ];
-
     /// <inheritdoc />
     public bool IsAvailable => Provider is not null;
 
@@ -50,7 +36,7 @@ internal sealed class FurionConfigurationAdministration(IConfiguration? configur
         var entries = new List<FurionConfigurationEntry>();
         for (var order = 0; order < providers.Length; order++)
         {
-            foreach (var key in EnumerateKeys(providers[order]))
+            foreach (var key in EnumerateKeys(providers[order], scope))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!FurionConfigurationProvider.IsInSection(key, scope) || !providers[order].TryGet(key, out var value))
@@ -58,9 +44,10 @@ internal sealed class FurionConfigurationAdministration(IConfiguration? configur
                     continue;
                 }
 
-                var secret = FurionConfigurationProvider.IsSecretKey(key)
-                    || (runtime is not null && runtime.IsMarkedSecret(key))
-                    || LooksLikeSensitiveValue(value);
+                var secret = FurionConfigurationSecretClassifier.IsSecret(
+                    key,
+                    value,
+                    runtime is not null && runtime.IsMarkedSecret(key));
                 entries.Add(new FurionConfigurationEntry(
                     key,
                     secret ? null : value,
@@ -127,60 +114,6 @@ internal sealed class FurionConfigurationAdministration(IConfiguration? configur
     }
 
     /// <summary>
-    /// 判断配置值是否具有凭据特征
-    /// </summary>
-    /// <param name="value">配置值</param>
-    /// <returns>值具有凭据特征时为真</returns>
-    private static bool LooksLikeSensitiveValue(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return false;
-        }
-
-        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.UserInfo))
-        {
-            return true;
-        }
-
-        if (value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) && value.Length > 20)
-        {
-            return true;
-        }
-
-        if (value.StartsWith("eyJ", StringComparison.Ordinal) && value.Count(static character => character == '.') == 2)
-        {
-            return true;
-        }
-
-        if (value.StartsWith("-----BEGIN", StringComparison.Ordinal) &&
-            value.Contains("PRIVATE KEY-----", StringComparison.Ordinal))
-        {
-            return true;
-        }
-
-        ReadOnlySpan<string> secretValuePrefixes = s_secretValuePrefixes;
-        foreach (var prefix in secretValuePrefixes)
-        {
-            if (value.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        ReadOnlySpan<string> connectionStringMarkers = s_connectionStringMarkers;
-        foreach (var marker in connectionStringMarkers)
-        {
-            if (value.Contains(marker, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// 规范化节路径
     /// </summary>
     /// <param name="section">节路径，传空表示根节</param>
@@ -198,15 +131,22 @@ internal sealed class FurionConfigurationAdministration(IConfiguration? configur
     }
 
     /// <summary>
-    /// 枚举提供程序的全部键
+    /// 枚举提供程序在指定节下的全部键
     /// </summary>
     /// <param name="provider">配置提供程序</param>
-    /// <returns>键全路径清单</returns>
-    private static IEnumerable<string> EnumerateKeys(IConfigurationProvider provider)
+    /// <param name="scope">节路径，空表示根节</param>
+    /// <returns>键全路径清单，含节路径本身</returns>
+    private static IEnumerable<string> EnumerateKeys(IConfigurationProvider provider, string scope)
     {
         var pending = new Stack<string?>();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        pending.Push(null);
+        if (scope.Length > 0)
+        {
+            _ = visited.Add(scope);
+            yield return scope;
+        }
+
+        pending.Push(scope.Length == 0 ? null : scope);
         while (pending.Count > 0)
         {
             var parent = pending.Pop();

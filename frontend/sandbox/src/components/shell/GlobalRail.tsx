@@ -15,6 +15,7 @@ import { goToQueryUrl, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { menuLabel, menuSections, useAppSettingsState } from '@/hooks/use-app-settings';
 import { useAttention } from '@/hooks/use-attention';
 import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { useHealthLabel } from '@/hooks/use-health-label';
@@ -45,6 +46,8 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   const health = useHostHealth(canHealth);
   const attention = useAttention({ plugins: can('pluginsView'), health: canHealth });
   const { apps, isLoading: appsLoading, isError: appsError } = usePluginApps(can('pluginsView'));
+  const appSettings = useAppSettingsState(can('pluginsView'));
+  const sections = menuSections(apps, appSettings.settings, t('plugins'));
   const selectedApp = selected === 'apps' ? params.get('app') : null;
   const appsMode = selected === 'apps' && can('pluginsView');
 
@@ -61,23 +64,27 @@ export function GlobalRail({ locale }: GlobalRailProps) {
       {appsError ? (
         <SideNavItem label={t('appsUnavailable')} icon={<Icon icon={AppWindow} size="sm" />} isDisabled />
       ) : null}
-      {apps.map((app) => {
-        const href = navHref('apps?app=' + encodeURIComponent(app.pluginId));
-        return (
-          <SideNavItem
-            key={app.pluginId}
-            label={app.name}
-            icon={<PluginIcon iconUrl={app.iconUrl} size={20} />}
-            isSelected={selectedApp === app.pluginId}
-            href={href}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-              event.preventDefault();
-              goToQueryUrl(href);
-            }}
-          />
-        );
-      })}
+      {(sections.length > 0 ? sections : [{ name: t('plugins'), apps: [] }]).map((section) => (
+        <SideNavSection key={section.name} title={section.name}>
+          {section.apps.map((app) => {
+            const href = navHref('apps?app=' + encodeURIComponent(app.pluginId));
+            return (
+              <SideNavItem
+                key={app.pluginId}
+                label={menuLabel(app, appSettings.settings.aliases)}
+                icon={<PluginIcon iconUrl={app.iconUrl} size={20} />}
+                isSelected={selectedApp === app.pluginId}
+                href={href}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  event.preventDefault();
+                  goToQueryUrl(href);
+                }}
+              />
+            );
+          })}
+        </SideNavSection>
+      ))}
       {apps.length === 0 ? (
         <SideNavItem label={common('openPlugins')} icon={<Icon icon={LayoutGrid} size="sm" />} href={pluginsHref} />
       ) : null}
@@ -112,7 +119,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
               }}
             />
           </SideNavSection>
-          <SideNavSection title={t('plugins')}>{appsItems}</SideNavSection>
+          {appsItems}
         </>
       ) : (
         <>

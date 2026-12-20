@@ -66,6 +66,7 @@ export const ENABLED_ROW = {
   state: 'enabled' as const,
   source: 'installed' as const,
   slot: 'plugin' as const,
+  shape: 'inProcess' as const,
   system: false,
   iconUrl: null,
   publicPath: null,
@@ -93,7 +94,7 @@ export const ENABLED_DETAIL = {
     homepage: null,
   },
   deployment: {
-    shape: 'plugin',
+    shape: 'inProcess',
     slot: 'plugin' as const,
     entry: null,
     system: false,

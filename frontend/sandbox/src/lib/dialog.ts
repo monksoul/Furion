@@ -6,6 +6,8 @@ export const DIALOG_WIDTH = {
   form: 640,
   /** 详情类 */
   detail: 760,
+  /** 左右分栏的设置类 */
+  settings: 920,
 } as const;
 
 /** 模态窗最大高度 */

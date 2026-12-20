@@ -104,6 +104,7 @@ function routes(body: ReturnType<typeof pluginDetail>, ledgers: ApiRoute[] = EMP
             state: body.identity.state,
             source: body.identity.source,
             slot: 'plugin',
+            shape: 'inProcess',
             system: body.deployment.system,
             iconUrl: null,
             publicPath: '/furion/' + body.identity.pluginId,

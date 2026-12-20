@@ -10,7 +10,8 @@ namespace Furion.Configuration;
 /// 插件配置节清理器
 /// </summary>
 /// <remarks>
-/// 插件卸载、禁用、启动失败或进程意外退出后清空插件配置节。
+/// 只在插件卸载后清空插件配置节。
+/// 禁用与启动失败保留配置节，管理员改完配置再启用。
 /// 清理失败只写日志不抛出，不阻断插件生命周期。
 /// 运行时配置源未挂载时不做处理。
 /// </remarks>
@@ -41,8 +42,6 @@ internal sealed class FurionConfigurationReleaser
         _writer = writer;
         _logger = logger;
         FurionOwnedEventSubscription.Subscribe<FurionPluginUninstalledEvent>(eventBus, (e, cancellationToken) => ReleaseAsync(e.PluginId, cancellationToken), FurionDefaults.BrainId);
-        FurionOwnedEventSubscription.Subscribe<FurionPluginDisabledEvent>(eventBus, (e, cancellationToken) => ReleaseAsync(e.PluginId, cancellationToken), FurionDefaults.BrainId);
-        FurionOwnedEventSubscription.Subscribe<FurionPluginFailedEvent>(eventBus, (e, cancellationToken) => ReleaseAsync(e.PluginId, cancellationToken), FurionDefaults.BrainId);
     }
 
     /// <summary>

@@ -36,5 +36,9 @@
       }
     ],
     "outputBytesLimit": 1048576
-  }
+  },
+  "tags": [
+    "sample",
+    "ssr"
+  ]
 }

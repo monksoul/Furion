@@ -34,7 +34,7 @@ internal sealed partial class FurionPacker
 
         try
         {
-            return JsonNode.Parse(TrimByteOrderMark(manifestText), nodeOptions, documentOptions) is not JsonObject root ? throw new FurionPackException("Manifest root must be a JSON object.", FurionPackCodes.PackageInvalid) : root;
+            return JsonNode.Parse(FurionPackageSignatureProtocol.TrimByteOrderMark(manifestText), nodeOptions, documentOptions) is not JsonObject root ? throw new FurionPackException("Manifest root must be a JSON object.", FurionPackCodes.PackageInvalid) : root;
         }
         catch (JsonException exception)
         {
@@ -723,11 +723,4 @@ internal sealed partial class FurionPacker
             }
         }
     }
-
-    /// <summary>
-    /// 剥离文本起始处的字节顺序标记
-    /// </summary>
-    /// <param name="text">原始文本</param>
-    /// <returns>无字节顺序标记的文本</returns>
-    private static string TrimByteOrderMark(string text) => text.Length > 0 && text[0] == '﻿' ? text[1..] : text;
 }

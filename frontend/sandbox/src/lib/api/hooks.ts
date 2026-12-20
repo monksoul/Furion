@@ -9,9 +9,11 @@ export {
   refreshPluginSurfaces,
 } from '@/lib/api/invalidation';
 export {
+  useAppSettingsMutation,
   useApproveAuthorMutation,
   useChangePassword,
   useLifecycleMutation,
+  usePluginConfigurationMutation,
   useRevokeAuthorMutation,
   useSettingsMutation,
 } from '@/lib/api/mutations';
@@ -32,4 +34,6 @@ export {
   useTrustedAuthors,
 } from './queries/plugins';
 export { fetchSessionAccount } from './queries/session';
+export { useAppSettings } from './queries/app-settings';
+export { usePluginConfiguration } from './queries/plugin-configuration';
 export { useEventCaptureEnabled, useSettings, type SettingsReadOptions } from './queries/settings';

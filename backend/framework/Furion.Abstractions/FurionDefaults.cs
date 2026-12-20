@@ -193,6 +193,16 @@ public static partial class FurionDefaults
     public static readonly int MaxManifestAdministrationContracts = 64;
 
     /// <summary>
+    /// 清单 <c>tags</c> 最大条目数
+    /// </summary>
+    public static readonly int MaxManifestTags = 32;
+
+    /// <summary>
+    /// 清单单个 <c>tags</c> 元素的字符数上限
+    /// </summary>
+    public static readonly int MaxManifestTagLength = 64;
+
+    /// <summary>
     /// 外部登录防伪绑定 Cookie 名
     /// </summary>
     /// <remarks>
@@ -340,6 +350,22 @@ public static partial class FurionDefaults
     /// 配置键全路径长度上限，超限按非法键拒绝，错误码 <c>configuration.invalid_key</c>。
     /// </remarks>
     public static readonly int MaxConfigurationKeyLength = 512;
+
+    /// <summary>
+    /// 插件配置 JSON 文档最大字符数
+    /// </summary>
+    /// <remarks>
+    /// 整份文档的字符数上限，超限按非法请求拒绝，错误码 <c>configuration.invalid_request</c>。
+    /// </remarks>
+    public static readonly int MaxPluginConfigurationDocumentLength = 64 * 1024;
+
+    /// <summary>
+    /// 插件配置 JSON 文档最大嵌套层数
+    /// </summary>
+    /// <remarks>
+    /// 对象与数组合计的嵌套层数上限，超限按非法请求拒绝，错误码 <c>configuration.invalid_request</c>。
+    /// </remarks>
+    public static readonly int MaxPluginConfigurationDepth = 32;
 
     /// <summary>
     /// 插件启动限时默认值

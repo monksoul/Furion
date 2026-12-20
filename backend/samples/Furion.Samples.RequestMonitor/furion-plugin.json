@@ -5,5 +5,9 @@
   "version": "1.0.0",
   "description": "旁路观测全部 HTTP 请求的样板插件。",
   "home": "/Monitor",
-  "entry": "Furion.Samples.RequestMonitor.dll"
+  "entry": "Furion.Samples.RequestMonitor.dll",
+  "tags": [
+    "sample",
+    "observability"
+  ]
 }

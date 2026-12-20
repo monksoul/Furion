@@ -43,7 +43,7 @@ internal sealed class FurionPackageSignatureProtocol : IFurionPackageSignature
     [
         "id", "name", "version", "description", "author", "company", "contact", "license", "repository", "homepage",
         "dependencies", "entry", "shape", "system", "endpoints", "frontend", "home", "mountAt", "licensing", "sharedContracts", "hostAssemblies", "process",
-        PackageDigestPropertyName, "targetFurionVersion", "nugetPackages", "targetFrameworks", "administrationContracts"
+        PackageDigestPropertyName, "targetFurionVersion", "nugetPackages", "targetFrameworks", "administrationContracts", "tags"
     ], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -150,7 +150,7 @@ internal sealed class FurionPackageSignatureProtocol : IFurionPackageSignature
     /// </remarks>
     /// <param name="json">清单 JSON 文本</param>
     /// <returns>不带字节顺序标记的文本</returns>
-    private static string TrimByteOrderMark(string json) => json.Length > 0 && json[0] == '﻿' ? json[1..] : json;
+    internal static string TrimByteOrderMark(string json) => json.Length > 0 && json[0] == '﻿' ? json[1..] : json;
 
     /// <summary>
     /// 规范化 JSON 节点

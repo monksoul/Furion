@@ -34,6 +34,7 @@ public sealed class FurionPluginPrivilegeBoundaryTests
         await Assert.That(scope.GetService(typeof(IFurionPackageTrustStore))).IsNull();
         await Assert.That(scope.GetService(typeof(IFurionHostLifecycle))).IsNull();
         await Assert.That(scope.GetService(typeof(IFurionConfigurationAdministration))).IsNull();
+        await Assert.That(scope.GetService(typeof(IFurionPluginConfigurationAdministration))).IsNull();
         await Assert.That(scope.GetService(typeof(IFurionLogBuffer))).IsNull();
         await Assert.That(scope.GetService(typeof(IFurionEventBuffer))).IsNull();
         await Assert.That(scope.GetService(typeof(ILoggerFactory))).IsNotNull();
@@ -58,6 +59,7 @@ public sealed class FurionPluginPrivilegeBoundaryTests
         await Assert.That(scope.GetService(typeof(IFurionPackageTrustStore))).IsNotNull();
         await Assert.That(scope.GetService(typeof(IFurionHostLifecycle))).IsNotNull();
         await Assert.That(scope.GetService(typeof(IFurionConfigurationAdministration))).IsNotNull();
+        await Assert.That(scope.GetService(typeof(IFurionPluginConfigurationAdministration))).IsNotNull();
         await Assert.That(scope.GetService(typeof(IFurionLogBuffer))).IsNotNull();
         await Assert.That(scope.GetService(typeof(IFurionEventBuffer))).IsNotNull();
     }

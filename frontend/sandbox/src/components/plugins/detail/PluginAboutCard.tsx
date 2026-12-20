@@ -1,6 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Badge } from '@astryxdesign/core/Badge';
+import { HStack } from '@astryxdesign/core/HStack';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -17,6 +19,7 @@ export interface PluginAboutCardProps {
 /** 插件简介 */
 export function PluginAboutCard({ about }: PluginAboutCardProps) {
   const t = useTranslations('plugins');
+  const tags = about.tags ?? [];
 
   return (
     <PluginDetailCard title={t('about')} description={t('aboutDescription')}>
@@ -25,6 +28,15 @@ export function PluginAboutCard({ about }: PluginAboutCardProps) {
           {about.description ?? t('noDescription')}
         </Text>
         <MetadataList columns={1} label={{ position: 'start' }}>
+          {tags.length > 0 ? (
+            <MetadataListItem label={t('tags')}>
+              <HStack gap={1} wrap="wrap">
+                {tags.map((tag) => (
+                  <Badge key={tag} variant="neutral" label={tag} />
+                ))}
+              </HStack>
+            </MetadataListItem>
+          ) : null}
           {about.author !== null && about.author.length > 0 ? (
             <MetadataListItem label={t('author')}>
               <Text type="body" maxLines={1}>

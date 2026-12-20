@@ -13,6 +13,15 @@ export type PluginSource = z.infer<typeof PluginSourceSchema>;
 export const PluginSlotSchema = z.enum(['unknown', 'plugin', 'admin', 'root', 'fixed']);
 export type PluginSlot = z.infer<typeof PluginSlotSchema>;
 
+/** 插件形状 */
+export const PluginShapeSchema = z.enum(['unknown', 'inProcess', 'process', 'frontend']);
+export type PluginShape = z.infer<typeof PluginShapeSchema>;
+
+/** 插件是否读得到宿主侧配置节 */
+export function readsHostConfiguration(shape: PluginShape | undefined): boolean {
+  return shape === 'inProcess';
+}
+
 /** 作者信任状态 */
 export const PluginTrustStatusSchema = z.enum(['unsigned', 'trusted', 'untrusted', 'unknown']);
 export type PluginTrustStatus = z.infer<typeof PluginTrustStatusSchema>;
@@ -26,10 +35,12 @@ export const PluginRowSchema = z
     state: PluginStateSchema,
     source: PluginSourceSchema,
     slot: PluginSlotSchema,
+    shape: PluginShapeSchema,
     system: z.boolean(),
     iconUrl: NullableText,
     publicPath: NullableText,
     dependents: z.array(z.string()).optional(),
+    tags: z.array(z.string()).optional(),
     installedAtUtc: NullableText.optional(),
   })
   .loose();
@@ -66,13 +77,14 @@ export const PluginAboutSchema = z
     targetFurionVersion: NullableText,
     iconUrl: NullableText,
     homepage: NullableText,
+    tags: z.array(z.string()).optional(),
   })
   .loose();
 
 /** 详情响应中的插件部署块 */
 export const PluginDeploymentSchema = z
   .object({
-    shape: z.string(),
+    shape: PluginShapeSchema,
     slot: PluginSlotSchema,
     entry: NullableText,
     system: z.boolean(),

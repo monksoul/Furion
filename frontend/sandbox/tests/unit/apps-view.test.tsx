@@ -20,6 +20,7 @@ const DEMO = {
   state: 'enabled',
   source: 'installed',
   slot: 'plugin',
+  shape: 'inProcess',
   system: false,
   iconUrl: null,
   publicPath: '/furion/demo',
@@ -121,10 +122,8 @@ describe('应用工作区', () => {
     expect(screen.getByRole('button', { name: zhCN.apps.viewModeCompact })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('button', { name: zhCN.plugins.actions.viewDetail })).toBeNull();
     expect(screen.queryByRole('button', { name: zhCN.apps.openApp })).toBeNull();
-    const icon = screen
-      .getByRole('heading', { name: 'Demo' })
-      .parentElement?.firstElementChild?.querySelector('[data-size]');
-    expect(icon).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
+    expect(document.querySelector('[data-size="lg"]')).not.toBeNull();
 
     const stored = window.localStorage.getItem('furion.sandbox.preferences');
     expect(stored).not.toBeNull();

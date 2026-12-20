@@ -932,7 +932,10 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             manifest.Repository,
             manifest.TargetFurionVersion,
             BuildIconUrl(record.PluginId, manifest),
-            manifest.Homepage);
+            manifest.Homepage)
+        {
+            Tags = manifest.Tags
+        };
         var deployment = new FurionSandboxPluginDeployment(
             ShapeText(manifest.Shape),
             manifest.MountAt.ToString().ToLowerInvariant(),

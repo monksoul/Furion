@@ -5,5 +5,9 @@
   "version": "1.0.0",
   "description": "控制器、后台任务与事件订阅的样板插件。",
   "home": "/Home/Index",
-  "entry": "Furion.Samples.PluginDemo.dll"
+  "entry": "Furion.Samples.PluginDemo.dll",
+  "tags": [
+    "sample",
+    "mvc"
+  ]
 }

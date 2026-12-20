@@ -331,7 +331,8 @@ internal static partial class FurionPluginManifestParser
             AdministrationContracts = manifest.AdministrationContracts,
             TargetFrameworks = manifest.TargetFrameworks,
             Process = manifest.Process,
-            Extensions = manifest.Extensions
+            Extensions = manifest.Extensions,
+            Tags = manifest.Tags
         };
     }
 
@@ -382,6 +383,7 @@ internal static partial class FurionPluginManifestParser
         AddIfNull(errors, manifest.HostAssemblies, "hostAssemblies");
         AddIfNull(errors, manifest.AdministrationContracts, "administrationContracts");
         AddIfNull(errors, manifest.TargetFrameworks, "targetFrameworks");
+        AddIfNull(errors, manifest.Tags, "tags");
         if (manifest.Process is { } processFields)
         {
             AddIfNull(errors, processFields.Command, "process.command");
@@ -411,6 +413,7 @@ internal static partial class FurionPluginManifestParser
         AddIfNullItem(errors, manifest.HostAssemblies, "hostAssemblies");
         AddIfNullItem(errors, manifest.AdministrationContracts, "administrationContracts");
         AddIfNullItem(errors, manifest.TargetFrameworks, "targetFrameworks");
+        AddIfNullItem(errors, manifest.Tags, "tags");
 
         if (manifest.Process is { } processItems)
         {

@@ -17,6 +17,7 @@ namespace Furion.Sandbox.Models;
 /// <param name="State">运行状态小写标识</param>
 /// <param name="Source">来源标识，installed 为安装账本，developer 为开发模式直载</param>
 /// <param name="Slot">路由挂载槽位</param>
+/// <param name="Shape">插件形状标识，inProcess 为进程内，process 为进程型，frontend 为纯前端</param>
 /// <param name="System">是否系统级插件</param>
 /// <param name="IconUrl">图标地址，可直接交给浏览器加载，未声明或路径越界时为空</param>
 /// <param name="PublicPath">公开访问地址，未启用或无法解析时为空</param>
@@ -28,6 +29,7 @@ public sealed record FurionSandboxPluginRow(
     string State,
     string Source,
     string Slot,
+    string Shape,
     bool System,
     string? IconUrl,
     string? PublicPath,
@@ -37,6 +39,14 @@ public sealed record FurionSandboxPluginRow(
     /// 依赖当前插件的插件标识清单
     /// </summary>
     public IReadOnlyList<string> Dependents { get; init; } = [];
+
+    /// <summary>
+    /// 插件标签
+    /// </summary>
+    /// <remarks>
+    /// 清单未声明时为空数组。
+    /// </remarks>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>

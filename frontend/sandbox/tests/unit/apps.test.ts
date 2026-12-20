@@ -10,6 +10,7 @@ function row(overrides: Partial<PluginRow> = {}): PluginRow {
     state: 'enabled',
     source: 'installed',
     slot: 'plugin',
+    shape: 'inProcess',
     system: false,
     iconUrl: null,
     publicPath: '/furion/demo',

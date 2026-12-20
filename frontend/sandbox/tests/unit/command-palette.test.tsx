@@ -29,6 +29,7 @@ const PLUGIN_ROWS: PluginRow[] = [
     state: 'enabled',
     source: 'installed',
     slot: 'plugin',
+    shape: 'inProcess',
     system: false,
     iconUrl: null,
     publicPath: null,

@@ -560,6 +560,8 @@ internal sealed class FurionPluginServiceScope(
         typeof(FurionHostLifecycle),
         typeof(IFurionConfigurationAdministration),
         typeof(FurionConfigurationAdministration),
+        typeof(IFurionPluginConfigurationAdministration),
+        typeof(FurionPluginConfigurationAdministration),
         typeof(IFurionPluginStore),
         typeof(IFurionPluginStorage),
         typeof(FurionFileSystemPluginStore),

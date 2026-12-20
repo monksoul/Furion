@@ -5,6 +5,8 @@ export * from './schemas/health';
 export * from './schemas/ledgers';
 export * from './schemas/observability';
 export * from './schemas/settings';
+export * from './schemas/plugin-configuration';
+export * from './schemas/app-settings';
 export * from './schemas/auth';
 export * from './schemas/setup';
 export * from './schemas/system';

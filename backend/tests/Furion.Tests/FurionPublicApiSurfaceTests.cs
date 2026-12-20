@@ -39,6 +39,7 @@ public sealed class FurionPublicApiSurfaceTests
             "Furion.Watchdog.FurionWatchdogTimeoutQuery",
             "Furion.Watchdog.FurionWatchdogGuardRecord",
             "Furion.Configuration.IFurionConfigurationAdministration",
+            "Furion.Configuration.IFurionPluginConfigurationAdministration",
             "Furion.Plugins.Registry.IFurionPluginCatalog",
             "Furion.Modules.IFurionModuleSnapshot",
             "Furion.Plugins.Manifest.Localization.IFurionManifestLocalizer",

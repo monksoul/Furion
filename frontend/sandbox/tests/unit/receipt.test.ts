@@ -31,6 +31,7 @@ const enabledRow = {
   state: 'enabled' as const,
   source: 'installed' as const,
   slot: 'plugin' as const,
+  shape: 'inProcess' as const,
   system: false,
   iconUrl: null,
   publicPath: null,

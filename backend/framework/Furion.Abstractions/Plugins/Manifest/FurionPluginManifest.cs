@@ -329,4 +329,15 @@ public sealed class FurionPluginManifest
     /// </remarks>
     [JsonPropertyName("extensions")]
     public IReadOnlyDictionary<string, JsonElement>? Extensions { get; init; }
+
+    /// <summary>
+    /// 插件标签
+    /// </summary>
+    /// <remarks>
+    /// 默认空列表，供搜索与分类使用。
+    /// 元素不得为空白，首尾不得带空白，忽略大小写不得重复。
+    /// 条目数与单个标签长度都有上限。
+    /// </remarks>
+    [JsonPropertyName("tags")]
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }

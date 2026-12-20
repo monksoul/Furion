@@ -327,6 +327,7 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
             TargetFrameworks = baseManifest.TargetFrameworks,
             MountAt = baseManifest.MountAt,
             Process = baseManifest.Process,
-            Extensions = baseManifest.Extensions
+            Extensions = baseManifest.Extensions,
+            Tags = baseManifest.Tags
         };
 }

@@ -6,9 +6,14 @@ import { apiKeys } from '@/lib/api/keys';
 import { ApiError } from '@/lib/errors';
 import { getProvider } from '@/lib/auth/session';
 import {
+  AppSettingsWriteSchema,
   OperationResultSchema,
+  PluginConfigurationWriteSchema,
   SettingsWriteSchema,
+  type AppSettings,
+  type AppSettingsWrite,
   type OperationResult,
+  type PluginConfigurationWrite,
   type SettingsWrite,
   type TrustedAuthor,
 } from '@/lib/api/schemas';
@@ -61,6 +66,59 @@ export function useSettingsMutation(): ReturnType<
       return parsed.data;
     },
   );
+}
+
+/** 写入插件配置节 */
+export function usePluginConfigurationMutation(): ReturnType<
+  typeof useSWRMutation<PluginConfigurationWrite, ApiError, string, { pluginId: string; json: string }>
+> {
+  return useSWRMutation(apiKeys.plugins, async (_key, { arg }: { arg: { pluginId: string; json: string } }) => {
+    const parsed = PluginConfigurationWriteSchema.safeParse(
+      await apiRequest<unknown>('plugins/' + encodeURIComponent(arg.pluginId) + '/configuration', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ json: arg.json }),
+      }),
+    );
+    if (!parsed.success) {
+      throw new ApiError({
+        status: 0,
+        code: 'console.schema_mismatch',
+        message: 'The plugin configuration response does not match the console contract.',
+        kind: 'schema',
+      });
+    }
+    return parsed.data;
+  });
+}
+
+/** 写入应用工作区设置 */
+export function useAppSettingsMutation(): ReturnType<
+  typeof useSWRMutation<AppSettingsWrite, ApiError, string, AppSettings>
+> {
+  return useSWRMutation(apiKeys.appSettings, async (_key, { arg }: { arg: AppSettings }) => {
+    const parsed = AppSettingsWriteSchema.safeParse(
+      await apiRequest<unknown>('apps/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pinnedPluginIds: arg.pinnedPluginIds,
+          groups: arg.groups,
+          ungroupedPluginIds: arg.ungroupedPluginIds,
+          aliases: arg.aliases,
+        }),
+      }),
+    );
+    if (!parsed.success) {
+      throw new ApiError({
+        status: 0,
+        code: 'console.schema_mismatch',
+        message: 'The application settings response does not match the console contract.',
+        kind: 'schema',
+      });
+    }
+    return parsed.data;
+  });
 }
 
 /** 批准受信作者 */

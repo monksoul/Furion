@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppWindow } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -21,12 +21,15 @@ import { setQueryValue, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { orderedApps, pinnedApps, useAppSettingsState } from '@/hooks/use-app-settings';
 import { useAppContextBridge } from '@/hooks/use-app-context-bridge';
+import type { AppSettings } from '@/lib/api/schemas';
 import { CapabilityGate } from '@/components/common/CapabilityGate';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { PageLayout } from '@/components/common/PageLayout';
 import { AppsOverview } from '@/components/apps/AppsOverview';
+import { AppsSettingsDialog } from '@/components/apps/AppsSettingsDialog';
 
 /** 应用工作区属性 */
 export interface AppsViewProps {
@@ -49,6 +52,11 @@ export function AppsView({ locale }: AppsViewProps) {
   const theme = usePreferences((state) => state.theme);
   const canView = account?.capabilities.pluginsView === true;
   const { apps, isLoading, isError, error, retry } = usePluginApps(canView);
+  const appSettings = useAppSettingsState(canView);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [saveError, setSaveError] = useState<unknown>(null);
+  const pinned = useMemo(() => pinnedApps(apps, appSettings.settings), [apps, appSettings.settings]);
+  const ordered = useMemo(() => orderedApps(apps, appSettings.settings), [apps, appSettings.settings]);
   const params = useQueryParams();
   const appId = params.get('app');
   const selected = appId === null ? undefined : apps.find((app) => app.pluginId === appId);
@@ -118,14 +126,51 @@ export function AppsView({ locale }: AppsViewProps) {
     </PageLayout>
   );
 
+  const togglePin = (pluginId: string): void => {
+    const current = appSettings.settings.pinnedPluginIds;
+    const next = current.includes(pluginId) ? current.filter((id) => id !== pluginId) : [...current, pluginId];
+    setSaveError(null);
+    void appSettings.save({ ...appSettings.settings, pinnedPluginIds: next }).catch((failure: unknown) => {
+      setSaveError(failure);
+    });
+  };
+
+  const saveSettings = async (next: AppSettings): Promise<unknown> => {
+    setSaveError(null);
+    try {
+      return await appSettings.save(next);
+    } catch (failure) {
+      setSaveError(failure);
+      throw failure;
+    }
+  };
+
   const overview = (
-    <AppsOverview
-      apps={apps}
-      canInstall={canInstall}
-      onOpenApp={openApp}
-      onViewDetails={openPluginDetail}
-      onInstall={openInstall}
-    />
+    <>
+      <AppsOverview
+        apps={ordered}
+        pinned={pinned}
+        aliases={appSettings.settings.aliases}
+        canInstall={canInstall}
+        onOpenApp={openApp}
+        onViewDetails={openPluginDetail}
+        onInstall={openInstall}
+        onTogglePin={togglePin}
+        onOpenSettings={() => {
+          setSaveError(null);
+          setSettingsOpen(true);
+        }}
+      />
+      <AppsSettingsDialog
+        isOpen={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        apps={apps}
+        settings={appSettings.settings}
+        isSaving={appSettings.isSaving}
+        error={saveError}
+        onSave={saveSettings}
+      />
+    </>
   );
 
   let frameContent;

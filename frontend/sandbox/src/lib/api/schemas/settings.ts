@@ -29,7 +29,6 @@ export const SettingsWriteSchema = z
   .object({
     key: z.string(),
     changed: z.boolean(),
-    note: z.string(),
   })
   .loose();
 export type SettingsWrite = z.infer<typeof SettingsWriteSchema>;

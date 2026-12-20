@@ -22,11 +22,27 @@ const Furion.Plugins.Residue.FurionPluginResidueSources.NonCollectibleLoads = "n
 const Furion.Plugins.Residue.FurionPluginResidueSources.Runtime = "runtime" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.SelfInitiatedRetirement = "self-initiated-retirement" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.StaticCaches = "static-caches" -> string!
+Furion.Configuration.FurionPluginConfigurationDocument
+Furion.Configuration.FurionPluginConfigurationDocument.<Clone>$() -> Furion.Configuration.FurionPluginConfigurationDocument!
+Furion.Configuration.FurionPluginConfigurationDocument.Deconstruct(out string! PluginId, out string! Json, out System.Collections.Generic.IReadOnlyList<string!>! SecretKeys) -> void
+Furion.Configuration.FurionPluginConfigurationDocument.Equals(Furion.Configuration.FurionPluginConfigurationDocument? other) -> bool
+Furion.Configuration.FurionPluginConfigurationDocument.FurionPluginConfigurationDocument(string! PluginId, string! Json, System.Collections.Generic.IReadOnlyList<string!>! SecretKeys) -> void
+Furion.Configuration.FurionPluginConfigurationDocument.Json.get -> string!
+Furion.Configuration.FurionPluginConfigurationDocument.Json.init -> void
+Furion.Configuration.FurionPluginConfigurationDocument.PluginId.get -> string!
+Furion.Configuration.FurionPluginConfigurationDocument.PluginId.init -> void
+Furion.Configuration.FurionPluginConfigurationDocument.SecretKeys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Configuration.FurionPluginConfigurationDocument.SecretKeys.init -> void
 Furion.Configuration.IFurionConfigurationAdministration
 Furion.Configuration.IFurionConfigurationAdministration.InspectAsync(string? section = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Configuration.FurionConfigurationEntry!>!>!
 Furion.Configuration.IFurionConfigurationAdministration.IsAvailable.get -> bool
 Furion.Configuration.IFurionConfigurationAdministration.Persistence.get -> Furion.Configuration.FurionConfigurationPersistence
 Furion.Configuration.IFurionConfigurationAdministration.SetAsync(string! key, string? value, bool isSecret = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Configuration.IFurionPluginConfigurationAdministration
+Furion.Configuration.IFurionPluginConfigurationAdministration.IsAvailable.get -> bool
+Furion.Configuration.IFurionPluginConfigurationAdministration.Persistence.get -> Furion.Configuration.FurionConfigurationPersistence
+Furion.Configuration.IFurionPluginConfigurationAdministration.ReadAsync(string! pluginId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Furion.Configuration.FurionPluginConfigurationDocument!>!
+Furion.Configuration.IFurionPluginConfigurationAdministration.WriteAsync(string! pluginId, string! json, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Furion.Discovery.FurionDiscoveryQuery
 Furion.Discovery.FurionDiscoveryQuery.AssemblyName.get -> string?
 Furion.Discovery.FurionDiscoveryQuery.AssemblyName.init -> void
@@ -302,6 +318,9 @@ Furion.Watchdog.IFurionWatchdogMonitorStore.QueryTimeouts(Furion.Watchdog.Furion
 Furion.Watchdog.IFurionWatchdogMonitorStore.RecordTimeout(Furion.Watchdog.FurionWatchdogTimeoutRecord! record) -> void
 Furion.Watchdog.IFurionWatchdogMonitorStore.RegisterGuard(Furion.Watchdog.FurionWatchdogGuardRecord! guard) -> string?
 Furion.Watchdog.IFurionWatchdogMonitorStore.Remove(string! pluginId) -> void
+override Furion.Configuration.FurionPluginConfigurationDocument.Equals(object? obj) -> bool
+override Furion.Configuration.FurionPluginConfigurationDocument.GetHashCode() -> int
+override Furion.Configuration.FurionPluginConfigurationDocument.ToString() -> string!
 override Furion.Discovery.FurionDiscoverySummary.Equals(object? obj) -> bool
 override Furion.Discovery.FurionDiscoverySummary.GetHashCode() -> int
 override Furion.Discovery.FurionDiscoverySummary.ToString() -> string!
@@ -353,3 +372,5 @@ Furion.Hosting.FurionUninstallOptions.<Clone>$() -> Furion.Hosting.FurionUninsta
 Furion.Hosting.FurionUninstallOptions.Equals(Furion.Hosting.FurionUninstallOptions? other) -> bool
 static Furion.Hosting.FurionUninstallOptions.operator !=(Furion.Hosting.FurionUninstallOptions? left, Furion.Hosting.FurionUninstallOptions? right) -> bool
 static Furion.Hosting.FurionUninstallOptions.operator ==(Furion.Hosting.FurionUninstallOptions? left, Furion.Hosting.FurionUninstallOptions? right) -> bool
+static Furion.Configuration.FurionPluginConfigurationDocument.operator !=(Furion.Configuration.FurionPluginConfigurationDocument? left, Furion.Configuration.FurionPluginConfigurationDocument? right) -> bool
+static Furion.Configuration.FurionPluginConfigurationDocument.operator ==(Furion.Configuration.FurionPluginConfigurationDocument? left, Furion.Configuration.FurionPluginConfigurationDocument? right) -> bool
