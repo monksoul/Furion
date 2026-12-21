@@ -33,6 +33,11 @@
   display: none;
 }
 
+/* 内置 React 内容窗口（如资源监控） */
+[data-app-windows-host] .dp-window-builtin-content {
+  min-height: 100%;
+}
+
 /* 最小化/已打开窗口的底部居中浮动 dock */
 [data-app-window-dock] {
   position: fixed;

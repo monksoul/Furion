@@ -12,6 +12,9 @@ import HostTrendChart from '@/components/runtime/monitor/HostTrendChart';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 import { HOST_MONITOR } from '../support/host-monitor';
+import { RUNTIME_MONITOR_WINDOW_ID } from '@/lib/app-window';
+import { usePreferences } from '@/stores/preferences';
+import { useAppWindows } from '@/stores/app-windows';
 
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -174,6 +177,46 @@ describe('运行工作区资源视图', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
     expect(screen.getByText(zhCN.hostMonitor.processCount)).toBeInTheDocument();
     expect(requested.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('资源视图在应用中打开', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    queryState.params = new URLSearchParams('view=monitor');
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
+  });
+
+  it('多窗视图开启时显示按钮，点击后打开资源监控窗口', async () => {
+    signIn();
+    usePreferences.setState({ windowMode: true });
+    stubApi(monitorRoutes());
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    const button = await screen.findByRole('button', { name: zhCN.plugins.actions.openInApp });
+    await userEvent.click(button);
+
+    const state = useAppWindows.getState();
+    expect(state.windows.map((item) => item.pluginId)).toEqual([RUNTIME_MONITOR_WINDOW_ID]);
+    expect(state.windows[0]?.name).toBe(zhCN.runtime.monitorView);
+    expect(state.activePluginId).toBe(RUNTIME_MONITOR_WINDOW_ID);
+  });
+
+  it('多窗视图关闭时不显示按钮', async () => {
+    signIn();
+    stubApi(monitorRoutes());
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.plugins.actions.openInApp })).toBeNull();
   });
 });
 

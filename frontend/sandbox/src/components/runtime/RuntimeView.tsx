@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { ShieldX } from 'lucide-react';
+import { AppWindow, ShieldX } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Code } from '@astryxdesign/core/Code';
@@ -11,11 +11,13 @@ import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
+import { openRuntimeMonitorWindow } from '@/lib/app-window';
 import { useAdminBase } from '@/lib/location';
 import { readQueryView } from '@/lib/query-view';
 import { useQueryParams } from '@/lib/query';
 import { SANDBOX_PERMISSIONS } from '@/lib/authz';
 import { useSession } from '@/stores/session';
+import { usePreferences } from '@/stores/preferences';
 import { PageLayout } from '@/components/common/PageLayout';
 import { QueryTabs } from '@/components/common/QueryTabs';
 import { QueryViewNotice } from '@/components/common/QueryViewNotice';
@@ -76,8 +78,10 @@ export interface RuntimeViewProps {
 /** 运行时工作区 */
 export function RuntimeView({ locale }: RuntimeViewProps) {
   const t = useTranslations('runtime');
+  const pluginsT = useTranslations('plugins');
   const params = useQueryParams();
   const account = useSession((state) => state.account);
+  const windowMode = usePreferences((state) => state.windowMode);
   const canConfig = account?.capabilities.settingsView === true;
   const canMonitor = account?.capabilities.hostView === true;
   const canHost = account?.capabilities.hostRestart === true;
@@ -128,7 +132,17 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
     <PageLayout
       title={t('title')}
       description={view === 'composition' ? t('compositionDescription') : t('subtitle')}
-
+      actions={
+        windowMode && canMonitor && view === 'monitor' ? (
+          <Button
+            label={pluginsT('actions.openInApp')}
+            variant="primary"
+            size="sm"
+            icon={<Icon icon={AppWindow} size="sm" />}
+            onClick={() => openRuntimeMonitorWindow(t('monitorView'))}
+          />
+        ) : undefined
+      }
       headerExtra={
         <VStack gap={2} width="100%">
           {tabs.length > 1 ? <QueryTabs label={t('title')} value={view} tabs={tabs} /> : null}

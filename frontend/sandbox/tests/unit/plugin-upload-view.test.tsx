@@ -7,6 +7,7 @@ import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { jsonResponse, stubApi } from '../support/api';
+import { ENABLED_DETAIL, ENABLED_ROW, EMPTY_LEDGERS, stubFetchRoutes } from './task-actions-harness';
 
 const PLUGIN_ROWS = [
   {
@@ -85,6 +86,32 @@ describe('插件包上传视图', () => {
     await userEvent.upload(input, new File([new Uint8Array(2048)], 'demo.fpkg', { type: 'application/octet-stream' }));
     expect(await screen.findByText('demo.fpkg')).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.installForm.fileSize.replace('{size}', '2 KB'))).toBeInTheDocument();
+  });
+
+  it('窗口内安装成功后调用 onClose 而非跳转', async () => {
+    stubFetchRoutes([
+      { method: 'POST', path: 'plugins', body: { plugins: ['demo'], state: 'completed' } },
+      { path: 'plugins/demo', body: ENABLED_DETAIL },
+      ...EMPTY_LEDGERS,
+      { path: 'plugins', body: { items: [ENABLED_ROW] } },
+    ]);
+    const onClose = vi.fn();
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} onClose={onClose} />);
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('窗口内点击取消调用 onClose', async () => {
+    stubApi(pluginRoutes());
+    const onClose = vi.fn();
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} onClose={onClose} />);
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.cancel }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('升级形态显示目标当前版本与降级选项', async () => {

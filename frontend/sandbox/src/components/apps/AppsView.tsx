@@ -16,7 +16,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
 import { isFrameDenied, APP_FRAME_REFRESH_EVENT } from '@/lib/apps';
-import { openApp as openAppWindow } from '@/lib/app-window';
+import { openApp as openAppWindow, openPluginInstallWindow } from '@/lib/app-window';
 import { useAppWindows } from '@/stores/app-windows';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl, setQueryValue, useQueryParams } from '@/lib/query';
@@ -48,6 +48,7 @@ type FrameState = 'checking' | 'allowed' | 'blocked' | 'failed';
 /** 应用工作区 */
 export function AppsView({ locale }: AppsViewProps) {
   const t = useTranslations('apps');
+  const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
@@ -76,7 +77,13 @@ export function AppsView({ locale }: AppsViewProps) {
 
   const clearSelection = (): void => setQueryValue('app', null, 'replace');
   const installHref = consoleHref(base, locale, 'plugins?view=install');
-  const openInstall = (): void => goToQueryUrl(installHref);
+  const openInstall = (): void => {
+    if (windowMode) {
+      openPluginInstallWindow(pluginsT('installTitle'));
+      return;
+    }
+    goToQueryUrl(installHref);
+  };
   const openApp = (pluginId: string): void => {
     openAppWindow(
       apps.find((item) => item.pluginId === pluginId),

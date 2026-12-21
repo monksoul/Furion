@@ -8,6 +8,7 @@ import { stubApi } from '../support/api';
 import { usePreferences } from '@/stores/preferences';
 import { useAppWindows } from '@/stores/app-windows';
 import { setQueryNavigator } from '@/lib/query';
+import { PLUGIN_INSTALL_WINDOW_ID } from '@/lib/app-window';
 
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -99,6 +100,19 @@ describe('应用工作区', () => {
 
     await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.viewDetail }));
     expect(navigate).toHaveBeenCalledWith('/zh-CN/plugins/?view=detail&id=demo');
+  });
+
+  it('多窗视图下点击安装插件打开内置安装窗口而非跳转', async () => {
+    const navigate = vi.fn();
+    setQueryNavigator(navigate);
+    stubPlugins([DEMO]);
+    usePreferences.setState({ windowMode: true });
+    renderApps(null);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.apps.installTitle }));
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual([PLUGIN_INSTALL_WINDOW_ID]);
+    expect(useAppWindows.getState().windows[0]?.name).toBe(zhCN.plugins.installTitle);
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('总览视图切换包含默认未选中的视窗模式', async () => {

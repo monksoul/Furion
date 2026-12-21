@@ -4,10 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { AppWindowHost } from '@/components/apps/AppWindowHost';
 import type { PluginApp } from '@/lib/apps';
+import {
+  PLUGIN_INSTALL_WINDOW_ID,
+  RUNTIME_MONITOR_WINDOW_ID,
+  createPluginInstallApp,
+  createRuntimeMonitorApp,
+} from '@/lib/app-window';
 import { useAppWindows } from '@/stores/app-windows';
 import { usePreferences } from '@/stores/preferences';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
-import { stubApi } from '../support/api';
+import { jsonResponse, stubApi } from '../support/api';
+import { HOST_MONITOR } from '../support/host-monitor';
 
 const DEMO: PluginApp = {
   pluginId: 'demo',
@@ -61,7 +68,13 @@ describe('应用视窗宿主', () => {
   beforeEach(() => {
     applyTestTokens();
     signIn();
-    stubApi([{ path: '/plugins', body: { items: PLUGIN_ROWS } }]);
+    stubApi([
+      { path: '/plugins', body: { items: PLUGIN_ROWS } },
+      {
+        path: '/apps/settings',
+        body: { pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} },
+      },
+    ]);
     usePreferences.setState({ windowMode: true });
     useAppWindows.setState({ bounds: {} });
     useAppWindows.getState().closeAll();
@@ -187,6 +200,119 @@ describe('应用视窗宿主', () => {
     act(() => useAppWindows.getState().openApp(DEMO));
     await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
     expect(document.querySelectorAll('.dp-window .dp-resize-handle')).toHaveLength(8);
+  });
+
+  it('窗口标题、加载态、更多菜单与底部 dock 使用应用别名', async () => {
+    stubApi([
+      { path: '/plugins', body: { items: PLUGIN_ROWS } },
+      {
+        path: '/apps/settings',
+        body: { pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: { demo: '规范化文档' } },
+      },
+    ]);
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+
+    await waitFor(() => expect(windowElement('demo').querySelector('.dp-title')?.textContent).toBe('规范化文档'));
+    expect(windowElement('demo').querySelector('iframe')?.title).toBe('规范化文档');
+    expect(
+      await screen.findByRole('button', { name: zhCN.apps.minimizeWindowFor.replace('{name}', '规范化文档') }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: zhCN.plugins.actions.moreFor.replace('{name}', '规范化文档') }),
+    ).toBeInTheDocument();
+    const overlay = windowElement('demo').querySelector<HTMLElement>('.dp-window-loading');
+    if (overlay === null) throw new Error('loading overlay not found');
+    expect(within(overlay).getByText('规范化文档')).toBeInTheDocument();
+  });
+
+  it('内置资源窗口直接渲染资源组件，并在插件同步后保留', async () => {
+    stubApi([
+      { path: '/plugins', body: { items: PLUGIN_ROWS } },
+      {
+        path: '/apps/settings',
+        body: { pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} },
+      },
+      { path: '/host/monitor', body: HOST_MONITOR },
+    ]);
+    renderHost();
+    act(() => useAppWindows.getState().openApp(createRuntimeMonitorApp('资源')));
+    await waitFor(() =>
+      expect(document.querySelector(`.dp-window[data-dp-id="${RUNTIME_MONITOR_WINDOW_ID}"]`)).not.toBeNull(),
+    );
+
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
+    expect(windowElement(RUNTIME_MONITOR_WINDOW_ID).querySelector('.dp-title')?.textContent).toBe('资源');
+    expect(windowElement(RUNTIME_MONITOR_WINDOW_ID).querySelector('iframe')).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: zhCN.apps.minimizeWindowFor.replace('{name}', '资源') }),
+    ).toBeInTheDocument();
+  });
+
+  it('资源窗口刷新时不插入行内刷新提示，避免内容上下跳动', async () => {
+    let monitorCalls = 0;
+    const pending: (() => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('/apps/settings')) {
+          return Promise.resolve(
+            jsonResponse({ pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} }),
+          );
+        }
+        if (url.includes('/plugins')) {
+          return Promise.resolve(jsonResponse({ items: PLUGIN_ROWS }));
+        }
+        if (url.includes('/host/monitor')) {
+          monitorCalls += 1;
+          if (monitorCalls === 1) return Promise.resolve(jsonResponse(HOST_MONITOR));
+          return new Promise<Response>((resolve) => {
+            pending.push(() => resolve(jsonResponse(HOST_MONITOR)));
+          });
+        }
+        return Promise.resolve(jsonResponse({}, 404));
+      }),
+    );
+    renderHost();
+    act(() => useAppWindows.getState().openApp(createRuntimeMonitorApp('资源')));
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
+
+    const root = windowElement(RUNTIME_MONITOR_WINDOW_ID);
+    await userEvent.click(within(root).getByRole('button', { name: zhCN.common.refresh }));
+    await waitFor(() => expect(pending.length).toBeGreaterThan(0));
+    expect(within(root).queryByText(zhCN.common.refreshing)).toBeNull();
+    expect(screen.queryByText(zhCN.common.refreshing)).toBeNull();
+
+    for (const resolve of pending) resolve();
+    await waitFor(() => expect(monitorCalls).toBeGreaterThanOrEqual(2));
+  });
+
+  it('内置安装插件窗口渲染安装表单，取消后关闭窗口', async () => {
+    stubApi([
+      { path: '/plugins', body: { items: PLUGIN_ROWS } },
+      {
+        path: '/apps/settings',
+        body: { pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} },
+      },
+    ]);
+    renderHost();
+    act(() => useAppWindows.getState().openApp(createPluginInstallApp('安装插件')));
+    await waitFor(() =>
+      expect(document.querySelector(`.dp-window[data-dp-id="${PLUGIN_INSTALL_WINDOW_ID}"]`)).not.toBeNull(),
+    );
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    expect(windowElement(PLUGIN_INSTALL_WINDOW_ID).querySelector('.dp-title')?.textContent).toBe('安装插件');
+    expect(windowElement(PLUGIN_INSTALL_WINDOW_ID).querySelector('iframe')).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: zhCN.apps.minimizeWindowFor.replace('{name}', '安装插件') }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.cancel }));
+    await waitFor(() => expect(useAppWindows.getState().windows).toEqual([]));
+    expect(document.querySelector(`.dp-window[data-dp-id="${PLUGIN_INSTALL_WINDOW_ID}"]`)).toBeNull();
   });
 
   it('标题栏显示默认应用图标', async () => {

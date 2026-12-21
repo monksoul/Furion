@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAppWindows } from '@/stores/app-windows';
 import { usePreferences } from '@/stores/preferences';
-import { openApp } from '@/lib/app-window';
+import { openApp, createRuntimeMonitorApp, RUNTIME_MONITOR_WINDOW_ID } from '@/lib/app-window';
 import { syncAppWindowsWithPlugins } from '@/lib/window-sync';
 import type { PluginApp } from '@/lib/apps';
 
@@ -118,6 +118,14 @@ describe('窗口与插件状态同步', () => {
     syncAppWindowsWithPlugins([{ pluginId: 'demo', state: 'enabled' }]);
     expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
     expect(useAppWindows.getState().bounds.demo).toBeDefined();
+  });
+
+  it('插件同步不会关闭内置窗口或清理其几何记录', () => {
+    useAppWindows.getState().openApp(createRuntimeMonitorApp('资源'));
+    useAppWindows.getState().saveBounds(RUNTIME_MONITOR_WINDOW_ID, { x: 10, y: 20, width: 640, height: 480 });
+    syncAppWindowsWithPlugins([]);
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual([RUNTIME_MONITOR_WINDOW_ID]);
+    expect(useAppWindows.getState().bounds[RUNTIME_MONITOR_WINDOW_ID]).toBeDefined();
   });
 });
 

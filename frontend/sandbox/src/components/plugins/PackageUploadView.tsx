@@ -37,10 +37,12 @@ export interface PackageUploadViewProps {
   kind: 'install' | 'upgrade';
   /** 升级目标插件 ID */
   targetId: string | null;
+  /** 窗口内嵌入时的完成/取消回调；提供时不再跳转路由 */
+  onClose?: () => void;
 }
 
 /** 插件包上传视图 */
-export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewProps) {
+export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUploadViewProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const trustT = useTranslations('plugins.trust');
@@ -75,15 +77,23 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
     if (task === null) return;
     if (upgrading) {
       if ((task.status === 'success' || task.status === 'accepted') && targetId !== null) {
+        if (onClose !== undefined) {
+          onClose();
+          return;
+        }
         goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(targetId)));
       }
       return;
     }
     if (task.status === 'success' && task.resultPlugins.length > 0) {
+      if (onClose !== undefined) {
+        onClose();
+        return;
+      }
       const installed = task.resultPlugins[task.resultPlugins.length - 1];
       goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(installed ?? '')));
     }
-  }, [base, locale, targetId, task, upgrading]);
+  }, [base, locale, onClose, targetId, task, upgrading]);
 
   if (upgrading && plugins.isLoading && plugins.data === undefined) return <LoadingSection rows={6} />;
   if (upgrading && plugins.error !== undefined && plugins.data === undefined) {
@@ -175,7 +185,11 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
                 <Button
                   label={common('cancel')}
                   variant="secondary"
-                  onClick={() =>
+                  onClick={() => {
+                    if (onClose !== undefined) {
+                      onClose();
+                      return;
+                    }
                     goToQueryUrl(
                       consoleHref(
                         base,
@@ -184,8 +198,8 @@ export function PackageUploadView({ locale, kind, targetId }: PackageUploadViewP
                           ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId)
                           : 'plugins?view=list',
                       ),
-                    )
-                  }
+                    );
+                  }}
                 />
               </HStack>
               {busy ? (

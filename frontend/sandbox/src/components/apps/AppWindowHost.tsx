@@ -14,15 +14,22 @@ import { usePreferences } from '@/stores/preferences';
 import { useAppWindows, type AppWindowBounds, type AppWindowOpenRequest } from '@/stores/app-windows';
 import { getAccessToken, getAccessTokenExpiresAt, renewAccessToken } from '@/lib/auth/session';
 import { APP_FRAME_REFRESH_EVENT } from '@/lib/apps';
+import { PLUGIN_INSTALL_WINDOW_ID, isBuiltinWindowId } from '@/lib/app-window';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
-import { usePlugins } from '@/lib/api/hooks';
+import { useAppSettings, usePlugins } from '@/lib/api/hooks';
+import { EMPTY_APP_SETTINGS, menuLabel } from '@/hooks/use-app-settings';
 import { apiRequestBlob } from '@/lib/api/client';
 import { syncAppWindowsWithPlugins } from '@/lib/window-sync';
 import type { Account } from '@/lib/api/schemas';
 import { AppWindowDock } from '@/components/apps/AppWindowDock';
 import { AppActionsMenu } from '@/components/apps/AppActionsMenu';
+import { PageRefreshContext } from '@/components/common/PageRefreshContext';
+import { HostMonitorView } from '@/components/runtime/HostMonitorView';
+import { PackageUploadView } from '@/components/plugins/PackageUploadView';
+
+const ignorePageRefresh = (): void => {};
 
 /** 应用多窗口宿主属性 */
 export interface AppWindowHostProps {
@@ -32,7 +39,7 @@ export interface AppWindowHostProps {
 
 /** 单个窗口的 iframe 与上下文桥 */
 interface WindowEntry {
-  iframe: HTMLIFrameElement;
+  iframe: HTMLIFrameElement | null;
   url: string;
   sameOrigin: boolean;
   bridge: FurionHostBridge | null;
@@ -41,7 +48,9 @@ interface WindowEntry {
   /** 标题栏自定动作插槽，供 React 菜单 portal 挂载 */
   headerActions: HTMLElement | null;
   /** 加载遮罩容器，供 React 加载态 portal 挂载 */
-  loadingOverlay: HTMLElement;
+  loadingOverlay: HTMLElement | null;
+  /** 内置 React 内容容器 */
+  contentHost: HTMLElement | null;
 }
 
 /** 窗口加载态：与非窗口模式的应用打开进度保持一致 */
@@ -124,7 +133,12 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   const theme = usePreferences((state) => state.theme);
   const base = useAdminBase(locale);
   const plugins = usePlugins(windowMode);
+  const appSettings = useAppSettings(windowMode);
+  const aliases = appSettings.data?.aliases ?? EMPTY_APP_SETTINGS.aliases;
+  const aliasesRef = useRef(aliases);
+  aliasesRef.current = aliases;
   const [loadingPluginIds, setLoadingPluginIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [, setPortalVersion] = useState(0);
 
   const setWindowLoading = useCallback((pluginId: string, loading: boolean): void => {
     setLoadingPluginIds((current) => {
@@ -134,6 +148,9 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       else next.delete(pluginId);
       return next;
     });
+  }, []);
+  const closePluginInstallWindow = useCallback((): void => {
+    useAppWindows.getState().closeApp(PLUGIN_INSTALL_WINDOW_ID);
   }, []);
 
   const sessionRef = useRef({ status: useSession.getState().status, account: useSession.getState().account });
@@ -155,7 +172,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
 
   const refreshWindow = useCallback((pluginId: string): void => {
     const entry = entriesRef.current.get(pluginId);
-    if (entry === undefined) return;
+    if (entry === undefined || entry.iframe === null) return;
     if (entry.sameOrigin) {
       try {
         entry.iframe.contentWindow?.location.reload();
@@ -283,10 +300,41 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       manager.focus(app.pluginId);
       return;
     }
+    const displayName = menuLabel(app, aliasesRef.current);
+    const saved = useAppWindows.getState().bounds[app.pluginId];
+    const offset = manager.getWindowIds().length * 28;
+    const geometry =
+      saved === undefined
+        ? { x: 120 + (offset % 280), y: 80 + (offset % 240), width: 900, height: 620 }
+        : {
+            x: saved.x,
+            y: saved.y,
+            width: Math.min(saved.width, Math.max(200, window.innerWidth)),
+            height: Math.min(saved.height, Math.max(120, window.innerHeight)),
+          };
+
+    if (isBuiltinWindowId(app.pluginId)) {
+      const contentHost = document.createElement('div');
+      contentHost.classList.add('dp-window-builtin-content');
+      const entry: WindowEntry = {
+        iframe: null,
+        url: '',
+        sameOrigin: false,
+        bridge: null,
+        iconObjectUrl: null,
+        headerActions: null,
+        loadingOverlay: null,
+        contentHost,
+      };
+      entriesRef.current.set(app.pluginId, entry);
+      manager.open({ id: app.pluginId, title: displayName, content: contentHost, ...geometry });
+      setPortalVersion((value) => value + 1);
+      return;
+    }
 
     const iframe = document.createElement('iframe');
     iframe.src = app.url;
-    iframe.title = app.name;
+    iframe.title = displayName;
     iframe.width = '100%';
     iframe.height = '100%';
     iframe.style.border = '0';
@@ -321,18 +369,6 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       bridge.publish();
     }
 
-    const saved = useAppWindows.getState().bounds[app.pluginId];
-    const offset = manager.getWindowIds().length * 28;
-    const geometry =
-      saved === undefined
-        ? { x: 120 + (offset % 280), y: 80 + (offset % 240), width: 900, height: 620 }
-        : {
-            x: saved.x,
-            y: saved.y,
-            width: Math.min(saved.width, Math.max(200, window.innerWidth)),
-            height: Math.min(saved.height, Math.max(120, window.innerHeight)),
-          };
-
     const entry: WindowEntry = {
       iframe,
       url: app.url,
@@ -341,6 +377,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       iconObjectUrl: null,
       headerActions: null,
       loadingOverlay,
+      contentHost: null,
     };
     const handleLoad = (): void => {
       if (entriesRef.current.get(app.pluginId) !== entry) return;
@@ -349,7 +386,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
     };
     iframe.addEventListener('load', handleLoad);
     entriesRef.current.set(app.pluginId, entry);
-    manager.open({ id: app.pluginId, title: app.name, content, ...geometry });
+    manager.open({ id: app.pluginId, title: displayName, content, ...geometry });
     entry.headerActions = manager.getHeaderActionsElement(app.pluginId) ?? null;
     setWindowLoading(app.pluginId, true);
     if (app.iconUrl !== null) {
@@ -364,6 +401,17 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
         .catch(() => undefined);
     }
   }, [openRequest, windowMode, locale, theme, setWindowLoading]);
+
+  useEffect(() => {
+    const manager = managerRef.current;
+    if (manager === null) return;
+    for (const app of useAppWindows.getState().windows) {
+      const displayName = menuLabel(app, aliases);
+      manager.setTitle(app.pluginId, displayName);
+      const entry = entriesRef.current.get(app.pluginId);
+      if (entry !== undefined && entry.iframe !== null) entry.iframe.title = displayName;
+    }
+  }, [aliases]);
 
   useEffect(() => {
     if (!windowMode) return;
@@ -439,22 +487,41 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       {windows.map((app) => {
         const entry = entriesRef.current.get(app.pluginId);
         if (entry === undefined) return null;
+        const displayName = menuLabel(app, aliases);
+        const builtin = isBuiltinWindowId(app.pluginId);
         return (
           <Fragment key={app.pluginId}>
-            {entry.headerActions !== null
+            {builtin && entry.contentHost !== null
+              ? createPortal(
+                  <PageRefreshContext.Provider value={ignorePageRefresh}>
+                    {app.pluginId === PLUGIN_INSTALL_WINDOW_ID ? (
+                      <PackageUploadView
+                        locale={locale}
+                        kind="install"
+                        targetId={null}
+                        onClose={closePluginInstallWindow}
+                      />
+                    ) : (
+                      <HostMonitorView locale={locale} />
+                    )}
+                  </PageRefreshContext.Provider>,
+                  entry.contentHost,
+                )
+              : null}
+            {!builtin && entry.headerActions !== null
               ? createPortal(
                   <AppActionsMenu
                     locale={locale}
                     pluginId={app.pluginId}
-                    displayName={app.name}
+                    displayName={displayName}
                     appUrl={app.url}
                     onRefresh={() => refreshWindow(app.pluginId)}
                   />,
                   entry.headerActions,
                 )
               : null}
-            {loadingPluginIds.has(app.pluginId)
-              ? createPortal(<WindowLoading name={app.name} />, entry.loadingOverlay)
+            {!builtin && entry.loadingOverlay !== null && loadingPluginIds.has(app.pluginId)
+              ? createPortal(<WindowLoading name={displayName} />, entry.loadingOverlay)
               : null}
           </Fragment>
         );
@@ -462,6 +529,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       {windowMode && windows.length > 0 ? (
         <AppWindowDock
           windows={windows}
+          aliases={aliases}
           activePluginId={activePluginId}
           minimizedPluginIds={minimizedPluginIds}
           onSelect={handleDockSelect}

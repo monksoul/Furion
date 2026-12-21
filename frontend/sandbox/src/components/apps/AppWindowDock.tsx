@@ -8,12 +8,16 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { PluginIcon } from '@/components/plugins/PluginRowItem';
+import { menuLabel } from '@/hooks/use-app-settings';
+import { isBuiltinWindowId } from '@/lib/app-window';
 import type { PluginApp } from '@/lib/apps';
 
 /** 应用窗口底部 dock 属性 */
 export interface AppWindowDockProps {
   /** 已打开的应用窗口 */
   windows: readonly PluginApp[];
+  /** 应用别名映射 */
+  aliases: Readonly<Record<string, string>>;
   /** 当前聚焦的窗口标识 */
   activePluginId: string | null;
   /** 已最小化的窗口标识 */
@@ -35,6 +39,7 @@ export interface AppWindowDockProps {
 /** 应用窗口底部浮动 dock：显示已打开窗口图标，点击最小化、还原或聚焦，右键打开操作菜单 */
 export function AppWindowDock({
   windows,
+  aliases,
   activePluginId,
   minimizedPluginIds,
   onSelect,
@@ -54,25 +59,32 @@ export function AppWindowDock({
           {windows.map((app) => {
             const isMinimized = minimizedPluginIds.includes(app.pluginId);
             const isActive = activePluginId === app.pluginId && !isMinimized;
+            const displayName = menuLabel(app, aliases);
+            const builtin = isBuiltinWindowId(app.pluginId);
             const label = isMinimized
-              ? t('restoreWindowFor', { name: app.name })
+              ? t('restoreWindowFor', { name: displayName })
               : isActive
-                ? t('minimizeWindowFor', { name: app.name })
-                : t('focusWindowFor', { name: app.name });
-            const items: ContextMenuOption[] = [
-              {
-                id: 'details',
-                label: pluginsT('actions.viewDetail'),
-                icon: <Icon icon={Eye} size="sm" />,
-                onClick: () => onViewDetails(app.pluginId),
-              },
-              {
-                id: 'refresh',
-                label: common('refresh'),
-                icon: <Icon icon={RefreshCw} size="sm" />,
-                onClick: () => onRefresh(app.pluginId),
-              },
-              { type: 'divider' },
+                ? t('minimizeWindowFor', { name: displayName })
+                : t('focusWindowFor', { name: displayName });
+            const items: ContextMenuOption[] = [];
+            if (!builtin) {
+              items.push(
+                {
+                  id: 'details',
+                  label: pluginsT('actions.viewDetail'),
+                  icon: <Icon icon={Eye} size="sm" />,
+                  onClick: () => onViewDetails(app.pluginId),
+                },
+                {
+                  id: 'refresh',
+                  label: common('refresh'),
+                  icon: <Icon icon={RefreshCw} size="sm" />,
+                  onClick: () => onRefresh(app.pluginId),
+                },
+                { type: 'divider' },
+              );
+            }
+            items.push(
               {
                 id: 'close',
                 label: common('close'),
@@ -92,12 +104,12 @@ export function AppWindowDock({
                 icon: <Icon icon={SquareX} size="sm" />,
                 onClick: onCloseAll,
               },
-            ];
+            );
             return (
-              <ContextMenu key={app.pluginId} label={app.name} presentation="adaptive" items={items}>
+              <ContextMenu key={app.pluginId} label={displayName} presentation="adaptive" items={items}>
                 <IconButton
                   label={label}
-                  tooltip={app.name}
+                  tooltip={displayName}
                   icon={<PluginIcon iconUrl={app.iconUrl} size={24} />}
                   variant={isActive ? 'secondary' : 'ghost'}
                   size="md"
