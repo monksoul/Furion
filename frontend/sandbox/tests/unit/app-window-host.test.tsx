@@ -5,8 +5,10 @@ import zhCN from '../../messages/zh-CN.json';
 import { AppWindowHost } from '@/components/apps/AppWindowHost';
 import type { PluginApp } from '@/lib/apps';
 import {
+  OBSERVE_LOGS_WINDOW_ID,
   PLUGIN_INSTALL_WINDOW_ID,
   RUNTIME_MONITOR_WINDOW_ID,
+  createObserveLogsApp,
   createPluginInstallApp,
   createRuntimeMonitorApp,
 } from '@/lib/app-window';
@@ -287,6 +289,29 @@ describe('应用视窗宿主', () => {
 
     for (const resolve of pending) resolve();
     await waitFor(() => expect(monitorCalls).toBeGreaterThanOrEqual(2));
+  });
+
+  it('内置日志窗口直接渲染日志组件并显示标题与 dock', async () => {
+    stubApi([
+      { path: '/plugins', body: { items: PLUGIN_ROWS } },
+      {
+        path: '/apps/settings',
+        body: { pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} },
+      },
+      { path: '/observability/logs', body: { items: [], total: 0, page: 1, pageSize: 20 } },
+    ]);
+    renderHost();
+    act(() => useAppWindows.getState().openApp(createObserveLogsApp('日志')));
+    await waitFor(() =>
+      expect(document.querySelector(`.dp-window[data-dp-id="${OBSERVE_LOGS_WINDOW_ID}"]`)).not.toBeNull(),
+    );
+
+    expect(await screen.findByText(zhCN.observe.noLogs)).toBeInTheDocument();
+    expect(windowElement(OBSERVE_LOGS_WINDOW_ID).querySelector('.dp-title')?.textContent).toBe('日志');
+    expect(windowElement(OBSERVE_LOGS_WINDOW_ID).querySelector('iframe')).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: zhCN.apps.minimizeWindowFor.replace('{name}', '日志') }),
+    ).toBeInTheDocument();
   });
 
   it('内置安装插件窗口渲染安装表单，取消后关闭窗口', async () => {

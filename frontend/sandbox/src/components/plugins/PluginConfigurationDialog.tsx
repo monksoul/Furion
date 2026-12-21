@@ -170,7 +170,9 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
             )
           ) : (
             <>
-              <Code>{'Furion:Plugins:' + pluginId}</Code>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Code>{'Furion:Plugins:' + pluginId}</Code>
+              </HStack>
               {payload.secretKeys.length > 0 ? (
                 <Text type="supporting" color="secondary">
                   {t('secretHint', { keys: payload.secretKeys.join(', ') })}

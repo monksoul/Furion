@@ -9,6 +9,9 @@ import zhCN from '../../messages/zh-CN.json';
 import { ObserveView } from '@/components/observe/ObserveView';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
+import { OBSERVE_LOGS_WINDOW_ID } from '@/lib/app-window';
+import { usePreferences } from '@/stores/preferences';
+import { useAppWindows } from '@/stores/app-windows';
 
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -52,12 +55,16 @@ describe('观测工作区', () => {
     applyTestTokens();
     queryState.params = new URLSearchParams();
     window.history.replaceState({}, '', '/zh-CN/observe/');
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
     signIn();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
     resetConsoleSession();
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
   });
 
   it('切换视图保留筛选条件并清掉页码', async () => {
@@ -90,6 +97,26 @@ describe('观测工作区', () => {
 
     expect(await screen.findByText(zhCN.observe.discoveryDescription)).toBeInTheDocument();
     expect(await screen.findByText(zhCN.observe.noDiscovery)).toBeInTheDocument();
+  });
+
+  it('多窗视图下日志视图显示在应用中打开，点击后打开日志窗口', async () => {
+    queryState.params = new URLSearchParams('view=logs');
+    usePreferences.setState({ windowMode: true });
+    observeApi();
+    renderObserve(<ObserveView locale="zh-CN" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.actions.openInApp }));
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual([OBSERVE_LOGS_WINDOW_ID]);
+    expect(useAppWindows.getState().windows[0]?.name).toBe(zhCN.observe.logsView);
+  });
+
+  it('多窗视图关闭时日志视图不显示在应用中打开', async () => {
+    queryState.params = new URLSearchParams('view=logs');
+    observeApi();
+    renderObserve(<ObserveView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.observe.noLogs)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.plugins.actions.openInApp })).toBeNull();
   });
 
   it('没有 observability.view 时显示无权限说明且不发起请求', async () => {

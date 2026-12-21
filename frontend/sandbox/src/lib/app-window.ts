@@ -10,8 +10,15 @@ export const RUNTIME_MONITOR_WINDOW_ID = 'furion.runtime-monitor';
 /** 安装插件内置窗口的唯一标识 */
 export const PLUGIN_INSTALL_WINDOW_ID = 'furion.plugin-install';
 
+/** 观测日志内置窗口的唯一标识 */
+export const OBSERVE_LOGS_WINDOW_ID = 'furion.observe-logs';
+
 /** 所有内置窗口标识 */
-export const BUILTIN_WINDOW_IDS: ReadonlySet<string> = new Set([RUNTIME_MONITOR_WINDOW_ID, PLUGIN_INSTALL_WINDOW_ID]);
+export const BUILTIN_WINDOW_IDS: ReadonlySet<string> = new Set([
+  RUNTIME_MONITOR_WINDOW_ID,
+  PLUGIN_INSTALL_WINDOW_ID,
+  OBSERVE_LOGS_WINDOW_ID,
+]);
 
 /** 判断是否为内置窗口 */
 export function isBuiltinWindowId(pluginId: string): boolean {
@@ -40,6 +47,11 @@ export function createPluginInstallApp(name: string): PluginApp {
   return createBuiltinWindowApp(PLUGIN_INSTALL_WINDOW_ID, name);
 }
 
+/** 创建观测日志窗口的应用描述 */
+export function createObserveLogsApp(name: string): PluginApp {
+  return createBuiltinWindowApp(OBSERVE_LOGS_WINDOW_ID, name);
+}
+
 /** 在窗口中打开宿主资源监控 */
 export function openRuntimeMonitorWindow(name: string): void {
   useAppWindows.getState().openApp(createRuntimeMonitorApp(name));
@@ -48,6 +60,11 @@ export function openRuntimeMonitorWindow(name: string): void {
 /** 在窗口中打开插件安装 */
 export function openPluginInstallWindow(name: string): void {
   useAppWindows.getState().openApp(createPluginInstallApp(name));
+}
+
+/** 在窗口中打开观测日志 */
+export function openObserveLogsWindow(name: string): void {
+  useAppWindows.getState().openApp(createObserveLogsApp(name));
 }
 
 /** 按当前视窗模式打开应用 */

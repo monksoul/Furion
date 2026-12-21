@@ -14,7 +14,7 @@ import { usePreferences } from '@/stores/preferences';
 import { useAppWindows, type AppWindowBounds, type AppWindowOpenRequest } from '@/stores/app-windows';
 import { getAccessToken, getAccessTokenExpiresAt, renewAccessToken } from '@/lib/auth/session';
 import { APP_FRAME_REFRESH_EVENT } from '@/lib/apps';
-import { PLUGIN_INSTALL_WINDOW_ID, isBuiltinWindowId } from '@/lib/app-window';
+import { OBSERVE_LOGS_WINDOW_ID, PLUGIN_INSTALL_WINDOW_ID, isBuiltinWindowId } from '@/lib/app-window';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
@@ -27,6 +27,7 @@ import { AppWindowDock } from '@/components/apps/AppWindowDock';
 import { AppActionsMenu } from '@/components/apps/AppActionsMenu';
 import { PageRefreshContext } from '@/components/common/PageRefreshContext';
 import { HostMonitorView } from '@/components/runtime/HostMonitorView';
+import { LogsView } from '@/components/observe/LogsView';
 import { PackageUploadView } from '@/components/plugins/PackageUploadView';
 
 const ignorePageRefresh = (): void => {};
@@ -501,6 +502,8 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
                         targetId={null}
                         onClose={closePluginInstallWindow}
                       />
+                    ) : app.pluginId === OBSERVE_LOGS_WINDOW_ID ? (
+                      <LogsView locale={locale} />
                     ) : (
                       <HostMonitorView locale={locale} />
                     )}
