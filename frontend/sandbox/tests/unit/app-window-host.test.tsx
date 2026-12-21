@@ -291,6 +291,39 @@ describe('应用视窗宿主', () => {
     expect(document.querySelector('[data-app-window-dock]')).toBeNull();
   });
 
+  it('缩放窗口时在宿主上标记交互态并屏蔽所有窗口 iframe 指针事件', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+    act(() => useAppWindows.getState().openApp(ACME));
+    await waitFor(() => expect(document.querySelectorAll('.dp-window')).toHaveLength(2));
+
+    const host = document.querySelector<HTMLElement>('[data-app-windows-host]');
+    if (host === null) throw new Error('host not found');
+    const root = windowElement('acme');
+    root.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 600,
+        height: 500,
+        right: 600,
+        bottom: 500,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    fireEvent.mouseDown(root, { clientX: 598, clientY: 498 });
+    expect(root.classList.contains('dp-interacting')).toBe(true);
+    expect(host.classList.contains('dp-interaction-active')).toBe(true);
+
+    fireEvent.mouseMove(document, { clientX: 650, clientY: 550 });
+    fireEvent.mouseUp(document);
+    expect(root.classList.contains('dp-interacting')).toBe(false);
+    expect(host.classList.contains('dp-interaction-active')).toBe(false);
+  });
+
   it('吸附到右侧后再拖出标题栏恢复吸附前的尺寸', async () => {
     renderHost();
     act(() => useAppWindows.getState().openApp(DEMO));

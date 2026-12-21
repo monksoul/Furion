@@ -348,8 +348,8 @@
   display: none;
 }
 
-/* 拖曳 / 縮放期間屏蔽內容區指標事件，避免 iframe 吞掉 document 上的 mousemove */
 .dp-window.dp-interacting .dp-body,
-.dp-window.dp-interacting iframe {
+.dp-window.dp-interacting iframe,
+.dp-interaction-active iframe {
   pointer-events: none;
 }

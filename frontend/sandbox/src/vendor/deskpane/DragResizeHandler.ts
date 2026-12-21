@@ -142,6 +142,7 @@ export class DragResizeHandler {
   private _lastDragY = 0;
   private _maximizedDragRestored = false;
   private _snapDragRestored = false;
+  private _interacting = false;
 
   // 縮放狀態
   private _resizing = false;
@@ -232,8 +233,8 @@ export class DragResizeHandler {
     this._maximizedDragRestored = false;
     this._snapDragRestored = false;
     this._winEl.style.userSelect = 'none';
-    // 拖曳期間關閉內容區的 iframe 指標事件，避免 iframe 吞掉 document 上的 mousemove
-    this._winEl.classList.add('dp-interacting');
+    // 拖曳期間關閉宿主內所有視窗 iframe 的指標事件，避免 iframe 吞掉 document 上的 mousemove
+    this._setInteracting(true);
     this._opts.onDragStart();
   }
 
@@ -260,7 +261,7 @@ export class DragResizeHandler {
       h: rect.height,
     };
     this._winEl.style.userSelect = 'none';
-    this._winEl.classList.add('dp-interacting');
+    this._setInteracting(true);
     this._opts.onResizeStart();
   }
 
@@ -448,7 +449,7 @@ export class DragResizeHandler {
       this._winEl.style.userSelect = '';
       this._opts.onResizeEnd();
     }
-    this._winEl.classList.remove('dp-interacting');
+    this._setInteracting(false);
     document.removeEventListener('mousemove', this._onMouseMoveBound);
     document.removeEventListener('touchmove', this._onTouchMoveBound);
   }
@@ -508,8 +509,16 @@ export class DragResizeHandler {
     this._winEl.style.cursor = edge ? (cursors[edge] ?? 'default') : 'default';
   }
 
+  private _setInteracting(active: boolean): void {
+    if (this._interacting === active) return;
+    this._interacting = active;
+    this._winEl.classList.toggle('dp-interacting', active);
+    const root = this._opts.containerEl ?? this._winEl.parentElement;
+    if (root !== null) root.classList.toggle('dp-interaction-active', active);
+  }
+
   destroy(): void {
-    this._winEl.classList.remove('dp-interacting');
+    this._setInteracting(false);
     document.removeEventListener('mousemove', this._onMouseMoveBound);
     document.removeEventListener('mouseup', this._onMouseUpBound);
     document.removeEventListener('touchmove', this._onTouchMoveBound);
