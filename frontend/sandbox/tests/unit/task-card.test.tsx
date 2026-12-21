@@ -1,9 +1,12 @@
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { TaskCard, type TaskCardVariant } from '@/components/common/tasks/TaskCard';
 import { useTasks, type TaskRecord } from '@/stores/tasks';
+import { useUi } from '@/stores/ui';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
+import { stubApi } from '../support/api';
 
 function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
@@ -52,6 +55,7 @@ describe('任务卡片', () => {
     vi.unstubAllGlobals();
     resetConsoleSession();
     useTasks.setState({ tasks: [] });
+    useUi.setState({ taskTrayOpen: false });
   });
 
   it('重启任务展示前后实例标识、切换结论与启动时间', () => {
@@ -127,6 +131,32 @@ describe('任务卡片', () => {
     expect(screen.getByRole('button', { name: zhCN.task.restartHostNow })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.task.openTarget })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.common.remove })).toBeInTheDocument();
+  });
+
+  it('任务中的重启宿主在当前页确认执行并打开任务托盘', async () => {
+    stubApi([
+      { path: '/health', body: { status: 'healthy', totalDurationMs: 1, checks: [] } },
+      { path: '/host/restart', body: { restarted: true, failureReason: null } },
+    ]);
+    useUi.setState({ taskTrayOpen: false });
+    renderCard(
+      sampleTask({
+        status: 'error',
+        stage: 'stage.installFailed',
+        finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+        error: FAILURE,
+      }),
+      'tray',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.task.restartHostNow }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(zhCN.runtime.restartTitle)).toBeInTheDocument();
+    expect(within(dialog).getByText(zhCN.runtime.restartDescription)).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.runtime.restartConfirm }));
+    await waitFor(() => expect(useUi.getState().taskTrayOpen).toBe(true));
+    expect(useTasks.getState().tasks.some((entry) => entry.kind === 'restart')).toBe(true);
   });
 
   it('页内变体保留状态、错误码与动作，收起托盘专属信息', () => {

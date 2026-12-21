@@ -16,8 +16,10 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
 import { isFrameDenied, APP_FRAME_REFRESH_EVENT } from '@/lib/apps';
+import { openApp as openAppWindow } from '@/lib/app-window';
+import { useAppWindows } from '@/stores/app-windows';
 import { useAdminBase } from '@/lib/location';
-import { setQueryValue, useQueryParams } from '@/lib/query';
+import { goToQueryUrl, setQueryValue, useQueryParams } from '@/lib/query';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
@@ -50,6 +52,7 @@ export function AppsView({ locale }: AppsViewProps) {
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
   const theme = usePreferences((state) => state.theme);
+  const windowMode = usePreferences((state) => state.windowMode);
   const canView = account?.capabilities.pluginsView === true;
   const { apps, isLoading, isError, error, retry } = usePluginApps(canView);
   const appSettings = useAppSettingsState(canView);
@@ -73,10 +76,21 @@ export function AppsView({ locale }: AppsViewProps) {
 
   const clearSelection = (): void => setQueryValue('app', null, 'replace');
   const installHref = consoleHref(base, locale, 'plugins?view=install');
-  const openInstall = (): void => window.location.assign(installHref);
-  const openApp = (pluginId: string): void => setQueryValue('app', pluginId, 'push');
+  const openInstall = (): void => goToQueryUrl(installHref);
+  const openApp = (pluginId: string): void => {
+    openAppWindow(
+      apps.find((item) => item.pluginId === pluginId),
+      () => setQueryValue('app', pluginId, 'push'),
+    );
+  };
   const openPluginDetail = (pluginId: string): void =>
-    window.location.assign(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(pluginId)));
+    goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(pluginId)));
+
+  useEffect(() => {
+    if (!windowMode || appId === null || selected === undefined) return;
+    useAppWindows.getState().openApp(selected);
+    setQueryValue('app', null, 'replace');
+  }, [windowMode, appId, selected]);
 
   useEffect(() => {
     const handleRefresh = (): void => setReloadKey((value) => value + 1);

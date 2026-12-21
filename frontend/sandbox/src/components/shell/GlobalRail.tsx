@@ -12,6 +12,7 @@ import { useAdminBase } from '@/lib/location';
 import type { AppLocale } from '@/lib/constants';
 import { useHostHealth } from '@/lib/api/hooks';
 import { goToQueryUrl, useQueryParams } from '@/lib/query';
+import { openApp as openAppWindow } from '@/lib/app-window';
 import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
@@ -39,6 +40,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   const account = useSession((state) => state.account);
   const collapsed = usePreferences((state) => state.railCollapsed);
   const setCollapsed = usePreferences((state) => state.setRailCollapsed);
+  const windowMode = usePreferences((state) => state.windowMode);
   const can = (
     capability: 'pluginsView' | 'settingsView' | 'hostView' | 'hostRestart' | 'observabilityView' | 'healthView',
   ) => account?.capabilities[capability] === true;
@@ -78,7 +80,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                   event.preventDefault();
-                  goToQueryUrl(href);
+                  openAppWindow(app, () => goToQueryUrl(href));
                 }}
               />
             );
@@ -119,7 +121,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
               }}
             />
           </SideNavSection>
-          {appsItems}
+          {windowMode ? null : appsItems}
         </>
       ) : (
         <>

@@ -1,0 +1,47 @@
+/* 把 --dp-* 映射到 Astryx 语义变量，自动跟随浅色/深色/跟随系统 */
+
+:root {
+  --dp-window-border: var(--color-border);
+  --dp-window-border-active: var(--color-border-emphasized, var(--color-border-control));
+  --dp-window-bg: var(--color-background-surface);
+  --dp-window-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  --dp-window-shadow-active: 0 14px 44px rgba(0, 0, 0, 0.2);
+
+  --dp-window-header-bg: var(--color-background-muted);
+  --dp-window-header-border: var(--color-border);
+  --dp-window-title-color: var(--color-text-primary);
+  --dp-window-btn-color: var(--color-text-secondary);
+  --dp-window-btn-hover-bg: var(--color-background-body);
+  --dp-window-btn-close-hover-bg: #e5484d;
+  --dp-window-btn-close-hover-color: #ffffff;
+
+  --dp-window-body-bg: var(--color-background-surface);
+  --dp-window-body-color: var(--color-text-primary);
+
+  --dp-snap-guide-color: color-mix(in oklab, var(--color-accent) 38%, transparent);
+  --dp-edge-snap-preview-bg: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-background-surface) 64%, transparent),
+    color-mix(in oklab, var(--color-background-surface) 38%, transparent)
+  );
+  --dp-edge-snap-preview-border: var(--color-border-emphasized);
+  --dp-edge-snap-preview-inner-border: var(--color-border);
+  --dp-edge-snap-preview-radius: var(--radius-element);
+
+  --dp-font: inherit;
+}
+
+.dp-isolated .dp-window {
+  border-width: 1px;
+  border-radius: var(--radius-container);
+}
+
+.dp-isolated .dp-window.dp-maximized {
+  border-radius: 0;
+}
+
+.dp-isolated .dp-edge-snap-preview {
+  border-width: 1px;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}

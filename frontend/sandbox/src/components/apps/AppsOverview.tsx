@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppWindow, ArrowRight, Eye, LayoutGrid, List, Pin, PinOff, Plus, Search, Settings2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -12,6 +12,7 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
+import { Section } from '@astryxdesign/core/Section';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
@@ -19,6 +20,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { ToggleButton, ToggleButtonGroup } from '@astryxdesign/core/ToggleButton';
 import { VStack } from '@astryxdesign/core/VStack';
 import { usePluginDetail } from '@/lib/api/hooks';
+import { useQueryParams, setQueryValue } from '@/lib/query';
 import { menuLabel } from '@/hooks/use-app-settings';
 import type { PluginApp } from '@/lib/apps';
 import { PageLayout } from '@/components/common/PageLayout';
@@ -26,6 +28,7 @@ import { PageSection } from '@/components/common/PageSection';
 import { StatusLabel } from '@/components/common/StatusLabel';
 import { PluginIcon } from '@/components/plugins/PluginRowItem';
 import { usePreferences } from '@/stores/preferences';
+import { useAppWindows } from '@/stores/app-windows';
 
 /** 应用总览属性 */
 export interface AppsOverviewProps {
@@ -213,6 +216,39 @@ function AppCompactCard({ app, displayName, isPinned, onOpen, onTogglePin }: App
   );
 }
 
+/** 桌面图标属性 */
+interface DesktopAppIconProps {
+  /** 当前应用 */
+  app: PluginApp;
+  /** 显示名，有别名时是别名 */
+  displayName: string;
+  /** 打开应用 */
+  onOpen: () => void;
+}
+
+/** 视窗模式下的桌面应用图标 */
+function DesktopAppIcon({ app, displayName, onOpen }: DesktopAppIconProps) {
+  const t = useTranslations('apps');
+  return (
+    <ClickableCard
+      label={t('openAppFor', { name: displayName })}
+      onClick={onOpen}
+      padding={3}
+      variant="transparent"
+      width={112}
+    >
+      <VStack gap={2} width="100%">
+        <HStack justify="center" width="100%">
+          <PluginIcon iconUrl={app.iconUrl} size={48} />
+        </HStack>
+        <Heading level={3} maxLines={1} justify="center">
+          {displayName}
+        </Heading>
+      </VStack>
+    </ClickableCard>
+  );
+}
+
 /** 按显示名、插件标识或版本筛选应用 */
 function filterApps(apps: readonly PluginApp[], query: string, aliases: Readonly<Record<string, string>>): PluginApp[] {
   const keyword = query.trim().toLocaleLowerCase();
@@ -238,13 +274,57 @@ export function AppsOverview({
 }: AppsOverviewProps) {
   const t = useTranslations('apps');
   const [query, setQuery] = useState('');
+  const params = useQueryParams();
   const appsView = usePreferences((state) => state.appsView);
   const setAppsView = usePreferences((state) => state.setAppsView);
+  const windowMode = usePreferences((state) => state.windowMode);
+  const setWindowMode = usePreferences((state) => state.setWindowMode);
+  const autoCollapsedRail = useRef(false);
+
+  const handleWindowModeChange = (enabled: boolean): void => {
+    const prefs = usePreferences.getState();
+    if (enabled) {
+      if (!prefs.railCollapsed) {
+        prefs.setRailCollapsed(true);
+        autoCollapsedRail.current = true;
+      } else {
+        autoCollapsedRail.current = false;
+      }
+      const currentId = params.get('app');
+      const current = currentId === null ? undefined : apps.find((item) => item.pluginId === currentId);
+      if (current !== undefined) {
+        useAppWindows.getState().openApp(current);
+        setQueryValue('app', null, 'replace');
+      }
+    } else {
+      if (autoCollapsedRail.current) {
+        prefs.setRailCollapsed(false);
+        autoCollapsedRail.current = false;
+      }
+      useAppWindows.getState().closeAll();
+    }
+    setWindowMode(enabled);
+  };
+  const handleViewModeChange = (value: string | null): void => {
+    if (value === null) return;
+    if (value === 'window') {
+      if (!windowMode) handleWindowModeChange(true);
+      return;
+    }
+    if (value !== 'grid' && value !== 'compact') return;
+    if (windowMode) handleWindowModeChange(false);
+    setAppsView(value);
+  };
   const pinnedIds = useMemo(() => new Set(pinned.map((app) => app.pluginId)), [pinned]);
   const restApps = useMemo(() => apps.filter((app) => !pinnedIds.has(app.pluginId)), [apps, pinnedIds]);
   const visibleApps = useMemo(() => filterApps(restApps, query, aliases), [restApps, query, aliases]);
+  const desktopApps = useMemo(
+    () => filterApps([...pinned, ...restApps], query, aliases),
+    [pinned, restApps, query, aliases],
+  );
   const isCompact = appsView === 'compact';
   const isSearching = query.trim().length > 0;
+  const viewModeValue = windowMode ? 'window' : appsView;
 
   const renderCards = (items: readonly PluginApp[]): React.ReactNode => {
     if (isCompact) {
@@ -322,13 +402,7 @@ export function AppsOverview({
               startIcon={<Icon icon={Search} size="sm" color="secondary" />}
               width={280}
             />
-            <ToggleButtonGroup
-              label={t('viewModeLabel')}
-              value={appsView}
-              onChange={(value) => {
-                if (value === 'grid' || value === 'compact') setAppsView(value);
-              }}
-            >
+            <ToggleButtonGroup label={t('viewModeLabel')} value={viewModeValue} onChange={handleViewModeChange}>
               <ToggleButton
                 value="grid"
                 label={t('viewModeGrid')}
@@ -343,56 +417,100 @@ export function AppsOverview({
                 icon={<Icon icon={List} size="sm" />}
                 isIconOnly
               />
+              <ToggleButton
+                value="window"
+                label={t('windowMode')}
+                tooltip={t('windowMode')}
+                icon={<Icon icon={AppWindow} size="sm" />}
+                isIconOnly
+              />
             </ToggleButtonGroup>
           </HStack>
         ) : undefined
       }
     >
-      {!isSearching && pinned.length > 0 ? (
-        <PageSection title={t('pinnedTitle')} description={t('pinnedDescription')} count={pinned.length}>
-          {renderCards(pinned)}
-        </PageSection>
-      ) : null}
+      {windowMode ? (
+        <Section variant="transparent" padding={4}>
+          {apps.length === 0 ? (
+            <EmptyState
+              title={t('noAppsTitle')}
+              description={t('noAppsDescription')}
+              icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
+              actions={
+                canInstall ? <Button label={t('installTitle')} variant="primary" onClick={onInstall} /> : undefined
+              }
+              isCompact
+            />
+          ) : desktopApps.length === 0 ? (
+            <EmptyState
+              title={t('noSearchResultsTitle')}
+              description={t('noSearchResultsDescription')}
+              icon={<Icon icon={Search} size="lg" color="secondary" />}
+              actions={<Button label={t('clearSearch')} variant="secondary" onClick={() => setQuery('')} />}
+              isCompact
+            />
+          ) : (
+            <Grid columns={{ minWidth: 112, max: 20 }} gap={3} align="start" justify="start">
+              {desktopApps.map((app) => (
+                <DesktopAppIcon
+                  key={app.pluginId}
+                  app={app}
+                  displayName={menuLabel(app, aliases)}
+                  onOpen={() => onOpenApp(app.pluginId)}
+                />
+              ))}
+            </Grid>
+          )}
+        </Section>
+      ) : (
+        <>
+          {!isSearching && pinned.length > 0 ? (
+            <PageSection title={t('pinnedTitle')} description={t('pinnedDescription')} count={pinned.length}>
+              {renderCards(pinned)}
+            </PageSection>
+          ) : null}
 
-      <PageSection
-        title={isSearching ? t('searchResultsTitle') : t('entriesTitle')}
-        description={isSearching ? t('searchResultsDescription', { query: query.trim() }) : t('entriesDescription')}
-        count={visibleApps.length}
-        action={
-          isSearching ? (
-            <Button label={t('clearSearch')} variant="ghost" size="sm" onClick={() => setQuery('')} />
-          ) : undefined
-        }
-      >
-        {apps.length === 0 ? (
-          <EmptyState
-            title={t('noAppsTitle')}
-            description={t('noAppsDescription')}
-            icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
-            actions={
-              canInstall ? <Button label={t('installTitle')} variant="primary" onClick={onInstall} /> : undefined
+          <PageSection
+            title={isSearching ? t('searchResultsTitle') : t('entriesTitle')}
+            description={isSearching ? t('searchResultsDescription', { query: query.trim() }) : t('entriesDescription')}
+            count={visibleApps.length}
+            action={
+              isSearching ? (
+                <Button label={t('clearSearch')} variant="ghost" size="sm" onClick={() => setQuery('')} />
+              ) : undefined
             }
-            isCompact
-          />
-        ) : restApps.length === 0 && !isSearching ? (
-          <EmptyState
-            title={t('allPinnedTitle')}
-            description={t('allPinnedDescription')}
-            icon={<Icon icon={Pin} size="lg" color="secondary" />}
-            isCompact
-          />
-        ) : visibleApps.length === 0 ? (
-          <EmptyState
-            title={t('noSearchResultsTitle')}
-            description={t('noSearchResultsDescription')}
-            icon={<Icon icon={Search} size="lg" color="secondary" />}
-            actions={<Button label={t('clearSearch')} variant="secondary" onClick={() => setQuery('')} />}
-            isCompact
-          />
-        ) : (
-          renderCards(visibleApps)
-        )}
-      </PageSection>
+          >
+            {apps.length === 0 ? (
+              <EmptyState
+                title={t('noAppsTitle')}
+                description={t('noAppsDescription')}
+                icon={<Icon icon={AppWindow} size="lg" color="secondary" />}
+                actions={
+                  canInstall ? <Button label={t('installTitle')} variant="primary" onClick={onInstall} /> : undefined
+                }
+                isCompact
+              />
+            ) : restApps.length === 0 && !isSearching ? (
+              <EmptyState
+                title={t('allPinnedTitle')}
+                description={t('allPinnedDescription')}
+                icon={<Icon icon={Pin} size="lg" color="secondary" />}
+                isCompact
+              />
+            ) : visibleApps.length === 0 ? (
+              <EmptyState
+                title={t('noSearchResultsTitle')}
+                description={t('noSearchResultsDescription')}
+                icon={<Icon icon={Search} size="lg" color="secondary" />}
+                actions={<Button label={t('clearSearch')} variant="secondary" onClick={() => setQuery('')} />}
+                isCompact
+              />
+            ) : (
+              renderCards(visibleApps)
+            )}
+          </PageSection>
+        </>
+      )}
     </PageLayout>
   );
 }

@@ -12,6 +12,7 @@ import { useKeyboardShortcuts } from '@/hooks/use-keyboard-shortcuts';
 import { LocationProvider } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
 import { usePreferences } from '@/stores/preferences';
+import { useAppWindows } from '@/stores/app-windows';
 import { useTasks, type TaskRecord } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
@@ -410,7 +411,8 @@ describe('外壳顶栏与一级导航', () => {
     vi.unstubAllGlobals();
     resetConsoleSession();
     resetShell();
-    usePreferences.setState({ railCollapsed: false });
+    usePreferences.setState({ railCollapsed: false, windowMode: false });
+    useAppWindows.getState().closeAll();
     window.history.replaceState({}, '', '/');
   });
 
@@ -445,6 +447,50 @@ describe('外壳顶栏与一级导航', () => {
 
   it('离开应用 iframe 时不显示更多操作图标', async () => {
     window.history.replaceState({}, '', '/zh-CN/apps/');
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    expect(await screen.findByText(zhCN.app.name)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /更多操作/ })).toBeNull();
+  });
+
+  it('视窗模式不显示顶栏更多操作，由窗口标题栏菜单承担', async () => {
+    const app = {
+      pluginId: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      iconUrl: null,
+      installedAtUtc: null,
+      url: '/furion/demo/',
+    };
+    usePreferences.setState({ windowMode: true });
+    useAppWindows.setState({ windows: [app], activePluginId: 'demo' });
+    window.history.replaceState({}, '', '/zh-CN/apps/');
+    renderWithIntl(
+      <LocationProvider>
+        <CommandBar locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    expect(await screen.findByText(zhCN.app.name)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /更多操作/ })).toBeNull();
+  });
+
+  it('视窗模式在插件工作区也不显示顶栏更多操作', async () => {
+    const app = {
+      pluginId: 'demo',
+      name: 'Demo',
+      version: '1.0.0',
+      iconUrl: null,
+      installedAtUtc: null,
+      url: '/furion/demo/',
+    };
+    usePreferences.setState({ windowMode: true });
+    useAppWindows.setState({ windows: [app], activePluginId: 'demo' });
+    window.history.replaceState({}, '', '/zh-CN/plugins/');
     renderWithIntl(
       <LocationProvider>
         <CommandBar locale="zh-CN" />
@@ -580,6 +626,22 @@ describe('外壳顶栏与一级导航', () => {
     );
     expect(await screen.findByRole('link', { name: zhCN.rail.overview })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Demo' })).toBeNull();
+  });
+
+  it('多窗视图下应用左侧导航只保留总览', async () => {
+    usePreferences.setState({ windowMode: true });
+    window.history.replaceState({}, '', '/zh-CN/apps/');
+    renderWithIntl(
+      <LocationProvider>
+        <GlobalRail locale="zh-CN" />
+      </LocationProvider>,
+    );
+
+    expect(await screen.findByRole('link', { name: zhCN.rail.appsOverview })).toBeInTheDocument();
+    expect(screen.getByText(zhCN.rail.appsSection)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Demo' })).toBeNull();
+    expect(screen.queryByText(zhCN.rail.plugins)).toBeNull();
+    expect(screen.queryByRole('link', { name: zhCN.common.openPlugins })).toBeNull();
   });
 
   it('应用模式没有可用应用时引导打开插件工作区', async () => {

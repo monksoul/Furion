@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
@@ -6,6 +6,8 @@ import { AppsView } from '@/components/apps/AppsView';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 import { usePreferences } from '@/stores/preferences';
+import { useAppWindows } from '@/stores/app-windows';
+import { setQueryNavigator } from '@/lib/query';
 
 const queryState = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -49,12 +51,15 @@ describe('应用工作区', () => {
   beforeEach(() => {
     applyTestTokens();
     signIn();
-    usePreferences.setState({ appsView: 'grid' });
+    usePreferences.setState({ appsView: 'grid', windowMode: false, railCollapsed: false });
+    useAppWindows.getState().closeAll();
   });
 
   afterEach(() => {
     window.localStorage.clear();
-    usePreferences.setState({ appsView: 'grid' });
+    usePreferences.setState({ appsView: 'grid', windowMode: false, railCollapsed: false });
+    useAppWindows.getState().closeAll();
+    setQueryNavigator(null);
     vi.unstubAllGlobals();
     resetConsoleSession();
   });
@@ -81,6 +86,93 @@ describe('应用工作区', () => {
     expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.apps.installTitle })).toBeInTheDocument();
     expect(screen.queryByTitle('Demo')).toBeNull();
+  });
+
+  it('总览点击安装插件与查看详情走客户端导航', async () => {
+    const navigate = vi.fn();
+    setQueryNavigator(navigate);
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.apps.installTitle }));
+    expect(navigate).toHaveBeenCalledWith('/zh-CN/plugins/?view=install');
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.viewDetail }));
+    expect(navigate).toHaveBeenCalledWith('/zh-CN/plugins/?view=detail&id=demo');
+  });
+
+  it('总览视图切换包含默认未选中的视窗模式', async () => {
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    const toggle = await screen.findByRole('button', { name: zhCN.apps.windowMode });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(usePreferences.getState().windowMode).toBe(false);
+  });
+
+  it('切换到视窗模式后显示桌面图标布局，点击图标走多窗口', async () => {
+    stubPlugins([DEMO, ACME]);
+    renderApps(null);
+
+    const toggle = await screen.findByRole('button', { name: zhCN.apps.windowMode });
+    await userEvent.click(toggle);
+    expect(usePreferences.getState().windowMode).toBe(true);
+    expect(screen.queryByRole('heading', { name: zhCN.apps.pinnedTitle })).toBeNull();
+    expect(screen.queryByRole('heading', { name: zhCN.apps.entriesTitle })).toBeNull();
+    expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '打开 Acme Plugin' })).toBeInTheDocument();
+    expect(screen.getByText('Demo').tagName).toBe('H3');
+
+    await userEvent.click(screen.getByRole('button', { name: '打开 Demo' }));
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
+    expect(new URLSearchParams(window.location.search).get('app')).toBeNull();
+  });
+
+  it('切换多窗视图时收起左侧导航，切回卡片视图后恢复', async () => {
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.apps.windowMode }));
+    expect(usePreferences.getState().railCollapsed).toBe(true);
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.apps.viewModeGrid }));
+    expect(usePreferences.getState().railCollapsed).toBe(false);
+  });
+
+  it('左侧导航原本已收起时，切回卡片视图保持收起', async () => {
+    stubPlugins([DEMO]);
+    usePreferences.setState({ railCollapsed: true });
+    renderApps(null);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.apps.windowMode }));
+    expect(usePreferences.getState().railCollapsed).toBe(true);
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.apps.viewModeGrid }));
+    expect(usePreferences.getState().railCollapsed).toBe(true);
+  });
+
+  it('从视窗模式切回卡片视图会关闭窗口并恢复卡片布局', async () => {
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.apps.windowMode }));
+    await userEvent.click(screen.getByRole('button', { name: '打开 Demo' }));
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.apps.viewModeGrid }));
+    expect(usePreferences.getState().windowMode).toBe(false);
+    expect(useAppWindows.getState().windows).toEqual([]);
+    expect(screen.getByRole('heading', { name: zhCN.apps.entriesTitle })).toBeInTheDocument();
+  });
+
+  it('视窗模式下带应用参数的地址自动转为多窗口', async () => {
+    stubPlugins([DEMO]);
+    usePreferences.setState({ windowMode: true });
+    renderApps();
+
+    await waitFor(() => {
+      expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
+    });
   });
 
   it('应用总览可按名称或插件标识筛选应用', async () => {

@@ -1,0 +1,45 @@
+[data-app-windows-host] {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* 视窗内容容器与 iframe 加载遮罩 */
+[data-app-windows-host] .dp-window-content {
+  position: absolute;
+  inset: 0;
+}
+
+[data-app-windows-host] .dp-window-content > iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+[data-app-windows-host] .dp-window-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dp-window-body-bg);
+}
+
+[data-app-windows-host] .dp-window-loading:empty {
+  display: none;
+}
+
+/* 最小化/已打开窗口的底部居中浮动 dock */
+[data-app-window-dock] {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 50;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  pointer-events: auto;
+}

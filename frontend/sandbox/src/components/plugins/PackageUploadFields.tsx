@@ -1,11 +1,12 @@
 'use client';
 
 import { Controller, type UseFormReturn } from 'react-hook-form';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { FileInput } from '@astryxdesign/core/FileInput';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
+import { formatBytes } from '@/lib/host-monitor';
 import { PACKAGE_EXTENSION } from '@/lib/plugins/package-file';
 import type { PackageUploadValues } from '@/components/plugins/package-upload-model';
 
@@ -23,32 +24,43 @@ export interface PackageUploadFieldsProps {
 export function PackageUploadFields({ form, upgrading, canTrust }: PackageUploadFieldsProps) {
   const t = useTranslations('plugins');
   const rootT = useTranslations();
+  const locale = useLocale();
   return (
     <VStack gap={3}>
       <VStack gap={1}>
         <Controller
           control={form.control}
           name="file"
-          render={({ field, fieldState }) => (
-            <FileInput
-              label={t('installForm.fileLabel')}
-              description={t('installForm.fileHint')}
-              mode="dropzone"
-              value={field.value instanceof File ? field.value : null}
-              onChange={(files) => {
-                const next = Array.isArray(files) ? (files[0] ?? null) : files;
-                field.onChange(next);
-              }}
-              accept={PACKAGE_EXTENSION}
-              isRequired
-              placeholder={t('installForm.chooseFile')}
-              status={
-                fieldState.error
-                  ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.packageRequired') }
-                  : undefined
-              }
-            />
-          )}
+          render={({ field, fieldState }) => {
+            const file = field.value instanceof File ? field.value : null;
+            return (
+              <VStack gap={1}>
+                <FileInput
+                  label={t('installForm.fileLabel')}
+                  description={t('installForm.fileHint')}
+                  mode="dropzone"
+                  value={file}
+                  onChange={(files) => {
+                    const next = Array.isArray(files) ? (files[0] ?? null) : files;
+                    field.onChange(next);
+                  }}
+                  accept={PACKAGE_EXTENSION}
+                  isRequired
+                  placeholder={t('installForm.chooseFile')}
+                  status={
+                    fieldState.error
+                      ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.packageRequired') }
+                      : undefined
+                  }
+                />
+                {file !== null ? (
+                  <Text type="supporting" color="secondary" hasTabularNumbers>
+                    {t('installForm.fileSize', { size: formatBytes(file.size, locale) })}
+                  </Text>
+                ) : null}
+              </VStack>
+            );
+          }}
         />
         <Text type="supporting" color="secondary">
           {t('installForm.maxSizeHint')}

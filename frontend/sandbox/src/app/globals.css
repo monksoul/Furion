@@ -1,5 +1,8 @@
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
 @import '@astryxdesign/theme-neutral/theme.css';
+@import '../vendor/deskpane/deskpane.css';
+@import '../vendor/deskpane/theme.css';
+@import './app-windows.css';
 
 @stylex;

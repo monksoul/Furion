@@ -20,6 +20,7 @@ import { useDesktop } from '@/lib/media';
 import { BrandMark } from '@/components/common/BrandMark';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
+import { usePreferences } from '@/stores/preferences';
 import { useTasks, activeTaskCount } from '@/stores/tasks';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
 import { AppFrameMenu } from '@/components/shell/command-bar/AppFrameMenu';
@@ -51,13 +52,15 @@ export function CommandBar({ locale }: CommandBarProps) {
   const setAttentionOpen = useUi((state) => state.setAttentionOpen);
   const setTaskTrayOpen = useUi((state) => state.setTaskTrayOpen);
   const tasks = useTasks((state) => state.tasks);
+  const windowMode = usePreferences((state) => state.windowMode);
   const { isRefreshing, refreshAll } = useFullRefresh();
   const selected = useSelectedWorkspace(locale);
   const params = useQueryParams();
   const canApps = account?.capabilities.pluginsView === true;
   const appsHref = consoleHref(base, locale, 'apps');
   const appId = params.get('app');
-  const isAppFrame = selected === 'apps' && appId !== null;
+  const isAppFrame = selected === 'apps' && !windowMode && appId !== null;
+  const appFramePluginId = isAppFrame ? appId : null;
   const refresh = (): void => {
     if (isAppFrame) {
       refreshAppFrame();
@@ -105,7 +108,11 @@ export function CommandBar({ locale }: CommandBarProps) {
       }
       endContent={
         <HStack gap={2} vAlign="center">
-          {isAppFrame ? <AppFrameMenu locale={locale} pluginId={appId} /> : null}
+          {appFramePluginId !== null ? (
+            <div data-app-frame-menu="">
+              <AppFrameMenu locale={locale} pluginId={appFramePluginId} />
+            </div>
+          ) : null}
           {wide ? (
             <Button
               label={t('search')}

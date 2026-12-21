@@ -17,6 +17,7 @@ import { useAdminBase } from '@/lib/location';
 import { bootSession } from '@/lib/auth/boot';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
+import { usePreferences } from '@/stores/preferences';
 import { GlobalRail } from '@/components/shell/GlobalRail';
 import { CommandBar } from '@/components/shell/CommandBar';
 import { BootSurface } from '@/components/common/BootSurface';
@@ -37,6 +38,9 @@ const ShortcutsDialog = dynamic(
   () => import('@/components/shell/ShortcutsDialog').then((module) => module.ShortcutsDialog),
   { ssr: false },
 );
+const AppWindowHost = dynamic(() => import('@/components/apps/AppWindowHost').then((module) => module.AppWindowHost), {
+  ssr: false,
+});
 
 /** 控制台外壳属性 */
 interface ConsoleShellProps {
@@ -64,6 +68,7 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const taskTrayOpen = useUi((state) => state.taskTrayOpen);
   const attentionOpen = useUi((state) => state.attentionOpen);
   const shortcutsOpen = useUi((state) => state.shortcutsOpen);
+  const windowMode = usePreferences((state) => state.windowMode);
   const [mounted, setMounted] = useState({ palette: false, tasks: false, attention: false, shortcuts: false });
   useKeyboardShortcuts({ locale });
 
@@ -151,6 +156,7 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
       {mounted.tasks ? <TaskTray locale={locale} /> : null}
       {mounted.attention ? <AttentionDrawer locale={locale} /> : null}
       {mounted.shortcuts ? <ShortcutsDialog /> : null}
+      {windowMode ? <AppWindowHost locale={locale} /> : null}
     </>
   );
 }

@@ -21,7 +21,7 @@ export interface PluginIconProps {
   /** 图标地址 */
   iconUrl: string | null;
   /** 图标边长，默认 32 */
-  size?: 16 | 20 | 24 | 32 | 40;
+  size?: 16 | 20 | 24 | 32 | 40 | 48;
 }
 
 /** 插件图标 */

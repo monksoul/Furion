@@ -64,16 +64,27 @@ describe('插件包上传视图', () => {
     expect(screen.getByRole('button', { name: zhCN.plugins.installForm.submit })).toBeInTheDocument();
   });
 
-  it('拖拽 .fpkg 到上传区域后选中文件', async () => {
+  it('拖拽 .fpkg 到上传区域后选中文件并显示包大小', async () => {
     stubApi(pluginRoutes());
     renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
 
     expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
     const input = document.querySelector('input[type="file"]') as HTMLInputElement;
-    fireEvent.drop(input.parentElement as HTMLElement, {
-      dataTransfer: { files: [new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' })] },
-    });
+    const file = new File([new Uint8Array(1536)], 'demo.fpkg', { type: 'application/octet-stream' });
+    fireEvent.drop(input.parentElement as HTMLElement, { dataTransfer: { files: [file] } });
     expect(await screen.findByText('demo.fpkg')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.installForm.fileSize.replace('{size}', '1.5 KB'))).toBeInTheDocument();
+  });
+
+  it('升级形态选择文件后同样显示包大小', async () => {
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    expect(await screen.findByText(/Demo · 当前版本: 1\.2\.3/)).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File([new Uint8Array(2048)], 'demo.fpkg', { type: 'application/octet-stream' }));
+    expect(await screen.findByText('demo.fpkg')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.installForm.fileSize.replace('{size}', '2 KB'))).toBeInTheDocument();
   });
 
   it('升级形态显示目标当前版本与降级选项', async () => {

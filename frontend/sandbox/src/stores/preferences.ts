@@ -18,10 +18,12 @@ interface PreferencesState {
   railCollapsed: boolean;
   density: Density;
   appsView: AppsView;
+  windowMode: boolean;
   setTheme: (theme: ThemeMode) => void;
   setRailCollapsed: (collapsed: boolean) => void;
   setDensity: (density: Density) => void;
   setAppsView: (view: AppsView) => void;
+  setWindowMode: (enabled: boolean) => void;
 }
 
 function applyRootTheme(theme: ThemeMode): void {
@@ -60,6 +62,7 @@ export const usePreferences = create<PreferencesState>()(
       railCollapsed: false,
       density: 'balanced',
       appsView: 'grid',
+      windowMode: false,
       setTheme: (theme) => {
         applyRootTheme(theme);
         set({ theme });
@@ -67,6 +70,7 @@ export const usePreferences = create<PreferencesState>()(
       setRailCollapsed: (railCollapsed) => set({ railCollapsed }),
       setDensity: (density) => set({ density }),
       setAppsView: (appsView) => set({ appsView }),
+      setWindowMode: (windowMode) => set({ windowMode }),
     }),
     {
       name: 'furion.sandbox.preferences',
@@ -78,6 +82,7 @@ export const usePreferences = create<PreferencesState>()(
         railCollapsed: state.railCollapsed,
         density: state.density,
         appsView: state.appsView,
+        windowMode: state.windowMode,
       }),
     },
   ),

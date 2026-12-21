@@ -19,6 +19,7 @@ import { usePreferences, type ThemeMode } from '@/stores/preferences';
 import { PREFERENCE_KEYS } from '@/lib/constants';
 import { useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
+import { useAppWindows } from '@/stores/app-windows';
 import { AppLinkProvider } from '@/components/providers/AppLinkProvider';
 import { reconcileOpenTasks } from '@/features/tasks/task-reconciliation';
 import { useTaskFollowUpObserver } from '@/features/tasks/task-follow-up';
@@ -95,6 +96,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
           : usePreferences.getState().theme;
       usePreferences.getState().setTheme(theme);
     });
+    void Promise.resolve(useAppWindows.persist.rehydrate());
     void Promise.resolve(useTasks.persist.rehydrate())
       .then(() => {
         useTasks.getState().markInterrupted();
