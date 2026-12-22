@@ -65,6 +65,9 @@
   animation: dp-window-restore var(--duration-medium, 300ms) var(--ease-entrance, cubic-bezier(0.24, 1, 0.4, 1))
     backwards;
 }
+.dp-window.dp-bounds-animating {
+  will-change: transform;
+}
 @keyframes dp-window-in {
   from {
     opacity: 0;

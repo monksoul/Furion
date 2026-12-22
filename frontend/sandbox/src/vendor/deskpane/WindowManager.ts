@@ -51,6 +51,31 @@ function readAnimationDurationMs(el: HTMLElement): number {
   return longest;
 }
 
+/** 读取元素上的 CSS 变量时长（毫秒），无值或无法解析时返回回退值 */
+function readCssDurationMs(el: HTMLElement, name: string, fallback: number): number {
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return fallback;
+  const raw = window.getComputedStyle(el).getPropertyValue(name).trim();
+  if (raw.endsWith('ms')) return Number.parseFloat(raw) || fallback;
+  if (raw.endsWith('s')) return (Number.parseFloat(raw) || 0) * 1000 || fallback;
+  return fallback;
+}
+
+/** 读取元素上的 CSS 变量缓动函数，无值时返回回退值 */
+function readCssToken(el: HTMLElement, name: string, fallback: string): string {
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return fallback;
+  const raw = window.getComputedStyle(el).getPropertyValue(name).trim();
+  return raw === '' ? fallback : raw;
+}
+
+/** 是否启用了减少动态效果偏好 */
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
 export type EdgeSnapTarget = 'maximize' | 'left' | 'right';
 export type EdgeSnapEvent = WindowState & { edgeSnapTarget: EdgeSnapTarget };
 export type EdgeSnapPreviewEvent = { id: string; edgeSnapTarget: EdgeSnapTarget };
@@ -150,6 +175,8 @@ export class WindowManager {
   private readonly _closeCleanups = new Map<ManagedWindow, () => void>();
   /** 最小化动画取消函数，按窗口标识索引 */
   private readonly _minimizeCleanups = new Map<string, () => void>();
+  /** 最大化/还原几何过渡动画，按窗口标识索引 */
+  private readonly _boundsAnimations = new Map<string, Animation>();
   readonly events: EventBus;
 
   constructor(opts: WindowManagerOptions = {}) {
@@ -247,6 +274,7 @@ export class WindowManager {
       onEdgeSnapDragRestore: (clientX, clientY, ratioX, offsetY) =>
         this._restoreEdgeSnappedForDrag(state.id, clientX, clientY, ratioX, offsetY),
       onDragStart: () => {
+        this._cancelBoundsAnimation(state.id);
         this.events.emit<WindowState>('window:drag-start', { ...state });
       },
       onDrag: (x, y) => {
@@ -261,6 +289,7 @@ export class WindowManager {
         this.events.emit<WindowState>('window:drag-end', { ...state });
       },
       onResizeStart: () => {
+        this._cancelBoundsAnimation(state.id);
         // 手動調整大小後不再視為側邊吸附狀態，避免之後拖曳時還原成舊尺寸
         if (state._edgeSnapped !== undefined) {
           state._edgeSnapped = undefined;
@@ -342,6 +371,7 @@ export class WindowManager {
 
     const cancelMinimize = this._minimizeCleanups.get(id);
     if (cancelMinimize) cancelMinimize();
+    this._cancelBoundsAnimation(id);
 
     const parentId = win.state.parentId;
     this._wins.delete(id);
@@ -438,6 +468,64 @@ export class WindowManager {
     if (this._wins.has(id)) return;
     this.events.emit('window:closed', { id });
     this._focusTopWindow();
+  }
+
+  /** 捕获窗口当前视觉边界；无法获取有效尺寸时返回 null */
+  private _captureBounds(win: ManagedWindow): DOMRect | null {
+    const root = win.elements.root;
+    if (typeof root.getBoundingClientRect !== 'function') return null;
+    const rect = root.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return rect;
+  }
+
+  /** 取消窗口进行中的最大化/还原几何过渡动画 */
+  private _cancelBoundsAnimation(id: string): void {
+    const animation = this._boundsAnimations.get(id);
+    if (animation === undefined) return;
+    this._boundsAnimations.delete(id);
+    animation.cancel();
+    this._wins.get(id)?.elements.root.classList.remove('dp-bounds-animating');
+  }
+
+  /** 使用 FLIP transform 播放最大化/还原的几何过渡，避免触发布局重排 */
+  private _playBoundsTransition(win: ManagedWindow, from: DOMRect | null): void {
+    const root = win.elements.root;
+    if (from === null || prefersReducedMotion() || typeof root.animate !== 'function') return;
+    const to = root.getBoundingClientRect();
+    if (to.width <= 0 || to.height <= 0) return;
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) {
+      return;
+    }
+    const duration = readCssDurationMs(root, '--duration-medium', 300);
+    const easing = readCssToken(root, '--ease-standard', 'cubic-bezier(0.24, 1, 0.4, 1)');
+    let animation: Animation;
+    try {
+      animation = root.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, transformOrigin: '0 0' },
+          { transform: 'translate(0px, 0px) scale(1, 1)', transformOrigin: '0 0' },
+        ],
+        { duration, easing, fill: 'both' },
+      );
+    } catch {
+      return;
+    }
+    const id = win.state.id;
+    this._boundsAnimations.set(id, animation);
+    root.classList.add('dp-bounds-animating');
+    const cleanup = (finished: boolean): void => {
+      if (this._boundsAnimations.get(id) !== animation) return;
+      this._boundsAnimations.delete(id);
+      root.classList.remove('dp-bounds-animating');
+      if (finished) animation.cancel();
+    };
+    animation.addEventListener('finish', () => cleanup(true));
+    animation.addEventListener('cancel', () => cleanup(false));
   }
 
   /** 播放一次性进入/恢复动画，结束后移除 class */
@@ -548,6 +636,7 @@ export class WindowManager {
   minimize(id: string): void {
     const win = this._wins.get(id);
     if (!win || win.state.isMinimized || this._minimizeCleanups.has(id)) return;
+    this._cancelBoundsAnimation(id);
     win.state.isMinimized = true;
     win.state.isActive = false;
     const root = win.elements.root;
@@ -624,6 +713,10 @@ export class WindowManager {
       if (win.state.isMinimized) this.restore(id);
       return;
     }
+    const root = win.elements.root;
+    const before = this._captureBounds(win);
+    this._cancelBoundsAnimation(id);
+
     // 儲存幾何快照
     win.state._savedGeometry = {
       x: win.state.x,
@@ -633,11 +726,12 @@ export class WindowManager {
     };
     win.state.isMaximized = true;
     win.state.isMinimized = false;
-    win.elements.root.classList.remove('dp-minimized');
-    win.elements.root.classList.add('dp-maximized');
+    root.classList.remove('dp-minimized', 'dp-entering', 'dp-restoring', 'dp-minimizing');
+    root.classList.add('dp-maximized');
     win.elements.btnMax.textContent = '❐';
     win.elements.btnMax.setAttribute('aria-label', '還原');
     this.focus(id);
+    this._playBoundsTransition(win, before);
     this.events.emit<WindowState>('window:maximized', { ...win.state });
   }
 
@@ -658,6 +752,7 @@ export class WindowManager {
   ): { x: number; y: number } | null {
     const win = this._wins.get(id);
     if (!win || !win.state.isMaximized || !win.state.resizable) return null;
+    this._cancelBoundsAnimation(id);
 
     const saved = win.state._savedGeometry ?? {
       x: win.state.x,
@@ -709,6 +804,7 @@ export class WindowManager {
   ): { x: number; y: number } | null {
     const win = this._wins.get(id);
     if (!win || win.state._edgeSnapped === undefined || win.state.isMaximized || !win.state.resizable) return null;
+    this._cancelBoundsAnimation(id);
 
     const saved = win.state._snapGeometry ?? {
       x: win.state.x,
@@ -757,28 +853,33 @@ export class WindowManager {
     const win = this._wins.get(id);
     if (!win) return;
 
+    const root = win.elements.root;
     const wasMinimized = win.state.isMinimized;
     const cancelMinimize = this._minimizeCleanups.get(id);
     if (cancelMinimize) cancelMinimize();
 
     const wasMaximized = win.state.isMaximized;
+    // 從最大化還原時（按鈕點還原會先清掉 isMaximized 旗標），以視覺狀態判斷是否播放幾何動畫
+    const fromMaximizedView = root.classList.contains('dp-maximized');
+    const boundsBefore = !wasMinimized && fromMaximizedView ? this._captureBounds(win) : null;
     win.state.isMinimized = false;
-    win.elements.root.classList.remove('dp-minimized');
+    root.classList.remove('dp-minimized');
     if (wasMinimized) {
-      win.elements.root.classList.remove('dp-entering');
-      this._playTransientAnimation(win.elements.root, 'dp-restoring');
+      root.classList.remove('dp-entering');
+      this._playTransientAnimation(root, 'dp-restoring');
     }
 
     if (wasMaximized) {
       // 最大化狀態：只解除最小化，維持最大化視覺
-      win.elements.root.classList.add('dp-maximized');
+      root.classList.add('dp-maximized');
       this.events.emit<WindowState>('window:restored', { ...win.state });
       return;
     }
 
     // 完全還原（從最大化按鈕點還原，或單純取消最小化）
+    if (fromMaximizedView) this._cancelBoundsAnimation(id);
     win.state.isMaximized = false;
-    win.elements.root.classList.remove('dp-maximized');
+    root.classList.remove('dp-maximized');
     win.elements.btnMax.textContent = '□';
     win.elements.btnMax.setAttribute('aria-label', '最大化');
     if (win.state._savedGeometry) {
@@ -787,9 +888,10 @@ export class WindowManager {
       win.state.y = g.y;
       win.state.width = g.width;
       win.state.height = g.height;
-      applyGeometry(win.elements.root, win.state);
+      applyGeometry(root, win.state);
       delete win.state._savedGeometry;
     }
+    this._playBoundsTransition(win, boundsBefore);
 
     // 同時 restore 所有子視窗
     const children = this._children.get(id);
@@ -883,6 +985,7 @@ export class WindowManager {
 
   /** 銷毀所有視窗，清除事件 */
   destroy(): void {
+    for (const id of [...this._boundsAnimations.keys()]) this._cancelBoundsAnimation(id);
     for (const win of [...this._closingWindows]) {
       const cleanup = this._closeCleanups.get(win);
       if (cleanup) cleanup();
@@ -1071,6 +1174,9 @@ export class WindowManager {
 
     const win = this._wins.get(id);
     if (!win || !win.state.resizable) return;
+    const root = win.elements.root;
+    const before = this._captureBounds(win);
+    this._cancelBoundsAnimation(id);
     const rect = this._getEdgeSnapRect(target);
     if (win.state._snapGeometry === undefined) {
       win.state._snapGeometry = {
@@ -1087,10 +1193,11 @@ export class WindowManager {
     win.state.y = rect.y;
     win.state.width = rect.width;
     win.state.height = rect.height;
-    win.elements.root.classList.remove('dp-maximized', 'dp-minimized');
+    root.classList.remove('dp-maximized', 'dp-minimized');
     win.elements.btnMax.textContent = '□';
     win.elements.btnMax.setAttribute('aria-label', '最大化');
-    applyGeometry(win.elements.root, win.state);
+    applyGeometry(root, win.state);
+    this._playBoundsTransition(win, before);
     this.events.emit<WindowState>('window:resized', { ...win.state });
     this.events.emit<WindowState>('window:moved', { ...win.state });
     this.events.emit<EdgeSnapEvent>('window:edge-snapped', { ...win.state, edgeSnapTarget: target });

@@ -107,6 +107,50 @@ describe('应用视窗宿主', () => {
     expect(root.classList.contains('dp-maximized')).toBe(false);
   });
 
+  it('最大化与还原时播放几何过渡动画', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+
+    const root = windowElement('demo');
+    const toRect = (left: number, top: number, width: number, height: number): DOMRect => ({
+      left,
+      top,
+      width,
+      height,
+      x: left,
+      y: top,
+      right: left + width,
+      bottom: top + height,
+      toJSON: () => ({}),
+    });
+    root.getBoundingClientRect = () =>
+      root.classList.contains('dp-maximized') ? toRect(0, 0, 1200, 800) : toRect(120, 80, 900, 620);
+    const animate = vi.fn((_frames: Array<{ transform: string }>, _options?: KeyframeAnimationOptions) => ({
+      addEventListener: vi.fn(),
+      cancel: vi.fn(),
+    }));
+    (root as unknown as { animate: typeof animate }).animate = animate;
+
+    const header = root.querySelector<HTMLElement>('.dp-header');
+    if (header === null) throw new Error('header not found');
+
+    fireEvent.dblClick(header);
+    expect(root.classList.contains('dp-maximized')).toBe(true);
+    expect(animate).toHaveBeenCalledTimes(1);
+    const maximizeFrames = animate.mock.calls[0]?.[0];
+    expect(maximizeFrames?.[0]?.transform).toContain('translate(120px, 80px)');
+    expect(maximizeFrames?.[0]?.transform).toContain('scale(0.75, 0.775)');
+    expect(root.classList.contains('dp-bounds-animating')).toBe(true);
+
+    fireEvent.dblClick(header);
+    expect(root.classList.contains('dp-maximized')).toBe(false);
+    expect(animate).toHaveBeenCalledTimes(2);
+    const restoreFrames = animate.mock.calls[1]?.[0];
+    expect(restoreFrames?.[0]?.transform).toContain('translate(-120px, -80px)');
+    expect(restoreFrames?.[0]?.transform).toContain('scale(1.3333');
+  });
+
   it('双击标题栏按钮不触发最大化切换', async () => {
     renderHost();
     act(() => useAppWindows.getState().openApp(DEMO));
@@ -593,12 +637,22 @@ describe('应用视窗宿主', () => {
 
     const header = root.querySelector<HTMLElement>('.dp-header');
     if (header === null) throw new Error('header not found');
+    const animate = vi.fn((_frames: Array<{ transform: string }>, _options?: KeyframeAnimationOptions) => ({
+      addEventListener: vi.fn(),
+      cancel: vi.fn(),
+    }));
+    (root as unknown as { animate: typeof animate }).animate = animate;
 
     fireEvent.mouseDown(header, { clientX: 200, clientY: 100 });
     fireEvent.mouseMove(document, { clientX: 1020, clientY: 100 });
     fireEvent.mouseUp(document);
     expect(parseFloat(root.style.width)).toBe(512);
     expect(parseFloat(root.style.height)).toBe(768);
+    expect(animate).toHaveBeenCalledTimes(1);
+    const snapFrames = animate.mock.calls[0]?.[0];
+    expect(snapFrames?.[0]?.transform).toMatch(/^translate\(/);
+    expect(snapFrames?.[1]?.transform).toBe('translate(0px, 0px) scale(1, 1)');
+    expect(root.classList.contains('dp-bounds-animating')).toBe(true);
 
     await new Promise((resolve) => setTimeout(resolve, 25));
     fireEvent.mouseDown(header, { clientX: 700, clientY: 15 });
@@ -606,5 +660,7 @@ describe('应用视窗宿主', () => {
     fireEvent.mouseUp(document);
     expect(parseFloat(root.style.width)).toBe(900);
     expect(parseFloat(root.style.height)).toBe(620);
+    expect(animate).toHaveBeenCalledTimes(1);
+    expect(root.classList.contains('dp-bounds-animating')).toBe(false);
   });
 });
