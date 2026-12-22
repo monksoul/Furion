@@ -15,7 +15,7 @@ export const HOST_MONITOR: HostMonitor = {
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
   },
   applicationInfo: {
-    version: '6.0.0-preview.25+build.1',
+    version: '6.0.0-preview.26+build.1',
     processPath: '/srv/furion/host',
     baseDirectory: '/srv/furion/',
     startedAtUtc: '2026-01-01T00:00:00Z',

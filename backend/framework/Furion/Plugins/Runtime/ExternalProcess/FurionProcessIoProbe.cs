@@ -160,7 +160,7 @@ internal sealed class FurionProcessIoProbe : IFurionProcessIoObservation
                 Marshal.WriteByte(buffer, index, 0);
             }
 
-            if (FurionProcessIoNativeMethods.ProcPidRusage(processId, RusageInfoV4, buffer, MacRusageBufferBytes) != 0)
+            if (FurionProcessIoNativeMethods.ProcPidRusage(processId, RusageInfoV4, buffer) != 0)
             {
                 return false;
             }

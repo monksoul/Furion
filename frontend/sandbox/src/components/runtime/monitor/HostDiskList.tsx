@@ -6,6 +6,7 @@ import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { HostDisk } from '@/lib/api/schemas';
+import { driveTypeKey } from '@/lib/enums';
 import { formatBytes, formatPercent } from '@/lib/host-monitor';
 
 /** 磁盘卷列表属性 */
@@ -39,7 +40,7 @@ function HostDiskItem({ disk, locale }: HostDiskItemProps) {
           <Text type="supporting" color="secondary">
             {t('diskMeta', {
               fileSystem: disk.fileSystem.length > 0 ? disk.fileSystem : '—',
-              driveType: disk.driveType,
+              driveType: t(driveTypeKey(disk.driveType)),
             })}
           </Text>
         </VStack>

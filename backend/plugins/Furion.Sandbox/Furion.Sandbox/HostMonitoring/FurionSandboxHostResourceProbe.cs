@@ -28,6 +28,26 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
     private const int MacVmStatisticsBufferBytes = 512;
 
     /// <summary>
+    /// macOS 虚拟机统计里联动内存页数的偏移
+    /// </summary>
+    private const int MacVmWireOffset = 12;
+
+    /// <summary>
+    /// macOS 虚拟机统计里可清除内存页数的偏移
+    /// </summary>
+    private const int MacVmPurgeableOffset = 88;
+
+    /// <summary>
+    /// macOS 虚拟机统计里压缩内存页数的偏移
+    /// </summary>
+    private const int MacVmCompressorOffset = 128;
+
+    /// <summary>
+    /// macOS 虚拟机统计里匿名内存页数的偏移
+    /// </summary>
+    private const int MacVmInternalOffset = 140;
+
+    /// <summary>
     /// macOS 主机端口缓存
     /// </summary>
     private static readonly Lazy<uint> s_macHostPort = new(
@@ -190,7 +210,7 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
                 return FurionSandboxHostSystemParsers.ParseLinuxDiskStats(File.ReadAllText("/proc/diskstats"));
             }
 
-            return null;
+            return OperatingSystem.IsMacOS() ? ReadMacSystemDiskIo() : null;
         }
         catch (Exception exception) when (FurionSandboxHostProbeFailures.IsRecoverable(exception))
         {
@@ -552,6 +572,133 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
     }
 
     /// <summary>
+    /// 读取 macOS 系统磁盘累计字节数
+    /// </summary>
+    /// <remarks>
+    /// 汇总 IOBlockStorageDriver 的 Statistics 字典中的读取与写入字节。
+    /// </remarks>
+    /// <returns>系统磁盘 IO 累计读数，读取失败时为空</returns>
+    private static FurionSandboxHostSystemDiskIoReading? ReadMacSystemDiskIo()
+    {
+        var matching = FurionSandboxHostNativeMethods.IOServiceMatching("IOBlockStorageDriver");
+        if (matching == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        if (FurionSandboxHostNativeMethods.IOServiceGetMatchingServices(0, matching, out var iterator) != 0 || iterator == 0)
+        {
+            return null;
+        }
+
+        var statisticsKey = IntPtr.Zero;
+        var readKey = IntPtr.Zero;
+        var writeKey = IntPtr.Zero;
+        try
+        {
+            statisticsKey = CreateMacString("Statistics");
+            readKey = CreateMacString("Bytes (Read)");
+            writeKey = CreateMacString("Bytes (Write)");
+            if (statisticsKey == IntPtr.Zero || readKey == IntPtr.Zero || writeKey == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            long readBytes = 0;
+            long writeBytes = 0;
+            var found = false;
+            while (true)
+            {
+                var entry = FurionSandboxHostNativeMethods.IOIteratorNext(iterator);
+                if (entry == 0)
+                {
+                    break;
+                }
+
+                try
+                {
+                    var statistics = FurionSandboxHostNativeMethods.IORegistryEntryCreateCFProperty(entry, statisticsKey, IntPtr.Zero, 0);
+                    if (statistics == IntPtr.Zero)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        if (FurionSandboxHostNativeMethods.CFGetTypeID(statistics) != FurionSandboxHostNativeMethods.CFDictionaryGetTypeID())
+                        {
+                            continue;
+                        }
+
+                        if (TryReadMacNumber(statistics, readKey, out var read) && TryReadMacNumber(statistics, writeKey, out var write))
+                        {
+                            readBytes += Math.Max(0, read);
+                            writeBytes += Math.Max(0, write);
+                            found = true;
+                        }
+                    }
+                    finally
+                    {
+                        FurionSandboxHostNativeMethods.CFRelease(statistics);
+                    }
+                }
+                finally
+                {
+                    _ = FurionSandboxHostNativeMethods.IOObjectRelease(entry);
+                }
+            }
+
+            return found ? new FurionSandboxHostSystemDiskIoReading(readBytes, writeBytes) : null;
+        }
+        finally
+        {
+            _ = FurionSandboxHostNativeMethods.IOObjectRelease(iterator);
+            ReleaseMacString(statisticsKey);
+            ReleaseMacString(readKey);
+            ReleaseMacString(writeKey);
+        }
+    }
+
+    /// <summary>
+    /// 创建 macOS 字符串引用
+    /// </summary>
+    /// <param name="value">字符串内容</param>
+    /// <returns>字符串引用，失败时为空指针</returns>
+    private static IntPtr CreateMacString(string value) =>
+        FurionSandboxHostNativeMethods.CFStringCreateWithCString(IntPtr.Zero, value, FurionSandboxHostNativeMethods.MacCfStringEncodingUtf8);
+
+    /// <summary>
+    /// 释放 macOS 字符串引用
+    /// </summary>
+    /// <param name="reference">字符串引用</param>
+    private static void ReleaseMacString(IntPtr reference)
+    {
+        if (reference != IntPtr.Zero)
+        {
+            FurionSandboxHostNativeMethods.CFRelease(reference);
+        }
+    }
+
+    /// <summary>
+    /// 读取 macOS 字典中的数字
+    /// </summary>
+    /// <param name="dictionary">字典引用</param>
+    /// <param name="key">键引用</param>
+    /// <param name="value">读取到的值</param>
+    /// <returns>读取成功返回真</returns>
+    private static bool TryReadMacNumber(IntPtr dictionary, IntPtr key, out long value)
+    {
+        value = 0;
+        var number = FurionSandboxHostNativeMethods.CFDictionaryGetValue(dictionary, key);
+        if (number == IntPtr.Zero || FurionSandboxHostNativeMethods.CFGetTypeID(number) != FurionSandboxHostNativeMethods.CFNumberGetTypeID())
+        {
+            return false;
+        }
+
+        return FurionSandboxHostNativeMethods.CFNumberGetValue(number, FurionSandboxHostNativeMethods.MacCfNumberSInt64Type, out value);
+    }
+
+    /// <summary>
     /// 读取 macOS CPU 负载时间片
     /// </summary>
     /// <returns>CPU 累计时间片，调用失败时为空</returns>
@@ -575,7 +722,7 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
     /// 读取 macOS 物理内存
     /// </summary>
     /// <remarks>
-    /// 可用量取 vm_statistics64 的 free inactive purgeable speculative 页数。
+    /// 已用量取应用内存、联动内存与压缩内存页数之和，其余记为可用量。
     /// </remarks>
     /// <returns>物理内存读数，调用失败时为空</returns>
     private static FurionSandboxHostMemoryReading? ReadMacMemory()
@@ -606,12 +753,12 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
                 return null;
             }
 
-            var free = (long)Marshal.ReadInt32(buffer, 0);
-            var inactive = (long)Marshal.ReadInt32(buffer, 8);
-            var purgeable = (long)Marshal.ReadInt32(buffer, 88);
-            var speculative = (long)Marshal.ReadInt32(buffer, 92);
-            var availablePages = Math.Max(0, free) + Math.Max(0, inactive) + Math.Max(0, purgeable) + Math.Max(0, speculative);
-            var available = Math.Min(total.Value, availablePages * pageSize.Value);
+            var wire = Math.Max(0, (long)Marshal.ReadInt32(buffer, MacVmWireOffset));
+            var purgeable = Math.Max(0, (long)Marshal.ReadInt32(buffer, MacVmPurgeableOffset));
+            var compressor = Math.Max(0, (long)Marshal.ReadInt32(buffer, MacVmCompressorOffset));
+            var internalPages = Math.Max(0, (long)Marshal.ReadInt32(buffer, MacVmInternalOffset));
+            var usedPages = Math.Max(0, internalPages - purgeable) + wire + compressor;
+            var available = Math.Clamp(total.Value - usedPages * pageSize.Value, 0, total.Value);
             return new FurionSandboxHostMemoryReading(total.Value, available);
         }
         finally

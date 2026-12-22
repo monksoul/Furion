@@ -51,12 +51,9 @@ public sealed class FurionSandboxHostResourceProbeTests
         await Assert.That(processCount!.Value).IsGreaterThan(0);
         await Assert.That(disks.Count).IsGreaterThan(0);
         await Assert.That(disks.All(static disk => disk.TotalBytes > 0 && disk.AvailableBytes >= 0 && disk.AvailableBytes <= disk.TotalBytes)).IsTrue();
-        if (!OperatingSystem.IsMacOS())
-        {
-            await Assert.That(systemDiskIo).IsNotNull();
-            await Assert.That(systemDiskIo!.Value.ReadBytes).IsGreaterThanOrEqualTo(0);
-            await Assert.That(systemDiskIo.Value.WriteBytes).IsGreaterThanOrEqualTo(0);
-        }
+        await Assert.That(systemDiskIo).IsNotNull();
+        await Assert.That(systemDiskIo!.Value.ReadBytes).IsGreaterThanOrEqualTo(0);
+        await Assert.That(systemDiskIo.Value.WriteBytes).IsGreaterThanOrEqualTo(0);
 
         await Assert.That(systemUptime).IsNotNull();
         await Assert.That(systemUptime!.Value).IsGreaterThan(0d);

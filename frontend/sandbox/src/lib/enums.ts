@@ -71,6 +71,17 @@ export const IDENTITY_REASON_KEYS: Record<string, string> = {
   reservedMountSlot: 'identityReasonReservedMountSlot',
 };
 
+/** 磁盘卷驱动器类型（`hostMonitor` 命名空间） */
+export const DRIVE_TYPE_KEYS: Record<string, string> = {
+  unknown: 'driveTypeUnknown',
+  norootdirectory: 'driveTypeNoRootDirectory',
+  removable: 'driveTypeRemovable',
+  fixed: 'driveTypeFixed',
+  network: 'driveTypeNetwork',
+  cdrom: 'driveTypeCdRom',
+  ram: 'driveTypeRam',
+};
+
 /** 在映射表中查键 */
 export function enumMessageKey(table: Record<string, string>, value: string): string {
   const key = table[value];
@@ -116,4 +127,9 @@ export function restartReasonKey(reason: string): string {
 /** 身份拒绝码翻译键 */
 export function identityReasonKey(reason: string): string {
   return enumMessageKey(IDENTITY_REASON_KEYS, reason);
+}
+
+/** 磁盘卷驱动器类型翻译键 */
+export function driveTypeKey(driveType: string): string {
+  return enumMessageKey(DRIVE_TYPE_KEYS, driveType.toLowerCase());
 }

@@ -31,6 +31,16 @@ internal static class FurionSandboxHostNativeMethods
     internal const int HostVmInfo64 = 4;
 
     /// <summary>
+    /// macOS UTF-8 字符串编码
+    /// </summary>
+    internal const uint MacCfStringEncodingUtf8 = 0x08000100;
+
+    /// <summary>
+    /// macOS 64 位有符号数字类型
+    /// </summary>
+    internal const int MacCfNumberSInt64Type = 4;
+
+    /// <summary>
     /// 获取系统时间
     /// </summary>
     /// <param name="idleTime">空闲时间</param>
@@ -158,6 +168,110 @@ internal static class FurionSandboxHostNativeMethods
     /// <returns>零表示成功</returns>
     [DllImport("libSystem.B.dylib", SetLastError = true)]
     internal static extern int sysctlbyname([MarshalAs(UnmanagedType.LPUTF8Str)] string name, IntPtr oldp, ref nuint oldlenp, IntPtr newp, nuint newlen);
+
+    /// <summary>
+    /// 创建 CoreFoundation 字符串
+    /// </summary>
+    /// <param name="allocator">分配器，空指针时取默认分配器</param>
+    /// <param name="value">UTF-8 字符串</param>
+    /// <param name="encoding">字符串编码</param>
+    /// <returns>字符串引用，失败时为空指针</returns>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFStringCreateWithCString")]
+    internal static extern IntPtr CFStringCreateWithCString(IntPtr allocator, [MarshalAs(UnmanagedType.LPUTF8Str)] string value, uint encoding);
+
+    /// <summary>
+    /// 释放 CoreFoundation 对象
+    /// </summary>
+    /// <param name="reference">对象引用</param>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFRelease")]
+    internal static extern void CFRelease(IntPtr reference);
+
+    /// <summary>
+    /// 读取字典中的值
+    /// </summary>
+    /// <param name="dictionary">字典引用</param>
+    /// <param name="key">键引用</param>
+    /// <returns>值引用，缺失时为空指针</returns>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFDictionaryGetValue")]
+    internal static extern IntPtr CFDictionaryGetValue(IntPtr dictionary, IntPtr key);
+
+    /// <summary>
+    /// 读取数字的值
+    /// </summary>
+    /// <param name="number">数字引用</param>
+    /// <param name="numberType">目标数字类型</param>
+    /// <param name="value">转换后的值</param>
+    /// <returns>转换成功返回真</returns>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFNumberGetValue")]
+    [return: MarshalAs(UnmanagedType.U1)]
+    internal static extern bool CFNumberGetValue(IntPtr number, int numberType, out long value);
+
+    /// <summary>
+    /// 读取对象类型标识
+    /// </summary>
+    /// <param name="reference">对象引用</param>
+    /// <returns>类型标识</returns>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFGetTypeID")]
+    internal static extern nuint CFGetTypeID(IntPtr reference);
+
+    /// <summary>
+    /// 读取字典类型标识
+    /// </summary>
+    /// <returns>类型标识</returns>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFDictionaryGetTypeID")]
+    internal static extern nuint CFDictionaryGetTypeID();
+
+    /// <summary>
+    /// 读取数字类型标识
+    /// </summary>
+    /// <returns>类型标识</returns>
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", EntryPoint = "CFNumberGetTypeID")]
+    internal static extern nuint CFNumberGetTypeID();
+
+    /// <summary>
+    /// 创建服务匹配字典
+    /// </summary>
+    /// <param name="className">服务类名</param>
+    /// <returns>匹配字典引用，失败时为空指针</returns>
+    [DllImport("/System/Library/Frameworks/IOKit.framework/IOKit", EntryPoint = "IOServiceMatching")]
+    internal static extern IntPtr IOServiceMatching([MarshalAs(UnmanagedType.LPUTF8Str)] string className);
+
+    /// <summary>
+    /// 获取匹配的服务迭代器
+    /// </summary>
+    /// <param name="mainPort">主端口，零表示默认端口</param>
+    /// <param name="matching">匹配字典引用</param>
+    /// <param name="iterator">服务迭代器</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("/System/Library/Frameworks/IOKit.framework/IOKit", EntryPoint = "IOServiceGetMatchingServices")]
+    internal static extern int IOServiceGetMatchingServices(uint mainPort, IntPtr matching, out uint iterator);
+
+    /// <summary>
+    /// 读取下一个服务
+    /// </summary>
+    /// <param name="iterator">服务迭代器</param>
+    /// <returns>服务引用，耗尽时为零</returns>
+    [DllImport("/System/Library/Frameworks/IOKit.framework/IOKit", EntryPoint = "IOIteratorNext")]
+    internal static extern uint IOIteratorNext(uint iterator);
+
+    /// <summary>
+    /// 释放 IOKit 对象
+    /// </summary>
+    /// <param name="objectReference">对象引用</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("/System/Library/Frameworks/IOKit.framework/IOKit", EntryPoint = "IOObjectRelease")]
+    internal static extern int IOObjectRelease(uint objectReference);
+
+    /// <summary>
+    /// 读取服务属性
+    /// </summary>
+    /// <param name="entry">服务引用</param>
+    /// <param name="key">属性键引用</param>
+    /// <param name="allocator">分配器，空指针时取默认分配器</param>
+    /// <param name="options">选项，零表示默认</param>
+    /// <returns>属性引用，缺失时为空指针</returns>
+    [DllImport("/System/Library/Frameworks/IOKit.framework/IOKit", EntryPoint = "IORegistryEntryCreateCFProperty")]
+    internal static extern IntPtr IORegistryEntryCreateCFProperty(uint entry, IntPtr key, IntPtr allocator, uint options);
 }
 
 /// <summary>

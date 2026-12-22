@@ -29,10 +29,9 @@ internal static class FurionProcessIoNativeMethods
     /// <param name="processId">进程标识</param>
     /// <param name="flavor">资源用量信息类型</param>
     /// <param name="info">资源用量缓冲区</param>
-    /// <param name="size">缓冲区字节数</param>
     /// <returns>零表示成功</returns>
     [DllImport("libSystem.B.dylib", EntryPoint = "proc_pid_rusage")]
-    internal static extern int ProcPidRusage(int processId, int flavor, IntPtr info, int size);
+    internal static extern int ProcPidRusage(int processId, int flavor, IntPtr info);
 }
 
 /// <summary>
