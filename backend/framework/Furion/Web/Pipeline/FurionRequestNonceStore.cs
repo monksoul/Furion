@@ -45,6 +45,11 @@ internal sealed class FurionRequestNonceStore : IFurionNonceStore
     private readonly ConcurrentQueue<(string Nonce, string Partition, long Expiry)> _order = new();
 
     /// <summary>
+    /// 排出同步锁
+    /// </summary>
+    private readonly Lock _drainSync = new();
+
+    /// <summary>
     /// 每个分区当前记录数
     /// </summary>
     private readonly ConcurrentDictionary<string, int> _partitionCounts = new(StringComparer.Ordinal);
@@ -145,27 +150,33 @@ internal sealed class FurionRequestNonceStore : IFurionNonceStore
     /// <summary>
     /// 从队首排出过期随机串
     /// </summary>
+    /// <remarks>
+    /// 同一时刻只允许一个线程排出，未过期的随机串不会被提前清出。
+    /// </remarks>
     /// <param name="nowMs">当前毫秒时间戳</param>
     private void DrainExpired(long nowMs)
     {
-        while (_order.TryPeek(out var head) && head.Expiry <= nowMs)
+        lock (_drainSync)
         {
-            if (!_order.TryDequeue(out var entry))
+            while (_order.TryPeek(out var head) && head.Expiry <= nowMs)
             {
-                continue;
-            }
+                if (!_order.TryDequeue(out var entry))
+                {
+                    continue;
+                }
 
-            if (!_nonces.TryRemove(entry.Nonce, out _))
-            {
-                continue;
-            }
+                if (!_nonces.TryRemove(entry.Nonce, out _))
+                {
+                    continue;
+                }
 
-            Interlocked.Decrement(ref _count);
-            var remaining = _partitionCounts.AddOrUpdate(entry.Partition, 0,
-                static (_, current) => current > 0 ? current - 1 : 0);
-            if (remaining == 0)
-            {
-                _partitionCounts.TryRemove(new KeyValuePair<string, int>(entry.Partition, 0));
+                Interlocked.Decrement(ref _count);
+                var remaining = _partitionCounts.AddOrUpdate(entry.Partition, 0,
+                    static (_, current) => current > 0 ? current - 1 : 0);
+                if (remaining == 0)
+                {
+                    _partitionCounts.TryRemove(new KeyValuePair<string, int>(entry.Partition, 0));
+                }
             }
         }
     }
@@ -194,11 +205,6 @@ internal sealed class FurionRequestNonceStore : IFurionNonceStore
     /// 分区键与随机串的拼接符
     /// </summary>
     private const char PartitionSeparator = '\u001f';
-
-    /// <summary>
-    /// 记录容量上限
-    /// </summary>
-    private const int MaxEntries = 200_000;
 }
 
 /// <summary>

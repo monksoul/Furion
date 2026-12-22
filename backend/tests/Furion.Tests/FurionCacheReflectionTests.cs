@@ -15,7 +15,7 @@ namespace Furion.Tests;
 public sealed class FurionCacheReflectionTests
 {
     /// <summary>
-    /// 验证并发字典按泛型路径清空
+    /// 验证并发字典被清空
     /// </summary>
     [Test]
     public async Task TryClearDictionary_ConcurrentDictionary_ClearsEntries()

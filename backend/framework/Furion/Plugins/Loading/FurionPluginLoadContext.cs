@@ -375,6 +375,8 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <returns>解析到的程序集，空时交回默认上下文</returns>
     /// <exception cref="FurionSharedContractException">共享契约缺失或已装载的契约不一致时抛出</exception>
     /// <exception cref="FurionPluginOperationException">宿主未提供声明的宿主程序集、私有依赖缺失或宿主程序集版本过低时抛出</exception>
+    /// <exception cref="FileLoadException">默认上下文找到同名文件但装载失败时抛出</exception>
+    /// <exception cref="BadImageFormatException">默认上下文找到的同名文件不是合法程序集时抛出</exception>
     protected override Assembly? Load(AssemblyName assemblyName)
     {
         if (assemblyName.ContentType == AssemblyContentType.WindowsRuntime)
@@ -613,6 +615,8 @@ internal sealed class FurionPluginLoadContext : AssemblyLoadContext
     /// <param name="assemblyName">待解析程序集名</param>
     /// <returns>默认上下文命中的程序集</returns>
     /// <exception cref="FurionPluginOperationException">默认上下文版本低于请求版本时抛出</exception>
+    /// <exception cref="FileLoadException">默认上下文找到同名文件但装载失败时抛出</exception>
+    /// <exception cref="BadImageFormatException">默认上下文找到的同名文件不是合法程序集时抛出</exception>
     private Assembly? ResolveByDefault(AssemblyName assemblyName)
     {
         if (!string.IsNullOrEmpty(assemblyName.CultureName)

@@ -137,10 +137,9 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
     /// 响应体按读取量封顶，超过上限抛出 <see cref="FurionPluginCallException" />。
     /// </remarks>
     /// <param name="request">HTTP 请求</param>
-    /// <param name="completionOption">响应读取方式</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>HTTP 响应</returns>
-    private async Task<HttpResponseMessage> SendAndMeasureAsync(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAndMeasureAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var started = Stopwatch.GetTimestamp();
         try
@@ -149,10 +148,6 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
             if (response.Content is not null)
             {
                 response.Content = new BoundedHttpContent(response.Content, _maxResponseBytes);
-                if (completionOption is HttpCompletionOption.ResponseContentRead)
-                {
-                    await response.Content.LoadIntoBufferAsync(cancellationToken);
-                }
             }
 
             FurionMetrics.PluginCallTotal.Add(1);
@@ -205,7 +200,7 @@ internal sealed class FurionPluginEndpointClient : IFurionPluginEndpointClient
         var target = BuildUri(targetPluginId, relativePath);
         request.RequestUri = target;
         await SignAsync(request, target, cancellationToken).ConfigureAwait(false);
-        return await SendAndMeasureAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+        return await SendAndMeasureAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

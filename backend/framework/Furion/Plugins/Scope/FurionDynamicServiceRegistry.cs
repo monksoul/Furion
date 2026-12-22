@@ -399,14 +399,15 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentNullException.ThrowIfNull(descriptor);
-        if (_sealed.ContainsKey(pluginId))
-        {
-            throw FurionPluginOperationException.RuntimeRegistrationClosed(pluginId);
-        }
 
         List<object>? detachedPerConsumer = null;
         lock (_sync)
         {
+            if (_sealed.ContainsKey(pluginId))
+            {
+                throw FurionPluginOperationException.RuntimeRegistrationClosed(pluginId);
+            }
+
             if (!_registrationsByPlugin.TryGetValue(pluginId, out var descriptors))
             {
                 return;
@@ -447,14 +448,15 @@ internal sealed partial class FurionDynamicServiceRegistry : IServiceProvider
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentNullException.ThrowIfNull(registration);
-        if (_sealed.ContainsKey(pluginId))
-        {
-            throw FurionPluginOperationException.RuntimeRegistrationClosed(pluginId);
-        }
 
         List<object>? detachedPerConsumer;
         lock (_sync)
         {
+            if (_sealed.ContainsKey(pluginId))
+            {
+                throw FurionPluginOperationException.RuntimeRegistrationClosed(pluginId);
+            }
+
             var perConsumerIndex = _perConsumer.FindIndex(entry => string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal) && ReferenceEquals(entry.Registration, registration));
             if (perConsumerIndex < 0)
             {

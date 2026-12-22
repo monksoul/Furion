@@ -853,36 +853,19 @@ internal static partial class FurionCacheReflection
     }
 
     /// <summary>
-    /// 清空字典对象，兼容并发字典与非泛型字典
+    /// 清空字典对象
     /// </summary>
     /// <param name="value">字典对象</param>
     /// <returns>清空成功时返回真</returns>
     public static bool TryClearDictionary(object? value)
     {
-        switch (value)
-        {
-            case IDictionary dictionary:
-                dictionary.Clear();
-                return true;
-            case null:
-                return false;
-        }
-
-        var type = value.GetType();
-        if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(ConcurrentDictionary<,>))
+        if (value is not IDictionary dictionary)
         {
             return false;
         }
 
-        try
-        {
-            type.GetMethod("Clear", Type.EmptyTypes)?.Invoke(value, null);
-            return true;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
+        dictionary.Clear();
+        return true;
     }
 
     /// <summary>
