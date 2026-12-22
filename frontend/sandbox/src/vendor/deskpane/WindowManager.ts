@@ -36,6 +36,21 @@ const BASE_Z = 100;
 /** 視窗 z-index 上限；超過時自動正規化，確保低於 Dock/Toolbar（預設 9999） */
 const MAX_Z = 8999;
 const CASCADE_OFFSET = 30;
+
+/** 读取元素首个动画的实际时长（毫秒）；无动画或减少动态效果时为 0 */
+function readAnimationDurationMs(el: HTMLElement): number {
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return 0;
+  const style = window.getComputedStyle(el);
+  if (style.animationName === 'none' || style.animationName === '') return 0;
+  let longest = 0;
+  for (const raw of style.animationDuration.split(',')) {
+    const part = raw.trim();
+    if (part.endsWith('ms')) longest = Math.max(longest, Number.parseFloat(part) || 0);
+    else if (part.endsWith('s')) longest = Math.max(longest, (Number.parseFloat(part) || 0) * 1000);
+  }
+  return longest;
+}
+
 export type EdgeSnapTarget = 'maximize' | 'left' | 'right';
 export type EdgeSnapEvent = WindowState & { edgeSnapTarget: EdgeSnapTarget };
 export type EdgeSnapPreviewEvent = { id: string; edgeSnapTarget: EdgeSnapTarget };
@@ -129,6 +144,12 @@ export class WindowManager {
   /** Modal 子視窗 → 它在父視窗上的遮罩 DOM 元素 */
   private readonly _modalOverlays = new Map<string, HTMLElement>();
   private _resizeObserver: ResizeObserver | null = null;
+  /** 已逻辑关闭、正在播放关闭动画的窗口 */
+  private readonly _closingWindows = new Set<ManagedWindow>();
+  /** 关闭动画清理函数（解绑动画监听与定时器） */
+  private readonly _closeCleanups = new Map<ManagedWindow, () => void>();
+  /** 最小化动画取消函数，按窗口标识索引 */
+  private readonly _minimizeCleanups = new Map<string, () => void>();
   readonly events: EventBus;
 
   constructor(opts: WindowManagerOptions = {}) {
@@ -168,6 +189,8 @@ export class WindowManager {
       this.focus(config.id);
       return existing.state;
     }
+    // 同 ID 的旧窗口可能仍在播放关闭动画，先立即移除，避免新旧窗口重叠与残留节点
+    this._discardClosingWindow(config.id);
 
     const offset = (this._cascadeCount++ % 10) * CASCADE_OFFSET;
     const cw = this._isolated ? this._container.offsetWidth : window.innerWidth;
@@ -208,6 +231,7 @@ export class WindowManager {
 
     const elements = createWindowDOM(state);
     this._container.appendChild(elements.root);
+    this._playTransientAnimation(elements.root, 'dp-entering');
 
     const dragResize = new DragResizeHandler(elements.root, elements.header, {
       throttleMs: this._throttleMs,
@@ -316,13 +340,14 @@ export class WindowManager {
     const win = this._wins.get(id);
     if (!win) return;
 
-    const parentId = win.state.parentId;
+    const cancelMinimize = this._minimizeCleanups.get(id);
+    if (cancelMinimize) cancelMinimize();
 
+    const parentId = win.state.parentId;
+    this._wins.delete(id);
     win.dragResize.destroy();
-    win.elements.root.remove();
     this._iframeCleanups.get(id)?.();
     this._iframeCleanups.delete(id);
-    this._wins.delete(id);
 
     // 子視窗關閉：清除父子關係 + 移除遮罩
     if (parentId) {
@@ -343,9 +368,103 @@ export class WindowManager {
     }
     this._children.delete(id);
 
+    const root = win.elements.root;
+    this._closingWindows.add(win);
+
+    // 已最小化或正在最小化：直接完成关闭，不播放不可见的退出动画
+    if (win.state.isMinimized) {
+      this._finalizeClose(win);
+      return;
+    }
+
+    root.classList.remove('dp-entering', 'dp-restoring', 'dp-minimizing');
+    root.classList.add('dp-closing');
+
+    const duration = readAnimationDurationMs(root);
+    if (duration <= 0) {
+      this._finalizeClose(win);
+      return;
+    }
+
+    let settled = false;
+    let timer = 0;
+    const teardown = (): void => {
+      root.removeEventListener('animationend', onEnd);
+      root.removeEventListener('animationcancel', onEnd);
+      window.clearTimeout(timer);
+      this._closeCleanups.delete(win);
+    };
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      teardown();
+      this._finalizeClose(win);
+    };
+    const onEnd = (event: AnimationEvent): void => {
+      if (event.target === root) finish();
+    };
+    this._closeCleanups.set(win, () => {
+      if (settled) return;
+      settled = true;
+      teardown();
+      root.classList.remove('dp-closing');
+    });
+    root.addEventListener('animationend', onEnd);
+    root.addEventListener('animationcancel', onEnd);
+    timer = window.setTimeout(finish, duration + 80);
+  }
+
+  /** 立即丢弃指定 ID 仍处于关闭动画中的旧窗口（不派发 closed 事件） */
+  private _discardClosingWindow(id: string): void {
+    for (const win of [...this._closingWindows]) {
+      if (win.state.id !== id) continue;
+      const cleanup = this._closeCleanups.get(win);
+      if (cleanup) cleanup();
+      else this._closeCleanups.delete(win);
+      this._closingWindows.delete(win);
+      win.elements.root.remove();
+    }
+  }
+
+  /** 完成关闭动画后的真正清理与收尾事件 */
+  private _finalizeClose(win: ManagedWindow): void {
+    if (!this._closingWindows.delete(win)) return;
+    const cleanup = this._closeCleanups.get(win);
+    if (cleanup) cleanup();
+    else this._closeCleanups.delete(win);
+    win.elements.root.remove();
+    const id = win.state.id;
+    // 关闭动画期间同 ID 窗口已重新打开时，不误关闭新窗口
+    if (this._wins.has(id)) return;
     this.events.emit('window:closed', { id });
-    // 聚焦最後一個存活視窗
     this._focusTopWindow();
+  }
+
+  /** 播放一次性进入/恢复动画，结束后移除 class */
+  private _playTransientAnimation(root: HTMLElement, className: string): void {
+    root.classList.remove(className);
+    root.classList.add(className);
+    const duration = readAnimationDurationMs(root);
+    if (duration <= 0) {
+      root.classList.remove(className);
+      return;
+    }
+    let settled = false;
+    let timer = 0;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      root.removeEventListener('animationend', onEnd);
+      root.removeEventListener('animationcancel', onEnd);
+      window.clearTimeout(timer);
+      root.classList.remove(className);
+    };
+    const onEnd = (event: AnimationEvent): void => {
+      if (event.target === root) finish();
+    };
+    root.addEventListener('animationend', onEnd);
+    root.addEventListener('animationcancel', onEnd);
+    timer = window.setTimeout(finish, duration + 80);
   }
 
   /**
@@ -428,26 +547,67 @@ export class WindowManager {
    */
   minimize(id: string): void {
     const win = this._wins.get(id);
-    if (!win || win.state.isMinimized) return;
+    if (!win || win.state.isMinimized || this._minimizeCleanups.has(id)) return;
     win.state.isMinimized = true;
     win.state.isActive = false;
-    win.elements.root.classList.add('dp-minimized');
-    win.elements.root.classList.remove('dp-active');
-    this.events.emit<WindowState>('window:minimized', { ...win.state });
+    const root = win.elements.root;
+    root.classList.remove('dp-active', 'dp-entering', 'dp-restoring');
+    root.classList.add('dp-minimizing');
+
+    const finish = (): void => {
+      if (this._wins.get(id) !== win) return;
+      root.classList.remove('dp-minimizing');
+      root.classList.add('dp-minimized');
+      this.events.emit<WindowState>('window:minimized', { ...win.state });
+      this._focusTopWindow();
+    };
+
+    const duration = readAnimationDurationMs(root);
+    if (duration <= 0) {
+      finish();
+    } else {
+      let settled = false;
+      let timer = 0;
+      const teardown = (): void => {
+        root.removeEventListener('animationend', onEnd);
+        root.removeEventListener('animationcancel', onEnd);
+        window.clearTimeout(timer);
+        this._minimizeCleanups.delete(id);
+      };
+      const settle = (): void => {
+        if (settled) return;
+        settled = true;
+        teardown();
+        finish();
+      };
+      const onEnd = (event: AnimationEvent): void => {
+        if (event.target === root) settle();
+      };
+      this._minimizeCleanups.set(id, () => {
+        if (settled) return;
+        settled = true;
+        teardown();
+        root.classList.remove('dp-minimizing');
+      });
+      root.addEventListener('animationend', onEnd);
+      root.addEventListener('animationcancel', onEnd);
+      timer = window.setTimeout(settle, duration + 80);
+    }
+
     // 同時最小化所有子視窗
     const children = this._children.get(id);
     if (children) {
       [...children].forEach((childId) => {
         const child = this._wins.get(childId);
         if (child && !child.state.isMinimized) {
+          this._minimizeCleanups.get(childId)?.();
           child.state.isMinimized = true;
           child.state.isActive = false;
           child.elements.root.classList.add('dp-minimized');
-          child.elements.root.classList.remove('dp-active');
+          child.elements.root.classList.remove('dp-active', 'dp-minimizing', 'dp-restoring');
         }
       });
     }
-    this._focusTopWindow();
   }
 
   /**
@@ -597,9 +757,17 @@ export class WindowManager {
     const win = this._wins.get(id);
     if (!win) return;
 
+    const wasMinimized = win.state.isMinimized;
+    const cancelMinimize = this._minimizeCleanups.get(id);
+    if (cancelMinimize) cancelMinimize();
+
     const wasMaximized = win.state.isMaximized;
     win.state.isMinimized = false;
     win.elements.root.classList.remove('dp-minimized');
+    if (wasMinimized) {
+      win.elements.root.classList.remove('dp-entering');
+      this._playTransientAnimation(win.elements.root, 'dp-restoring');
+    }
 
     if (wasMaximized) {
       // 最大化狀態：只解除最小化，維持最大化視覺
@@ -715,7 +883,22 @@ export class WindowManager {
 
   /** 銷毀所有視窗，清除事件 */
   destroy(): void {
-    [...this._wins.keys()].forEach((id) => this.close(id));
+    for (const win of [...this._closingWindows]) {
+      const cleanup = this._closeCleanups.get(win);
+      if (cleanup) cleanup();
+      else this._closeCleanups.delete(win);
+      this._closingWindows.delete(win);
+      win.elements.root.remove();
+    }
+    this._closeCleanups.clear();
+    for (const win of [...this._wins.values()]) {
+      const cancelMinimize = this._minimizeCleanups.get(win.state.id);
+      if (cancelMinimize) cancelMinimize();
+      win.dragResize.destroy();
+      win.elements.root.remove();
+    }
+    this._wins.clear();
+    this._minimizeCleanups.clear();
     this._iframeCleanups.forEach((cleanup) => cleanup());
     this._iframeCleanups.clear();
     window.removeEventListener('blur', this._onWindowBlur);

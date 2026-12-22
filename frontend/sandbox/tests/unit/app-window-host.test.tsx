@@ -340,6 +340,82 @@ describe('应用视窗宿主', () => {
     expect(document.querySelector(`.dp-window[data-dp-id="${PLUGIN_INSTALL_WINDOW_ID}"]`)).toBeNull();
   });
 
+  it('关闭窗口时播放关闭动画并在结束后移除', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+
+    const root = windowElement('demo');
+    root.style.animationName = 'dp-window-out';
+    root.style.animationDuration = '120ms';
+    const closeButton = root.querySelector<HTMLButtonElement>('.dp-btn-close');
+    if (closeButton === null) throw new Error('close button not found');
+
+    fireEvent.click(closeButton);
+    expect(root.classList.contains('dp-closing')).toBe(true);
+    expect(document.querySelector('.dp-window')).not.toBeNull();
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
+
+    fireEvent.animationEnd(root);
+    await waitFor(() => expect(document.querySelector('.dp-window')).toBeNull());
+    expect(useAppWindows.getState().windows).toEqual([]);
+  });
+
+  it('关闭动画期间重新打开同一应用时丢弃旧窗口', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+
+    const oldRoot = windowElement('demo');
+    oldRoot.style.animationName = 'dp-window-out';
+    oldRoot.style.animationDuration = '120ms';
+    const closeButton = oldRoot.querySelector<HTMLButtonElement>('.dp-btn-close');
+    if (closeButton === null) throw new Error('close button not found');
+    fireEvent.click(closeButton);
+    expect(oldRoot.classList.contains('dp-closing')).toBe(true);
+
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelectorAll('.dp-window[data-dp-id="demo"]')).toHaveLength(1));
+    const newRoot = windowElement('demo');
+    expect(newRoot).not.toBe(oldRoot);
+    expect(oldRoot.isConnected).toBe(false);
+
+    fireEvent.animationEnd(oldRoot);
+    expect(windowElement('demo')).toBe(newRoot);
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
+  });
+
+  it('最小化与恢复时分别播放动画并在结束后完成切换', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+
+    const root = windowElement('demo');
+    root.style.animationName = 'dp-window-minimize';
+    root.style.animationDuration = '120ms';
+    await userEvent.click(
+      await screen.findByRole('button', { name: zhCN.apps.minimizeWindowFor.replace('{name}', 'Demo') }),
+    );
+    expect(root.classList.contains('dp-minimizing')).toBe(true);
+    expect(root.classList.contains('dp-minimized')).toBe(false);
+    expect(useAppWindows.getState().minimizedPluginIds).toEqual([]);
+
+    fireEvent.animationEnd(root);
+    await waitFor(() => expect(root.classList.contains('dp-minimized')).toBe(true));
+    expect(root.classList.contains('dp-minimizing')).toBe(false);
+    expect(useAppWindows.getState().minimizedPluginIds).toEqual(['demo']);
+
+    root.style.animationName = 'dp-window-restore';
+    await userEvent.click(
+      await screen.findByRole('button', { name: zhCN.apps.restoreWindowFor.replace('{name}', 'Demo') }),
+    );
+    expect(root.classList.contains('dp-minimized')).toBe(false);
+    expect(root.classList.contains('dp-restoring')).toBe(true);
+
+    fireEvent.animationEnd(root);
+    await waitFor(() => expect(root.classList.contains('dp-restoring')).toBe(false));
+  });
+
   it('标题栏显示默认应用图标', async () => {
     renderHost();
     act(() => useAppWindows.getState().openApp(DEMO));

@@ -42,9 +42,9 @@
 [data-app-window-dock] {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: var(--spacing-4, 16px);
   z-index: 50;
   transform: translateX(-50%);
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - var(--spacing-8, 32px));
   pointer-events: auto;
 }

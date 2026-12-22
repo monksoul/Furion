@@ -151,6 +151,11 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
     });
   }, []);
   const closePluginInstallWindow = useCallback((): void => {
+    const manager = managerRef.current;
+    if (manager !== null && manager.getWindowIds().includes(PLUGIN_INSTALL_WINDOW_ID)) {
+      manager.close(PLUGIN_INSTALL_WINDOW_ID);
+      return;
+    }
     useAppWindows.getState().closeApp(PLUGIN_INSTALL_WINDOW_ID);
   }, []);
 
@@ -300,6 +305,13 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
     if (manager.getWindowIds().includes(app.pluginId)) {
       manager.focus(app.pluginId);
       return;
+    }
+    // 关闭动画期间同 ID 窗口被重新打开：先释放旧入口，避免 bridge 与图标地址泄漏
+    const previous = entriesRef.current.get(app.pluginId);
+    if (previous !== undefined) {
+      previous.bridge?.dispose();
+      if (previous.iconObjectUrl !== null) URL.revokeObjectURL(previous.iconObjectUrl);
+      entriesRef.current.delete(app.pluginId);
     }
     const displayName = menuLabel(app, aliasesRef.current);
     const saved = useAppWindows.getState().bounds[app.pluginId];
