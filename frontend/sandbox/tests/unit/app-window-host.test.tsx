@@ -562,6 +562,30 @@ describe('应用视窗宿主', () => {
     expect(document.querySelector('[data-app-window-dock]')).toBeNull();
   });
 
+  it('底部 dock 右键菜单支持最小化所有', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+    act(() => useAppWindows.getState().openApp(ACME));
+    await waitFor(() => expect(document.querySelectorAll('.dp-window')).toHaveLength(2));
+
+    const demoButton = await screen.findByRole('button', {
+      name: zhCN.apps.focusWindowFor.replace('{name}', 'Demo'),
+    });
+    fireEvent.contextMenu(demoButton);
+    const minimizeAll = await screen.findByRole('menuitem', { name: zhCN.apps.minimizeAllWindows });
+    await userEvent.click(minimizeAll);
+
+    await waitFor(() => expect(useAppWindows.getState().minimizedPluginIds).toEqual(['demo', 'acme']));
+    expect(useAppWindows.getState().activePluginId).toBeNull();
+    expect(
+      await screen.findByRole('button', { name: zhCN.apps.restoreWindowFor.replace('{name}', 'Demo') }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: zhCN.apps.restoreWindowFor.replace('{name}', 'Acme') }),
+    ).toBeInTheDocument();
+  });
+
   it('缩放窗口时在宿主上标记交互态并屏蔽所有窗口 iframe 指针事件', async () => {
     renderHost();
     act(() => useAppWindows.getState().openApp(DEMO));

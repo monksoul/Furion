@@ -493,6 +493,14 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
     if (manager === null) return;
     for (const id of manager.getWindowIds()) manager.close(id);
   };
+  const handleDockMinimizeAll = (): void => {
+    const manager = managerRef.current;
+    if (manager === null) return;
+    for (const id of manager.getWindowIds()) {
+      const win = manager.getState(id);
+      if (win !== undefined && !win.isMinimized) manager.minimize(id);
+    }
+  };
 
   return (
     <>
@@ -553,6 +561,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
           onClose={handleDockClose}
           onCloseOthers={handleDockCloseOthers}
           onCloseAll={handleDockCloseAll}
+          onMinimizeAll={handleDockMinimizeAll}
         />
       ) : null}
     </>

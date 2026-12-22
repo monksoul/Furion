@@ -380,6 +380,7 @@
     "focusWindowFor": "Switch to {name}",
     "closeOtherWindows": "Close others",
     "closeAllWindows": "Close all",
+    "minimizeAllWindows": "Minimize all",
     "noSearchResultsTitle": "No matching apps",
     "noSearchResultsDescription": "Try another name or plugin ID.",
     "pinnedTitle": "Pinned apps",

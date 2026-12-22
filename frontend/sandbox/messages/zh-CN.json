@@ -380,6 +380,7 @@
     "focusWindowFor": "切换到 {name}",
     "closeOtherWindows": "关闭其他",
     "closeAllWindows": "关闭所有",
+    "minimizeAllWindows": "最小化所有",
     "noSearchResultsTitle": "没有匹配的应用",
     "noSearchResultsDescription": "试试其他名称或插件标识。",
     "pinnedTitle": "置顶应用",

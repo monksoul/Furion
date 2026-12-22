@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CircleX, Eye, RefreshCw, SquareX, X } from 'lucide-react';
+import { CircleX, Eye, RefreshCw, SquareMinus, SquareX, X } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
 import { ContextMenu, type ContextMenuOption } from '@astryxdesign/core/ContextMenu';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -34,6 +34,8 @@ export interface AppWindowDockProps {
   onCloseOthers: (pluginId: string) => void;
   /** 关闭全部窗口 */
   onCloseAll: () => void;
+  /** 最小化全部窗口 */
+  onMinimizeAll: () => void;
 }
 
 /** 应用窗口底部浮动 dock：显示已打开窗口图标，点击最小化、还原或聚焦，右键打开操作菜单 */
@@ -48,10 +50,12 @@ export function AppWindowDock({
   onClose,
   onCloseOthers,
   onCloseAll,
+  onMinimizeAll,
 }: AppWindowDockProps) {
   const t = useTranslations('apps');
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
+  const allMinimized = windows.length > 0 && windows.every((app) => minimizedPluginIds.includes(app.pluginId));
   return (
     <div data-app-window-dock="" role="toolbar" aria-label={t('windowDockLabel')}>
       <Card elevation="high" padding={2}>
@@ -85,6 +89,13 @@ export function AppWindowDock({
               );
             }
             items.push(
+              {
+                id: 'minimize-all',
+                label: t('minimizeAllWindows'),
+                icon: <Icon icon={SquareMinus} size="sm" />,
+                isDisabled: allMinimized,
+                onClick: onMinimizeAll,
+              },
               {
                 id: 'close',
                 label: common('close'),
