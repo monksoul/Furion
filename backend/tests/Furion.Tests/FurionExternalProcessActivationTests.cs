@@ -71,7 +71,7 @@ public sealed class FurionExternalProcessActivationTests
     /// </summary>
     /// <returns>进程型插件宿主</returns>
     private static FurionExternalProcessHost CreateHost() =>
-        new(new FakeEnvironment(), new FurionOptions(), new RecordingLoggerFactory(), NullLogger<FurionExternalProcessHost>.Instance, eventBus: null, timeProvider: null);
+        new(new FakeEnvironment(), new FurionOptions(), new RecordingLoggerFactory(), NullLogger<FurionExternalProcessHost>.Instance, new FurionProcessRuntimeObservation(new FurionProcessIoProbe()), eventBus: null, timeProvider: null);
 
     /// <summary>
     /// 构造插件记录

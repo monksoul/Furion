@@ -62,37 +62,6 @@ internal static class FurionSandboxHostNativeMethods
     internal static extern bool GetLogicalProcessorInformationEx(int relationshipType, IntPtr buffer, ref uint returnedLength);
 
     /// <summary>
-    /// 获取当前进程的伪句柄
-    /// </summary>
-    /// <returns>当前进程伪句柄</returns>
-    [DllImport("kernel32.dll")]
-    internal static extern IntPtr GetCurrentProcess();
-
-    /// <summary>
-    /// 获取进程累计运行时间
-    /// </summary>
-    /// <param name="process">进程句柄</param>
-    /// <param name="creationTime">创建时间</param>
-    /// <param name="exitTime">退出时间</param>
-    /// <param name="kernelTime">内核时间</param>
-    /// <param name="userTime">用户时间</param>
-    /// <returns>调用成功返回真</returns>
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static extern bool GetProcessTimes(IntPtr process, out FurionSandboxHostFileTime creationTime, out FurionSandboxHostFileTime exitTime, out FurionSandboxHostFileTime kernelTime, out FurionSandboxHostFileTime userTime);
-
-    /// <summary>
-    /// 获取进程内存计数
-    /// </summary>
-    /// <param name="process">进程句柄</param>
-    /// <param name="counters">内存计数器缓冲区</param>
-    /// <param name="size">结构体字节数</param>
-    /// <returns>调用成功返回真</returns>
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static extern bool K32GetProcessMemoryInfo(IntPtr process, out FurionSandboxHostProcessMemoryCounters counters, uint size);
-
-    /// <summary>
     /// 获取系统性能信息
     /// </summary>
     /// <param name="information">性能信息缓冲区</param>
@@ -101,6 +70,53 @@ internal static class FurionSandboxHostNativeMethods
     [DllImport("psapi.dll", EntryPoint = "GetPerformanceInfo", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool GetPerformanceInfo(ref FurionSandboxHostPerformanceInformation information, uint size);
+
+    /// <summary>
+    /// 打开性能计数器查询
+    /// </summary>
+    /// <param name="dataSource">数据源，空时取本机</param>
+    /// <param name="userData">用户数据，空指针</param>
+    /// <param name="query">查询句柄</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern int PdhOpenQuery(string? dataSource, IntPtr userData, out IntPtr query);
+
+    /// <summary>
+    /// 向查询添加英文计数器
+    /// </summary>
+    /// <param name="query">查询句柄</param>
+    /// <param name="counterPath">英文计数器路径</param>
+    /// <param name="userData">用户数据，空指针</param>
+    /// <param name="counter">计数器句柄</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern int PdhAddEnglishCounter(IntPtr query, string counterPath, IntPtr userData, out IntPtr counter);
+
+    /// <summary>
+    /// 采集查询内全部计数器
+    /// </summary>
+    /// <param name="query">查询句柄</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("pdh.dll", SetLastError = true)]
+    internal static extern int PdhCollectQueryData(IntPtr query);
+
+    /// <summary>
+    /// 读取计数器原始值
+    /// </summary>
+    /// <param name="counter">计数器句柄</param>
+    /// <param name="counterType">计数器类型</param>
+    /// <param name="rawValue">原始值</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("pdh.dll", SetLastError = true)]
+    internal static extern int PdhGetRawCounterValue(IntPtr counter, out uint counterType, out FurionSandboxHostPdhRawCounter rawValue);
+
+    /// <summary>
+    /// 关闭性能计数器查询
+    /// </summary>
+    /// <param name="query">查询句柄</param>
+    /// <returns>零表示成功</returns>
+    [DllImport("pdh.dll", SetLastError = true)]
+    internal static extern int PdhCloseQuery(IntPtr query);
 
     /// <summary>
     /// 获取当前任务的主机端口
@@ -213,63 +229,6 @@ internal struct FurionSandboxHostMemoryStatusEx
 }
 
 /// <summary>
-/// Windows 进程内存计数
-/// </summary>
-[StructLayout(LayoutKind.Sequential)]
-internal struct FurionSandboxHostProcessMemoryCounters
-{
-    /// <summary>
-    /// 结构体字节数
-    /// </summary>
-    public uint Size;
-
-    /// <summary>
-    /// 页面错误数
-    /// </summary>
-    public uint PageFaultCount;
-
-    /// <summary>
-    /// 峰值工作集字节数
-    /// </summary>
-    public nuint PeakWorkingSetSize;
-
-    /// <summary>
-    /// 工作集字节数
-    /// </summary>
-    public nuint WorkingSetSize;
-
-    /// <summary>
-    /// 分页池配额峰值字节数
-    /// </summary>
-    public nuint QuotaPeakPagedPoolUsage;
-
-    /// <summary>
-    /// 分页池配额字节数
-    /// </summary>
-    public nuint QuotaPagedPoolUsage;
-
-    /// <summary>
-    /// 非分页池配额峰值字节数
-    /// </summary>
-    public nuint QuotaPeakNonPagedPoolUsage;
-
-    /// <summary>
-    /// 非分页池配额字节数
-    /// </summary>
-    public nuint QuotaNonPagedPoolUsage;
-
-    /// <summary>
-    /// 页面文件字节数
-    /// </summary>
-    public nuint PagefileUsage;
-
-    /// <summary>
-    /// 页面文件峰值字节数
-    /// </summary>
-    public nuint PeakPagefileUsage;
-}
-
-/// <summary>
 /// Windows 系统性能信息
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
@@ -371,4 +330,36 @@ internal struct FurionSandboxHostCpuLoadInfo
     /// 低优先级用户态时间片
     /// </summary>
     public uint NiceTicks;
+}
+
+/// <summary>
+/// 性能计数器原始值
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct FurionSandboxHostPdhRawCounter
+{
+    /// <summary>
+    /// 计数器状态
+    /// </summary>
+    public int CStatus;
+
+    /// <summary>
+    /// 采样时间戳
+    /// </summary>
+    public long TimeStamp;
+
+    /// <summary>
+    /// 第一值
+    /// </summary>
+    public long FirstValue;
+
+    /// <summary>
+    /// 第二值
+    /// </summary>
+    public long SecondValue;
+
+    /// <summary>
+    /// 多计数
+    /// </summary>
+    public int MultiCount;
 }

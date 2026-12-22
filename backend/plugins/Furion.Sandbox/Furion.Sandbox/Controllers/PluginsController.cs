@@ -41,11 +41,12 @@ namespace Furion.Sandbox.Controllers;
 /// <param name="loggerFactory">日志工厂，默认空时不写管理审计</param>
 /// <param name="identity">管理控制台插件身份，默认空时不放行受信作者</param>
 /// <param name="auditStore">管理操作审计存储，默认空时审计查询返回 503</param>
+/// <param name="processObservation">进程型插件运行信息查询面，默认空时进程信息返回 404</param>
 [FurionController]
 [FurionSandboxAudit]
 [Route("plugins")]
 [FurionPermission(FurionSandboxPermissions.ViewPlugins, "View plugins")]
-public sealed partial class PluginsController(IFurionPluginAdministration administration, IFurionManifestLocalizer manifestLocalizer, IHttpContextAccessor httpContextAccessor, FurionOptions? options = null, ILoggerFactory? loggerFactory = null, IFurionPluginIdentity? identity = null, FurionSandboxAuditStore? auditStore = null)
+public sealed partial class PluginsController(IFurionPluginAdministration administration, IFurionManifestLocalizer manifestLocalizer, IHttpContextAccessor httpContextAccessor, FurionOptions? options = null, ILoggerFactory? loggerFactory = null, IFurionPluginIdentity? identity = null, FurionSandboxAuditStore? auditStore = null, IFurionPluginProcessObservation? processObservation = null)
 {
     /// <summary>
     /// 管理审计日志

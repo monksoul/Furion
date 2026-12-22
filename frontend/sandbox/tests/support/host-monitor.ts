@@ -23,6 +23,8 @@ export const HOST_MONITOR: HostMonitor = {
     processId: 4321,
     processCpuUsagePercent: 3.7,
     processWorkingSetBytes: 256 * 1024 * 1024,
+    processDiskReadBytesPerSecond: 1.5 * 1024 * 1024,
+    processDiskWriteBytesPerSecond: 0.5 * 1024 * 1024,
     localAddresses: [{ address: '192.168.1.5', family: 'IPv4', interfaceName: 'eth0', isLoopback: false }],
     listeningAddresses: ['http://0.0.0.0:5120'],
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
@@ -36,6 +38,8 @@ export const HOST_MONITOR: HostMonitor = {
     availableMemoryBytes: 8 * 1024 * 1024 * 1024,
     memoryUsagePercent: 50,
     cpuUsagePercent: 12.5,
+    diskReadBytesPerSecond: 1.5 * 1024 * 1024,
+    diskWriteBytesPerSecond: 0.5 * 1024 * 1024,
     disks: [
       {
         name: '/dev/sda1',
@@ -64,6 +68,8 @@ export const HOST_MONITOR: HostMonitor = {
       {
         timestampUtc: '2026-01-02T03:04:05Z',
         cpuUsagePercent: 12.5,
+        diskReadBytesPerSecond: 1.5 * 1024 * 1024,
+        diskWriteBytesPerSecond: 0.5 * 1024 * 1024,
         memoryUsagePercent: 50,
         memoryUsedBytes: 8 * 1024 * 1024 * 1024,
         memoryTotalBytes: 16 * 1024 * 1024 * 1024,

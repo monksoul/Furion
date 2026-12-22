@@ -51,6 +51,8 @@ export const HostApplicationInfoSchema = z
     processId: z.number().int(),
     processCpuUsagePercent: z.number().nullable(),
     processWorkingSetBytes: z.number().nullable(),
+    processDiskReadBytesPerSecond: z.number().nullable(),
+    processDiskWriteBytesPerSecond: z.number().nullable(),
     localAddresses: z.array(HostLocalAddressSchema),
     listeningAddresses: z.array(z.string()),
     timeZone: HostTimeZoneSchema,
@@ -84,6 +86,8 @@ export const HostHardwareInfoSchema = z
     availableMemoryBytes: z.number().nullable(),
     memoryUsagePercent: z.number().nullable(),
     cpuUsagePercent: z.number().nullable(),
+    diskReadBytesPerSecond: z.number().nullable(),
+    diskWriteBytesPerSecond: z.number().nullable(),
     disks: z.array(HostDiskSchema),
     sampledAtUtc: z.string(),
   })

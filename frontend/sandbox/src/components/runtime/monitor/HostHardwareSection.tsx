@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CircuitBoard, Cpu, Database, Layers, ListChecks, MemoryStick } from 'lucide-react';
+import { Cpu, Database, HardDrive, Layers, ListChecks, MemoryStick } from 'lucide-react';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -9,7 +9,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { HostHardwareInfo } from '@/lib/api/schemas';
 import { formatNumber } from '@/lib/format';
-import { formatBytes, formatPercent } from '@/lib/host-monitor';
+import { formatBytes, formatBytesRate, formatPercent } from '@/lib/host-monitor';
 import { MetricTile } from '@/components/common/MetricTile';
 import { PageSection } from '@/components/common/PageSection';
 import { HostDiskList } from './HostDiskList';
@@ -36,6 +36,24 @@ export function HostHardwareSection({ hardware, locale }: HostHardwareSectionPro
             icon={<Icon icon={Cpu} size="sm" color="secondary" />}
           />
           <MetricTile
+            label={t('diskIo')}
+            value={formatBytesRate(
+              hardware.diskReadBytesPerSecond === null || hardware.diskWriteBytesPerSecond === null
+                ? null
+                : hardware.diskReadBytesPerSecond + hardware.diskWriteBytesPerSecond,
+              locale,
+            )}
+            hint={
+              hardware.diskReadBytesPerSecond === null || hardware.diskWriteBytesPerSecond === null
+                ? t('sampling')
+                : t('diskIoDetail', {
+                    read: formatBytesRate(hardware.diskReadBytesPerSecond, locale),
+                    write: formatBytesRate(hardware.diskWriteBytesPerSecond, locale),
+                  })
+            }
+            icon={<Icon icon={HardDrive} size="sm" color="secondary" />}
+          />
+          <MetricTile
             label={t('memoryUsage')}
             value={formatPercent(hardware.memoryUsagePercent, locale)}
             hint={
@@ -49,15 +67,14 @@ export function HostHardwareSection({ hardware, locale }: HostHardwareSectionPro
             icon={<Icon icon={MemoryStick} size="sm" color="secondary" />}
           />
           <MetricTile
-            label={t('logicalProcessors')}
+            label={t('processors')}
             value={formatNumber(hardware.logicalProcessors, locale)}
+            hint={
+              hardware.physicalCores === null
+                ? t('unavailable')
+                : t('processorsDetail', { physical: formatNumber(hardware.physicalCores, locale) })
+            }
             icon={<Icon icon={Layers} size="sm" color="secondary" />}
-          />
-          <MetricTile
-            label={t('physicalCores')}
-            value={hardware.physicalCores === null ? '—' : formatNumber(hardware.physicalCores, locale)}
-            hint={hardware.physicalCores === null ? t('unavailable') : undefined}
-            icon={<Icon icon={CircuitBoard} size="sm" color="secondary" />}
           />
           <MetricTile
             label={t('totalMemory')}

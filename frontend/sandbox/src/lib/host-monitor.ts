@@ -33,6 +33,12 @@ export function formatBytes(value: number | null | undefined, locale: string): s
   return formatter.format(scaled) + ' ' + BYTE_UNITS[index];
 }
 
+/** 格式化每秒字节数 */
+export function formatBytesRate(value: number | null | undefined, locale: string): string {
+  if (value === null || value === undefined || !Number.isFinite(value) || value < 0) return '—';
+  return formatBytes(value, locale) + '/s';
+}
+
 /** 格式化百分比 */
 export function formatPercent(value: number | null | undefined, locale: string): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';

@@ -69,6 +69,7 @@ public sealed class FurionExternalProcessEventBridgeDropTests
             new FurionOptions(),
             factory,
             factory.CreateLogger<FurionExternalProcessHost>(),
+            new FurionProcessRuntimeObservation(new FurionProcessIoProbe()),
             bus);
         using var process = DiagnosticProcess.GetCurrentProcess();
         using var entry = CreateEntry("bridge-drop", process, stalled.Port);

@@ -198,6 +198,44 @@ Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.Equals(Furion.Plugins.Regi
 Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.FurionPluginCleanupDeadLetter(string! PluginId, int Attempts) -> void
 Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.PluginId.get -> string!
 Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.PluginId.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime
+Furion.Plugins.Registry.FurionPluginProcessRuntime.<Clone>$() -> Furion.Plugins.Registry.FurionPluginProcessRuntime!
+Furion.Plugins.Registry.FurionPluginProcessRuntime.CpuUsagePercent.get -> double?
+Furion.Plugins.Registry.FurionPluginProcessRuntime.DiskReadBytesPerSecond.get -> double?
+Furion.Plugins.Registry.FurionPluginProcessRuntime.DiskReadBytesPerSecond.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.DiskWriteBytesPerSecond.get -> double?
+Furion.Plugins.Registry.FurionPluginProcessRuntime.DiskWriteBytesPerSecond.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.CpuUsagePercent.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.Deconstruct(out string! PluginId, out int ProcessId, out System.DateTimeOffset StartedAtUtc, out double UptimeSeconds, out double? CpuUsagePercent, out long WorkingSetBytes, out double? DiskReadBytesPerSecond, out double? DiskWriteBytesPerSecond) -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.Equals(Furion.Plugins.Registry.FurionPluginProcessRuntime? other) -> bool
+Furion.Plugins.Registry.FurionPluginProcessRuntime.FurionPluginProcessRuntime(string! PluginId, int ProcessId, System.DateTimeOffset StartedAtUtc, double UptimeSeconds, double? CpuUsagePercent, long WorkingSetBytes, double? DiskReadBytesPerSecond, double? DiskWriteBytesPerSecond) -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.PluginId.get -> string!
+Furion.Plugins.Registry.FurionPluginProcessRuntime.PluginId.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.ProcessId.get -> int
+Furion.Plugins.Registry.FurionPluginProcessRuntime.ProcessId.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.StartedAtUtc.get -> System.DateTimeOffset
+Furion.Plugins.Registry.FurionPluginProcessRuntime.StartedAtUtc.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.UptimeSeconds.get -> double
+Furion.Plugins.Registry.FurionPluginProcessRuntime.UptimeSeconds.init -> void
+Furion.Plugins.Registry.FurionPluginProcessRuntime.WorkingSetBytes.get -> long
+Furion.Plugins.Registry.FurionPluginProcessRuntime.WorkingSetBytes.init -> void
+Furion.Plugins.Runtime.FurionProcessIoReading
+Furion.Plugins.Runtime.FurionProcessIoReading.Deconstruct(out long ReadBytes, out long WriteBytes) -> void
+Furion.Plugins.Runtime.FurionProcessIoReading.Equals(Furion.Plugins.Runtime.FurionProcessIoReading other) -> bool
+Furion.Plugins.Runtime.FurionProcessIoReading.FurionProcessIoReading() -> void
+Furion.Plugins.Runtime.FurionProcessIoReading.FurionProcessIoReading(long ReadBytes, long WriteBytes) -> void
+Furion.Plugins.Runtime.FurionProcessIoReading.ReadBytes.get -> long
+Furion.Plugins.Runtime.FurionProcessIoReading.ReadBytes.init -> void
+Furion.Plugins.Runtime.FurionProcessIoReading.WriteBytes.get -> long
+Furion.Plugins.Runtime.FurionProcessIoReading.WriteBytes.init -> void
+Furion.Plugins.Runtime.IFurionProcessIoObservation
+Furion.Plugins.Runtime.IFurionProcessIoObservation.TryRead(int processId, out Furion.Plugins.Runtime.FurionProcessIoReading reading) -> bool
+Furion.Plugins.Runtime.IFurionProcessIoObservation.TryReadCurrentProcess(out Furion.Plugins.Runtime.FurionProcessIoReading reading) -> bool
+~override Furion.Plugins.Runtime.FurionProcessIoReading.Equals(object obj) -> bool
+override Furion.Plugins.Runtime.FurionProcessIoReading.GetHashCode() -> int
+~override Furion.Plugins.Runtime.FurionProcessIoReading.ToString() -> string
+static Furion.Plugins.Runtime.FurionProcessIoReading.operator !=(Furion.Plugins.Runtime.FurionProcessIoReading left, Furion.Plugins.Runtime.FurionProcessIoReading right) -> bool
+static Furion.Plugins.Runtime.FurionProcessIoReading.operator ==(Furion.Plugins.Runtime.FurionProcessIoReading left, Furion.Plugins.Runtime.FurionProcessIoReading right) -> bool
 Furion.Plugins.Registry.IFurionPluginAdministration
 Furion.Plugins.Registry.IFurionPluginCatalog
 Furion.Plugins.Registry.IFurionPluginCatalog.OpenPackageAsync(string! pluginId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream?>!
@@ -211,6 +249,8 @@ Furion.Plugins.Registry.IFurionPluginLifecycleOperations.ProvisionLicenseAsync(s
 Furion.Plugins.Registry.IFurionPluginLifecycleOperations.ReloadAsync(string! pluginId, Furion.Hosting.FurionReloadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Plugins.Registry.FurionPluginRecord!>!>!
 Furion.Plugins.Registry.IFurionPluginLifecycleOperations.UninstallAsync(string! pluginId, Furion.Hosting.FurionUninstallOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Plugins.Registry.FurionPluginRecord!>!>!
 Furion.Plugins.Registry.IFurionPluginLifecycleOperations.UpgradeAsync(System.IO.Stream! package, Furion.Hosting.FurionInstallOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Plugins.Registry.FurionPluginRecord!>!>!
+Furion.Plugins.Registry.IFurionPluginProcessObservation
+Furion.Plugins.Registry.IFurionPluginProcessObservation.GetProcessRuntime(string! pluginId) -> Furion.Plugins.Registry.FurionPluginProcessRuntime?
 Furion.Plugins.Registry.IFurionPluginQuery
 Furion.Plugins.Registry.IFurionPluginQuery.AbandonedCleanups.get -> System.Collections.Generic.IReadOnlyList<Furion.Plugins.Registry.FurionPluginCleanupDeadLetter!>!
 Furion.Plugins.Registry.IFurionPluginQuery.Find(string! pluginId) -> Furion.Plugins.Registry.FurionPluginRecord?
@@ -336,6 +376,9 @@ override Furion.Plugins.Packaging.FurionAuthorTrustEntry.ToString() -> string!
 override Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.Equals(object? obj) -> bool
 override Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.GetHashCode() -> int
 override Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.ToString() -> string!
+override Furion.Plugins.Registry.FurionPluginProcessRuntime.Equals(object? obj) -> bool
+override Furion.Plugins.Registry.FurionPluginProcessRuntime.GetHashCode() -> int
+override Furion.Plugins.Registry.FurionPluginProcessRuntime.ToString() -> string!
 override Furion.Watchdog.FurionWatchdogGuardRecord.Equals(object? obj) -> bool
 override Furion.Watchdog.FurionWatchdogGuardRecord.GetHashCode() -> int
 override Furion.Watchdog.FurionWatchdogGuardRecord.ToString() -> string!
@@ -349,6 +392,8 @@ static Furion.Plugins.Packaging.FurionAuthorTrustEntry.operator !=(Furion.Plugin
 static Furion.Plugins.Packaging.FurionAuthorTrustEntry.operator ==(Furion.Plugins.Packaging.FurionAuthorTrustEntry? left, Furion.Plugins.Packaging.FurionAuthorTrustEntry? right) -> bool
 static Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.operator !=(Furion.Plugins.Registry.FurionPluginCleanupDeadLetter? left, Furion.Plugins.Registry.FurionPluginCleanupDeadLetter? right) -> bool
 static Furion.Plugins.Registry.FurionPluginCleanupDeadLetter.operator ==(Furion.Plugins.Registry.FurionPluginCleanupDeadLetter? left, Furion.Plugins.Registry.FurionPluginCleanupDeadLetter? right) -> bool
+static Furion.Plugins.Registry.FurionPluginProcessRuntime.operator !=(Furion.Plugins.Registry.FurionPluginProcessRuntime? left, Furion.Plugins.Registry.FurionPluginProcessRuntime? right) -> bool
+static Furion.Plugins.Registry.FurionPluginProcessRuntime.operator ==(Furion.Plugins.Registry.FurionPluginProcessRuntime? left, Furion.Plugins.Registry.FurionPluginProcessRuntime? right) -> bool
 static Furion.Watchdog.FurionWatchdogGuardRecord.operator !=(Furion.Watchdog.FurionWatchdogGuardRecord? left, Furion.Watchdog.FurionWatchdogGuardRecord? right) -> bool
 static Furion.Watchdog.FurionWatchdogGuardRecord.operator ==(Furion.Watchdog.FurionWatchdogGuardRecord? left, Furion.Watchdog.FurionWatchdogGuardRecord? right) -> bool
 override Furion.Hosting.FurionDisableOptions.Equals(object? obj) -> bool
@@ -374,3 +419,30 @@ static Furion.Hosting.FurionUninstallOptions.operator !=(Furion.Hosting.FurionUn
 static Furion.Hosting.FurionUninstallOptions.operator ==(Furion.Hosting.FurionUninstallOptions? left, Furion.Hosting.FurionUninstallOptions? right) -> bool
 static Furion.Configuration.FurionPluginConfigurationDocument.operator !=(Furion.Configuration.FurionPluginConfigurationDocument? left, Furion.Configuration.FurionPluginConfigurationDocument? right) -> bool
 static Furion.Configuration.FurionPluginConfigurationDocument.operator ==(Furion.Configuration.FurionPluginConfigurationDocument? left, Furion.Configuration.FurionPluginConfigurationDocument? right) -> bool
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.<Clone>$() -> Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot!
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.CpuUsagePercent.get -> double?
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.CpuUsagePercent.init -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.Deconstruct(out int ProcessId, out System.DateTimeOffset StartedAtUtc, out double UptimeSeconds, out double? CpuUsagePercent, out long WorkingSetBytes, out double? DiskReadBytesPerSecond, out double? DiskWriteBytesPerSecond) -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.DiskReadBytesPerSecond.get -> double?
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.DiskReadBytesPerSecond.init -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.DiskWriteBytesPerSecond.get -> double?
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.DiskWriteBytesPerSecond.init -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.Equals(Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? other) -> bool
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.FurionProcessRuntimeSnapshot(int ProcessId, System.DateTimeOffset StartedAtUtc, double UptimeSeconds, double? CpuUsagePercent, long WorkingSetBytes, double? DiskReadBytesPerSecond, double? DiskWriteBytesPerSecond) -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.ProcessId.get -> int
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.ProcessId.init -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.StartedAtUtc.get -> System.DateTimeOffset
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.StartedAtUtc.init -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.UptimeSeconds.get -> double
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.UptimeSeconds.init -> void
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.WorkingSetBytes.get -> long
+Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.WorkingSetBytes.init -> void
+Furion.Plugins.Runtime.IFurionProcessRuntimeObservation
+Furion.Plugins.Runtime.IFurionProcessRuntimeObservation.Get(int processId) -> Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot?
+Furion.Plugins.Runtime.IFurionProcessRuntimeObservation.GetCurrentProcess() -> Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot?
+override Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.Equals(object? obj) -> bool
+override Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.GetHashCode() -> int
+override Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.ToString() -> string!
+static Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.operator !=(Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? left, Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? right) -> bool
+static Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.operator ==(Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? left, Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? right) -> bool

@@ -15,6 +15,8 @@ export const apiKeys = {
   /** 带界面语言的插件详情 */
   pluginFor: (id: string, culture: string | null) => withQuery('/plugins/' + encodeURIComponent(id), { culture }),
   pluginHealth: (id: string) => '/plugins/' + encodeURIComponent(id) + '/health',
+  /** 进程型插件运行信息 */
+  pluginProcess: (id: string) => '/plugins/' + encodeURIComponent(id) + '/process',
   /** 插件配置节文档 */
   pluginConfiguration: (id: string) => '/plugins/' + encodeURIComponent(id) + '/configuration',
   pendingRestarts: '/plugins/pending-restarts',

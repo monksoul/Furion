@@ -1,6 +1,9 @@
 /** 控制台支持的语言 */
 export const LOCALES = ['zh-CN', 'en'] as const;
 
+/** 自动刷新间隔 */
+export const AUTO_REFRESH_MS = 3000;
+
 /** 控制台语言标识 */
 export type AppLocale = (typeof LOCALES)[number];
 

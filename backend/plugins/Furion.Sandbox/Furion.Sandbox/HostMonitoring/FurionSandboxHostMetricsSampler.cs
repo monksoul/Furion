@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Microsoft.Extensions.Hosting;
 
 namespace Furion.Sandbox.HostMonitoring;
@@ -18,6 +19,8 @@ namespace Furion.Sandbox.HostMonitoring;
 /// <param name="ProcessCpuUsagePercent">宿主进程 CPU 使用率百分比</param>
 /// <param name="ProcessWorkingSetBytes">宿主进程工作集字节数</param>
 /// <param name="ProcessCount">宿主进程数</param>
+/// <param name="ProcessDiskIoRate">宿主进程磁盘 IO 速率，尚未完成两次采样时为空</param>
+/// <param name="SystemDiskIoRate">系统磁盘 IO 速率，尚未完成两次采样时为空</param>
 /// <param name="Disks">磁盘卷读数</param>
 internal sealed record FurionSandboxHostSample(
     DateTimeOffset SampledAtUtc,
@@ -29,6 +32,8 @@ internal sealed record FurionSandboxHostSample(
     double? ProcessCpuUsagePercent,
     long? ProcessWorkingSetBytes,
     int? ProcessCount,
+    FurionSandboxHostDiskIoRate? ProcessDiskIoRate,
+    FurionSandboxHostDiskIoRate? SystemDiskIoRate,
     IReadOnlyList<FurionSandboxHostDiskReading> Disks);
 
 /// <summary>
@@ -85,14 +90,19 @@ internal sealed class FurionSandboxHostMetricsSampler : BackgroundService
     private FurionSandboxHostCpuTimes? _previousCpu;
 
     /// <summary>
-    /// 上一次宿主进程累计处理器时间
+    /// 进程运行信息查询面
     /// </summary>
-    private TimeSpan? _previousProcessCpuTime;
+    private readonly IFurionProcessRuntimeObservation _processRuntimeObservation;
 
     /// <summary>
-    /// 上一次宿主进程采样时刻
+    /// 上一次系统磁盘 IO 累计读数
     /// </summary>
-    private DateTimeOffset? _previousProcessSampledAtUtc;
+    private FurionSandboxHostSystemDiskIoReading? _previousSystemDiskIo;
+
+    /// <summary>
+    /// 上一次系统磁盘 IO 采样时刻
+    /// </summary>
+    private DateTimeOffset? _previousSystemIoSampledAtUtc;
 
     /// <summary>
     /// 磁盘采样间隔
@@ -118,12 +128,15 @@ internal sealed class FurionSandboxHostMetricsSampler : BackgroundService
     /// 初始化宿主资源采样器
     /// </summary>
     /// <param name="probe">宿主资源探针</param>
+    /// <param name="processRuntimeObservation">进程运行信息查询面</param>
     /// <param name="timeProvider">时间提供者，默认空时取系统时间</param>
-    /// <exception cref="ArgumentNullException">资源探针为空时抛出</exception>
-    public FurionSandboxHostMetricsSampler(IFurionSandboxHostResourceProbe probe, TimeProvider? timeProvider = null)
+    /// <exception cref="ArgumentNullException">资源探针或进程运行信息查询面为空时抛出</exception>
+    public FurionSandboxHostMetricsSampler(IFurionSandboxHostResourceProbe probe, IFurionProcessRuntimeObservation processRuntimeObservation, TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(processRuntimeObservation);
         _probe = probe;
+        _processRuntimeObservation = processRuntimeObservation;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
@@ -172,30 +185,26 @@ internal sealed class FurionSandboxHostMetricsSampler : BackgroundService
     }
 
     /// <summary>
-    /// 按宿主进程累计处理器时间计算使用率
+    /// 按两次累计读数计算磁盘 IO 速率
     /// </summary>
-    /// <param name="previousCpuTime">上一次累计处理器时间</param>
+    /// <param name="previous">上一次累计读数</param>
+    /// <param name="current">本次累计读数</param>
     /// <param name="previousSampledAtUtc">上一次采样时刻</param>
-    /// <param name="currentCpuTime">本次累计处理器时间</param>
     /// <param name="currentSampledAtUtc">本次采样时刻</param>
-    /// <param name="logicalProcessors">逻辑处理器数</param>
-    /// <returns>使用率百分比，无法计算时为空</returns>
-    internal static double? CalculateProcessCpuUsage(
-        TimeSpan previousCpuTime,
-        DateTimeOffset previousSampledAtUtc,
-        TimeSpan currentCpuTime,
-        DateTimeOffset currentSampledAtUtc,
-        int logicalProcessors)
+    /// <returns>读写速率，无法计算时为空</returns>
+    internal static FurionSandboxHostDiskIoRate? CalculateDiskIoRate(FurionSandboxHostSystemDiskIoReading previous, FurionSandboxHostSystemDiskIoReading current, DateTimeOffset previousSampledAtUtc, DateTimeOffset currentSampledAtUtc)
     {
         var wallSeconds = (currentSampledAtUtc - previousSampledAtUtc).TotalSeconds;
-        var cpuSeconds = (currentCpuTime - previousCpuTime).TotalSeconds;
-        if (wallSeconds <= 0 || cpuSeconds < 0 || logicalProcessors <= 0)
+        var readDelta = current.ReadBytes - previous.ReadBytes;
+        var writeDelta = current.WriteBytes - previous.WriteBytes;
+        if (wallSeconds <= 0 || readDelta < 0 || writeDelta < 0)
         {
             return null;
         }
 
-        var usage = cpuSeconds * 100d / (wallSeconds * logicalProcessors);
-        return Math.Round(Math.Clamp(usage, 0d, 100d), 2, MidpointRounding.AwayFromZero);
+        return new FurionSandboxHostDiskIoRate(
+            Math.Round(readDelta / wallSeconds, 2, MidpointRounding.AwayFromZero),
+            Math.Round(writeDelta / wallSeconds, 2, MidpointRounding.AwayFromZero));
     }
 
     /// <inheritdoc />
@@ -247,29 +256,31 @@ internal sealed class FurionSandboxHostMetricsSampler : BackgroundService
 
         var disks = ReadDisksLocked(sampledAtUtc);
         var processCount = ReadOrFallback(_probe.ReadProcessCount, (int?)null);
-        var processUsage = ReadOrFallback(_probe.ReadProcessUsage, (FurionSandboxHostProcessUsage?)null);
-        double? processCpuUsagePercent = null;
-        long? processWorkingSetBytes = null;
-        if (processUsage is { } usage)
+        var processRuntime = _processRuntimeObservation.GetCurrentProcess();
+        double? processCpuUsagePercent = processRuntime?.CpuUsagePercent;
+        long? processWorkingSetBytes = processRuntime?.WorkingSetBytes;
+        FurionSandboxHostDiskIoRate? processDiskIoRate = null;
+        if (processRuntime is { DiskReadBytesPerSecond: { } readRate, DiskWriteBytesPerSecond: { } writeRate })
         {
-            processWorkingSetBytes = Math.Max(0, usage.WorkingSetBytes);
-            if (_previousProcessCpuTime is { } previousCpuTime && _previousProcessSampledAtUtc is { } previousSampledAtUtc)
+            processDiskIoRate = new FurionSandboxHostDiskIoRate(readRate, writeRate);
+        }
+
+        FurionSandboxHostDiskIoRate? systemDiskIoRate = null;
+        var systemDiskIo = ReadOrFallback(_probe.ReadSystemDiskIo, (FurionSandboxHostSystemDiskIoReading?)null);
+        if (systemDiskIo is { } currentSystemIo)
+        {
+            if (_previousSystemDiskIo is { } previousSystemIo && _previousSystemIoSampledAtUtc is { } previousSystemIoAt)
             {
-                processCpuUsagePercent = CalculateProcessCpuUsage(
-                    previousCpuTime,
-                    previousSampledAtUtc,
-                    usage.TotalProcessorTime,
-                    sampledAtUtc,
-                    Environment.ProcessorCount);
+                systemDiskIoRate = CalculateDiskIoRate(previousSystemIo, currentSystemIo, previousSystemIoAt, sampledAtUtc);
             }
 
-            _previousProcessCpuTime = usage.TotalProcessorTime;
-            _previousProcessSampledAtUtc = sampledAtUtc;
+            _previousSystemDiskIo = currentSystemIo;
+            _previousSystemIoSampledAtUtc = sampledAtUtc;
         }
         else
         {
-            _previousProcessCpuTime = null;
-            _previousProcessSampledAtUtc = null;
+            _previousSystemDiskIo = null;
+            _previousSystemIoSampledAtUtc = null;
         }
 
         var sample = new FurionSandboxHostSample(
@@ -282,6 +293,8 @@ internal sealed class FurionSandboxHostMetricsSampler : BackgroundService
             processCpuUsagePercent,
             processWorkingSetBytes,
             processCount,
+            processDiskIoRate,
+            systemDiskIoRate,
             disks);
         _latest = sample;
         _trend.Enqueue(sample);

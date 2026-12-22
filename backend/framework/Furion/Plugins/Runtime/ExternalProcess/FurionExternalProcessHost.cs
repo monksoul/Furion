@@ -24,6 +24,7 @@ namespace Furion.Plugins.Runtime.ExternalProcess;
 /// <param name="options">大脑选项</param>
 /// <param name="loggerFactory">日志工厂</param>
 /// <param name="logger">本宿主日志记录器</param>
+/// <param name="runtimeObservation">进程运行信息查询面</param>
 /// <param name="eventBus">事件总线，默认空时事件桥缺席</param>
 /// <param name="timeProvider">时间提供器，默认空时用系统时钟</param>
 /// <param name="tenant">租户上下文，默认空时事件信封不带租户</param>
@@ -32,6 +33,7 @@ internal sealed partial class FurionExternalProcessHost(
     FurionOptions options,
     ILoggerFactory loggerFactory,
     ILogger<FurionExternalProcessHost> logger,
+    IFurionProcessRuntimeObservation runtimeObservation,
     FurionEventBus? eventBus = null,
     TimeProvider? timeProvider = null,
     IFurionTenant? tenant = null) : IDisposable

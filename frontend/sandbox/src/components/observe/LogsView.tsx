@@ -13,6 +13,7 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Section } from '@astryxdesign/core/Section';
 import { useLogs } from '@/lib/api/hooks';
+import { AUTO_REFRESH_MS } from '@/lib/constants';
 import { useDesktop } from '@/lib/media';
 import { levelFilterOptions } from '@/lib/observability';
 import {
@@ -54,7 +55,7 @@ export function LogsView({ locale }: LogsViewProps) {
   const [search, setSearch] = useUrlDraft('q', params);
   const debounced = useDebouncedValue(search, 250);
   const desktop = useDesktop();
-  const logs = useLogs(levelFilter, queryFilter, page, auto && visible ? 5000 : null);
+  const logs = useLogs(levelFilter, queryFilter, page, auto && visible ? AUTO_REFRESH_MS : null);
   const searchRef = useRef<HTMLInputElement>(null);
   useFocusSearch(searchRef);
   const paging = useBufferPaging(logs.data, page, common('pagination'));

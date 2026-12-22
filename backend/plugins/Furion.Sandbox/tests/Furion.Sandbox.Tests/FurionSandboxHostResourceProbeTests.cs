@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Furion.Sandbox.HostMonitoring;
 using Microsoft.Extensions.Configuration;
 
@@ -28,8 +29,8 @@ public sealed class FurionSandboxHostResourceProbeTests
         var memory = probe.ReadMemory();
         var cores = probe.ReadPhysicalCoreCount();
         var processCount = probe.ReadProcessCount();
-        var processUsage = probe.ReadProcessUsage();
         var disks = probe.ReadDisks();
+        var systemDiskIo = probe.ReadSystemDiskIo();
         var systemUptime = probe.ReadSystemUptimeSeconds();
         var kernelVersion = probe.ReadKernelVersion();
 
@@ -48,11 +49,15 @@ public sealed class FurionSandboxHostResourceProbeTests
 
         await Assert.That(processCount).IsNotNull();
         await Assert.That(processCount!.Value).IsGreaterThan(0);
-        await Assert.That(processUsage).IsNotNull();
-        await Assert.That(processUsage!.Value.WorkingSetBytes).IsGreaterThan(0);
-        await Assert.That(processUsage.Value.TotalProcessorTime).IsGreaterThanOrEqualTo(TimeSpan.Zero);
         await Assert.That(disks.Count).IsGreaterThan(0);
         await Assert.That(disks.All(static disk => disk.TotalBytes > 0 && disk.AvailableBytes >= 0 && disk.AvailableBytes <= disk.TotalBytes)).IsTrue();
+        if (!OperatingSystem.IsMacOS())
+        {
+            await Assert.That(systemDiskIo).IsNotNull();
+            await Assert.That(systemDiskIo!.Value.ReadBytes).IsGreaterThanOrEqualTo(0);
+            await Assert.That(systemDiskIo.Value.WriteBytes).IsGreaterThanOrEqualTo(0);
+        }
+
         await Assert.That(systemUptime).IsNotNull();
         await Assert.That(systemUptime!.Value).IsGreaterThan(0d);
         await Assert.That(kernelVersion).IsNotNull();
@@ -67,7 +72,10 @@ public sealed class FurionSandboxHostResourceProbeTests
     public async Task Monitor_CreateSnapshot_ReturnsPopulatedSystemAndHardware(CancellationToken cancellationToken)
     {
         var probe = new FurionSandboxHostResourceProbe();
-        var sampler = new FurionSandboxHostMetricsSampler(probe);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation
+        {
+            Snapshot = new FurionProcessRuntimeSnapshot(Environment.ProcessId, DateTimeOffset.UtcNow, 1, 12.5, 256L * 1024 * 1024, null, null)
+        });
         _ = sampler.SampleOnce();
         await Task.Delay(20, cancellationToken);
         _ = sampler.SampleOnce();

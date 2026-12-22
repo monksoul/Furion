@@ -839,7 +839,7 @@ public sealed class FurionPluginHealthCheckTests
     public async Task Evaluate_ProcessNotRunning_KernelUnhealthyAsync(CancellationToken cancellationToken)
     {
         var environment = new TestHostEnvironment();
-        var processHost = new FurionExternalProcessHost(environment, new FurionOptions(), NullLoggerFactory.Instance, NullLogger<FurionExternalProcessHost>.Instance);
+        var processHost = new FurionExternalProcessHost(environment, new FurionOptions(), NullLoggerFactory.Instance, NullLogger<FurionExternalProcessHost>.Instance, runtimeObservation: new FurionProcessRuntimeObservation(new FurionProcessIoProbe()));
         var (executor, registry, _, _) = BuildExecutor(CheckSource("SelfHealthCheck"), processHost: processHost);
         registry.Records.Add(ProcessRecord("p.process"));
 

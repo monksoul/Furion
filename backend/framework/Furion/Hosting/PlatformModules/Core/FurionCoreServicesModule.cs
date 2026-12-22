@@ -58,6 +58,8 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddSingleton<IFurionPackageTrustStore, FurionPackageTrustStore>();
 
         services.TryAddSingleton<FurionExternalProcessHost>();
+        services.TryAddSingleton<IFurionProcessIoObservation, FurionProcessIoProbe>();
+        services.TryAddSingleton<IFurionProcessRuntimeObservation, FurionProcessRuntimeObservation>();
         services.AddHttpClient(FurionExternalProcessProxyDefaults.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
 
@@ -128,6 +130,7 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddSingleton<IFurionPluginLifecycleOperations>(static serviceProvider => serviceProvider.GetRequiredService<IFurionPluginAdministration>());
         services.TryAddSingleton<IFurionPluginRuntimeObservationAdministration>(static serviceProvider => serviceProvider.GetRequiredService<IFurionPluginAdministration>());
         services.TryAddSingleton<IFurionPluginTrustAdministration>(static serviceProvider => serviceProvider.GetRequiredService<IFurionPluginAdministration>());
+        services.TryAddSingleton<IFurionPluginProcessObservation>(static serviceProvider => new FurionPluginProcessObservation(serviceProvider.GetService<FurionExternalProcessHost>()));
         services.TryAddSingleton<IFurionPluginStore, FurionFileSystemPluginStore>();
         services.TryAddSingleton<IFurionPluginStorage, FurionFileSystemPluginStorage>();
         services.TryAddSingleton<FurionPluginRuntimeHost>();

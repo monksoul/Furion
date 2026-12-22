@@ -16,6 +16,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Section } from '@astryxdesign/core/Section';
 import { useEvents, useEventCaptureEnabled, usePlugins } from '@/lib/api/hooks';
 import { consoleHref } from '@/lib/api/base';
+import { AUTO_REFRESH_MS } from '@/lib/constants';
 import { levelFilterOptions, pluginDisplayName, pluginNameMap } from '@/lib/observability';
 import { useAdminBase } from '@/lib/location';
 import { useDesktop } from '@/lib/media';
@@ -68,7 +69,7 @@ export function EventsView({ locale }: EventsViewProps) {
   const plugins = usePlugins(account?.capabilities.pluginsView === true);
   const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
   const base = useAdminBase(locale);
-  const events = useEvents(pluginFilter, levelFilter, eventTypeFilter, page, auto && visible ? 5000 : null);
+  const events = useEvents(pluginFilter, levelFilter, eventTypeFilter, page, auto && visible ? AUTO_REFRESH_MS : null);
   useFocusSearch(searchRef);
   const captureEnabled = useEventCaptureEnabled(events.data?.captureEnabled, canSettings);
   const paging = useBufferPaging(events.data, page, common('pagination'));

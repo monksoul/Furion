@@ -78,6 +78,9 @@ describe('运行工作区资源视图', () => {
     expect(screen.getByText('4321')).toBeInTheDocument();
     expect(screen.getByText('371')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.processCount)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.hostMonitor.processors)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.hostMonitor.diskIo)).toBeInTheDocument();
+    expect(screen.getByText('2 MB/s')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.resourceUsage)).toBeInTheDocument();
     expect(screen.getByText('CPU 使用率 3.7%')).toBeInTheDocument();
     expect(screen.getByText('内存占用 256 MB')).toBeInTheDocument();

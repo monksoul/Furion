@@ -159,3 +159,18 @@ export const PluginDetailSchema = z
   })
   .loose();
 export type PluginDetail = z.infer<typeof PluginDetailSchema>;
+
+/** 进程型插件运行信息 */
+export const PluginProcessSchema = z
+  .object({
+    pluginId: z.string(),
+    processId: z.number().int(),
+    startedAtUtc: z.string(),
+    uptimeSeconds: z.number(),
+    cpuUsagePercent: z.number().nullable(),
+    workingSetBytes: z.number(),
+    diskReadBytesPerSecond: z.number().nullable(),
+    diskWriteBytesPerSecond: z.number().nullable(),
+  })
+  .loose();
+export type PluginProcess = z.infer<typeof PluginProcessSchema>;

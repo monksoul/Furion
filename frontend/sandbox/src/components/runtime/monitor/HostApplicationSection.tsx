@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Cpu, MemoryStick } from 'lucide-react';
+import { Cpu, HardDrive, MemoryStick } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -10,7 +10,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import type { HostApplicationInfo } from '@/lib/api/schemas';
 import { formatDateTime, formatVersion } from '@/lib/format';
-import { formatBytes, formatPercent, formatUptime } from '@/lib/host-monitor';
+import { formatBytes, formatBytesRate, formatPercent, formatUptime } from '@/lib/host-monitor';
 import { PageSection } from '@/components/common/PageSection';
 import { ExternalText } from '@/components/common/ExternalText';
 import { HostTimeZoneValue } from './HostTimeZoneValue';
@@ -71,6 +71,21 @@ export function HostApplicationSection({ applicationInfo, locale }: HostApplicat
               variant="neutral"
               icon={<Icon icon={MemoryStick} size="sm" />}
               label={t('appMemoryUsage') + ' ' + formatBytes(applicationInfo.processWorkingSetBytes, locale)}
+            />
+            <Badge
+              variant="neutral"
+              icon={<Icon icon={HardDrive} size="sm" />}
+              label={
+                t('appDiskIo') +
+                ' ' +
+                formatBytesRate(
+                  applicationInfo.processDiskReadBytesPerSecond === null ||
+                    applicationInfo.processDiskWriteBytesPerSecond === null
+                    ? null
+                    : applicationInfo.processDiskReadBytesPerSecond + applicationInfo.processDiskWriteBytesPerSecond,
+                  locale,
+                )
+              }
             />
           </HStack>
         </MetadataListItem>

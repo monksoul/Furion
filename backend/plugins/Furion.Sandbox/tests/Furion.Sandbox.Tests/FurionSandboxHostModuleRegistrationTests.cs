@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Furion.Sandbox.HostMonitoring;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -30,12 +31,15 @@ public sealed class FurionSandboxHostModuleRegistrationTests
         services.AddSingleton<IHostEnvironment>(new FurionSandboxHostTestEnvironment());
         services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IFurionProcessRuntimeObservation>(new FurionSandboxHostTestRuntimeObservation
+        {
+            Snapshot = new FurionProcessRuntimeSnapshot(Environment.ProcessId, DateTimeOffset.UtcNow, 1, null, 4096, null, null)
+        });
         services.AddSingleton<IFurionSandboxHostResourceProbe>(new FurionSandboxHostTestProbe
         {
             Memory = new FurionSandboxHostMemoryReading(2000, 500),
             PhysicalCores = 2,
-            ProcessCount = 57,
-            ProcessUsage = new FurionSandboxHostProcessUsage(4096, TimeSpan.FromSeconds(1))
+            ProcessCount = 57
         });
 
         FurionSandboxModule.AddHostMonitoring(services);
@@ -68,6 +72,10 @@ public sealed class FurionSandboxHostModuleRegistrationTests
         services.AddSingleton<IHostEnvironment>(new FurionSandboxHostTestEnvironment());
         services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IFurionProcessRuntimeObservation>(new FurionSandboxHostTestRuntimeObservation
+        {
+            Snapshot = new FurionProcessRuntimeSnapshot(Environment.ProcessId, DateTimeOffset.UtcNow, 1, null, 4096, null, null)
+        });
 
         FurionSandboxModule.AddHostMonitoring(services);
         using var provider = services.BuildServiceProvider();

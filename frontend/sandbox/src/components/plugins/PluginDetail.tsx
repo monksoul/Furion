@@ -31,6 +31,7 @@ import { PluginDeploymentCard } from '@/components/plugins/detail/PluginDeployme
 import { PluginDetailHeader } from '@/components/plugins/detail/PluginDetailHeader';
 import { PluginLastReceipt } from '@/components/plugins/detail/PluginLastReceipt';
 import { PluginOperationStatus } from '@/components/plugins/PluginOperationStatus';
+import { PluginProcessCard } from '@/components/plugins/detail/PluginProcessCard';
 import { PluginRuntimeStrip } from '@/components/plugins/detail/PluginRuntimeStrip';
 import { PluginEndpointsCard } from '@/components/plugins/detail/PluginEndpointsCard';
 import { PluginSignatureCard } from '@/components/plugins/detail/PluginSignatureCard';
@@ -189,6 +190,9 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
       </Grid>
 
       <PluginEndpointsCard endpoints={plugin.endpoints} />
+      {plugin.deployment.hasProcess ? (
+        <PluginProcessCard pluginId={pluginId} isRunning={state === 'enabled'} locale={locale} />
+      ) : null}
       <PluginDocumentsPanel documents={plugin.documents} />
       {canHealth ? <PluginHealthPanel pluginId={pluginId} locale={locale} isRunning={state === 'enabled'} /> : null}
       <PluginConfigurationDialog pluginId={configurationOpen ? pluginId : null} onOpenChange={setConfigurationOpen} />

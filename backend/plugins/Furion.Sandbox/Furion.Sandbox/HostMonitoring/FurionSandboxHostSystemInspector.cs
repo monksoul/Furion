@@ -182,6 +182,8 @@ internal sealed class FurionSandboxHostSystemInspector
             Environment.ProcessId,
             latest.ProcessCpuUsagePercent,
             latest.ProcessWorkingSetBytes,
+            latest.ProcessDiskIoRate?.ReadBytesPerSecond,
+            latest.ProcessDiskIoRate?.WriteBytesPerSecond,
             ReadLocalAddresses(now),
             FurionSandboxHostListeningAddressResolver.Resolve(_configuration, _httpContextAccessor?.HttpContext),
             ToTimeZoneRow(applicationTimeZone, now));
@@ -194,6 +196,8 @@ internal sealed class FurionSandboxHostSystemInspector
             latest.AvailableMemoryBytes,
             latest.MemoryUsagePercent,
             latest.CpuUsagePercent,
+            latest.SystemDiskIoRate?.ReadBytesPerSecond,
+            latest.SystemDiskIoRate?.WriteBytesPerSecond,
             ToDiskRows(latest.Disks),
             latest.SampledAtUtc);
         var samples = state.Trend

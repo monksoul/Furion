@@ -11,6 +11,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Grid } from '@astryxdesign/core/Grid';
 import { useHostMonitor } from '@/lib/api/hooks';
+import { AUTO_REFRESH_MS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/format';
 import { useDocumentVisible } from '@/hooks/use-document-visible';
 import { AsyncSection } from '@/components/common/AsyncSection';
@@ -24,9 +25,6 @@ const HostTrendChart = dynamic(() => import('./monitor/HostTrendChart'), {
   ssr: false,
   loading: () => <LoadingSection rows={4} compact />,
 });
-
-/** 快照刷新间隔（毫秒） */
-const MONITOR_REFRESH_MS = 3000;
 
 /** 系统和应用信息 Grid 样式 */
 const SYSTEM_GRID_STYLE = {
@@ -46,7 +44,7 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
   const common = useTranslations('common');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const visible = useDocumentVisible();
-  const monitor = useHostMonitor(true, autoRefresh && visible ? MONITOR_REFRESH_MS : 0);
+  const monitor = useHostMonitor(true, autoRefresh && visible ? AUTO_REFRESH_MS : 0);
   const data = monitor.data;
 
   return (

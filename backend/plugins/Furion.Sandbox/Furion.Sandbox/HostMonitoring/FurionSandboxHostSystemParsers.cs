@@ -383,6 +383,120 @@ internal static class FurionSandboxHostSystemParsers
     }
 
     /// <summary>
+    /// 解析 Linux 磁盘累计读写字节数
+    /// </summary>
+    /// <param name="content">/proc/diskstats 文件文本</param>
+    /// <returns>系统磁盘 IO 累计读数，解析失败时为空</returns>
+    internal static FurionSandboxHostSystemDiskIoReading? ParseLinuxDiskStats(string content)
+    {
+        if (string.IsNullOrEmpty(content))
+        {
+            return null;
+        }
+
+        var candidates = new List<(string Name, long ReadSectors, long WriteSectors)>();
+        foreach (var line in content.Split('\n'))
+        {
+            var fields = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length < 10 || !IsPhysicalDiskName(fields[2]))
+            {
+                continue;
+            }
+
+            if (!long.TryParse(fields[5], NumberStyles.None, CultureInfo.InvariantCulture, out var readSectors)
+                || !long.TryParse(fields[9], NumberStyles.None, CultureInfo.InvariantCulture, out var writeSectors))
+            {
+                continue;
+            }
+
+            candidates.Add((fields[2], readSectors, writeSectors));
+        }
+
+        long readBytes = 0;
+        long writeBytes = 0;
+        var found = false;
+        foreach (var candidate in candidates)
+        {
+            var isPartition = false;
+            foreach (var other in candidates)
+            {
+                if (IsPartitionName(candidate.Name, other.Name))
+                {
+                    isPartition = true;
+                    break;
+                }
+            }
+
+            if (isPartition)
+            {
+                continue;
+            }
+
+            readBytes += candidate.ReadSectors * 512;
+            writeBytes += candidate.WriteSectors * 512;
+            found = true;
+        }
+
+        return found ? new FurionSandboxHostSystemDiskIoReading(readBytes, writeBytes) : null;
+    }
+
+    /// <summary>
+    /// 判断是否为分区设备名
+    /// </summary>
+    /// <param name="name">候选设备名</param>
+    /// <param name="parent">父设备名</param>
+    /// <returns>分区返回真</returns>
+    private static bool IsPartitionName(string name, string parent)
+    {
+        if (parent.Length >= name.Length || !name.StartsWith(parent, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var suffix = name.AsSpan(parent.Length);
+        if (suffix[0] == 'p' && suffix.Length > 1)
+        {
+            suffix = suffix[1..];
+        }
+
+        foreach (var character in suffix)
+        {
+            if (!char.IsAsciiDigit(character))
+            {
+                return false;
+            }
+        }
+
+        return suffix.Length > 0;
+    }
+
+    /// <summary>
+    /// 判断是否为物理磁盘设备名
+    /// </summary>
+    /// <param name="name">设备名</param>
+    /// <returns>物理磁盘返回真</returns>
+    private static bool IsPhysicalDiskName(string name)
+    {
+        foreach (var prefix in s_virtualDiskPrefixes)
+        {
+            if (name.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return name.Length > 0;
+    }
+
+    /// <summary>
+    /// 虚拟磁盘设备名前缀
+    /// </summary>
+    private static readonly string[] s_virtualDiskPrefixes =
+    [
+        "loop", "ram", "dm-", "md", "zram", "sr", "fd"
+    ];
+
+    /// <summary>
     /// 生成 macOS CPU 时间片
     /// </summary>
     /// <param name="user">用户态时间片</param>

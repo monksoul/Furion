@@ -1035,7 +1035,20 @@
       "unchanged": "插件配置未变化",
       "dirtyLeaveDescription": "离开后本次修改不会写入。",
       "format": "格式化"
-    }
+    },
+    "processInfo": "进程信息",
+    "processInfoDescription": "进程型插件的运行状态与资源占用",
+    "processUptime": "运行时长",
+    "processStartedAt": "启动时间",
+    "processId": "进程 PID",
+    "processResourceUsage": "资源占用",
+    "processCpuUsage": "CPU 使用率",
+    "processMemoryUsage": "内存占用",
+    "processNotRunning": "进程未运行",
+    "processNotRunningDescription": "插件已启用但进程未运行，等待插件重新激活",
+    "autoRefresh": "自动刷新",
+    "autoRefreshHint": "页面隐藏时自动暂停。",
+    "processDiskIo": "磁盘 I/O"
   },
   "runtime": {
     "title": "运行",
@@ -1676,15 +1689,20 @@
     "noDisks": "没有可读取的磁盘卷",
     "trendTitle": "采样趋势",
     "trendDescription": "CPU 与内存使用率随时间的变化。",
-    "trendHint": "每 2 秒采样一次，保留最近约 2 分钟。",
+    "trendHint": "趋势数据每 2 秒采样一次，保留最近约 2 分钟；页面每 3 秒读取一次最新快照。",
     "trendEmpty": "等待采样数据",
-    "trendEmptyDescription": "采样器每 2 秒写入一个点。",
+    "trendEmptyDescription": "采样器每 2 秒写入一个趋势点。",
     "chartSummary": "最新 CPU {cpu}，内存 {memory}",
     "processCount": "进程数",
     "appCpuUsage": "CPU 使用率",
     "appMemoryUsage": "内存占用",
     "resourceUsage": "资源占用",
     "systemUptime": "系统运行时长",
-    "kernelVersion": "内核版本"
+    "kernelVersion": "内核版本",
+    "processors": "处理器",
+    "processorsDetail": "物理内核 {physical}",
+    "diskIo": "磁盘 I/O",
+    "diskIoDetail": "读 {read} · 写 {write}",
+    "appDiskIo": "磁盘 I/O"
   }
 }

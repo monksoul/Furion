@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Furion.Sandbox.HostMonitoring;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -33,7 +34,6 @@ public sealed class FurionSandboxHostSystemInspectorTests
             Memory = new FurionSandboxHostMemoryReading(10_000, 2_500),
             PhysicalCores = 4,
             ProcessCount = 371,
-            ProcessUsage = new FurionSandboxHostProcessUsage(512L * 1024 * 1024, TimeSpan.FromSeconds(1)),
             SystemUptimeSeconds = 277620.456,
             KernelVersion = "6.8.0-test",
             Disks =
@@ -42,11 +42,10 @@ public sealed class FurionSandboxHostSystemInspectorTests
                 new FurionSandboxHostDiskReading("Z:", "Z:\\", "NTFS", "Fixed", 0, 0)
             ]
         };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation { Snapshot = new FurionProcessRuntimeSnapshot(Environment.ProcessId, DateTimeOffset.UtcNow, 1, 5, 640L * 1024 * 1024, null, null) }, time);
         _ = sampler.SampleOnce();
         time.Advance(TimeSpan.FromSeconds(2));
         probe.CpuTimes = new FurionSandboxHostCpuTimes(1200, 900);
-        probe.ProcessUsage = new FurionSandboxHostProcessUsage(640L * 1024 * 1024, TimeSpan.FromSeconds(1.2));
         _ = sampler.SampleOnce();
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -111,7 +110,7 @@ public sealed class FurionSandboxHostSystemInspectorTests
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
         var probe = new FurionSandboxHostTestProbe { PhysicalCores = 6 };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation { Snapshot = new FurionProcessRuntimeSnapshot(Environment.ProcessId, DateTimeOffset.UtcNow, 1, 5, 640L * 1024 * 1024, null, null) }, time);
         var configuration = new ConfigurationBuilder().Build();
         var inspector = new FurionSandboxHostSystemInspector(
             new FurionSandboxHostTestEnvironment(),
@@ -138,7 +137,7 @@ public sealed class FurionSandboxHostSystemInspectorTests
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
         var probe = new FurionSandboxHostTestProbe();
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
         var configuration = new ConfigurationBuilder().Build();
         var inspector = new FurionSandboxHostSystemInspector(
             new FurionSandboxHostTestEnvironment(),

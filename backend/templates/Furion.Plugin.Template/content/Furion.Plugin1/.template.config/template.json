@@ -323,7 +323,7 @@
     "TUnitVersion": {
       "type": "parameter",
       "description": "TUnit package version used by the bundled test project",
-      "defaultValue": "1.95.9",
+      "defaultValue": "1.95.10",
       "replaces": "TUnitVersion"
     }
   }

@@ -2005,7 +2005,7 @@ public sealed class FurionExternalProcessHostTests
     /// <param name="timeProvider">时间提供器，默认空，为空时用系统时钟</param>
     /// <returns>进程型插件宿主</returns>
     private static FurionExternalProcessHost CreateHost(RecordingLoggerFactory? factory = null, FurionEventBus? bus = null, TimeProvider? timeProvider = null) =>
-        new(new FakeEnvironment(), new FurionOptions(), factory ?? new RecordingLoggerFactory(), factory is null ? NullLogger<FurionExternalProcessHost>.Instance : new RecordingHostLogger(factory), bus, timeProvider);
+        new(new FakeEnvironment(), new FurionOptions(), factory ?? new RecordingLoggerFactory(), factory is null ? NullLogger<FurionExternalProcessHost>.Instance : new RecordingHostLogger(factory), new FurionProcessRuntimeObservation(new FurionProcessIoProbe()), bus, timeProvider);
 
     /// <summary>
     /// 从宿主内部表读取进程条目

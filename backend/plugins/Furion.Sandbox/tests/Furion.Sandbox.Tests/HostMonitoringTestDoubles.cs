@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Furion.Sandbox.HostMonitoring;
 using Furion.Sandbox.Models;
 using Microsoft.Extensions.FileProviders;
@@ -36,9 +37,9 @@ internal sealed class FurionSandboxHostTestProbe : IFurionSandboxHostResourcePro
     public int? ProcessCount { get; set; }
 
     /// <summary>
-    /// 宿主进程资源读数
+    /// 系统磁盘 IO 累计读数
     /// </summary>
-    public FurionSandboxHostProcessUsage? ProcessUsage { get; set; }
+    public FurionSandboxHostSystemDiskIoReading? SystemDiskIo { get; set; }
 
     /// <summary>
     /// 磁盘卷读数
@@ -106,10 +107,10 @@ internal sealed class FurionSandboxHostTestProbe : IFurionSandboxHostResourcePro
     }
 
     /// <inheritdoc />
-    public FurionSandboxHostProcessUsage? ReadProcessUsage()
+    public FurionSandboxHostSystemDiskIoReading? ReadSystemDiskIo()
     {
         ThrowIfFailed();
-        return ProcessUsage;
+        return SystemDiskIo;
     }
 
     /// <inheritdoc />
@@ -162,6 +163,23 @@ internal sealed class FurionSandboxHostTestEnvironment : IHostEnvironment
 
     /// <inheritdoc />
     public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+}
+
+/// <summary>
+/// 进程运行信息查询面测试替身
+/// </summary>
+internal sealed class FurionSandboxHostTestRuntimeObservation : IFurionProcessRuntimeObservation
+{
+    /// <summary>
+    /// 返回的进程运行信息
+    /// </summary>
+    public FurionProcessRuntimeSnapshot? Snapshot { get; set; }
+
+    /// <inheritdoc />
+    public FurionProcessRuntimeSnapshot? Get(int processId) => Snapshot;
+
+    /// <inheritdoc />
+    public FurionProcessRuntimeSnapshot? GetCurrentProcess() => Snapshot;
 }
 
 /// <summary>

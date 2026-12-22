@@ -176,19 +176,21 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
     }
 
     /// <inheritdoc />
-    public FurionSandboxHostProcessUsage? ReadProcessUsage()
+    public FurionSandboxHostSystemDiskIoReading? ReadSystemDiskIo()
     {
         try
         {
             if (OperatingSystem.IsWindows())
             {
-                return ReadWindowsProcessUsage();
+                return ReadWindowsSystemDiskIo();
             }
 
-            using var process = Process.GetCurrentProcess();
-            return new FurionSandboxHostProcessUsage(
-                Math.Max(0, process.WorkingSet64),
-                process.TotalProcessorTime);
+            if (OperatingSystem.IsLinux())
+            {
+                return FurionSandboxHostSystemParsers.ParseLinuxDiskStats(File.ReadAllText("/proc/diskstats"));
+            }
+
+            return null;
         }
         catch (Exception exception) when (FurionSandboxHostProbeFailures.IsRecoverable(exception))
         {
@@ -298,33 +300,6 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
     }
 
     /// <summary>
-    /// 读取 Windows 当前进程资源
-    /// </summary>
-    /// <returns>当前进程资源读数，调用失败时为空</returns>
-    private static FurionSandboxHostProcessUsage? ReadWindowsProcessUsage()
-    {
-        var handle = FurionSandboxHostNativeMethods.GetCurrentProcess();
-        if (!FurionSandboxHostNativeMethods.GetProcessTimes(handle, out _, out _, out var kernelTime, out var userTime))
-        {
-            return null;
-        }
-
-        var counters = new FurionSandboxHostProcessMemoryCounters
-        {
-            Size = (uint)Marshal.SizeOf<FurionSandboxHostProcessMemoryCounters>()
-        };
-        if (!FurionSandboxHostNativeMethods.K32GetProcessMemoryInfo(handle, out counters, counters.Size))
-        {
-            return null;
-        }
-
-        var totalTicks = (long)(ToTicks(kernelTime) + ToTicks(userTime));
-        return new FurionSandboxHostProcessUsage(
-            Math.Max(0, (long)counters.WorkingSetSize),
-            TimeSpan.FromTicks(Math.Max(0, totalTicks)));
-    }
-
-    /// <summary>
     /// 读取 Linux 挂载信息
     /// </summary>
     /// <returns>挂载信息，读取失败时为空</returns>
@@ -402,6 +377,53 @@ internal sealed class FurionSandboxHostResourceProbe : IFurionSandboxHostResourc
             or "rpc_pipefs"
             or "9p"
             or "virtiofs";
+    }
+
+    /// <summary>
+    /// 读取 Windows 系统磁盘累计字节数
+    /// </summary>
+    /// <returns>系统磁盘 IO 累计读数，读取失败时为空</returns>
+    private static FurionSandboxHostSystemDiskIoReading? ReadWindowsSystemDiskIo()
+    {
+        var query = IntPtr.Zero;
+        try
+        {
+            if (FurionSandboxHostNativeMethods.PdhOpenQuery(null, IntPtr.Zero, out query) != 0)
+            {
+                return null;
+            }
+
+            if (FurionSandboxHostNativeMethods.PdhAddEnglishCounter(query, @"\PhysicalDisk(_Total)\Disk Read Bytes/sec", IntPtr.Zero, out var readCounter) != 0
+                || FurionSandboxHostNativeMethods.PdhAddEnglishCounter(query, @"\PhysicalDisk(_Total)\Disk Write Bytes/sec", IntPtr.Zero, out var writeCounter) != 0)
+            {
+                return null;
+            }
+
+            if (FurionSandboxHostNativeMethods.PdhCollectQueryData(query) != 0)
+            {
+                return null;
+            }
+
+            if (FurionSandboxHostNativeMethods.PdhGetRawCounterValue(readCounter, out _, out var readRaw) != 0
+                || FurionSandboxHostNativeMethods.PdhGetRawCounterValue(writeCounter, out _, out var writeRaw) != 0)
+            {
+                return null;
+            }
+
+            if (readRaw.CStatus != 0 || writeRaw.CStatus != 0)
+            {
+                return null;
+            }
+
+            return new FurionSandboxHostSystemDiskIoReading(Math.Max(0, readRaw.FirstValue), Math.Max(0, writeRaw.FirstValue));
+        }
+        finally
+        {
+            if (query != IntPtr.Zero)
+            {
+                _ = FurionSandboxHostNativeMethods.PdhCloseQuery(query);
+            }
+        }
     }
 
     /// <summary>

@@ -72,7 +72,7 @@ public sealed class FurionExternalProcessHardeningTests
     /// </summary>
     /// <returns>进程型插件宿主</returns>
     private static FurionExternalProcessHost CreateHost() =>
-        new(new FakeEnvironment(), new FurionOptions(), NullLoggerFactory.Instance, NullLogger<FurionExternalProcessHost>.Instance, eventBus: null, timeProvider: null);
+        new(new FakeEnvironment(), new FurionOptions(), NullLoggerFactory.Instance, NullLogger<FurionExternalProcessHost>.Instance, new FurionProcessRuntimeObservation(new FurionProcessIoProbe()), eventBus: null, timeProvider: null);
 
     /// <summary>
     /// 测试用宿主环境假实现

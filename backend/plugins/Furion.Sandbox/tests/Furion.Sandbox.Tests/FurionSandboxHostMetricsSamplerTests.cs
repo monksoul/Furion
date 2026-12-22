@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Furion.Sandbox.HostMonitoring;
 using Microsoft.Extensions.Time.Testing;
 
@@ -30,7 +31,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
             ProcessCount = 371,
             Disks = [new FurionSandboxHostDiskReading("C:", "C:\\", "NTFS", "Fixed", 1000, 250)]
         };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
 
         var sample = sampler.SampleOnce();
 
@@ -57,7 +58,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
         var firstDisk = new FurionSandboxHostDiskReading("C:", "C:\\", "NTFS", "Fixed", 1000, 500);
         var secondDisk = new FurionSandboxHostDiskReading("D:", "D:\\", "NTFS", "Fixed", 2000, 1500);
         var probe = new FurionSandboxHostTestProbe { Disks = [firstDisk] };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
 
         var first = sampler.SampleOnce();
         time.Advance(TimeSpan.FromSeconds(2));
@@ -80,7 +81,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
         var probe = new FurionSandboxHostTestProbe { CpuTimes = new FurionSandboxHostCpuTimes(1000, 800) };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
         _ = sampler.SampleOnce();
 
         time.Advance(TimeSpan.FromSeconds(2));
@@ -94,78 +95,24 @@ public sealed class FurionSandboxHostMetricsSamplerTests
     }
 
     /// <summary>
-    /// 验证宿主进程 CPU 使用率按累计处理器时间与逻辑处理器数计算
+    /// 验证采样器读取统一进程运行信息
     /// </summary>
     [Test]
-    public async Task CalculateProcessCpuUsage_HandlesDeltaAndBounds()
+    public async Task SampleOnce_ReadsProcessRuntime()
     {
-        var start = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
-
-        await Assert.That(FurionSandboxHostMetricsSampler.CalculateProcessCpuUsage(
-            TimeSpan.FromSeconds(10),
-            start,
-            TimeSpan.FromSeconds(10.4),
-            start.AddSeconds(2),
-            4)).IsEqualTo(5d);
-        await Assert.That(FurionSandboxHostMetricsSampler.CalculateProcessCpuUsage(
-            TimeSpan.FromSeconds(10),
-            start,
-            TimeSpan.FromSeconds(10),
-            start.AddSeconds(2),
-            4)).IsEqualTo(0d);
-        await Assert.That(FurionSandboxHostMetricsSampler.CalculateProcessCpuUsage(
-            TimeSpan.FromSeconds(10),
-            start,
-            TimeSpan.FromSeconds(20),
-            start.AddSeconds(2),
-            4)).IsEqualTo(100d);
-        await Assert.That(FurionSandboxHostMetricsSampler.CalculateProcessCpuUsage(
-            TimeSpan.FromSeconds(10),
-            start,
-            TimeSpan.FromSeconds(11),
-            start,
-            4)).IsNull();
-        await Assert.That(FurionSandboxHostMetricsSampler.CalculateProcessCpuUsage(
-            TimeSpan.FromSeconds(10),
-            start,
-            TimeSpan.FromSeconds(9),
-            start.AddSeconds(2),
-            4)).IsNull();
-        await Assert.That(FurionSandboxHostMetricsSampler.CalculateProcessCpuUsage(
-            TimeSpan.FromSeconds(10),
-            start,
-            TimeSpan.FromSeconds(11),
-            start.AddSeconds(2),
-            0)).IsNull();
-    }
-
-    /// <summary>
-    /// 验证连续采样计算宿主进程 CPU 使用率并记录工作集
-    /// </summary>
-    [Test]
-    public async Task SampleOnce_ProcessUsageComputesCpuAndWorkingSet()
-    {
-        var start = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
-        var time = new FakeTimeProvider(start);
-        var probe = new FurionSandboxHostTestProbe
+        var observation = new FurionSandboxHostTestRuntimeObservation
         {
-            ProcessUsage = new FurionSandboxHostProcessUsage(256 * 1024 * 1024, TimeSpan.FromSeconds(10))
+            Snapshot = new FurionProcessRuntimeSnapshot(Environment.ProcessId, DateTimeOffset.UtcNow, 1, 12.5, 256L * 1024 * 1024, 1.5 * 1024 * 1024, 0.5 * 1024 * 1024)
         };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(new FurionSandboxHostTestProbe(), observation);
 
-        var first = sampler.SampleOnce();
+        var sample = sampler.SampleOnce();
 
-        await Assert.That(first.ProcessCpuUsagePercent).IsNull();
-        await Assert.That(first.ProcessWorkingSetBytes).IsEqualTo(256L * 1024 * 1024);
-
-        probe.ProcessUsage = new FurionSandboxHostProcessUsage(300 * 1024 * 1024, TimeSpan.FromSeconds(10.4));
-        time.Advance(TimeSpan.FromSeconds(2));
-        var second = sampler.SampleOnce();
-
-        await Assert.That(second.ProcessWorkingSetBytes).IsEqualTo(300L * 1024 * 1024);
-        await Assert.That(second.ProcessCpuUsagePercent).IsNotNull();
-        await Assert.That(second.ProcessCpuUsagePercent!.Value).IsGreaterThanOrEqualTo(0d);
-        await Assert.That(second.ProcessCpuUsagePercent.Value).IsLessThanOrEqualTo(100d);
+        await Assert.That(sample.ProcessCpuUsagePercent).IsEqualTo(12.5d);
+        await Assert.That(sample.ProcessWorkingSetBytes).IsEqualTo(256L * 1024 * 1024);
+        await Assert.That(sample.ProcessDiskIoRate).IsNotNull();
+        await Assert.That(sample.ProcessDiskIoRate!.Value.ReadBytesPerSecond).IsEqualTo(1.5 * 1024 * 1024);
+        await Assert.That(sample.ProcessDiskIoRate.Value.WriteBytesPerSecond).IsEqualTo(0.5 * 1024 * 1024);
     }
 
     /// <summary>
@@ -207,7 +154,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
             CpuTimes = new FurionSandboxHostCpuTimes(100, 50),
             Memory = new FurionSandboxHostMemoryReading(1000, 600)
         };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
 
         for (var index = 0; index < FurionSandboxHostMetricsSampler.Capacity + 5; index++)
         {
@@ -238,7 +185,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
     {
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
         var probe = new FurionSandboxHostTestProbe { Memory = new FurionSandboxHostMemoryReading(2000, 500) };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
 
         var state = sampler.Read();
 
@@ -259,7 +206,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
             Failure = new IOException("probe unavailable"),
             Memory = new FurionSandboxHostMemoryReading(1000, 500)
         };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
 
         var failed = sampler.SampleOnce();
 
@@ -299,7 +246,7 @@ public sealed class FurionSandboxHostMetricsSamplerTests
             CpuTimes = new FurionSandboxHostCpuTimes(100, 50),
             Memory = new FurionSandboxHostMemoryReading(1000, 500)
         };
-        var sampler = new FurionSandboxHostMetricsSampler(probe, time);
+        var sampler = new FurionSandboxHostMetricsSampler(probe, new FurionSandboxHostTestRuntimeObservation(), time);
         await sampler.StartAsync(cancellationToken);
         try
         {

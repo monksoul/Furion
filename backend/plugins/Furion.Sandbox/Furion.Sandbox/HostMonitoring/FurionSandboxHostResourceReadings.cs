@@ -22,11 +22,18 @@ internal readonly record struct FurionSandboxHostCpuTimes(long TotalTicks, long 
 internal readonly record struct FurionSandboxHostMemoryReading(long TotalBytes, long AvailableBytes);
 
 /// <summary>
-/// 宿主进程资源读数
+/// 系统磁盘 IO 累计读数
 /// </summary>
-/// <param name="WorkingSetBytes">工作集字节数</param>
-/// <param name="TotalProcessorTime">累计处理器时间</param>
-internal readonly record struct FurionSandboxHostProcessUsage(long WorkingSetBytes, TimeSpan TotalProcessorTime);
+/// <param name="ReadBytes">累计读取字节数</param>
+/// <param name="WriteBytes">累计写入字节数</param>
+internal readonly record struct FurionSandboxHostSystemDiskIoReading(long ReadBytes, long WriteBytes);
+
+/// <summary>
+/// 磁盘 IO 速率
+/// </summary>
+/// <param name="ReadBytesPerSecond">读取速率字节数</param>
+/// <param name="WriteBytesPerSecond">写入速率字节数</param>
+internal readonly record struct FurionSandboxHostDiskIoRate(double ReadBytesPerSecond, double WriteBytesPerSecond);
 
 /// <summary>
 /// Linux 挂载点信息
@@ -85,10 +92,10 @@ internal interface IFurionSandboxHostResourceProbe
     int? ReadProcessCount();
 
     /// <summary>
-    /// 读取宿主进程资源读数
+    /// 读取系统磁盘 IO 累计读数
     /// </summary>
-    /// <returns>宿主进程资源读数，无法读取时为空</returns>
-    FurionSandboxHostProcessUsage? ReadProcessUsage();
+    /// <returns>系统磁盘 IO 累计读数，无法读取时为空</returns>
+    FurionSandboxHostSystemDiskIoReading? ReadSystemDiskIo();
 
     /// <summary>
     /// 读取磁盘卷

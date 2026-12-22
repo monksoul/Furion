@@ -101,6 +101,8 @@ public sealed class FurionSandboxHostMonitorControllerTests
                 4321,
                 2.5d,
                 256L * 1024 * 1024,
+                1.5 * 1024 * 1024,
+                0.5 * 1024 * 1024,
                 [new FurionSandboxHostLocalAddressRow("192.168.1.5", "IPv4", "eth0", false)],
                 ["http://0.0.0.0:5120"],
                 timeZone),
@@ -113,6 +115,8 @@ public sealed class FurionSandboxHostMonitorControllerTests
                 16L * 1024 * 1024 * 1024,
                 50d,
                 12.5d,
+                1.5 * 1024 * 1024,
+                0.5 * 1024 * 1024,
                 [new FurionSandboxHostDiskRow("/", "/", "ext4", "Fixed", 1000, 400, 600, 40d)],
                 timestamp),
             new FurionSandboxHostTrendRow(

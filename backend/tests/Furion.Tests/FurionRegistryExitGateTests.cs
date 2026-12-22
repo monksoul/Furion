@@ -115,7 +115,7 @@ public sealed class FurionRegistryExitGateTests
                 PluginHost = new FurionPluginHostOptions { PackageTrustPolicy = FurionPackageTrustPolicy.Warn }
             };
             Bus = new FurionEventBus(NullLogger<FurionEventBus>.Instance);
-            Host = new FurionExternalProcessHost(Environment, Options, NullLoggerFactory.Instance, NullLogger<FurionExternalProcessHost>.Instance, Bus);
+            Host = new FurionExternalProcessHost(Environment, Options, NullLoggerFactory.Instance, NullLogger<FurionExternalProcessHost>.Instance, new FurionProcessRuntimeObservation(new FurionProcessIoProbe()), Bus);
             var services = new ServiceCollection();
             services.AddSingleton<IHostEnvironment>(Environment);
             services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());

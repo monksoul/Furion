@@ -335,6 +335,7 @@ public sealed class FurionDeveloperPluginActivatorTests
             new FurionOptions(),
             NullLoggerFactory.Instance,
             NullLogger<FurionExternalProcessHost>.Instance,
+            new FurionProcessRuntimeObservation(new FurionProcessIoProbe()),
             eventBus: null,
             timeProvider: TimeProvider.System);
 

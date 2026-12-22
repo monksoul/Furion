@@ -605,7 +605,8 @@ public sealed class FurionPluginRegistryRestartTests
                 environment,
                 options,
                 NullLoggerFactory.Instance,
-                NullLogger<FurionExternalProcessHost>.Instance);
+                NullLogger<FurionExternalProcessHost>.Instance,
+                runtimeObservation: new FurionProcessRuntimeObservation(new FurionProcessIoProbe()));
             var storage = new BlockingDeleteStorage(new FurionFileSystemPluginStorage(options, environment));
             using var testContext = new RegistryTestContext(
                 options: options,

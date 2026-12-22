@@ -28,8 +28,8 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.31",
-    "@astryxdesign/theme-neutral": "0.7.31",
+    "@astryxdesign/core": "0.7.32",
+    "@astryxdesign/theme-neutral": "0.7.32",
     "@furion/plugin-sdk": "workspace:*",
     "@hookform/resolvers": "7.0.24",
     "@stylexjs/stylex": "0.19.2",
@@ -45,8 +45,8 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.31",
-    "@astryxdesign/cli": "0.7.31",
+    "@astryxdesign/build": "0.7.32",
+    "@astryxdesign/cli": "0.7.32",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.9",
     "@eslint/js": "10.0.1",
@@ -65,12 +65,12 @@
     "autoprefixer": "10.7.1",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.15.0",
+    "globals": "17.15.1",
     "jsdom": "31.3.0",
     "postcss": "8.5.35",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.76.0",
+    "typescript-eslint": "8.77.0",
     "vitest": "5.1.2"
   }
 }

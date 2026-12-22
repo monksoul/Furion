@@ -1035,7 +1035,20 @@
       "unchanged": "Plugin configuration unchanged",
       "dirtyLeaveDescription": "Leaving now drops the changes made in this dialog.",
       "format": "Format"
-    }
+    },
+    "processInfo": "Process",
+    "processInfoDescription": "Runtime state and resource usage of the process plugin",
+    "processUptime": "Uptime",
+    "processStartedAt": "Started at",
+    "processId": "Process PID",
+    "processResourceUsage": "Resource usage",
+    "processCpuUsage": "CPU usage",
+    "processMemoryUsage": "Memory usage",
+    "processNotRunning": "Process not running",
+    "processNotRunningDescription": "The plugin is enabled but its process is not running; wait for reactivation",
+    "autoRefresh": "Auto refresh",
+    "autoRefreshHint": "Paused automatically when the page is hidden.",
+    "processDiskIo": "Disk I/O"
   },
   "runtime": {
     "title": "Runtime",
@@ -1676,15 +1689,20 @@
     "noDisks": "No readable disk volumes",
     "trendTitle": "Sampling trend",
     "trendDescription": "CPU and memory usage over time.",
-    "trendHint": "Sampled every 2 seconds, keeping about the last two minutes.",
+    "trendHint": "Trend samples are collected every 2 seconds and kept for about 2 minutes; the page reads the latest snapshot every 3 seconds.",
     "trendEmpty": "Waiting for samples",
-    "trendEmptyDescription": "The sampler adds a point every 2 seconds.",
+    "trendEmptyDescription": "The sampler writes one trend point every 2 seconds.",
     "chartSummary": "Latest CPU {cpu}, memory {memory}",
     "processCount": "Process count",
     "appCpuUsage": "CPU usage",
     "appMemoryUsage": "Memory usage",
     "resourceUsage": "Resource usage",
     "systemUptime": "System uptime",
-    "kernelVersion": "Kernel version"
+    "kernelVersion": "Kernel version",
+    "processors": "Processors",
+    "processorsDetail": "{physical} physical cores",
+    "diskIo": "Disk I/O",
+    "diskIoDetail": "Read {read} · Write {write}",
+    "appDiskIo": "Disk I/O"
   }
 }

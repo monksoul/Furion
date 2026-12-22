@@ -12,6 +12,7 @@ import {
   PendingRestartSchema,
   PluginDetailSchema,
   PluginListSchema,
+  PluginProcessSchema,
   ResidueSchema,
   TrustedAuthorListSchema,
   type AuditEntry,
@@ -20,6 +21,7 @@ import {
   type PendingRestart,
   type PluginDetail,
   type PluginList,
+  type PluginProcess,
   type Residue,
   type TrustedAuthor,
 } from '@/lib/api/schemas';
@@ -36,6 +38,17 @@ export function usePluginDetail(id: string | null): SWRResponse<PluginDetail, Ap
   const key = id === null ? null : apiKeys.pluginFor(id, getRequestCulture());
   return useSWR(key, (path: string) => read(PluginDetailSchema, path), {
     keepPreviousData: true,
+  });
+}
+
+/** 进程型插件运行信息 */
+export function usePluginProcess(id: string | null, refreshMs: number): SWRResponse<PluginProcess, ApiError> {
+  const key = id === null ? null : apiKeys.pluginProcess(id);
+  return useSWR(key, (path: string) => read(PluginProcessSchema, path), {
+    refreshInterval: refreshMs,
+    keepPreviousData: true,
+    revalidateOnFocus: false,
+    shouldRetryOnError: false,
   });
 }
 

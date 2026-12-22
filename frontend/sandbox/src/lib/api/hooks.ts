@@ -29,6 +29,7 @@ export {
   usePendingCleanup,
   usePendingRestarts,
   usePluginDetail,
+  usePluginProcess,
   usePlugins,
   useResidue,
   useTrustedAuthors,

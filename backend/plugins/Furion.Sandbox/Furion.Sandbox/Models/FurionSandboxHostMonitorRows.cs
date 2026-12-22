@@ -59,6 +59,8 @@ public sealed record FurionSandboxHostLocalAddressRow(string Address, string Fam
 /// <param name="ProcessId">宿主进程 PID</param>
 /// <param name="ProcessCpuUsagePercent">宿主进程 CPU 使用率百分比，尚未完成两次采样时为空</param>
 /// <param name="ProcessWorkingSetBytes">宿主进程工作集字节数，无法读取时为空</param>
+/// <param name="ProcessDiskReadBytesPerSecond">宿主进程磁盘读取速率，尚未完成两次采样时为空</param>
+/// <param name="ProcessDiskWriteBytesPerSecond">宿主进程磁盘写入速率，尚未完成两次采样时为空</param>
 /// <param name="LocalAddresses">本机网络地址</param>
 /// <param name="ListeningAddresses">监听地址</param>
 /// <param name="TimeZone">应用时区</param>
@@ -71,6 +73,8 @@ public sealed record FurionSandboxHostApplicationInfoRow(
     int ProcessId,
     double? ProcessCpuUsagePercent,
     long? ProcessWorkingSetBytes,
+    double? ProcessDiskReadBytesPerSecond,
+    double? ProcessDiskWriteBytesPerSecond,
     IReadOnlyList<FurionSandboxHostLocalAddressRow> LocalAddresses,
     IReadOnlyList<string> ListeningAddresses,
     FurionSandboxHostTimeZoneRow TimeZone);
@@ -111,6 +115,8 @@ public sealed record FurionSandboxHostDiskRow(
 /// <param name="AvailableMemoryBytes">可用物理内存字节数，无法读取时为空</param>
 /// <param name="MemoryUsagePercent">内存使用率百分比，无法读取时为空</param>
 /// <param name="CpuUsagePercent">CPU 使用率百分比，尚未完成两次采样时为空</param>
+/// <param name="DiskReadBytesPerSecond">系统磁盘读取速率，尚未完成两次采样时为空</param>
+/// <param name="DiskWriteBytesPerSecond">系统磁盘写入速率，尚未完成两次采样时为空</param>
 /// <param name="Disks">磁盘卷列表</param>
 /// <param name="SampledAtUtc">采样时刻</param>
 public sealed record FurionSandboxHostHardwareInfoRow(
@@ -122,6 +128,8 @@ public sealed record FurionSandboxHostHardwareInfoRow(
     long? AvailableMemoryBytes,
     double? MemoryUsagePercent,
     double? CpuUsagePercent,
+    double? DiskReadBytesPerSecond,
+    double? DiskWriteBytesPerSecond,
     IReadOnlyList<FurionSandboxHostDiskRow> Disks,
     DateTimeOffset SampledAtUtc);
 
