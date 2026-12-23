@@ -1,5 +1,6 @@
 'use client';
 
+import { type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { CircleX, Eye, RefreshCw, SquareMinus, SquareX, X } from 'lucide-react';
 import { Card } from '@astryxdesign/core/Card';
@@ -22,6 +23,8 @@ export interface AppWindowDockProps {
   activePluginId: string | null;
   /** 已最小化的窗口标识 */
   minimizedPluginIds: readonly string[];
+  /** 停靠栏最右侧的应用启动器 */
+  launcher?: ReactNode;
   /** 点击 dock 图标 */
   onSelect: (pluginId: string) => void;
   /** 查看插件详情 */
@@ -38,12 +41,13 @@ export interface AppWindowDockProps {
   onMinimizeAll: () => void;
 }
 
-/** 应用窗口底部浮动 dock：显示已打开窗口图标，点击最小化、还原或聚焦，右键打开操作菜单 */
+/** 应用窗口底部浮动 dock，展示窗口图标、应用启动器与操作菜单 */
 export function AppWindowDock({
   windows,
   aliases,
   activePluginId,
   minimizedPluginIds,
+  launcher,
   onSelect,
   onViewDetails,
   onRefresh,
@@ -56,79 +60,81 @@ export function AppWindowDock({
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');
   const allMinimized = windows.length > 0 && windows.every((app) => minimizedPluginIds.includes(app.pluginId));
+  const items = [...windows].reverse().map((app) => {
+    const isMinimized = minimizedPluginIds.includes(app.pluginId);
+    const isActive = activePluginId === app.pluginId && !isMinimized;
+    const displayName = menuLabel(app, aliases);
+    const builtin = isBuiltinWindowId(app.pluginId);
+    const label = isMinimized
+      ? t('restoreWindowFor', { name: displayName })
+      : isActive
+        ? t('minimizeWindowFor', { name: displayName })
+        : t('focusWindowFor', { name: displayName });
+    const menuItems: ContextMenuOption[] = [];
+    if (!builtin) {
+      menuItems.push(
+        {
+          id: 'details',
+          label: pluginsT('actions.viewDetail'),
+          icon: <Icon icon={Eye} size="sm" />,
+          onClick: () => onViewDetails(app.pluginId),
+        },
+        {
+          id: 'refresh',
+          label: common('refresh'),
+          icon: <Icon icon={RefreshCw} size="sm" />,
+          onClick: () => onRefresh(app.pluginId),
+        },
+        { type: 'divider' },
+      );
+    }
+    menuItems.push(
+      {
+        id: 'minimize-all',
+        label: t('minimizeAllWindows'),
+        icon: <Icon icon={SquareMinus} size="sm" />,
+        isDisabled: allMinimized,
+        onClick: onMinimizeAll,
+      },
+      {
+        id: 'close',
+        label: common('close'),
+        icon: <Icon icon={X} size="sm" />,
+        onClick: () => onClose(app.pluginId),
+      },
+      {
+        id: 'close-others',
+        label: t('closeOtherWindows'),
+        icon: <Icon icon={CircleX} size="sm" />,
+        isDisabled: windows.length <= 1,
+        onClick: () => onCloseOthers(app.pluginId),
+      },
+      {
+        id: 'close-all',
+        label: t('closeAllWindows'),
+        icon: <Icon icon={SquareX} size="sm" />,
+        onClick: onCloseAll,
+      },
+    );
+    return (
+      <ContextMenu key={app.pluginId} label={displayName} presentation="adaptive" items={menuItems}>
+        <IconButton
+          label={label}
+          tooltip={displayName}
+          icon={<PluginIcon iconUrl={app.iconUrl} size={24} />}
+          variant={isActive ? 'secondary' : 'ghost'}
+          size="md"
+          onClick={() => onSelect(app.pluginId)}
+        />
+      </ContextMenu>
+    );
+  });
   return (
     <div data-app-window-dock="" role="toolbar" aria-label={t('windowDockLabel')}>
       <Card elevation="high" padding={2}>
-        <HStack gap={1} vAlign="center" wrap="nowrap">
-          {windows.map((app) => {
-            const isMinimized = minimizedPluginIds.includes(app.pluginId);
-            const isActive = activePluginId === app.pluginId && !isMinimized;
-            const displayName = menuLabel(app, aliases);
-            const builtin = isBuiltinWindowId(app.pluginId);
-            const label = isMinimized
-              ? t('restoreWindowFor', { name: displayName })
-              : isActive
-                ? t('minimizeWindowFor', { name: displayName })
-                : t('focusWindowFor', { name: displayName });
-            const items: ContextMenuOption[] = [];
-            if (!builtin) {
-              items.push(
-                {
-                  id: 'details',
-                  label: pluginsT('actions.viewDetail'),
-                  icon: <Icon icon={Eye} size="sm" />,
-                  onClick: () => onViewDetails(app.pluginId),
-                },
-                {
-                  id: 'refresh',
-                  label: common('refresh'),
-                  icon: <Icon icon={RefreshCw} size="sm" />,
-                  onClick: () => onRefresh(app.pluginId),
-                },
-                { type: 'divider' },
-              );
-            }
-            items.push(
-              {
-                id: 'minimize-all',
-                label: t('minimizeAllWindows'),
-                icon: <Icon icon={SquareMinus} size="sm" />,
-                isDisabled: allMinimized,
-                onClick: onMinimizeAll,
-              },
-              {
-                id: 'close',
-                label: common('close'),
-                icon: <Icon icon={X} size="sm" />,
-                onClick: () => onClose(app.pluginId),
-              },
-              {
-                id: 'close-others',
-                label: t('closeOtherWindows'),
-                icon: <Icon icon={CircleX} size="sm" />,
-                isDisabled: windows.length <= 1,
-                onClick: () => onCloseOthers(app.pluginId),
-              },
-              {
-                id: 'close-all',
-                label: t('closeAllWindows'),
-                icon: <Icon icon={SquareX} size="sm" />,
-                onClick: onCloseAll,
-              },
-            );
-            return (
-              <ContextMenu key={app.pluginId} label={displayName} presentation="adaptive" items={items}>
-                <IconButton
-                  label={label}
-                  tooltip={displayName}
-                  icon={<PluginIcon iconUrl={app.iconUrl} size={24} />}
-                  variant={isActive ? 'secondary' : 'ghost'}
-                  size="md"
-                  onClick={() => onSelect(app.pluginId)}
-                />
-              </ContextMenu>
-            );
-          })}
+        <HStack gap={2} vAlign="center" wrap="nowrap">
+          {items}
+          {launcher ?? null}
         </HStack>
       </Card>
     </div>

@@ -90,6 +90,19 @@ export function safeExternalUrl(value: string | null | undefined): string | null
   }
 }
 
+/** 只接受站内根路径，拒绝协议相对与反斜杠形式 */
+export function safeSitePath(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null;
+  if (/[\\\s]/.test(trimmed)) return null;
+  for (let index = 0; index < trimmed.length; index += 1) {
+    const code = trimmed.charCodeAt(index);
+    if (code < 0x20 || code === 0x7f) return null;
+  }
+  return trimmed;
+}
+
 /** 首字母转大写 */
 export function capitalize(value: string): string {
   return value.length === 0 ? value : value.charAt(0).toUpperCase() + value.slice(1);

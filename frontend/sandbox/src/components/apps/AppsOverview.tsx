@@ -259,9 +259,9 @@ function DesktopAppIcon({ app, displayName, onOpen }: DesktopAppIconProps) {
         <HStack justify="center" width="100%">
           <PluginIcon iconUrl={app.iconUrl} size={48} />
         </HStack>
-        <Heading level={3} maxLines={1} justify="center">
+        <Text type="label" maxLines={1} justify="center">
           {displayName}
-        </Heading>
+        </Text>
       </VStack>
     </ClickableCard>
   );
@@ -427,6 +427,13 @@ export function AppsOverview({
             />
             <ToggleButtonGroup label={t('viewModeLabel')} value={viewModeValue} onChange={handleViewModeChange}>
               <ToggleButton
+                value="window"
+                label={t('windowMode')}
+                tooltip={t('windowMode')}
+                icon={<Icon icon={AppWindow} size="sm" />}
+                isIconOnly
+              />
+              <ToggleButton
                 value="grid"
                 label={t('viewModeGrid')}
                 tooltip={t('viewModeGrid')}
@@ -438,13 +445,6 @@ export function AppsOverview({
                 label={t('viewModeCompact')}
                 tooltip={t('viewModeCompact')}
                 icon={<Icon icon={List} size="sm" />}
-                isIconOnly
-              />
-              <ToggleButton
-                value="window"
-                label={t('windowMode')}
-                tooltip={t('windowMode')}
-                icon={<Icon icon={AppWindow} size="sm" />}
                 isIconOnly
               />
             </ToggleButtonGroup>

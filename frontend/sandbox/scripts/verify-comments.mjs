@@ -11,6 +11,7 @@ const FORBIDDEN =
 const FORBIDDEN_PUNCTUATION = /[:：;；]/;
 const MAX_COMMENT_LINE = 50;
 const SKIP = new Set(['src/astryx-themes.ts']);
+const SKIP_DIRS = ['src/vendor/'];
 const IGNORE = 'furion-comment-ignore:';
 
 function walk(directory, extensions) {
@@ -88,7 +89,7 @@ for (const directory of commentFreeDirs) {
 
 for (const file of walk(sourceRoot, ['.ts', '.tsx'])) {
   const name = relative(root, file).replaceAll('\\', '/');
-  if (SKIP.has(name)) continue;
+  if (SKIP.has(name) || SKIP_DIRS.some((prefix) => name.startsWith(prefix))) continue;
   const source = readFileSync(file, 'utf8');
   checkBlankLines(name, source, failures);
   const lines = source.split('\n');

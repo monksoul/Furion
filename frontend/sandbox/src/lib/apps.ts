@@ -1,4 +1,5 @@
 import type { Bootstrap, PluginRow } from '@/lib/api/schemas';
+import { safeSitePath } from '@/lib/format';
 
 /** 引导载荷中的插件前端 */
 type FrontendPlugin = Bootstrap['plugins'][number];
@@ -23,8 +24,8 @@ export interface PluginApp {
 export function pluginAppUrl(publicPath: string | null | undefined): string | null {
   if (publicPath === null || publicPath === undefined) return null;
   const value = publicPath.trim();
-  if (value.length === 0 || value === '/' || value.startsWith('//')) return null;
-  if (value.startsWith('/')) return value;
+  if (value.length === 0 || value === '/') return null;
+  if (value.startsWith('/')) return safeSitePath(value);
   return /^https?:\/\//i.test(value) ? value : null;
 }
 
@@ -32,8 +33,12 @@ export function pluginAppUrl(publicPath: string | null | undefined): string | nu
 export function normalizeAppUrl(raw: string | null | undefined): string | null {
   if (raw === null || raw === undefined) return null;
   const value = raw.trim();
-  if (value.length === 0 || value === '/' || value.startsWith('//')) return null;
-  if (!value.startsWith('/') && !/^https?:\/\//i.test(value)) return null;
+  if (value.length === 0 || value === '/') return null;
+  if (value.startsWith('/')) {
+    if (safeSitePath(value) === null) return null;
+  } else if (!/^https?:\/\//i.test(value)) {
+    return null;
+  }
   if (value.startsWith('http://') || value.startsWith('https://')) return value;
   const suffixIndex = value.search(/[?#]/);
   const path = suffixIndex === -1 ? value : value.slice(0, suffixIndex);

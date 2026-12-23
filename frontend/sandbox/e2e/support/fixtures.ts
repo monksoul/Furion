@@ -17,6 +17,9 @@ const DEFAULT_PERMISSIONS = [
   'furion-sandbox.settings.view',
   'furion-sandbox.settings.manage',
   'furion-sandbox.host.restart',
+  'furion-sandbox.access.view',
+  'furion-sandbox.access.manage',
+  'furion-sandbox.audits.view',
 ];
 
 export function mockAccessToken(permissions: string[] = DEFAULT_PERMISSIONS): string {
@@ -54,6 +57,8 @@ const hostMonitorFixture = {
     processId: 4321,
     processCpuUsagePercent: 3.7,
     processWorkingSetBytes: 268435456,
+    processDiskReadBytesPerSecond: 1024,
+    processDiskWriteBytesPerSecond: 512,
     localAddresses: [{ address: '192.168.1.5', family: 'IPv4', interfaceName: 'eth0', isLoopback: false }],
     listeningAddresses: ['http://0.0.0.0:5120'],
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
@@ -67,6 +72,8 @@ const hostMonitorFixture = {
     availableMemoryBytes: 8589934592,
     memoryUsagePercent: 50,
     cpuUsagePercent: 12.5,
+    diskReadBytesPerSecond: 2048,
+    diskWriteBytesPerSecond: 1024,
     disks: [
       {
         name: '/dev/sda1',
@@ -111,7 +118,23 @@ const api: Array<[string, unknown]> = [
     '/auth/furion-identity/refresh',
     { accessToken: mockAccessToken(), refreshToken: 'mock-refresh', accessTokenExpiresAtUtc: '2026-12-31T00:00:00Z' },
   ],
-  ['/frontend', { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] }],
+  [
+    '/frontend',
+    {
+      apiPrefix: '/furion',
+      brainVersion: '6.0.0',
+      plugins: [
+        {
+          pluginId: 'demo',
+          version: '1.0.0',
+          name: 'Demo',
+          description: '示例插件',
+          assetsBase: '/furion/demo',
+          frontend: { path: 'wwwroot', entry: 'index.html', basePath: null, cachePolicy: 'default' },
+        },
+      ],
+    },
+  ],
   ['/auth/me', currentUserFixture],
   [
     '/plugins',
@@ -124,10 +147,13 @@ const api: Array<[string, unknown]> = [
           state: 'enabled',
           source: 'installed',
           slot: 'plugin',
+          shape: 'inProcess',
           system: false,
           iconUrl: null,
           publicPath: '/furion/demo',
           dependents: ['furion-identity'],
+          installedAtUtc: now,
+          tags: [],
         },
         {
           pluginId: 'furion-identity',
@@ -136,9 +162,13 @@ const api: Array<[string, unknown]> = [
           state: 'enabled',
           source: 'installed',
           slot: 'plugin',
+          shape: 'inProcess',
           system: true,
           iconUrl: null,
           publicPath: '/furion/furion-identity',
+          dependents: [],
+          installedAtUtc: now,
+          tags: [],
         },
       ],
     },
@@ -408,6 +438,29 @@ const api: Array<[string, unknown]> = [
         },
       ],
       storage: 'file',
+    },
+  ],
+  ['/apps/settings', { pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} }],
+  ['/host/composition', { modules: [], services: [] }],
+  ['/access', { available: true, providerPluginId: 'furion-identity' }],
+  ['/access/permissions', []],
+  ['/access/users', []],
+  ['/access/roles', []],
+  [
+    '/plugins/demo/configuration',
+    { pluginId: 'demo', json: '{\n  "Enabled": true\n}', secretKeys: [], storage: 'file' },
+  ],
+  [
+    '/plugins/demo/process',
+    {
+      pluginId: 'demo',
+      processId: 4321,
+      startedAtUtc: now,
+      uptimeSeconds: 120,
+      cpuUsagePercent: 1.5,
+      workingSetBytes: 1048576,
+      diskReadBytesPerSecond: null,
+      diskWriteBytesPerSecond: null,
     },
   ],
 ];

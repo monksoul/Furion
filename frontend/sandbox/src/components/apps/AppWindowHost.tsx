@@ -19,11 +19,14 @@ import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
 import { useAppSettings, usePlugins } from '@/lib/api/hooks';
-import { EMPTY_APP_SETTINGS, menuLabel } from '@/hooks/use-app-settings';
+import { EMPTY_APP_SETTINGS, menuLabel, orderedApps } from '@/hooks/use-app-settings';
+import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { apiRequestBlob } from '@/lib/api/client';
 import { syncAppWindowsWithPlugins } from '@/lib/window-sync';
 import type { Account } from '@/lib/api/schemas';
 import { AppWindowDock } from '@/components/apps/AppWindowDock';
+import { AppLauncherButton } from '@/components/apps/AppLauncherButton';
 import { AppActionsMenu } from '@/components/apps/AppActionsMenu';
 import { PageRefreshContext } from '@/components/common/PageRefreshContext';
 import { HostMonitorView } from '@/components/runtime/HostMonitorView';
@@ -54,7 +57,7 @@ interface WindowEntry {
   contentHost: HTMLElement | null;
 }
 
-/** 窗口加载态：与非窗口模式的应用打开进度保持一致 */
+/** 窗口加载态，与非窗口模式一致 */
 function WindowLoading({ name }: { name: string }) {
   const common = useTranslations('common');
   return (
@@ -125,6 +128,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   const managerRef = useRef<WindowManager | null>(null);
   const entriesRef = useRef<Map<string, WindowEntry>>(new Map());
   const processedRequestRef = useRef<AppWindowOpenRequest | null>(null);
+  const previousWindowIdsRef = useRef<ReadonlySet<string>>(new Set());
   const openRequest = useAppWindows((state) => state.openRequest);
   const windows = useAppWindows((state) => state.windows);
   const activePluginId = useAppWindows((state) => state.activePluginId);
@@ -139,6 +143,11 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   const aliases = appSettings.data?.aliases ?? EMPTY_APP_SETTINGS.aliases;
   const aliasesRef = useRef(aliases);
   aliasesRef.current = aliases;
+  const selected = useSelectedWorkspace(locale);
+  const canApps = useSession((state) => state.account?.capabilities.pluginsView === true);
+  const launcherEnabled = windowMode && selected !== 'apps' && canApps;
+  const { apps: launcherApps } = usePluginApps(launcherEnabled);
+  const launcherItems = orderedApps(launcherApps, appSettings.data ?? EMPTY_APP_SETTINGS);
   const [loadingPluginIds, setLoadingPluginIds] = useState<ReadonlySet<string>>(() => new Set());
   const [, setPortalVersion] = useState(0);
 
@@ -297,130 +306,146 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   }, [windowMode, disposeAllBridges]);
 
   useEffect(() => {
+    if (!windowMode) {
+      previousWindowIdsRef.current = new Set();
+      return;
+    }
+    const manager = managerRef.current;
+    if (manager === null) return;
+    const previousIds = previousWindowIdsRef.current;
+    previousWindowIdsRef.current = new Set(windows.map((app) => app.pluginId));
+    const managerIds = new Set(manager.getWindowIds());
+    const request = processedRequestRef.current === openRequest ? null : openRequest;
+    const pending = windows.filter(
+      (app) =>
+        !managerIds.has(app.pluginId) && (!previousIds.has(app.pluginId) || request?.app.pluginId === app.pluginId),
+    );
+    if (pending.length === 0) return;
+
+    for (const app of pending) {
+      const previous = entriesRef.current.get(app.pluginId);
+      if (previous !== undefined) {
+        previous.bridge?.dispose();
+        if (previous.iconObjectUrl !== null) URL.revokeObjectURL(previous.iconObjectUrl);
+        entriesRef.current.delete(app.pluginId);
+      }
+      const displayName = menuLabel(app, aliasesRef.current);
+      const saved = useAppWindows.getState().bounds[app.pluginId];
+      const offset = manager.getWindowIds().length * 28;
+      const geometry =
+        saved === undefined
+          ? { x: 120 + (offset % 280), y: 80 + (offset % 240), width: 900, height: 620 }
+          : {
+              x: saved.x,
+              y: saved.y,
+              width: Math.min(saved.width, Math.max(200, window.innerWidth)),
+              height: Math.min(saved.height, Math.max(120, window.innerHeight)),
+            };
+
+      if (isBuiltinWindowId(app.pluginId)) {
+        const contentHost = document.createElement('div');
+        contentHost.classList.add('dp-window-builtin-content');
+        const entry: WindowEntry = {
+          iframe: null,
+          url: '',
+          sameOrigin: false,
+          bridge: null,
+          iconObjectUrl: null,
+          headerActions: null,
+          loadingOverlay: null,
+          contentHost,
+        };
+        entriesRef.current.set(app.pluginId, entry);
+        manager.open({ id: app.pluginId, title: displayName, content: contentHost, ...geometry });
+        setPortalVersion((value) => value + 1);
+        continue;
+      }
+
+      const iframe = document.createElement('iframe');
+      iframe.src = app.url;
+      iframe.title = displayName;
+      iframe.width = '100%';
+      iframe.height = '100%';
+      iframe.style.border = '0';
+      iframe.style.visibility = 'hidden';
+      iframe.loading = 'eager';
+
+      const content = document.createElement('div');
+      content.classList.add('dp-window-content');
+      const loadingOverlay = document.createElement('div');
+      loadingOverlay.classList.add('dp-window-loading');
+      content.append(iframe, loadingOverlay);
+
+      const sameOrigin = isSameOrigin(app.url);
+
+      let bridge: FurionHostBridge | null = null;
+      if (sameOrigin) {
+        bridge = createHostBridge({
+          targetWindow: () => iframe.contentWindow,
+          getContext: () => {
+            const current = sessionRef.current;
+            if (current.status !== 'authenticated') return null;
+            const auth = toAuthContext(current.account);
+            if (auth === null) return null;
+            return { auth, locale, theme };
+          },
+          refreshAuth: async () => {
+            const outcome = await renewAccessToken(true);
+            if (outcome !== 'renewed') return null;
+            return toAuthContext(sessionRef.current.account);
+          },
+        });
+        bridge.publish();
+      }
+
+      const entry: WindowEntry = {
+        iframe,
+        url: app.url,
+        sameOrigin,
+        bridge,
+        iconObjectUrl: null,
+        headerActions: null,
+        loadingOverlay,
+        contentHost: null,
+      };
+      const handleLoad = (): void => {
+        if (entriesRef.current.get(app.pluginId) !== entry) return;
+        iframe.style.visibility = 'visible';
+        setWindowLoading(app.pluginId, false);
+      };
+      iframe.addEventListener('load', handleLoad);
+      entriesRef.current.set(app.pluginId, entry);
+      manager.open({ id: app.pluginId, title: displayName, content, ...geometry });
+      entry.headerActions = manager.getHeaderActionsElement(app.pluginId) ?? null;
+      setWindowLoading(app.pluginId, true);
+      if (app.iconUrl !== null) {
+        const iconUrl = app.iconUrl;
+        void apiRequestBlob(iconUrl, { absolute: true, headers: { Accept: 'image/*' } })
+          .then((blob) => {
+            if (entriesRef.current.get(app.pluginId) !== entry) return;
+            const objectUrl = URL.createObjectURL(blob);
+            entry.iconObjectUrl = objectUrl;
+            manager.setIcon(app.pluginId, objectUrl);
+          })
+          .catch(() => undefined);
+      }
+    }
+  }, [windows, openRequest, windowMode, locale, theme, setWindowLoading]);
+
+  useEffect(() => {
     if (!windowMode) return;
     const request: AppWindowOpenRequest | null = openRequest;
     if (request === null) {
       processedRequestRef.current = null;
       return;
     }
-
     const manager = managerRef.current;
     if (manager === null || processedRequestRef.current === request) return;
     processedRequestRef.current = request;
-
-    const { app } = request;
-    if (manager.getWindowIds().includes(app.pluginId)) {
-      manager.focus(app.pluginId);
-      return;
+    if (manager.getWindowIds().includes(request.app.pluginId)) {
+      manager.focus(request.app.pluginId);
     }
-    // 关闭动画期间同 ID 窗口被重新打开：先释放旧入口，避免 bridge 与图标地址泄漏
-    const previous = entriesRef.current.get(app.pluginId);
-    if (previous !== undefined) {
-      previous.bridge?.dispose();
-      if (previous.iconObjectUrl !== null) URL.revokeObjectURL(previous.iconObjectUrl);
-      entriesRef.current.delete(app.pluginId);
-    }
-    const displayName = menuLabel(app, aliasesRef.current);
-    const saved = useAppWindows.getState().bounds[app.pluginId];
-    const offset = manager.getWindowIds().length * 28;
-    const geometry =
-      saved === undefined
-        ? { x: 120 + (offset % 280), y: 80 + (offset % 240), width: 900, height: 620 }
-        : {
-            x: saved.x,
-            y: saved.y,
-            width: Math.min(saved.width, Math.max(200, window.innerWidth)),
-            height: Math.min(saved.height, Math.max(120, window.innerHeight)),
-          };
-
-    if (isBuiltinWindowId(app.pluginId)) {
-      const contentHost = document.createElement('div');
-      contentHost.classList.add('dp-window-builtin-content');
-      const entry: WindowEntry = {
-        iframe: null,
-        url: '',
-        sameOrigin: false,
-        bridge: null,
-        iconObjectUrl: null,
-        headerActions: null,
-        loadingOverlay: null,
-        contentHost,
-      };
-      entriesRef.current.set(app.pluginId, entry);
-      manager.open({ id: app.pluginId, title: displayName, content: contentHost, ...geometry });
-      setPortalVersion((value) => value + 1);
-      return;
-    }
-
-    const iframe = document.createElement('iframe');
-    iframe.src = app.url;
-    iframe.title = displayName;
-    iframe.width = '100%';
-    iframe.height = '100%';
-    iframe.style.border = '0';
-    iframe.style.visibility = 'hidden';
-    iframe.loading = 'eager';
-
-    const content = document.createElement('div');
-    content.classList.add('dp-window-content');
-    const loadingOverlay = document.createElement('div');
-    loadingOverlay.classList.add('dp-window-loading');
-    content.append(iframe, loadingOverlay);
-
-    const sameOrigin = isSameOrigin(app.url);
-
-    let bridge: FurionHostBridge | null = null;
-    if (sameOrigin) {
-      bridge = createHostBridge({
-        targetWindow: () => iframe.contentWindow,
-        getContext: () => {
-          const current = sessionRef.current;
-          if (current.status !== 'authenticated') return null;
-          const auth = toAuthContext(current.account);
-          if (auth === null) return null;
-          return { auth, locale, theme };
-        },
-        refreshAuth: async () => {
-          const outcome = await renewAccessToken(true);
-          if (outcome !== 'renewed') return null;
-          return toAuthContext(sessionRef.current.account);
-        },
-      });
-      bridge.publish();
-    }
-
-    const entry: WindowEntry = {
-      iframe,
-      url: app.url,
-      sameOrigin,
-      bridge,
-      iconObjectUrl: null,
-      headerActions: null,
-      loadingOverlay,
-      contentHost: null,
-    };
-    const handleLoad = (): void => {
-      if (entriesRef.current.get(app.pluginId) !== entry) return;
-      iframe.style.visibility = 'visible';
-      setWindowLoading(app.pluginId, false);
-    };
-    iframe.addEventListener('load', handleLoad);
-    entriesRef.current.set(app.pluginId, entry);
-    manager.open({ id: app.pluginId, title: displayName, content, ...geometry });
-    entry.headerActions = manager.getHeaderActionsElement(app.pluginId) ?? null;
-    setWindowLoading(app.pluginId, true);
-    if (app.iconUrl !== null) {
-      const iconUrl = app.iconUrl;
-      void apiRequestBlob(iconUrl, { absolute: true, headers: { Accept: 'image/*' } })
-        .then((blob) => {
-          if (entriesRef.current.get(app.pluginId) !== entry) return;
-          const objectUrl = URL.createObjectURL(blob);
-          entry.iconObjectUrl = objectUrl;
-          manager.setIcon(app.pluginId, objectUrl);
-        })
-        .catch(() => undefined);
-    }
-  }, [openRequest, windowMode, locale, theme, setWindowLoading]);
+  }, [openRequest, windowMode]);
 
   useEffect(() => {
     const manager = managerRef.current;
@@ -508,6 +533,31 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
       if (win !== undefined && !win.isMinimized) manager.minimize(id);
     }
   };
+  const handleDockOpenAll = (): void => {
+    const manager = managerRef.current;
+    if (manager !== null) {
+      let lastRestored: string | null = null;
+      for (const id of manager.getWindowIds()) {
+        const win = manager.getState(id);
+        if (win !== undefined && win.isMinimized) {
+          manager.restore(id);
+          lastRestored = id;
+        }
+      }
+      if (lastRestored !== null) manager.focus(lastRestored);
+    }
+    for (const app of launcherItems) useAppWindows.getState().openApp(app);
+  };
+  const launcher =
+    launcherEnabled && launcherItems.length > 0 ? (
+      <AppLauncherButton
+        apps={launcherItems}
+        aliases={aliases}
+        onMinimizeAll={handleDockMinimizeAll}
+        onCloseAll={handleDockCloseAll}
+        onOpenAll={handleDockOpenAll}
+      />
+    ) : null;
 
   return (
     <>
@@ -556,12 +606,13 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
           </Fragment>
         );
       })}
-      {windowMode && windows.length > 0 ? (
+      {windowMode && (windows.length > 0 || launcher !== null) ? (
         <AppWindowDock
           windows={windows}
           aliases={aliases}
           activePluginId={activePluginId}
           minimizedPluginIds={minimizedPluginIds}
+          launcher={launcher}
           onSelect={handleDockSelect}
           onViewDetails={handleDockViewDetails}
           onRefresh={refreshWindow}

@@ -162,6 +162,86 @@
       "message": "The identity store write failed, so nothing was saved.",
       "next": "Retry later; if it keeps failing, check that the identity store is available."
     },
+    "claimsExceeded": {
+      "message": "The account exceeds the single-token claim limit.",
+      "next": "Reduce role or permission assignments and sign in again."
+    },
+    "cannotDisableSelf": {
+      "message": "You cannot disable the currently signed-in account.",
+      "next": "Ask another administrator to disable it."
+    },
+    "cannotDeleteSelf": {
+      "message": "You cannot delete the currently signed-in account.",
+      "next": "Ask another administrator to delete it."
+    },
+    "lastEnabledGuard": {
+      "message": "At least one enabled user must remain in the host.",
+      "next": "Enable another user and retry."
+    },
+    "lastAdminGuard": {
+      "message": "At least one enabled administrator must remain in the identity store.",
+      "next": "Assign the administrator role to another user and retry."
+    },
+    "rolesInvalid": {
+      "message": "The role identifier list is invalid or exceeds the limit.",
+      "next": "Select fewer roles and submit again."
+    },
+    "roleNameConflict": {
+      "message": "That role name is already taken.",
+      "next": "Choose a different role name and retry."
+    },
+    "roleProtected": {
+      "message": "The built-in role is protected and cannot be deleted.",
+      "next": "Keep the built-in role and delete custom roles only."
+    },
+    "rolePermissionsProtected": {
+      "message": "The built-in role permissions are protected and cannot be modified.",
+      "next": "Adjust permissions on a custom role."
+    },
+    "rolePermissionInvalid": {
+      "message": "The role contains undeclared permissions or a wildcard.",
+      "next": "Select only declared permission codes from the catalog."
+    },
+    "roleStoreWriteFailed": {
+      "message": "The role could not be saved due to a storage conflict.",
+      "next": "Reload and retry; check the identity store if it persists."
+    },
+    "roleHostDomainRequired": {
+      "message": "Roles are global and can only be modified by a host-domain administrator.",
+      "next": "Retry with a host-domain administrator account."
+    },
+    "roleAssignmentEscalation": {
+      "message": "The assigned role grants permissions you do not hold.",
+      "next": "Lower the granted permissions or ask a higher-privileged administrator."
+    },
+    "tenantForbidden": {
+      "message": "The requested tenant does not match the current tenant context.",
+      "next": "Switch to the matching tenant context and retry."
+    },
+    "restartInProgress": {
+      "message": "A host restart is already in progress.",
+      "next": "Wait for the current restart and watch for host recovery."
+    },
+    "restartHandoverCommitted": {
+      "message": "The old instance handed over, but new-instance readiness is unconfirmed.",
+      "next": "Keep waiting for recovery and do not submit another restart."
+    },
+    "reservedIdentityOverridden": {
+      "message": "The reserved plugin identity was overridden for this request.",
+      "next": "Verify the plugin identity and host namespace before continuing."
+    },
+    "authExternalUnavailable": {
+      "message": "This external sign-in method is currently unavailable.",
+      "next": "Check the authentication provider status and retry."
+    },
+    "authInvalidCredentials": {
+      "message": "The username or password is incorrect.",
+      "next": "Check your credentials and retry."
+    },
+    "authProviderNotFound": {
+      "message": "The authentication provider does not exist or was uninstalled.",
+      "next": "Reload the sign-in page to see available providers."
+    },
     "dependencyBlocked": {
       "message": "Other plugins still depend on this plugin, so the host refused the uninstall.",
       "next": "Uninstall or disable the dependent plugins first, then retry."
@@ -370,6 +450,8 @@
     "unavailableDescription": "The app does not exist, is not enabled, or has no public address.",
     "clearSelection": "Back to apps",
     "openAppFor": "Open {name}",
+    "allApps": "All apps",
+    "windowOpenBadge": "Window open",
     "searchLabel": "Search apps",
     "searchPlaceholder": "Search by app name or plugin ID",
     "clearSearch": "Clear search",
@@ -382,6 +464,7 @@
     "minimizeWindowFor": "Minimize {name}",
     "focusWindowFor": "Switch to {name}",
     "closeOtherWindows": "Close others",
+    "openAllWindows": "Open all",
     "closeAllWindows": "Close all",
     "minimizeAllWindows": "Minimize all",
     "noSearchResultsTitle": "No matching apps",
@@ -496,6 +579,7 @@
     "access": "Access"
   },
   "commandBar": {
+    "appLauncher": "Open app windows",
     "search": "Search or jump",
     "command": "Commands",
     "language": "Language",
@@ -1524,6 +1608,7 @@
       "installUnconfirmed": "Install accepted; the plugin state cannot be confirmed yet.",
       "checkEvents": "Check events and host logs to confirm the result.",
       "upgradeStaged": "The new version is staged and takes effect after a host restart.",
+      "pendingRestartContract": "Activation is pending a shared contract conflict and takes effect after a host restart.",
       "restartHost": "Restart the host to finish.",
       "upgradeFailed": "The upgrade failed and rolled back to the previous version.",
       "upgraded": "Upgraded to the new version.",

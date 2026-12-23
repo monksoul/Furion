@@ -92,7 +92,7 @@ test.describe('非默认 RoutePrefix 专项', () => {
   test('前缀下宿主根按语言重定向到控制台', async ({ page, session }) => {
     await signInPage(page, session);
     await page.goto(hostUrl + prefix + '/', { waitUntil: 'domcontentloaded' });
-    await expect(page).toHaveURL(new RegExp(escapeRegExp(hostUrl + prefix) + '/(zh-CN|en)/overview/'), {
+    await expect(page).toHaveURL(new RegExp(escapeRegExp(hostUrl + prefix) + '/(zh-CN|en)/(apps|overview)/'), {
       timeout: 30_000,
     });
     await waitForConsoleReady(page);

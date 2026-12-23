@@ -69,7 +69,7 @@ test('总览与插件列表读取真实宿主数据', async ({ page, request, se
   await page.goto('zh-CN/plugins/', { waitUntil: 'domcontentloaded' });
   await waitForConsoleReady(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('插件');
-  await expect(page.getByPlaceholder('搜索插件名称或标识')).toBeVisible();
+  await expect(page.getByPlaceholder('搜索插件名称、标识或标签')).toBeVisible();
 
   for (const pluginId of ['furion-identity', 'furion-sandbox', 'plugin-demo']) {
     await expect(page.getByText(pluginId, { exact: false }).first()).toBeVisible();

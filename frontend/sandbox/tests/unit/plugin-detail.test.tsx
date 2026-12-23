@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { PluginDetail } from '@/components/plugins/PluginDetail';
 import { goToQueryUrl } from '@/lib/query';
+import { useAppWindows } from '@/stores/app-windows';
+import { usePreferences } from '@/stores/preferences';
 import { useTasks } from '@/stores/tasks';
 import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import type { ApiRoute } from '../support/api';
@@ -143,6 +145,8 @@ describe('插件详情动作显隐', () => {
     applyTestTokens();
     signIn();
     useTasks.setState({ tasks: [] });
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
     vi.mocked(goToQueryUrl).mockClear();
   });
 
@@ -150,6 +154,8 @@ describe('插件详情动作显隐', () => {
     vi.unstubAllGlobals();
     resetConsoleSession();
     useTasks.setState({ tasks: [] });
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
   });
 
   it('运行中的普通插件提供禁用与更多操作，重载、升级与卸载收进更多菜单', async () => {
@@ -184,6 +190,18 @@ describe('插件详情动作显隐', () => {
     await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.actions.openInApp }));
 
     expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/apps/?app=demo');
+  });
+
+  it('多窗视图开启时点击在应用中打开直接打开窗口', async () => {
+    usePreferences.setState({ windowMode: true });
+    stubApi(routes(pluginDetail()));
+    renderDetail();
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.actions.openInApp }));
+
+    expect(vi.mocked(goToQueryUrl)).not.toHaveBeenCalled();
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);
+    expect(useAppWindows.getState().activePluginId).toBe('demo');
   });
 
   it.each(['furion-sandbox', 'furion-identity'])('系统插件 %s 不提供在应用中打开', async (pluginId) => {

@@ -15,15 +15,15 @@ export interface AppActionsMenuProps {
   locale: string;
   /** 插件标识 */
   pluginId: string;
-  /** 显示名称，用于菜单触发按钮的无障碍名称 */
+  /** 菜单触发按钮的无障碍名称 */
   displayName: string;
-  /** 应用前端地址；为空时禁用在新标签页打开 */
+  /** 应用前端地址，空值禁用新标签页打开 */
   appUrl: string | null;
   /** 刷新应用 */
   onRefresh: () => void;
 }
 
-/** 应用更多操作菜单：查看详情、刷新、在新标签页打开 */
+/** 应用更多操作菜单，含查看详情刷新与新标签页打开 */
 export function AppActionsMenu({ locale, pluginId, displayName, appUrl, onRefresh }: AppActionsMenuProps) {
   const pluginsT = useTranslations('plugins');
   const common = useTranslations('common');

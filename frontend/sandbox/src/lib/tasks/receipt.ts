@@ -101,6 +101,18 @@ function stillListed(evidence: OperationEvidence): boolean {
   return evidence.row !== null;
 }
 
+/** 激活失败并登记待重启时的回执 */
+function contractPendingReceipt(evidence: OperationEvidence): OperationReceipt | null {
+  const pending = restartOf(evidence, ['contract', 'upgrade', 'unload', 'disable']);
+  if (pending === null) return null;
+  return receipt('pending-restart', 'task.receipt.pendingRestartContract', {
+    nextStepKey: 'task.receipt.restartHost',
+    reason: pending.reason,
+    targetVersion: pending.version,
+    detail: evidence.detail?.identity.failure ?? null,
+  });
+}
+
 /** 构造一条回执 */
 function receipt(
   outcome: ReceiptOutcome,
@@ -133,6 +145,8 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
       return receipt('accepted', 'task.receipt.notListed', { nextStepKey: 'task.receipt.refreshList' });
     }
     if (state === 'failed') {
+      const pending = contractPendingReceipt(evidence);
+      if (pending !== null) return pending;
       return receipt('failed', 'task.receipt.installFailed', {
         nextStepKey: 'task.receipt.reEnable',
         detail: failedDetail,
@@ -147,18 +161,20 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
     return receipt('accepted', 'task.receipt.installUnconfirmed', { nextStepKey: 'task.receipt.checkEvents' });
   }
 
+  if (state === 'failed') {
+    const pending = contractPendingReceipt(evidence);
+    if (pending !== null) return pending;
+    return receipt('failed', 'task.receipt.upgradeFailed', {
+      nextStepKey: 'task.receipt.checkEvents',
+      detail: failedDetail,
+    });
+  }
   const staged = restartOf(evidence, ['upgrade', 'contract']);
   if (staged !== null) {
     return receipt('pending-restart', 'task.receipt.upgradeStaged', {
       nextStepKey: 'task.receipt.restartHost',
       reason: staged.reason,
       targetVersion: staged.version,
-    });
-  }
-  if (state === 'failed') {
-    return receipt('failed', 'task.receipt.upgradeFailed', {
-      nextStepKey: 'task.receipt.checkEvents',
-      detail: failedDetail,
     });
   }
   const versionAfter = evidence.row?.version ?? evidence.detail?.identity.version ?? null;
@@ -206,11 +222,14 @@ export function buildLifecycleReceipt(
   const failedDetail = evidence.detail?.identity.failure ?? null;
   if (kind === 'enable') {
     if (state === 'enabled') return receipt('completed', 'task.receipt.enabled');
-    if (state === 'failed')
+    if (state === 'failed') {
+      const pending = contractPendingReceipt(evidence);
+      if (pending !== null) return pending;
       return receipt('failed', 'task.receipt.enableFailed', {
         nextStepKey: 'task.receipt.checkEvents',
         detail: failedDetail,
       });
+    }
     return receipt('accepted', 'task.receipt.enableUnconfirmed', { nextStepKey: 'task.receipt.refreshList' });
   }
   if (kind === 'disable') {

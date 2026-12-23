@@ -37,7 +37,7 @@ export interface PackageUploadViewProps {
   kind: 'install' | 'upgrade';
   /** 升级目标插件 ID */
   targetId: string | null;
-  /** 窗口内嵌入时的完成/取消回调；提供时不再跳转路由 */
+  /** 窗口内嵌入时的完成或取消回调，提供时不跳转路由 */
   onClose?: () => void;
 }
 

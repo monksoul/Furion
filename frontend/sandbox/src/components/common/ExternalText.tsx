@@ -2,7 +2,7 @@
 
 import { Link } from '@astryxdesign/core/Link';
 import { Text } from '@astryxdesign/core/Text';
-import { safeExternalUrl } from '@/lib/format';
+import { safeExternalUrl, safeSitePath } from '@/lib/format';
 
 /** 外部文本属性 */
 export interface ExternalTextProps {
@@ -33,9 +33,10 @@ export function ExternalText({ value, newTabLabel, fallback = '—', maxLines = 
       </Link>
     );
   }
-  if (value.startsWith('/') && !value.startsWith('//')) {
+  const sitePath = safeSitePath(value);
+  if (sitePath !== null) {
     return (
-      <Link href={value} isExternalLink maxLines={maxLines} newTabLabel={newTabLabel}>
+      <Link href={sitePath} isExternalLink maxLines={maxLines} newTabLabel={newTabLabel}>
         {value}
       </Link>
     );

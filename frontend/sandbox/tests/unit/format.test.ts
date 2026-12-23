@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatDuration, formatNumber, safeExternalUrl, tryPrettyJson } from '@/lib/format';
+import {
+  formatDateTime,
+  formatDuration,
+  formatNumber,
+  safeExternalUrl,
+  safeSitePath,
+  tryPrettyJson,
+} from '@/lib/format';
 
 describe('格式化工具', () => {
   it('格式化时间时使用 Intl，而不是直接输出 ISO 串', () => {
@@ -27,6 +34,14 @@ describe('格式化工具', () => {
     expect(safeExternalUrl('javascript:alert(1)')).toBeNull();
     expect(safeExternalUrl('/relative')).toBeNull();
     expect(safeExternalUrl(null)).toBeNull();
+  });
+
+  it('站内路径拒绝反斜杠与协议相对形式', () => {
+    expect(safeSitePath('/furion/demo/')).toBe('/furion/demo/');
+    expect(safeSitePath('//evil.com')).toBeNull();
+    expect(safeSitePath('/\\evil.com')).toBeNull();
+    expect(safeSitePath('/furion/demo?a=1')).toBe('/furion/demo?a=1');
+    expect(safeSitePath('/furion/demo\npath')).toBeNull();
   });
 
   it('格式化 JSON 负载，非法 JSON 原样返回', () => {

@@ -38,13 +38,29 @@
   min-height: 100%;
 }
 
-/* 最小化/已打开窗口的底部居中浮动 dock */
+/* 全部应用浮层：应用卡片与已打开窗口角标 */
+[data-app-launcher-tile] {
+  position: relative;
+  display: flex;
+}
+
+[data-app-launcher-badge] {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--color-background-popover);
+  pointer-events: none;
+}
+
+/* 最小化/已打开窗口的底部靠右浮动 dock */
 [data-app-window-dock] {
   position: fixed;
-  left: 50%;
-  bottom: var(--spacing-4, 16px);
+  right: calc(var(--spacing-4, 16px) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--spacing-4, 16px) + env(safe-area-inset-bottom, 0px));
   z-index: 50;
-  transform: translateX(-50%);
   max-width: calc(100vw - var(--spacing-8, 32px));
   pointer-events: auto;
 }

@@ -13,6 +13,7 @@ import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { openApp as openAppWindow } from '@/lib/app-window';
 import { useSession } from '@/stores/session';
 import { isActiveStatus, useTasks } from '@/stores/tasks';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
@@ -165,7 +166,10 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
             onOpenApp={
               app === undefined
                 ? null
-                : () => goToQueryUrl(consoleHref(base, locale, 'apps?app=' + encodeURIComponent(app.pluginId)))
+                : () =>
+                    openAppWindow(app, () =>
+                      goToQueryUrl(consoleHref(base, locale, 'apps?app=' + encodeURIComponent(app.pluginId))),
+                    )
             }
             onConfigure={canConfigure ? () => setConfigurationOpen(true) : null}
           />

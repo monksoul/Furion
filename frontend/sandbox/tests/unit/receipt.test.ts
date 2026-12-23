@@ -59,6 +59,22 @@ describe('安装回执', () => {
     expect(receipt.detail).toBe('boom');
   });
 
+  it('激活失败且登记 contract 待重启时给出重启下一步', () => {
+    const receipt = buildPackageReceipt(
+      'install',
+      evidence({
+        row: { ...enabledRow, state: 'failed' },
+        detail: failedDetail as never,
+        pendingRestarts: [{ pluginId: 'demo', version: '2.0.0', reason: 'contract' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.messageKey).toBe('task.receipt.pendingRestartContract');
+    expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
+    expect(receipt.reason).toBe('contract');
+    expect(receipt.detail).toBe('boom');
+  });
+
   it('已启用时结论为完成', () => {
     expect(buildPackageReceipt('install', evidence({ row: enabledRow })).outcome).toBe('completed');
   });
@@ -82,6 +98,21 @@ describe('升级回执', () => {
     expect(receipt.outcome).toBe('completed');
     expect(receipt.messageKey).toBe('task.receipt.upgradedInactive');
     expect(receipt.nextStepKey).toBe('task.receipt.enableToRun');
+  });
+
+  it('升级失败且登记 contract 待重启时保留失败原因并给出重启下一步', () => {
+    const receipt = buildPackageReceipt(
+      'upgrade',
+      evidence({
+        row: { ...enabledRow, state: 'failed' },
+        detail: failedDetail as never,
+        versionBefore: '1.0.0',
+        pendingRestarts: [{ pluginId: 'demo', version: '2.0.0', reason: 'contract' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.messageKey).toBe('task.receipt.pendingRestartContract');
+    expect(receipt.detail).toBe('boom');
   });
 
   it('版本未变且存在 contract 待重启时结论为待重启', () => {
@@ -199,6 +230,20 @@ describe('生命周期回执', () => {
     );
     expect(receipt.outcome).toBe('failed');
     expect(receiptStageKey(receipt.outcome)).toBe('stage.receiptFailed');
+  });
+
+  it('启用失败且登记 contract 待重启时结论为待重启', () => {
+    const receipt = buildLifecycleReceipt(
+      'enable',
+      evidence({
+        row: { ...enabledRow, state: 'failed' },
+        detail: failedDetail as never,
+        pendingRestarts: [{ pluginId: 'demo', version: '1.0.0', reason: 'contract' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.messageKey).toBe('task.receipt.pendingRestartContract');
+    expect(receipt.detail).toBe('boom');
   });
 
   it('重载后存在 unload 待重启时结论为待重启', () => {

@@ -1,10 +1,19 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 import { mockConsole } from './support/fixtures';
 import { expectNoHorizontalOverflow, openConsole, waitForApi, waitForConsoleReady } from './support/wait';
 
 type Diagnostics = {
   diagnostics: string[];
 };
+
+async function useClassicView(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      'furion.sandbox.preferences',
+      JSON.stringify({ state: { windowMode: false, railCollapsed: false }, version: 1 }),
+    );
+  });
+}
 
 const test = base.extend<Diagnostics>({
   diagnostics: async ({ page }, use) => {
@@ -25,7 +34,7 @@ const workspacePages = [
   'plugins?view=detail&id=demo',
   'plugins?view=trusted-authors',
   'plugins?view=attention',
-  'plugins?view=audits',
+  'access?view=audits',
   'apps',
   'runtime',
   'runtime?view=config',
@@ -87,7 +96,7 @@ test('登录页无浏览器诊断且渲染凭据表单', async ({ page, diagnost
 
 test('审计视图按 outcome 单条呈现 Host.Restart 失败', async ({ page }) => {
   await mockConsole(page);
-  await openConsole(page, 'zh-CN/plugins/?view=audits');
+  await openConsole(page, 'zh-CN/access/?view=audits');
 
   const restartRows = page.getByRole('row').filter({ hasText: 'Host.Restart' });
   await expect(restartRows).toHaveCount(1);
@@ -118,8 +127,8 @@ test('插件详情可在应用中打开对应应用', async ({ page }) => {
   await openConsole(page, 'zh-CN/plugins/?view=detail&id=demo');
 
   await page.getByRole('button', { name: '在应用中打开' }).click();
-  await expect(page).toHaveURL(/\/zh-CN\/apps\/\?app=demo$/);
-  await expect(page.getByTitle('Demo')).toBeVisible();
+  await expect(page).toHaveURL(/\/zh-CN\/plugins\/\?view=detail&id=demo$/);
+  await expect(page.locator('.dp-window iframe[title="Demo"]')).toBeVisible();
 });
 
 test('运行时配置展示来源与覆盖标记', async ({ page }) => {
@@ -166,6 +175,7 @@ test('插件列表有依赖者时禁用重载并允许级联卸载', async ({ pa
 });
 
 test('全部应用打开应用首页而不是默认插件', async ({ page }) => {
+  await useClassicView(page);
   await mockConsole(page);
   let pluginRequests = 0;
   page.on('request', (request) => {
@@ -193,6 +203,7 @@ test('全部应用打开应用首页而不是默认插件', async ({ page }) => 
 });
 
 test('应用卡片打开后全幅呈现插件，并可通过应用导航返回', async ({ page }) => {
+  await useClassicView(page);
   await mockConsole(page);
   await page.route(/\/furion\/demo(?:\/.*)?$/, (route) =>
     route.fulfill({
@@ -214,17 +225,20 @@ test('应用卡片打开后全幅呈现插件，并可通过应用导航返回',
   await expect(page.getByRole('heading', { name: '总览', level: 1 })).toBeVisible();
 });
 
-test('根入口默认进入应用页', async ({ page }) => {
+test('根入口默认进入应用页并启用多窗视图与收起导航', async ({ page }) => {
   await mockConsole(page);
   await page.addInitScript(() => window.localStorage.setItem('furion.sandbox.locale', 'zh-CN'));
   await page.goto('/furion/', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
   await waitForConsoleReady(page);
   await expect(page.getByRole('heading', { name: '总览', level: 1 })).toBeVisible();
-  await expect(page.getByText('全部应用', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '多窗视图' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: '打开 Demo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '展开导航' })).toBeVisible();
 });
 
 test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 打开并可切换', async ({ page }) => {
+  await useClassicView(page);
   await mockConsole(page);
   await page.route('**/furion/plugins*', (route) =>
     route.fulfill({
@@ -238,9 +252,11 @@ test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 
             state: 'enabled',
             source: 'installed',
             slot: 'plugin',
+            shape: 'inProcess',
             system: false,
             iconUrl: '/furion/icons/demo.svg',
             publicPath: '/furion/demo',
+            installedAtUtc: '2026-01-02T03:04:05Z',
           },
           {
             pluginId: 'furion-openapi',
@@ -249,9 +265,11 @@ test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 
             state: 'enabled',
             source: 'installed',
             slot: 'plugin',
+            shape: 'inProcess',
             system: false,
             iconUrl: null,
             publicPath: '/furion/openapi',
+            installedAtUtc: '2026-01-02T03:04:05Z',
           },
         ],
       }),
@@ -283,10 +301,7 @@ test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 
   await expect(page.locator('iframe[title="Demo"]')).toBeVisible();
   await expect(page.frameLocator('iframe[title="Demo"]').getByRole('heading', { name: 'Embedded Demo' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Demo' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('link', { name: 'Demo' }).locator('img')).toHaveAttribute(
-    'src',
-    '/furion/icons/demo.svg',
-  );
+  await expect(page.getByRole('link', { name: 'Demo' }).locator('img')).toHaveAttribute('src', /^blob:/);
   const sidebar = page.getByRole('navigation', { name: '主导航' }).last();
   await expect(sidebar.getByRole('link', { name: 'Identity' })).toHaveCount(0);
   await expect(sidebar.getByRole('link', { name: 'Furion Sandbox' })).toHaveCount(0);
@@ -309,6 +324,7 @@ test('顶部应用与管理入口切换整个左侧菜单，应用通过 iframe 
 });
 
 test('应用总览可以跳转到对应插件详情', async ({ page }) => {
+  await useClassicView(page);
   await mockConsole(page);
   await openConsole(page, 'zh-CN/apps/');
 
@@ -336,6 +352,7 @@ test('应用 iframe 加载完成前显示加载态', async ({ page }) => {
 });
 
 test('应用页面顶部刷新只重载 iframe', async ({ page }) => {
+  await useClassicView(page);
   await mockConsole(page);
   let demoRequests = 0;
   await page.route(/\/furion\/demo(?:\/.*)?$/, (route) => {
@@ -356,6 +373,7 @@ test('应用页面顶部刷新只重载 iframe', async ({ page }) => {
 });
 
 test('应用 iframe 地址返回 404 时显示错误态而不是空白', async ({ page }) => {
+  await useClassicView(page);
   await mockConsole(page);
   await page.route(/\/furion\/demo(?:\/.*)?$/, (route) =>
     route.fulfill({
@@ -383,12 +401,7 @@ test('深链刷新保持 query 视图', async ({ page }) => {
 test('插件辅助视图不显示插件筛选侧栏', async ({ page }) => {
   await mockConsole(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const entry of [
-    'plugins/?view=install',
-    'plugins/?view=trusted-authors',
-    'plugins/?view=audits',
-    'plugins/?view=attention',
-  ]) {
+  for (const entry of ['plugins/?view=install', 'plugins/?view=trusted-authors', 'plugins/?view=attention']) {
     await openConsole(page, 'zh-CN/' + entry);
     await expect(page.getByRole('heading', { level: 1, name: '插件' })).toBeVisible();
     await expect(page.getByRole('complementary')).toHaveCount(0);

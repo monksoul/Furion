@@ -26,7 +26,7 @@ export interface AppWindowOpenRequest {
 interface AppWindowsState {
   /** 当前打开的应用窗口 */
   windows: PluginApp[];
-  /** 最近获得焦点的窗口标识；全部失焦或关闭时为 null */
+  /** 最近获得焦点的窗口标识，失焦或关闭时为 null */
   activePluginId: string | null;
   /** 已最小化到 dock 的窗口标识 */
   minimizedPluginIds: string[];
@@ -34,7 +34,7 @@ interface AppWindowsState {
   openRequest: AppWindowOpenRequest | null;
   /** 按插件标识记住的窗口位置与大小 */
   bounds: Record<string, AppWindowBounds>;
-  /** 在视窗中打开应用；已打开时仅聚焦 */
+  /** 在视窗中打开应用，已打开时聚焦 */
   openApp: (app: PluginApp) => void;
   /** 更新当前获得焦点的窗口 */
   setActivePluginId: (pluginId: string | null) => void;

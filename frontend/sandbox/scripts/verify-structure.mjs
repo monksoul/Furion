@@ -15,6 +15,7 @@ const required = [
   'messages/en.json',
   'src/app/[locale]/layout.tsx',
   'src/app/[locale]/(auth)/login/page.tsx',
+  'src/app/[locale]/(auth)/login-callback/page.tsx',
   'src/app/[locale]/(auth)/setup/page.tsx',
   'src/app/global-not-found.tsx',
   'e2e/console.spec.ts',

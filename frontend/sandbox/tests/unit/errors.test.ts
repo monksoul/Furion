@@ -176,6 +176,18 @@ describe('错误码前缀归一化', () => {
     expect(bareErrorCode(null)).toBeNull();
   });
 
+  it('身份域与宿主机制业务码映射到专用文案', () => {
+    expect(errorCodeMessageKey('furion-identity.user.last_admin_guard')).toBe('errors.lastAdminGuard.message');
+    expect(errorCodeNextStepKey('furion-identity.role.permissions_protected')).toBe(
+      'errors.rolePermissionsProtected.next',
+    );
+    expect(errorCodeMessageKey('furion-identity.tenant.forbidden')).toBe('errors.tenantForbidden.message');
+    expect(errorCodeMessageKey('host.restart_handover_committed')).toBe('errors.restartHandoverCommitted.message');
+    expect(errorCodeMessageKey('plugin.reserved_identity_overridden')).toBe(
+      'errors.reservedIdentityOverridden.message',
+    );
+  });
+
   it('未知码返回 null，由调用方按状态码与 traceId 回退', () => {
     expect(errorCodeMessageKey('acme.unknown_code')).toBeNull();
     expect(errorCodeNextStepKey('acme.unknown_code')).toBeNull();

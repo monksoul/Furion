@@ -303,7 +303,12 @@ export async function signInPage(page: Page, session: ConsoleSession): Promise<v
 }
 
 export async function waitForConsoleReady(page: Page): Promise<void> {
-  await expect(page.getByRole('link', { name: '插件', exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page
+      .getByRole('link', { name: '插件', exact: true })
+      .or(page.getByRole('link', { name: '应用', exact: true }))
+      .first(),
+  ).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('h1').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: '登录控制台' })).toHaveCount(0);
   const rotated = await page.evaluate(() => window.localStorage.getItem('furion.sandbox.refresh')).catch(() => null);

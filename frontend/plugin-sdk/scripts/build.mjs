@@ -5,17 +5,24 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const bin = (name) => join(root, 'node_modules', '.bin', process.platform === 'win32' ? name + '.cmd' : name);
-const fallbackBin = (name) => join(root, '..', 'sandbox', 'node_modules', '.bin', process.platform === 'win32' ? name + '.cmd' : name);
-const resolveBin = (name) => (existsSync(bin(name)) ? bin(name) : fallbackBin(name));
-const run = (command, args) => execFileSync(command, args, { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
+const resolveEntry = (name, entry) => {
+  const resolved = [
+    join(root, 'node_modules', name, entry),
+    join(root, '..', 'sandbox', 'node_modules', name, entry)
+  ].find(existsSync);
+  if (resolved === undefined) {
+    throw new Error(`Cannot resolve ${name} CLI entry from plugin-sdk or sandbox node_modules.`);
+  }
+  return resolved;
+};
+const run = (entry, args) => execFileSync(process.execPath, [entry, ...args], { cwd: root, stdio: 'inherit' });
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
-const esbuild = resolveBin('esbuild');
+const esbuild = resolveEntry('esbuild', 'bin/esbuild');
 const shared = ['src/index.ts', '--bundle', '--platform=browser', '--target=es2020', '--sourcemap'];
 run(esbuild, [...shared, '--format=esm', '--outfile=dist/index.js']);
 run(esbuild, [...shared, '--format=cjs', '--outfile=dist/index.cjs']);
 run(esbuild, [...shared, '--format=iife', '--global-name=FurionPluginSDK', '--outfile=dist/furion-plugin-sdk.js']);
-run(resolveBin('tsc'), ['-p', 'tsconfig.json']);
+run(resolveEntry('typescript', 'bin/tsc'), ['-p', 'tsconfig.json']);

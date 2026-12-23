@@ -34,6 +34,7 @@ describe('插件应用地址', () => {
     expect(pluginAppUrl('   ')).toBeNull();
     expect(pluginAppUrl('/')).toBeNull();
     expect(pluginAppUrl('//evil.example.com/app')).toBeNull();
+    expect(pluginAppUrl('/\\evil.example.com/app')).toBeNull();
     expect(pluginAppUrl('demo/app')).toBeNull();
     expect(pluginAppUrl('javascript:alert(1)')).toBeNull();
   });

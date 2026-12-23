@@ -59,10 +59,10 @@ export const usePreferences = create<PreferencesState>()(
   persist(
     (set) => ({
       theme: 'system',
-      railCollapsed: false,
+      railCollapsed: true,
       density: 'balanced',
       appsView: 'grid',
-      windowMode: false,
+      windowMode: true,
       setTheme: (theme) => {
         applyRootTheme(theme);
         set({ theme });

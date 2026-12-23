@@ -49,7 +49,7 @@ test.describe('安装期信任确认（Strict）', () => {
       await page.getByRole('button', { name: '开始安装' }).click();
 
       await expect(page.getByText('作者不受信').first()).toBeVisible({ timeout: 45_000 });
-      const approveButton = page.getByRole('button', { name: '批准并重试' }).first();
+      const approveButton = page.getByRole('button', { name: '信任作者并重试' }).first();
       await expect(approveButton).toBeVisible();
       await approveButton.click();
 

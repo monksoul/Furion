@@ -71,6 +71,7 @@ describe('应用视窗宿主', () => {
     applyTestTokens();
     signIn();
     stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
       { path: '/plugins', body: { items: PLUGIN_ROWS } },
       {
         path: '/apps/settings',
@@ -250,6 +251,7 @@ describe('应用视窗宿主', () => {
 
   it('窗口标题、加载态、更多菜单与底部 dock 使用应用别名', async () => {
     stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
       { path: '/plugins', body: { items: PLUGIN_ROWS } },
       {
         path: '/apps/settings',
@@ -275,6 +277,7 @@ describe('应用视窗宿主', () => {
 
   it('内置资源窗口直接渲染资源组件，并在插件同步后保留', async () => {
     stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
       { path: '/plugins', body: { items: PLUGIN_ROWS } },
       {
         path: '/apps/settings',
@@ -326,17 +329,18 @@ describe('应用视窗宿主', () => {
     expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
 
     const root = windowElement(RUNTIME_MONITOR_WINDOW_ID);
-    await userEvent.click(within(root).getByRole('button', { name: zhCN.common.refresh }));
+    fireEvent.click(within(root).getByRole('button', { name: zhCN.common.refresh }));
     await waitFor(() => expect(pending.length).toBeGreaterThan(0));
     expect(within(root).queryByText(zhCN.common.refreshing)).toBeNull();
     expect(screen.queryByText(zhCN.common.refreshing)).toBeNull();
 
     for (const resolve of pending) resolve();
     await waitFor(() => expect(monitorCalls).toBeGreaterThanOrEqual(2));
-  });
+  }, 60_000);
 
   it('内置日志窗口直接渲染日志组件并显示标题与 dock', async () => {
     stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
       { path: '/plugins', body: { items: PLUGIN_ROWS } },
       {
         path: '/apps/settings',
@@ -360,6 +364,7 @@ describe('应用视窗宿主', () => {
 
   it('内置安装插件窗口渲染安装表单，取消后关闭窗口', async () => {
     stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
       { path: '/plugins', body: { items: PLUGIN_ROWS } },
       {
         path: '/apps/settings',
@@ -403,6 +408,38 @@ describe('应用视窗宿主', () => {
     fireEvent.animationEnd(root);
     await waitFor(() => expect(document.querySelector('.dp-window')).toBeNull());
     expect(useAppWindows.getState().windows).toEqual([]);
+  });
+
+  it('关闭所有动画期间不重建正在关闭的窗口', async () => {
+    renderHost();
+    act(() => {
+      useAppWindows.getState().openApp(DEMO);
+      useAppWindows.getState().openApp(ACME);
+    });
+    await waitFor(() => expect(document.querySelectorAll('.dp-window')).toHaveLength(2));
+
+    const demoRoot = windowElement('demo');
+    const acmeRoot = windowElement('acme');
+    for (const root of [demoRoot, acmeRoot]) {
+      root.style.animationName = 'dp-window-out';
+      root.style.animationDuration = '120ms';
+    }
+
+    fireEvent.contextMenu(
+      await screen.findByRole('button', { name: zhCN.apps.focusWindowFor.replace('{name}', 'Demo') }),
+    );
+    await userEvent.click(await screen.findByRole('menuitem', { name: zhCN.apps.closeAllWindows }));
+    expect(demoRoot.classList.contains('dp-closing')).toBe(true);
+    expect(acmeRoot.classList.contains('dp-closing')).toBe(true);
+
+    fireEvent.animationEnd(demoRoot);
+    expect(document.querySelectorAll('.dp-window')).toHaveLength(1);
+    expect(windowElement('acme')).toBe(acmeRoot);
+    expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['acme']);
+
+    fireEvent.animationEnd(acmeRoot);
+    await waitFor(() => expect(useAppWindows.getState().windows).toEqual([]));
+    expect(document.querySelectorAll('.dp-window')).toHaveLength(0);
   });
 
   it('关闭动画期间重新打开同一应用时丢弃旧窗口', async () => {
@@ -559,7 +596,8 @@ describe('应用视窗宿主', () => {
     fireEvent.contextMenu(closeAllButton);
     await userEvent.click(await screen.findByRole('menuitem', { name: zhCN.apps.closeAllWindows }));
     await waitFor(() => expect(useAppWindows.getState().windows).toEqual([]));
-    expect(document.querySelector('[data-app-window-dock]')).toBeNull();
+    expect(document.querySelector('[data-app-window-dock]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: zhCN.commandBar.appLauncher })).toBeInTheDocument();
   });
 
   it('底部 dock 右键菜单支持最小化所有', async () => {

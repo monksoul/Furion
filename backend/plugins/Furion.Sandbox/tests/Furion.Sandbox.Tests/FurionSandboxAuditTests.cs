@@ -309,7 +309,7 @@ public sealed class FurionSandboxAuditTests
             var executed = new ActionExecutedContext(actionContext, [], new object())
             {
                 Result = new ConflictObjectResult(
-                    new FurionSandboxTrustDenial("target-plugin", "fingerprint", "signer", "plugin.signature.untrusted", "untrusted"))
+                    new FurionSandboxTrustDenial("target-plugin", "fingerprint", "signer", "plugin.trust_untrusted", "untrusted"))
             };
 
             await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));

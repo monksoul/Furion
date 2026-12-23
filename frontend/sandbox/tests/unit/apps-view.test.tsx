@@ -115,6 +115,20 @@ describe('应用工作区', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('默认启用多窗视图，视图切换按钮中多窗视图排第一', async () => {
+    usePreferences.setState({ appsView: 'grid', windowMode: true, railCollapsed: true });
+    stubPlugins([DEMO]);
+    renderApps(null);
+
+    const windowButton = await screen.findByRole('button', { name: zhCN.apps.windowMode });
+    const gridButton = screen.getByRole('button', { name: zhCN.apps.viewModeGrid });
+    const compactButton = screen.getByRole('button', { name: zhCN.apps.viewModeCompact });
+    expect(windowButton).toHaveAttribute('aria-pressed', 'true');
+    expect(windowButton.compareDocumentPosition(gridButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gridButton.compareDocumentPosition(compactButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
+  });
+
   it('总览视图切换包含默认未选中的视窗模式', async () => {
     stubPlugins([DEMO]);
     renderApps(null);
@@ -135,7 +149,8 @@ describe('应用工作区', () => {
     expect(screen.queryByRole('heading', { name: zhCN.apps.entriesTitle })).toBeNull();
     expect(screen.getByRole('button', { name: '打开 Demo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '打开 Acme Plugin' })).toBeInTheDocument();
-    expect(screen.getByText('Demo').tagName).toBe('H3');
+    expect(screen.getByText('Demo')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Demo' })).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: '打开 Demo' }));
     expect(useAppWindows.getState().windows.map((item) => item.pluginId)).toEqual(['demo']);

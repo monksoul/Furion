@@ -162,6 +162,86 @@
       "message": "身份库写入失败，未保存。",
       "next": "稍后重试；持续失败时检查身份库可用性。"
     },
+    "claimsExceeded": {
+      "message": "账号声明超过单枚令牌上限。",
+      "next": "裁剪角色或权限授权后再登录。"
+    },
+    "cannotDisableSelf": {
+      "message": "不能停用当前登录的账号。",
+      "next": "由其他管理员停用此账号。"
+    },
+    "cannotDeleteSelf": {
+      "message": "不能删除当前登录的账号。",
+      "next": "由其他管理员删除此账号。"
+    },
+    "lastEnabledGuard": {
+      "message": "宿主必须保留至少一个启用用户。",
+      "next": "先启用其他用户，再重试。"
+    },
+    "lastAdminGuard": {
+      "message": "身份库必须保留至少一个启用管理员。",
+      "next": "先给其他用户分配管理员角色，再重试。"
+    },
+    "rolesInvalid": {
+      "message": "角色清单不合法或超出数量上限。",
+      "next": "减少角色数量并重新选择后提交。"
+    },
+    "roleNameConflict": {
+      "message": "该角色名已被占用。",
+      "next": "更换角色名后重试。"
+    },
+    "roleProtected": {
+      "message": "内置角色受保护，不能删除。",
+      "next": "保留内置角色，仅删除自定义角色。"
+    },
+    "rolePermissionsProtected": {
+      "message": "内置角色的权限受保护，不能修改。",
+      "next": "在自定义角色上调整权限。"
+    },
+    "rolePermissionInvalid": {
+      "message": "角色权限包含未登记标识或通配符。",
+      "next": "只选择权限目录中已登记的权限码。"
+    },
+    "roleStoreWriteFailed": {
+      "message": "角色写入遇到存储冲突，未保存。",
+      "next": "刷新后重试；持续失败时检查身份库。"
+    },
+    "roleHostDomainRequired": {
+      "message": "角色是全局资源，仅宿主域管理员可修改。",
+      "next": "切换宿主域管理员账号后重试。"
+    },
+    "roleAssignmentEscalation": {
+      "message": "分配的角色包含当前账号未持有的权限。",
+      "next": "降低授予权限，或由更高权限管理员操作。"
+    },
+    "tenantForbidden": {
+      "message": "请求的租户与当前租户上下文不匹配。",
+      "next": "切换到匹配的租户上下文后重试。"
+    },
+    "restartInProgress": {
+      "message": "宿主重启正在进行中。",
+      "next": "等待当前重启完成并观察宿主恢复。"
+    },
+    "restartHandoverCommitted": {
+      "message": "旧实例已交接，新实例就绪尚未确认。",
+      "next": "继续等待宿主恢复，不要重复提交重启。"
+    },
+    "reservedIdentityOverridden": {
+      "message": "已强制放行保留插件标识。",
+      "next": "核对插件标识与宿主命名空间后继续。"
+    },
+    "authExternalUnavailable": {
+      "message": "该外部登录方式当前不可用。",
+      "next": "检查认证提供方状态后重试。"
+    },
+    "authInvalidCredentials": {
+      "message": "用户名或口令不正确。",
+      "next": "核对凭据后重试。"
+    },
+    "authProviderNotFound": {
+      "message": "认证方式不存在或已卸载。",
+      "next": "重新加载登录页查看可用方式。"
+    },
     "dependencyBlocked": {
       "message": "其他插件仍依赖该插件，宿主拒绝卸载。",
       "next": "先卸载或禁用依赖它的插件，再重试。"
@@ -370,6 +450,8 @@
     "unavailableDescription": "该应用不存在、未启用，或没有可用的公开地址。",
     "clearSelection": "返回应用列表",
     "openAppFor": "打开 {name}",
+    "allApps": "全部应用",
+    "windowOpenBadge": "窗口已打开",
     "searchLabel": "搜索应用",
     "searchPlaceholder": "搜索应用名称或插件标识",
     "clearSearch": "清除搜索",
@@ -382,6 +464,7 @@
     "minimizeWindowFor": "最小化 {name}",
     "focusWindowFor": "切换到 {name}",
     "closeOtherWindows": "关闭其他",
+    "openAllWindows": "打开所有",
     "closeAllWindows": "关闭所有",
     "minimizeAllWindows": "最小化所有",
     "noSearchResultsTitle": "没有匹配的应用",
@@ -496,6 +579,7 @@
     "access": "访问"
   },
   "commandBar": {
+    "appLauncher": "打开应用窗口",
     "search": "搜索与命令",
     "command": "命令",
     "language": "语言",
@@ -1524,6 +1608,7 @@
       "installUnconfirmed": "已受理安装，暂时无法确认插件状态。",
       "checkEvents": "查看事件与宿主日志确认结果。",
       "upgradeStaged": "新版本已暂存，重启宿主后生效。",
+      "pendingRestartContract": "激活受共享契约冲突影响，已登记待重启，重启宿主后生效。",
       "restartHost": "重启宿主以完成收尾。",
       "upgradeFailed": "升级失败，已回滚到原版本。",
       "upgraded": "已升级到新版本。",

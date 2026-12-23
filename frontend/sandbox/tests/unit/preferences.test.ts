@@ -2,6 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { persistLocale, usePreferences } from '@/stores/preferences';
 import { PREFERENCE_KEYS } from '@/lib/constants';
 
+describe('默认偏好', () => {
+  it('默认收起左侧导航并启用多窗视图', () => {
+    const defaults = usePreferences.getInitialState();
+
+    expect(defaults.railCollapsed).toBe(true);
+    expect(defaults.windowMode).toBe(true);
+  });
+});
+
 describe('语言偏好持久化', () => {
   beforeEach(() => {
     window.localStorage.clear();

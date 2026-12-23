@@ -85,7 +85,7 @@ export function CommandBar({ locale }: CommandBarProps) {
         <TopNavHeading
           heading={desktop ? app('name') : app('brandShort')}
           logo={<BrandMark size={24} />}
-          headingHref={overviewHref}
+          headingHref={canApps ? appsHref : overviewHref}
           headerEndContent={<Token size="sm" label={app('edition')} />}
         />
       }
