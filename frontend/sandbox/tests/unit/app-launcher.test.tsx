@@ -245,12 +245,15 @@ describe('多窗底部停靠栏应用启动器', () => {
     );
   });
 
-  it('切换到应用分组时不显示启动器与停靠栏', async () => {
+  it('应用分组也显示启动器与停靠栏', async () => {
     window.history.replaceState({}, '', '/zh-CN/apps/');
     renderHost();
 
-    await waitFor(() => expect(document.querySelector('[data-app-window-dock]')).toBeNull());
-    expect(screen.queryByRole('button', { name: zhCN.commandBar.appLauncher })).toBeNull();
+    const dock = await screen.findByRole('toolbar', { name: zhCN.apps.windowDockLabel });
+    const launcher = await within(dock).findByRole('button', { name: zhCN.commandBar.appLauncher });
+    await userEvent.click(launcher);
+
+    expect(await screen.findByRole('dialog', { name: zhCN.commandBar.appLauncher })).toBeInTheDocument();
   });
 
   it('关闭多窗视图时不显示停靠栏与启动器', async () => {

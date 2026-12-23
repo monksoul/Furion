@@ -1776,7 +1776,8 @@
     "systemUptime": "System uptime",
     "kernelVersion": "Kernel version",
     "processors": "Processors",
-    "processorsDetail": "{physical} physical cores",
+    "processorsSummary": "{physical} cores · {logical} threads",
+    "processorsLogicalOnly": "{logical} threads",
     "diskIo": "Disk I/O",
     "diskIoDetail": "Read {read} · Write {write}",
     "appDiskIo": "Disk I/O"

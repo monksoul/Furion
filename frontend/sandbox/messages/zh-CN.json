@@ -1776,7 +1776,8 @@
     "systemUptime": "系统运行时长",
     "kernelVersion": "内核版本",
     "processors": "处理器",
-    "processorsDetail": "物理内核 {physical}",
+    "processorsSummary": "{physical} 核 · {logical} 线程",
+    "processorsLogicalOnly": "{logical} 线程",
     "diskIo": "磁盘 I/O",
     "diskIoDetail": "读 {read} · 写 {write}",
     "appDiskIo": "磁盘 I/O"

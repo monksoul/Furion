@@ -68,11 +68,13 @@ export function HostHardwareSection({ hardware, locale }: HostHardwareSectionPro
           />
           <MetricTile
             label={t('processors')}
-            value={formatNumber(hardware.logicalProcessors, locale)}
-            hint={
+            value={
               hardware.physicalCores === null
-                ? t('unavailable')
-                : t('processorsDetail', { physical: formatNumber(hardware.physicalCores, locale) })
+                ? t('processorsLogicalOnly', { logical: formatNumber(hardware.logicalProcessors, locale) })
+                : t('processorsSummary', {
+                    physical: formatNumber(hardware.physicalCores, locale),
+                    logical: formatNumber(hardware.logicalProcessors, locale),
+                  })
             }
             icon={<Icon icon={Layers} size="sm" color="secondary" />}
           />

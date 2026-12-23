@@ -7,6 +7,12 @@ import { useTasks, type TaskRecord } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
+import { goToQueryUrl } from '@/lib/query';
+
+vi.mock('@/lib/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/query')>();
+  return { ...actual, goToQueryUrl: vi.fn() };
+});
 
 function sampleTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
@@ -311,5 +317,36 @@ describe('任务卡片', () => {
     );
 
     expect(screen.getByRole('button', { name: zhCN.task.overrideAndRetry })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('刷新后丢失文件的身份冲突任务可移除，避免长期占用任务托盘', async () => {
+    const task = sampleTask({
+      status: 'needs-identity',
+      stage: 'stage.identityRequired',
+      identity: {
+        pluginId: 'demo',
+        reason: 'reservedPrefix',
+        code: 'plugin.id_reserved',
+        message: 'reserved',
+      },
+      file: null,
+    });
+    useTasks.setState({ tasks: [task] });
+    renderCard(task, 'tray');
+
+    expect(screen.getByText(zhCN.task.reselectFile)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.task.overrideAndRetry })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.remove }));
+    expect(useTasks.getState().tasks).toEqual([]);
+  });
+
+  it('点击打开目标会先收起任务托盘', async () => {
+    useUi.setState({ taskTrayOpen: true });
+    renderCard(sampleTask({ targetId: 'demo', targetLabel: 'Demo' }), 'tray');
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.task.openTarget }));
+
+    expect(useUi.getState().taskTrayOpen).toBe(false);
+    expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith(expect.stringContaining('id=demo'));
   });
 });

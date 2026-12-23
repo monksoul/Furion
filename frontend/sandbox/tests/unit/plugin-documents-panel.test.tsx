@@ -57,7 +57,9 @@ describe('插件根文档渲染', () => {
 
   it('README 折叠区默认展开', () => {
     renderWithIntl(<PluginDocumentsPanel documents={{ readme: '# Title\n\nBody', license: null, changelog: null }} />);
-    expect(screen.getByRole('button', { name: /README/ })).toHaveAttribute('aria-expanded', 'true');
+    const trigger = screen.getByRole('button', { name: /README/ });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger.querySelector('[role="separator"]')).not.toBeNull();
     expect(screen.queryByText('# Title')).not.toBeInTheDocument();
   });
 });

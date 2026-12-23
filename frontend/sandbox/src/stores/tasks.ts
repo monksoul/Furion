@@ -102,20 +102,19 @@ function isTerminal(status: TaskStatus): boolean {
   );
 }
 
-/** 任务是否仍在等待结果 */
+/** 任务是否正在执行或等待宿主结果（等待用户确认不算进行中） */
 export function isActiveStatus(status: TaskStatus): boolean {
-  return (
-    status === 'queued' ||
-    status === 'running' ||
-    status === 'waiting' ||
-    status === 'needs-trust' ||
-    status === 'needs-identity'
-  );
+  return status === 'queued' || status === 'running' || status === 'waiting';
+}
+
+/** 任务是否等待用户确认（批准受信作者或覆盖保留身份） */
+export function isConfirmationStatus(status: TaskStatus): boolean {
+  return status === 'needs-trust' || status === 'needs-identity';
 }
 
 /** 任务是否需要继续关注 */
 export function isOpenStatus(status: TaskStatus): boolean {
-  return isActiveStatus(status) || status === 'pending' || status === 'blocked';
+  return isActiveStatus(status) || isConfirmationStatus(status) || status === 'pending' || status === 'blocked';
 }
 
 /** 长时运维任务队列 */

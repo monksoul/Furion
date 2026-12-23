@@ -79,6 +79,7 @@ describe('运行工作区资源视图', () => {
     expect(screen.getByText('371')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.processCount)).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.processors)).toBeInTheDocument();
+    expect(screen.getByText('8 核 · 16 线程')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.diskIo)).toBeInTheDocument();
     expect(screen.getByText('2 MB/s')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.resourceUsage)).toBeInTheDocument();
@@ -170,7 +171,7 @@ describe('运行工作区资源视图', () => {
         path: '/host/monitor',
         body: {
           ...HOST_MONITOR,
-          hardware: { ...HOST_MONITOR.hardware, disks: [], processCount: null },
+          hardware: { ...HOST_MONITOR.hardware, disks: [], processCount: null, physicalCores: null },
         },
       },
     ]);
@@ -179,6 +180,7 @@ describe('运行工作区资源视图', () => {
     expect(await screen.findByText(zhCN.hostMonitor.noDisks)).toBeInTheDocument();
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
     expect(screen.getByText(zhCN.hostMonitor.processCount)).toBeInTheDocument();
+    expect(screen.getByText('16 线程')).toBeInTheDocument();
     expect(requested.length).toBeGreaterThanOrEqual(1);
   });
 });

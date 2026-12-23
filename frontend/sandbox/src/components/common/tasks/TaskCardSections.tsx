@@ -17,6 +17,7 @@ import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
 import { restartRequiredForCode } from '@/lib/tasks/task-feedback';
 import { cancelTask, useTaskActions } from '@/lib/tasks/use-task-actions';
+import { useUi } from '@/stores/ui';
 import { taskStatusDotTone } from '@/lib/status-tone';
 import { isTaskFollowUpVisible } from '@/features/tasks/task-follow-up';
 import type { TaskRecord } from '@/stores/tasks';
@@ -241,8 +242,8 @@ interface TaskCardActionsProps {
   task: TaskRecord;
   /** 是否为托盘完整版 */
   isTray: boolean;
-  /** 是否为结束态 */
-  finished: boolean;
+  /** 是否允许从托盘移除 */
+  canRemove: boolean;
   /** 卸载目标是否已不存在 */
   targetGone: boolean;
   /** 从托盘移除该任务 */
@@ -252,11 +253,16 @@ interface TaskCardActionsProps {
 }
 
 /** 动作区 */
-export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, locale }: TaskCardActionsProps) {
+export function TaskCardActions({ task, isTray, canRemove, targetGone, onRemove, locale }: TaskCardActionsProps) {
   const t = useTranslations('task');
   const common = useTranslations('common');
   const base = useAdminBase(locale);
   const actions = useTaskActions();
+  const setTaskTrayOpen = useUi((state) => state.setTaskTrayOpen);
+  const openTarget = (href: string): void => {
+    setTaskTrayOpen(false);
+    goToQueryUrl(href);
+  };
   return (
     <>
       {task.resultPlugins.length > 0 ? (
@@ -292,7 +298,7 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
                 size="sm"
                 icon={<Icon icon={ExternalLink} size="sm" />}
                 onClick={() =>
-                  goToQueryUrl(
+                  openTarget(
                     consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(task.targetId ?? '')),
                   )
                 }
@@ -303,10 +309,10 @@ export function TaskCardActions({ task, isTray, finished, targetGone, onRemove, 
                 label={t('openTarget')}
                 variant="ghost"
                 size="sm"
-                onClick={() => goToQueryUrl(consoleHref(base, locale, 'runtime?view=host'))}
+                onClick={() => openTarget(consoleHref(base, locale, 'runtime?view=host'))}
               />
             ) : null}
-            {finished ? (
+            {canRemove ? (
               <Button
                 label={common('remove')}
                 variant="ghost"

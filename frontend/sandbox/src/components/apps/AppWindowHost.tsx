@@ -21,7 +21,6 @@ import { goToQueryUrl } from '@/lib/query';
 import { useAppSettings, usePlugins } from '@/lib/api/hooks';
 import { EMPTY_APP_SETTINGS, menuLabel, orderedApps } from '@/hooks/use-app-settings';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
-import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { apiRequestBlob } from '@/lib/api/client';
 import { syncAppWindowsWithPlugins } from '@/lib/window-sync';
 import type { Account } from '@/lib/api/schemas';
@@ -143,9 +142,8 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   const aliases = appSettings.data?.aliases ?? EMPTY_APP_SETTINGS.aliases;
   const aliasesRef = useRef(aliases);
   aliasesRef.current = aliases;
-  const selected = useSelectedWorkspace(locale);
   const canApps = useSession((state) => state.account?.capabilities.pluginsView === true);
-  const launcherEnabled = windowMode && selected !== 'apps' && canApps;
+  const launcherEnabled = windowMode && canApps;
   const { apps: launcherApps } = usePluginApps(launcherEnabled);
   const launcherItems = orderedApps(launcherApps, appSettings.data ?? EMPTY_APP_SETTINGS);
   const [loadingPluginIds, setLoadingPluginIds] = useState<ReadonlySet<string>>(() => new Set());

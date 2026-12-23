@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Card } from '@astryxdesign/core/Card';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
-import { useTasks, type TaskRecord } from '@/stores/tasks';
+import { isConfirmationStatus, useTasks, type TaskRecord } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -53,7 +53,8 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
   const targetGone =
     task.kind === 'uninstall' &&
     (task.status === 'success' || task.status === 'pending' || task.status === 'blocked' || task.status === 'accepted');
-  const reselectFile = task.file === null && (task.status === 'needs-trust' || task.status === 'needs-identity');
+  const confirmationPending = isConfirmationStatus(task.status);
+  const reselectFile = task.file === null && confirmationPending;
   const uninstallingAccepted = task.resultState === 'uninstalling' && task.status !== 'success';
   const goRestart = (): void => setRestartOpen(true);
   const confirmRestart = (): void => {
@@ -85,7 +86,7 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
           <TaskCardActions
             task={task}
             isTray={isTray}
-            finished={finished}
+            canRemove={finished || confirmationPending}
             targetGone={targetGone}
             onRemove={() => remove(task.id)}
             locale={locale}

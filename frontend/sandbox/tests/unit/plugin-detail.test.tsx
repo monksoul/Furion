@@ -172,6 +172,48 @@ describe('插件详情动作显隐', () => {
     expect(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.uninstall })).toBeInTheDocument();
   });
 
+  it('等待身份确认的任务不阻塞插件动作', async () => {
+    useTasks.setState({
+      tasks: [
+        {
+          id: 'pending-confirm',
+          kind: 'upgrade',
+          targetId: 'demo',
+          targetLabel: 'Demo',
+          status: 'needs-identity',
+          stage: 'stage.identityRequired',
+          startedAt: 0,
+          finishedAt: null,
+          error: null,
+          trust: null,
+          identity: {
+            pluginId: 'demo',
+            reason: 'reservedPrefix',
+            code: 'plugin.id_reserved',
+            message: 'reserved',
+          },
+          resultPlugins: [],
+          resultState: null,
+          receipt: null,
+          versionBefore: '1.0.0',
+          options: {},
+          file: null,
+          canCancel: false,
+        },
+      ],
+    });
+    stubApi(routes(pluginDetail()));
+    renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.actions.disable })).toBeEnabled();
+    const menu = await openMoreMenu();
+    expect(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.reload })).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
   it('已禁用插件的主操作改为启用，禁用不再出现', async () => {
     stubApi(routes(pluginDetail({ state: 'disabled' })));
     renderDetail();

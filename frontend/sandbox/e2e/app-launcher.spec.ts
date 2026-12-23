@@ -18,12 +18,27 @@ async function enableWindowMode(page: import('@playwright/test').Page): Promise<
   await page.getByRole('button', { name: '多窗视图' }).click();
 }
 
+test('多窗视图下应用分组停靠栏启动器直接打开应用窗口', async ({ page }) => {
+  await enableWindowMode(page);
+  const dock = page.locator('[data-app-window-dock]');
+  await expect(dock).toBeVisible();
+  const launcher = dock.getByRole('button', { name: '打开应用窗口' });
+  await expect(launcher).toBeVisible();
+  await launcher.click();
+
+  const popover = page.getByRole('dialog', { name: '打开应用窗口' });
+  await expect(popover).toBeVisible();
+  await popover.getByText('Demo', { exact: true }).click();
+  await expect(page.locator('.dp-window')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/zh-CN\/apps\/$/);
+});
+
 test('多窗视图下管理分组停靠栏启动器直接打开应用窗口', async ({ page }) => {
   await enableWindowMode(page);
-  await expect(page.locator('[data-app-window-dock]')).toHaveCount(0);
+  const dock = page.locator('[data-app-window-dock]');
+  await expect(dock).toBeVisible();
 
   await openConsole(page, 'zh-CN/overview/');
-  const dock = page.locator('[data-app-window-dock]');
   await expect(dock).toBeVisible();
   const launcher = dock.getByRole('button', { name: '打开应用窗口' });
   await expect(launcher).toBeVisible();

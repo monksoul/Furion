@@ -31,6 +31,7 @@ test('Runtime resources shows hardware, system, application, and trend in order'
   await expect(page.getByText('3天 5小时')).toBeVisible();
   await expect(page.getByText('12.5%').first()).toBeVisible();
   await expect(page.getByText('进程数')).toBeVisible();
+  await expect(page.getByText('8 核 · 16 线程')).toBeVisible();
   await expect(page.getByText('371')).toBeVisible();
   await expect(page.getByText('资源占用')).toBeVisible();
   await expect(page.getByText('CPU 使用率 3.7%')).toBeVisible();

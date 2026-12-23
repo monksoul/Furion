@@ -2,6 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { VStack } from '@astryxdesign/core/VStack';
+import { HStack } from '@astryxdesign/core/HStack';
+import { StackItem } from '@astryxdesign/core/Stack';
+import { Divider } from '@astryxdesign/core/Divider';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Section } from '@astryxdesign/core/Section';
 import { Text } from '@astryxdesign/core/Text';
@@ -89,9 +92,14 @@ export function PluginDocumentsPanel({ documents }: PluginDocumentsPanelProps) {
                   key={entry.key}
                   defaultIsOpen={entry.key === 'readme'}
                   trigger={
-                    <Text type="body" weight="medium">
-                      {t(entry.labelKey)}
-                    </Text>
+                    <HStack gap={2} vAlign="center" width="100%">
+                      <Text type="body" weight="bold">
+                        {t(entry.labelKey)}
+                      </Text>
+                      <StackItem size="fill">
+                        <Divider />
+                      </StackItem>
+                    </HStack>
                   }
                 >
                   {entry.key === 'license' ? (
