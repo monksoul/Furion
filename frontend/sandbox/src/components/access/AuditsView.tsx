@@ -25,9 +25,9 @@ import {
   AuditsToolbar,
   DEFAULT_AUDIT_LIMIT,
   type AuditLimit,
-} from '@/components/plugins/audits/AuditsToolbar';
-import { AuditsTable } from '@/components/plugins/audits/AuditsTable';
-import { AuditsMobileList } from '@/components/plugins/audits/AuditsMobileList';
+} from '@/components/access/audits/AuditsToolbar';
+import { AuditsTable } from '@/components/access/audits/AuditsTable';
+import { AuditsMobileList } from '@/components/access/audits/AuditsMobileList';
 
 /** 审计视图属性 */
 export interface AuditsViewProps {
@@ -53,14 +53,15 @@ function isEndpointMissing(error: unknown): boolean {
 
 /** 插件管理审计视图 */
 export function AuditsView({ locale }: AuditsViewProps) {
-  const t = useTranslations('plugins.audits');
+  const t = useTranslations('access.audits');
   const params = useQueryParams();
   const desktop = useDesktop();
   const account = useSession((state) => state.account);
-  const canView = account?.capabilities.pluginsView === true;
+  const canView = account?.capabilities.auditsView === true;
+  const canViewPlugins = account?.capabilities.pluginsView === true;
   const limit = readLimit(params);
   const audits = useAudits(limit, canView);
-  const plugins = usePlugins(canView);
+  const plugins = usePlugins(canViewPlugins);
   const pluginNames = useMemo(() => pluginNameMap(plugins.data?.items), [plugins.data?.items]);
   const entries = audits.data ?? [];
   const storageUnavailable = isStorageUnavailable(audits.error);
@@ -75,7 +76,7 @@ export function AuditsView({ locale }: AuditsViewProps) {
   };
 
   return (
-    <CapabilityGate capability="pluginsView" locale={locale}>
+    <CapabilityGate capability="auditsView" locale={locale}>
       <Section variant="transparent" padding={4}>
         <VStack gap={3} width="100%">
           <HStack gap={3} justify="between" vAlign="center" wrap="wrap" width="100%">

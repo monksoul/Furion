@@ -2,8 +2,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
-import { AuditsView } from '@/components/plugins/AuditsView';
-import { PluginsView } from '@/components/plugins/PluginsView';
+import { AccessView } from '@/components/access/AccessView';
+import { AuditsView } from '@/components/access/AuditsView';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
@@ -49,7 +49,7 @@ function stubNarrow(): void {
   })) as typeof window.matchMedia;
 }
 
-describe('插件审计视图', () => {
+describe('管理审计视图', () => {
   beforeEach(() => {
     applyTestTokens();
     queryState.params = new URLSearchParams();
@@ -67,13 +67,13 @@ describe('插件审计视图', () => {
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
     expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.outcomeSucceeded)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.outcomeSucceeded)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.outcomeFaulted)).toBeInTheDocument();
     expect(screen.getByText('500')).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.statusNote)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.retentionNote)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.statusNote)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.retentionNote)).toBeInTheDocument();
     expect(requested.some((url) => url.includes('/plugins/audits') && url.includes('limit=20'))).toBe(true);
-    expect(screen.getByRole('button', { name: zhCN.plugins.audits.copyRequestId })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.access.audits.copyRequestId })).toBeInTheDocument();
   });
 
   it('地址里的读取条数生效', async () => {
@@ -96,8 +96,8 @@ describe('插件审计视图', () => {
     stubApi([{ path: '/plugins/audits', body: [] }]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.audits.emptyTitle)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.emptyDescription)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.access.audits.emptyTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.emptyDescription)).toBeInTheDocument();
   });
 
   it('读取失败显示可重试错误态', async () => {
@@ -119,11 +119,11 @@ describe('插件审计视图', () => {
     );
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.audits.storageUnavailableTitle)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.storageUnavailableDescription)).toBeInTheDocument();
-    expect(screen.queryByText(zhCN.plugins.audits.emptyTitle)).toBeNull();
+    expect(await screen.findByText(zhCN.access.audits.storageUnavailableTitle)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.storageUnavailableDescription)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.access.audits.emptyTitle)).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.audits.storageUnavailableRetry }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.access.audits.storageUnavailableRetry }));
     await waitFor(() => expect(calls).toBeGreaterThanOrEqual(2));
   });
 
@@ -147,8 +147,8 @@ describe('插件审计视图', () => {
     ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.audits.outcomeUnknown)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.access.audits.outcomeUnknown)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.outcomeFaulted)).toBeInTheDocument();
   });
 
   it('202 审计结果优先按 outcome 显示，不把失败标成已受理', async () => {
@@ -163,8 +163,8 @@ describe('插件审计视图', () => {
     ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.audits.outcomeSucceeded)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.access.audits.outcomeSucceeded)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.outcomeFaulted)).toBeInTheDocument();
     expect(screen.queryByText('已受理')).toBeNull();
   });
 
@@ -177,7 +177,7 @@ describe('插件审计视图', () => {
     ]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.plugins.audits.outcomeUnknown)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.access.audits.outcomeUnknown)).toBeInTheDocument();
   });
 
   it('Host.Restart 失败按 outcome 显示且单请求单条审计', async () => {
@@ -202,7 +202,7 @@ describe('插件审计视图', () => {
     expect(await screen.findByText('Host.Restart')).toBeInTheDocument();
     expect(screen.getAllByText('Host.Restart')).toHaveLength(1);
     expect(screen.getByText(zhCN.common.hostScope)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.audits.outcomeFaulted)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.outcomeFaulted)).toBeInTheDocument();
     expect(screen.getByText('202')).toBeInTheDocument();
     expect(screen.queryByText('已受理')).toBeNull();
   });
@@ -214,12 +214,12 @@ describe('插件审计视图', () => {
 
     expect(await screen.findByText(/Plugins\.Enable/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('table')).toBeNull());
-    expect(screen.getByText(zhCN.plugins.audits.outcomeSucceeded)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: zhCN.plugins.audits.copyRequestId })).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.audits.outcomeSucceeded)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.access.audits.copyRequestId })).toBeInTheDocument();
   });
 
-  it('无插件查看权限时不渲染数据也不发请求', async () => {
-    signIn({ pluginsView: false });
+  it('无审计查看权限时不渲染数据也不发请求', async () => {
+    signIn({ auditsView: false, pluginsView: false });
     const requested = stubApi([{ path: '/plugins/audits', body: AUDITS }]);
     renderWithIntl(<AuditsView locale="zh-CN" />);
 
@@ -227,20 +227,17 @@ describe('插件审计视图', () => {
     expect(requested).toHaveLength(0);
   });
 
-  it('插件工作区 view=audits 渲染审计视图并保留页签顺序', async () => {
+  it('访问工作区 view=audits 渲染审计视图并保留页签顺序', async () => {
     queryState.params = new URLSearchParams('view=audits');
     stubApi([
       { path: '/plugins/audits', body: AUDITS },
-      { path: '/plugins', body: { items: [] } },
+      { path: '/access', body: { available: true, providerPluginId: 'furion-identity' } },
     ]);
-    renderWithIntl(<PluginsView locale="zh-CN" />);
+    renderWithIntl(<AccessView locale="zh-CN" />);
 
     expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
-    expect(screen.getAllByText(zhCN.plugins.audits.title)).toHaveLength(1);
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(zhCN.plugins.searchPlaceholder)).not.toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.views.list)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.trustedAuthors)).toBeInTheDocument();
-    expect(screen.getByText(zhCN.plugins.attention.title)).toBeInTheDocument();
+    expect(screen.getAllByText(zhCN.access.audits.title)).toHaveLength(1);
+    expect(screen.getByText(zhCN.access.users)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.access.roles)).toBeInTheDocument();
   });
 });

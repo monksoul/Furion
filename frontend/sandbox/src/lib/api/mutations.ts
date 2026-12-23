@@ -166,3 +166,21 @@ export function useChangePassword(): ReturnType<
     },
   );
 }
+
+/** 更新当前账号资料 */
+export function useUpdateProfile(): ReturnType<
+  typeof useSWRMutation<void, ApiError, string, { displayName: string; email: string | null }>
+> {
+  return useSWRMutation('profile', async (_key, { arg }: { arg: { displayName: string; email: string | null } }) => {
+    const provider = getProvider();
+    if (!provider) {
+      throw new ApiError({ status: 0, message: 'No authentication provider is selected; sign in again.' });
+    }
+
+    await apiRequest<void>(encodeURIComponent(provider) + '/profile', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ displayName: arg.displayName, email: arg.email }),
+    });
+  });
+}

@@ -103,6 +103,9 @@
     <_PluginStaging Include="$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\*.dll;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\*.pdb;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\furion-plugin.json;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\*.deps.json;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\*.xml">
       <Folder>_plugin-staging\furion-identity</Folder>
     </_PluginStaging>
+    <_PluginStaging Include="$(MSBuildProjectDirectory)\..\..\plugins\Furion.Sandbox\Furion.Sandbox\bin\$(Configuration)\$(TargetFramework)\*.dll;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Sandbox\Furion.Sandbox\bin\$(Configuration)\$(TargetFramework)\*.pdb;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Sandbox\Furion.Sandbox\bin\$(Configuration)\$(TargetFramework)\furion-plugin.json;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Sandbox\Furion.Sandbox\bin\$(Configuration)\$(TargetFramework)\*.deps.json;$(MSBuildProjectDirectory)\..\..\plugins\Furion.Sandbox\Furion.Sandbox\bin\$(Configuration)\$(TargetFramework)\*.xml">
+      <Folder>_plugin-staging\furion-sandbox</Folder>
+    </_PluginStaging>
     <_PluginStaging Include="$(MSBuildProjectDirectory)\..\Furion.Tests.OpenApiPlugin\bin\$(Configuration)\$(TargetFramework)\*.dll;$(MSBuildProjectDirectory)\..\Furion.Tests.OpenApiPlugin\bin\$(Configuration)\$(TargetFramework)\*.pdb;$(MSBuildProjectDirectory)\..\Furion.Tests.OpenApiPlugin\bin\$(Configuration)\$(TargetFramework)\furion-plugin.json;$(MSBuildProjectDirectory)\..\Furion.Tests.OpenApiPlugin\bin\$(Configuration)\$(TargetFramework)\*.deps.json;$(MSBuildProjectDirectory)\..\Furion.Tests.OpenApiPlugin\bin\$(Configuration)\$(TargetFramework)\*.xml">
       <Folder>_plugin-staging\openapi-plugin</Folder>
     </_PluginStaging>
@@ -139,6 +142,9 @@
     <_PluginStagingAsset Include="$(MSBuildProjectDirectory)\..\..\plugins\Furion.Identity\Furion.Identity\bin\$(Configuration)\$(TargetFramework)\assets\**\*">
       <Folder>_plugin-staging\furion-identity</Folder>
     </_PluginStagingAsset>
+    <_PluginStagingAsset Include="$(MSBuildProjectDirectory)\..\..\plugins\Furion.Sandbox\Furion.Sandbox\bin\$(Configuration)\$(TargetFramework)\assets\**\*">
+      <Folder>_plugin-staging\furion-sandbox</Folder>
+    </_PluginStagingAsset>
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.ExceptionStorm\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.ExceptionStorm.*" />
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.InfiniteLoop\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.InfiniteLoop.*" />
     <_PluginStagingRootFile Include="$(MSBuildProjectDirectory)\..\Furion.Tests.FaultInjection.UninstallException\bin\$(Configuration)\$(TargetFramework)\Furion.Tests.FaultInjection.UninstallException.*" />
@@ -171,6 +177,18 @@
     </ItemGroup>
     <RemoveDir Directories="$(OutputPath)_plugin-staging\pinned-plugin" />
     <Copy SourceFiles="@(_PinnedStagingFiles)" DestinationFolder="$(OutputPath)_plugin-staging\pinned-plugin\" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="WriteSandboxStagingFrontendEntry" AfterTargets="CopyPluginStaging">
+    <PropertyGroup>
+      <_SandboxStagingFrontendDirectory>$(OutputPath)_plugin-staging\furion-sandbox\wwwroot</_SandboxStagingFrontendDirectory>
+      <_SandboxStagingFrontendEntry>$(_SandboxStagingFrontendDirectory)\index.html</_SandboxStagingFrontendEntry>
+    </PropertyGroup>
+    <MakeDir Directories="$(_SandboxStagingFrontendDirectory)" />
+    <WriteLinesToFile Condition="!Exists('$(_SandboxStagingFrontendEntry)')"
+                      File="$(_SandboxStagingFrontendEntry)"
+                      Lines="&lt;!DOCTYPE html&gt;&lt;title&gt;furion-sandbox test staging&lt;/title&gt;"
+                      Overwrite="true" />
   </Target>
 
 </Project>

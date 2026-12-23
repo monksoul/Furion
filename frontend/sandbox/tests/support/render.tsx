@@ -27,6 +27,9 @@ export const ALL_CAPABILITIES: Capabilities = {
   settingsManage: true,
   hostView: true,
   hostRestart: true,
+  accessView: true,
+  accessManage: true,
+  auditsView: true,
 };
 
 export function signIn(

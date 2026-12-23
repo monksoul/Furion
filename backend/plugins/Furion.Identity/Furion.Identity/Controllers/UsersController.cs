@@ -6,12 +6,10 @@ using Furion.Identity.Models;
 using Furion.Identity.Security;
 using Furion.Mvc;
 using Furion.Tenancy;
+using Furion.Web.Administration;
 using Furion.Web.Authentication;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using System.Globalization;
-using System.Security.Claims;
 
 namespace Furion.Identity.Controllers;
 
@@ -21,31 +19,20 @@ namespace Furion.Identity.Controllers;
 /// <remarks>
 /// 查看需要 <c>users.view</c> 权限，改动需要 <c>users.manage</c> 权限。
 /// 有租户时列表与详情只返回本租户用户。
+/// 写操作交给访问管理面，控制器只做参数转换与响应映射。
 /// </remarks>
-/// <param name="accounts">用户账号写入服务</param>
+/// <param name="administration">访问管理面</param>
 /// <param name="reader">用户管理面只读查询</param>
-/// <param name="httpContextAccessor">HTTP 上下文访问器</param>
 /// <param name="directory">用户与角色只读目录</param>
-/// <param name="administration">用户角色分配写面</param>
-/// <param name="roles">角色存储</param>
 /// <param name="tenant">当前租户</param>
-/// <param name="audit">登录审计存储，默认空时不写管理审计</param>
-/// <param name="timeProvider">时钟，默认空时用系统时钟</param>
-/// <param name="logger">日志记录器，默认空时不记录审计失败</param>
 [FurionController]
 [Route("users")]
 [FurionPermission(FurionIdentityPermissions.ViewUsers, "View users")]
 public sealed class UsersController(
-    FurionIdentityAccountService accounts,
+    IFurionAccessAdministration administration,
     FurionIdentityUserReader reader,
-    IHttpContextAccessor httpContextAccessor,
     IFurionUserDirectory directory,
-    IFurionUserDirectoryAdministration administration,
-    IFurionRoleStore roles,
-    IFurionTenant tenant,
-    IFurionAuthAuditStore? audit = null,
-    TimeProvider? timeProvider = null,
-    ILogger<UsersController>? logger = null)
+    IFurionTenant tenant)
 {
     /// <summary>
     /// 单页最大行数
@@ -85,15 +72,10 @@ public sealed class UsersController(
     [FurionPermission(FurionIdentityPermissions.ManageUsers, "Manage users")]
     public async Task<IActionResult> Create([FromBody] CreateUserRequest request, CancellationToken cancellationToken)
     {
-        var id = await accounts.CreateAsync(
-            request.Username,
-            request.DisplayName,
-            request.Email,
-            request.Password,
-            TenantScope,
+        var id = await administration.CreateUserAsync(
+            new FurionUserCreateRequest(request.Username, request.DisplayName, request.Email, request.Password),
             cancellationToken).ConfigureAwait(false);
-        await RecordAuditAsync("user.create", id, cancellationToken).ConfigureAwait(false);
-        return new OkObjectResult(id);
+        return new OkObjectResult(Parse(id));
     }
 
     /// <summary>
@@ -130,25 +112,11 @@ public sealed class UsersController(
     [FurionPermission(FurionIdentityPermissions.ManageUsers, "Manage users")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateUserRequest request, CancellationToken cancellationToken)
     {
-        var existing = await reader.FindAsync(id, TenantScope, cancellationToken).ConfigureAwait(false);
-        if (existing is null)
-        {
-            return new NotFoundResult();
-        }
-
-        await EnsureTargetWithinCallerAsync(id, cancellationToken).ConfigureAwait(false);
-        if (!request.IsEnabled && int.TryParse(httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId) && currentId == id)
-        {
-            throw FurionIdentityException.CannotDisableSelf();
-        }
-
-        if (!await accounts.UpdateAsync(id, TenantScope, request.DisplayName, request.Email, request.IsEnabled, cancellationToken).ConfigureAwait(false))
-        {
-            return new NotFoundResult();
-        }
-
-        await RecordAuditAsync("user.update", id, cancellationToken).ConfigureAwait(false);
-        return new NoContentResult();
+        var updated = await administration.UpdateUserAsync(
+            Format(id),
+            new FurionUserUpdateRequest(request.DisplayName, request.Email, request.IsEnabled),
+            cancellationToken).ConfigureAwait(false);
+        return updated ? new NoContentResult() : new NotFoundResult();
     }
 
     /// <summary>
@@ -161,21 +129,9 @@ public sealed class UsersController(
     [HttpDelete("{id:int}")]
     [FurionPermission(FurionIdentityPermissions.ManageUsers, "Manage users")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
-    {
-        await EnsureTargetWithinCallerAsync(id, cancellationToken).ConfigureAwait(false);
-        if (int.TryParse(httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentId) && currentId == id)
-        {
-            throw FurionIdentityException.CannotDeleteSelf();
-        }
-
-        if (!await accounts.DeleteAsync(id, TenantScope, cancellationToken).ConfigureAwait(false))
-        {
-            return new NotFoundResult();
-        }
-
-        await RecordAuditAsync("user.delete", id, cancellationToken).ConfigureAwait(false);
-        return new NoContentResult();
-    }
+        => await administration.DeleteUserAsync(Format(id), cancellationToken).ConfigureAwait(false)
+            ? new NoContentResult()
+            : new NotFoundResult();
 
     /// <summary>
     /// 列出用户在请求租户下的有效角色
@@ -213,40 +169,12 @@ public sealed class UsersController(
     public async Task<IActionResult> AssignRoles(int id, [FromBody] int[] roleIds, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(roleIds);
-        if (!await reader.IsRoleAssignableAsync(id, TenantScope, cancellationToken).ConfigureAwait(false))
-        {
-            return new NotFoundResult();
-        }
-
-        await EnsureTargetWithinCallerAsync(id, cancellationToken).ConfigureAwait(false);
-        await EnsureRoleAssignmentAllowedAsync(roleIds, cancellationToken).ConfigureAwait(false);
-        var assigned = await administration.AssignUserRolesAsync(id, tenant.TenantId, roleIds, cancellationToken).ConfigureAwait(false);
-        if (!assigned)
-        {
-            return new NotFoundResult();
-        }
-
-        await RecordAuditAsync("user.assign-roles", id, cancellationToken).ConfigureAwait(false);
-        return new NoContentResult();
+        var assigned = await administration.SetUserRolesAsync(
+            Format(id),
+            [.. roleIds.Select(Format)],
+            cancellationToken).ConfigureAwait(false);
+        return assigned ? new NoContentResult() : new NotFoundResult();
     }
-
-    /// <summary>
-    /// 记录一条用户管理写操作审计
-    /// </summary>
-    /// <param name="action">动作名</param>
-    /// <param name="targetUserId">目标用户标识</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    private Task RecordAuditAsync(string action, int targetUserId, CancellationToken cancellationToken) =>
-        FurionIdentityAdministrationAudit.RecordAsync(
-            audit,
-            httpContextAccessor.HttpContext,
-            tenant,
-            timeProvider,
-            logger,
-            action,
-            "user",
-            targetUserId.ToString(CultureInfo.InvariantCulture),
-            cancellationToken);
 
     /// <summary>
     /// 管理员重置用户口令
@@ -262,65 +190,21 @@ public sealed class UsersController(
     [HttpPost("{id:int}/reset-password")]
     [FurionPermission(FurionIdentityPermissions.ManageUsers, "Manage users")]
     public async Task<IActionResult> ResetPassword(int id, [FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
-    {
-        await EnsureTargetWithinCallerAsync(id, cancellationToken).ConfigureAwait(false);
-        if (!await accounts.ResetPasswordAsync(id, TenantScope, request.NewPassword, cancellationToken).ConfigureAwait(false))
-        {
-            return new NotFoundResult();
-        }
-
-        await RecordAuditAsync("user.reset-password", id, cancellationToken).ConfigureAwait(false);
-        return new NoContentResult();
-    }
+        => await administration.ResetUserPasswordAsync(Format(id), request.NewPassword, cancellationToken).ConfigureAwait(false)
+            ? new NoContentResult()
+            : new NotFoundResult();
 
     /// <summary>
-    /// 要求目标用户的权限不超过调用者当前权限
+    /// 把数字标识写成契约用的文本标识
     /// </summary>
-    /// <remarks>
-    /// 无请求上下文时失败关闭。
-    /// 未认证按零权限比较，目标带任何权限即拒绝。
-    /// 持有通配或父级 <c>manage</c> 权限时视为持有。
-    /// </remarks>
-    /// <param name="id">目标用户标识</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="FurionIdentityException">目标用户权限超出调用者权限或取不到请求上下文时抛出</exception>
-    private async Task EnsureTargetWithinCallerAsync(int id, CancellationToken cancellationToken)
-    {
-        var httpContext = httpContextAccessor.HttpContext;
-        if (httpContext is null)
-        {
-            throw FurionIdentityException.RoleAssignmentEscalation();
-        }
-
-        var targetRoles = await directory.GetAllUserRolesAsync(id, cancellationToken).ConfigureAwait(false);
-        var granted = await roles.GetPermissionsForRoleIdsAsync(targetRoles.Select(static row => row.RoleId).ToArray(), cancellationToken).ConfigureAwait(false);
-        if (granted.Any(permission => !FurionPermissionMatcher.Grants(httpContext.User, permission, FurionIdentityAuthenticationGate.PermissionClaimType)))
-        {
-            throw FurionIdentityException.RoleAssignmentEscalation();
-        }
-    }
+    /// <param name="id">数字标识</param>
+    /// <returns>文本标识</returns>
+    private static string Format(int id) => id.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// 校验待分配角色的权限不超过调用者
+    /// 把契约返回的文本标识读回数字标识
     /// </summary>
-    /// <remarks>
-    /// 无请求上下文或未认证时失败关闭。
-    /// </remarks>
-    /// <param name="roleIds">待分配角色标识</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <exception cref="FurionIdentityException">角色权限超出调用者权限或取不到已认证调用方时抛出</exception>
-    private async Task EnsureRoleAssignmentAllowedAsync(IReadOnlyList<int> roleIds, CancellationToken cancellationToken)
-    {
-        var httpContext = httpContextAccessor.HttpContext;
-        if (httpContext?.User.Identity?.IsAuthenticated != true)
-        {
-            throw FurionIdentityException.RoleAssignmentEscalation();
-        }
-
-        var granted = await roles.GetPermissionsForRoleIdsAsync(roleIds, cancellationToken).ConfigureAwait(false);
-        if (granted.Any(permission => !FurionPermissionMatcher.Grants(httpContext.User, permission, FurionIdentityAuthenticationGate.PermissionClaimType)))
-        {
-            throw FurionIdentityException.RoleAssignmentEscalation();
-        }
-    }
+    /// <param name="id">文本标识</param>
+    /// <returns>数字标识</returns>
+    private static int Parse(string id) => int.Parse(id, CultureInfo.InvariantCulture);
 }

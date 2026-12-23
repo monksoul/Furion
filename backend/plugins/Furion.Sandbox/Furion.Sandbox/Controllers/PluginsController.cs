@@ -392,6 +392,7 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
     /// <param name="limit">最多返回条数，默认 100，上限 500</param>
     /// <returns>管理操作审计记录</returns>
     [HttpGet("audits")]
+    [FurionPermission(FurionSandboxPermissions.ViewAudits, "View management audits")]
     public IActionResult Audits([FromQuery] int limit = 100)
     {
         if (auditStore is null)

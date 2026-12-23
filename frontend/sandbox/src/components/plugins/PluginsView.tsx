@@ -22,10 +22,9 @@ import { PluginsWorkspaceOverview } from '@/components/plugins/PluginsWorkspaceO
 import { PluginDetail } from '@/components/plugins/PluginDetail';
 import { PackageUploadView } from '@/components/plugins/PackageUploadView';
 import { TrustedAuthorsView } from '@/components/plugins/TrustedAuthorsView';
-import { AuditsView } from '@/components/plugins/AuditsView';
 import { PluginsAttentionView } from '@/components/plugins/PluginsAttentionView';
 
-const VIEWS = ['list', 'detail', 'install', 'upgrade', 'trusted-authors', 'audits', 'attention'] as const;
+const VIEWS = ['list', 'detail', 'install', 'upgrade', 'trusted-authors', 'attention'] as const;
 
 /** 插件工作区属性 */
 export interface PluginsViewProps {
@@ -41,7 +40,6 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
   const canInstall = account?.capabilities.pluginsInstall === true;
-  const canView = account?.capabilities.pluginsView === true;
   const dualPane = useMasterDetail();
   const desktop = useDesktop();
   const parsed = readQueryView(params.get('view'), VIEWS, 'list');
@@ -51,11 +49,7 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const isDetail = parsed.view === 'detail' && selectedId !== null;
   const isUpgrade = parsed.view === 'upgrade';
   const isTaskView = parsed.view === 'install' || isUpgrade;
-  const isTabView =
-    parsed.view === 'list' ||
-    parsed.view === 'trusted-authors' ||
-    parsed.view === 'audits' ||
-    parsed.view === 'attention';
+  const isTabView = parsed.view === 'list' || parsed.view === 'trusted-authors' || parsed.view === 'attention';
   const tabValue = isDetail ? 'list' : isTabView ? parsed.view : '';
   const showListPanel =
     dualPane &&
@@ -81,7 +75,6 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const tabs = [
     { value: 'list', label: t('views.list') },
     { value: 'trusted-authors', label: t('trustedAuthors') },
-    ...(canView ? [{ value: 'audits', label: t('audits.title') }] : []),
     { value: 'attention', label: attentionT('title') },
   ];
 
@@ -130,8 +123,6 @@ export function PluginsView({ locale }: PluginsViewProps) {
         );
       case 'trusted-authors':
         return <TrustedAuthorsView />;
-      case 'audits':
-        return <AuditsView locale={locale} />;
       case 'attention':
         return <PluginsAttentionView locale={locale} />;
       default:

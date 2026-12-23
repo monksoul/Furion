@@ -6,10 +6,10 @@ import { List, ListItem } from '@astryxdesign/core/List';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { formatDateTime } from '@/lib/format';
-import { auditTargetDisplayName } from '@/lib/observability';
+import { auditTargetLabel } from '@/components/access/audits/audit-target-label';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
-import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
+import { AuditOutcomeBadge } from '@/components/access/audits/AuditOutcomeBadge';
 import type { AuditEntry } from '@/lib/api/schemas';
 
 /** 审计记录窄屏列表属性 */
@@ -24,11 +24,14 @@ export interface AuditsMobileListProps {
 
 /** 审计记录窄屏列表 */
 export function AuditsMobileList({ entries, locale, pluginNames }: AuditsMobileListProps) {
-  const t = useTranslations('plugins.audits');
+  const t = useTranslations('access.audits');
   const common = useTranslations('common');
   const density = useTableDensity();
   const targetLabel = (action: string, target: string | null): string => {
-    return auditTargetDisplayName(action, target, pluginNames, common('hostScope'));
+    return auditTargetLabel(action, target, pluginNames, common('hostScope'), {
+      user: (id) => t('targetUser', { id }),
+      role: (id) => t('targetRole', { id }),
+    });
   };
   return (
     <List hasDividers density={density}>

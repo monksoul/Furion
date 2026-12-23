@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { LogOut } from 'lucide-react';
+import { LogOut, UserCog } from 'lucide-react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { Button } from '@astryxdesign/core/Button';
 import { Grid } from '@astryxdesign/core/Grid';
@@ -12,11 +12,16 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
+import { useToast } from '@astryxdesign/core/Toast';
 import { VStack } from '@astryxdesign/core/VStack';
+import { AccountProfileDialog, type AccountProfileFormValues } from '@/components/account/AccountProfileDialog';
 import { PageSection } from '@/components/common/PageSection';
-import { getRefreshTokenExpiresAt } from '@/lib/auth/session';
+import { getRefreshTokenExpiresAt, renewAccessToken } from '@/lib/auth/session';
+import { fetchSessionAccount } from '@/lib/api/queries/session';
+import { useUpdateProfile } from '@/lib/api/hooks';
 import { formatDateTime } from '@/lib/format';
 import type { Account } from '@/lib/api/schemas';
+import { useSession } from '@/stores/session';
 
 /** 空文本占位符 */
 const EMPTY_TEXT = '—';
@@ -36,7 +41,11 @@ export interface AccountIdentitySectionProps {
 /** 身份与会话区块 */
 export function AccountIdentitySection({ account, locale, isSigningOut, onSignOut }: AccountIdentitySectionProps) {
   const t = useTranslations('account');
+  const toast = useToast();
+  const updateProfile = useUpdateProfile();
   const [refreshExpiry, setRefreshExpiry] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saveError, setSaveError] = useState<unknown>(null);
 
   useEffect(() => {
     setRefreshExpiry(getRefreshTokenExpiresAt());
@@ -45,19 +54,47 @@ export function AccountIdentitySection({ account, locale, isSigningOut, onSignOu
   const user = account.user;
   const displayName = user.displayName ?? user.username ?? t('profile');
 
+  const saveProfile = async (values: AccountProfileFormValues): Promise<void> => {
+    setSaveError(null);
+    try {
+      await updateProfile.trigger({
+        displayName: values.displayName.trim(),
+        email: values.email.trim().length > 0 ? values.email.trim() : null,
+      });
+      const outcome = await renewAccessToken(true);
+      if (outcome === 'renewed') {
+        useSession.getState().setAuthenticated(await fetchSessionAccount());
+      }
+
+      setIsEditing(false);
+      toast({ body: t('profileSaved'), type: 'info', uniqueID: 'account-profile-saved' });
+    } catch (error) {
+      setSaveError(error);
+    }
+  };
+
   return (
     <PageSection
       title={t('profile')}
       description={t('profileDescription')}
       action={
-        <Button
-          label={t('signOut')}
-          variant="secondary"
-          icon={<Icon icon={LogOut} size="sm" />}
-          isLoading={isSigningOut}
-          isDisabled={isSigningOut}
-          onClick={onSignOut}
-        />
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <Button
+            label={t('editProfile')}
+            variant="secondary"
+            icon={<Icon icon={UserCog} size="sm" />}
+            isDisabled={isSigningOut || updateProfile.isMutating}
+            onClick={() => setIsEditing(true)}
+          />
+          <Button
+            label={t('signOut')}
+            variant="secondary"
+            icon={<Icon icon={LogOut} size="sm" />}
+            isLoading={isSigningOut}
+            isDisabled={isSigningOut}
+            onClick={onSignOut}
+          />
+        </HStack>
       }
     >
       <VStack gap={4}>
@@ -96,6 +133,20 @@ export function AccountIdentitySection({ account, locale, isSigningOut, onSignOu
           </MetadataList>
         </Grid>
       </VStack>
+      <AccountProfileDialog
+        isOpen={isEditing}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsEditing(false);
+            setSaveError(null);
+          }
+        }}
+        displayName={user.displayName ?? ''}
+        email={user.email ?? ''}
+        isSaving={updateProfile.isMutating}
+        saveError={saveError}
+        onSave={(values) => void saveProfile(values)}
+      />
     </PageSection>
   );
 }

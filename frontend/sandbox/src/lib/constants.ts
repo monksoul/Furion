@@ -62,7 +62,7 @@ export const DOCS_URL = 'https://furion.net';
 export { CAPABILITY_KEYS, type Capability } from '@/lib/authz';
 
 /** 工作区标识 */
-export const WORKSPACES = ['overview', 'plugins', 'runtime', 'observe', 'apps', 'account', 'about'] as const;
+export const WORKSPACES = ['overview', 'plugins', 'runtime', 'observe', 'apps', 'access', 'account', 'about'] as const;
 
 /** 工作区标识 */
 export type Workspace = (typeof WORKSPACES)[number];

@@ -58,6 +58,37 @@ public sealed class FurionIdentityRoleReader(FurionIdentityDbContext db)
     }
 
     /// <summary>
+    /// 读取全部角色
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>全部角色行</returns>
+    public async Task<IReadOnlyList<FurionRoleDirectoryRow>> ListAllAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await db.Roles.AsNoTracking().OrderBy(role => role.Id)
+            .Select(role => new
+            {
+                role.Id,
+                role.Name,
+                role.Description,
+                UserCount = db.UserRoles.Count(link => link.RoleId == role.Id),
+                PermissionCount = db.RolePermissions.Count(link => link.RoleId == role.Id),
+                role.CreatedAt
+            })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return
+        [
+            .. rows.Select(role => new FurionRoleDirectoryRow(
+                role.Id,
+                role.Name,
+                role.Description,
+                role.UserCount,
+                role.PermissionCount,
+                AsUtc(role.CreatedAt)))
+        ];
+    }
+
+    /// <summary>
     /// 按标识查询角色
     /// </summary>
     /// <param name="roleId">角色标识</param>

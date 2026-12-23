@@ -1642,3 +1642,151 @@ const Furion.FurionDefaults.PluginContractIncompatibleCode = "plugin.contract_in
 const Furion.FurionDefaults.PluginContractMissingCode = "plugin.contract_missing" -> string!
 const Furion.FurionDefaults.PluginStoreUnreadableCode = "plugin.store_unreadable" -> string!
 Furion.Diagnostics.FurionLogRecord.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>?
+Furion.Web.Administration.FurionRoleCreateRequest
+Furion.Web.Administration.FurionRoleCreateRequest.<Clone>$() -> Furion.Web.Administration.FurionRoleCreateRequest!
+Furion.Web.Administration.FurionRoleCreateRequest.Deconstruct(out string! Name, out string? Description) -> void
+Furion.Web.Administration.FurionRoleCreateRequest.Description.get -> string?
+Furion.Web.Administration.FurionRoleCreateRequest.Description.init -> void
+Furion.Web.Administration.FurionRoleCreateRequest.Equals(Furion.Web.Administration.FurionRoleCreateRequest? other) -> bool
+Furion.Web.Administration.FurionRoleCreateRequest.FurionRoleCreateRequest(string! Name, string? Description) -> void
+Furion.Web.Administration.FurionRoleCreateRequest.Name.get -> string!
+Furion.Web.Administration.FurionRoleCreateRequest.Name.init -> void
+Furion.Web.Administration.FurionRoleRow
+Furion.Web.Administration.FurionRoleRow.<Clone>$() -> Furion.Web.Administration.FurionRoleRow!
+Furion.Web.Administration.FurionRoleRow.CreatedAtUtc.get -> System.DateTimeOffset
+Furion.Web.Administration.FurionRoleRow.CreatedAtUtc.init -> void
+Furion.Web.Administration.FurionRoleRow.Deconstruct(out string! Id, out string! Name, out string? Description, out int UserCount, out int PermissionCount, out System.DateTimeOffset CreatedAtUtc, out bool IsProtected) -> void
+Furion.Web.Administration.FurionRoleRow.Description.get -> string?
+Furion.Web.Administration.FurionRoleRow.Description.init -> void
+Furion.Web.Administration.FurionRoleRow.Equals(Furion.Web.Administration.FurionRoleRow? other) -> bool
+Furion.Web.Administration.FurionRoleRow.FurionRoleRow(string! Id, string! Name, string? Description, int UserCount, int PermissionCount, System.DateTimeOffset CreatedAtUtc, bool IsProtected) -> void
+Furion.Web.Administration.FurionRoleRow.Id.get -> string!
+Furion.Web.Administration.FurionRoleRow.Id.init -> void
+Furion.Web.Administration.FurionRoleRow.IsProtected.get -> bool
+Furion.Web.Administration.FurionRoleRow.IsProtected.init -> void
+Furion.Web.Administration.FurionRoleRow.Name.get -> string!
+Furion.Web.Administration.FurionRoleRow.Name.init -> void
+Furion.Web.Administration.FurionRoleRow.PermissionCount.get -> int
+Furion.Web.Administration.FurionRoleRow.PermissionCount.init -> void
+Furion.Web.Administration.FurionRoleRow.UserCount.get -> int
+Furion.Web.Administration.FurionRoleRow.UserCount.init -> void
+Furion.Web.Administration.FurionRoleUpdateRequest
+Furion.Web.Administration.FurionRoleUpdateRequest.<Clone>$() -> Furion.Web.Administration.FurionRoleUpdateRequest!
+Furion.Web.Administration.FurionRoleUpdateRequest.Deconstruct(out string! Name, out string? Description) -> void
+Furion.Web.Administration.FurionRoleUpdateRequest.Description.get -> string?
+Furion.Web.Administration.FurionRoleUpdateRequest.Description.init -> void
+Furion.Web.Administration.FurionRoleUpdateRequest.Equals(Furion.Web.Administration.FurionRoleUpdateRequest? other) -> bool
+Furion.Web.Administration.FurionRoleUpdateRequest.FurionRoleUpdateRequest(string! Name, string? Description) -> void
+Furion.Web.Administration.FurionRoleUpdateRequest.Name.get -> string!
+Furion.Web.Administration.FurionRoleUpdateRequest.Name.init -> void
+Furion.Web.Administration.FurionUserCreateRequest
+Furion.Web.Administration.FurionUserCreateRequest.<Clone>$() -> Furion.Web.Administration.FurionUserCreateRequest!
+Furion.Web.Administration.FurionUserCreateRequest.Deconstruct(out string! Username, out string! DisplayName, out string? Email, out string! Password) -> void
+Furion.Web.Administration.FurionUserCreateRequest.DisplayName.get -> string!
+Furion.Web.Administration.FurionUserCreateRequest.DisplayName.init -> void
+Furion.Web.Administration.FurionUserCreateRequest.Email.get -> string?
+Furion.Web.Administration.FurionUserCreateRequest.Email.init -> void
+Furion.Web.Administration.FurionUserCreateRequest.Equals(Furion.Web.Administration.FurionUserCreateRequest? other) -> bool
+Furion.Web.Administration.FurionUserCreateRequest.FurionUserCreateRequest(string! Username, string! DisplayName, string? Email, string! Password) -> void
+Furion.Web.Administration.FurionUserCreateRequest.Password.get -> string!
+Furion.Web.Administration.FurionUserCreateRequest.Password.init -> void
+Furion.Web.Administration.FurionUserCreateRequest.Username.get -> string!
+Furion.Web.Administration.FurionUserCreateRequest.Username.init -> void
+Furion.Web.Administration.FurionUserRow
+Furion.Web.Administration.FurionUserRow.<Clone>$() -> Furion.Web.Administration.FurionUserRow!
+Furion.Web.Administration.FurionUserRow.CreatedAtUtc.get -> System.DateTimeOffset
+Furion.Web.Administration.FurionUserRow.CreatedAtUtc.init -> void
+Furion.Web.Administration.FurionUserRow.Deconstruct(out string! Id, out string! Username, out string! DisplayName, out string? Email, out bool IsEnabled, out System.DateTimeOffset CreatedAtUtc, out bool IsProtected) -> void
+Furion.Web.Administration.FurionUserRow.DisplayName.get -> string!
+Furion.Web.Administration.FurionUserRow.DisplayName.init -> void
+Furion.Web.Administration.FurionUserRow.Email.get -> string?
+Furion.Web.Administration.FurionUserRow.Email.init -> void
+Furion.Web.Administration.FurionUserRow.Equals(Furion.Web.Administration.FurionUserRow? other) -> bool
+Furion.Web.Administration.FurionUserRow.FurionUserRow(string! Id, string! Username, string! DisplayName, string? Email, bool IsEnabled, System.DateTimeOffset CreatedAtUtc, bool IsProtected) -> void
+Furion.Web.Administration.FurionUserRow.Id.get -> string!
+Furion.Web.Administration.FurionUserRow.Id.init -> void
+Furion.Web.Administration.FurionUserRow.IsEnabled.get -> bool
+Furion.Web.Administration.FurionUserRow.IsEnabled.init -> void
+Furion.Web.Administration.FurionUserRow.IsProtected.get -> bool
+Furion.Web.Administration.FurionUserRow.IsProtected.init -> void
+Furion.Web.Administration.FurionUserRow.Username.get -> string!
+Furion.Web.Administration.FurionUserRow.Username.init -> void
+Furion.Web.Administration.FurionUserUpdateRequest
+Furion.Web.Administration.FurionUserUpdateRequest.<Clone>$() -> Furion.Web.Administration.FurionUserUpdateRequest!
+Furion.Web.Administration.FurionUserUpdateRequest.Deconstruct(out string! DisplayName, out string? Email, out bool IsEnabled) -> void
+Furion.Web.Administration.FurionUserUpdateRequest.DisplayName.get -> string!
+Furion.Web.Administration.FurionUserUpdateRequest.DisplayName.init -> void
+Furion.Web.Administration.FurionUserUpdateRequest.Email.get -> string?
+Furion.Web.Administration.FurionUserUpdateRequest.Email.init -> void
+Furion.Web.Administration.FurionUserUpdateRequest.Equals(Furion.Web.Administration.FurionUserUpdateRequest? other) -> bool
+Furion.Web.Administration.FurionUserUpdateRequest.FurionUserUpdateRequest(string! DisplayName, string? Email, bool IsEnabled) -> void
+Furion.Web.Administration.FurionUserUpdateRequest.IsEnabled.get -> bool
+Furion.Web.Administration.FurionUserUpdateRequest.IsEnabled.init -> void
+Furion.Web.Administration.IFurionAccessAdministration
+Furion.Web.Administration.IFurionAccessAdministration.CreateRoleAsync(Furion.Web.Administration.FurionRoleCreateRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Furion.Web.Administration.IFurionAccessAdministration.CreateUserAsync(Furion.Web.Administration.FurionUserCreateRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Furion.Web.Administration.IFurionAccessAdministration.DeleteRoleAsync(string! roleId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Administration.IFurionAccessAdministration.DeleteUserAsync(string! userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Administration.IFurionAccessAdministration.FindUserAsync(string! userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Furion.Web.Administration.FurionUserRow?>!
+Furion.Web.Administration.IFurionAccessAdministration.GetRolePermissionsAsync(string! roleId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
+Furion.Web.Administration.IFurionAccessAdministration.GetUserRolesAsync(string! userId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>?>!
+Furion.Web.Administration.IFurionAccessAdministration.ListRolesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Web.Administration.FurionRoleRow!>!>!
+Furion.Web.Administration.IFurionAccessAdministration.ListUsersAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Web.Administration.FurionUserRow!>!>!
+Furion.Web.Administration.IFurionAccessAdministration.ProviderPluginId.get -> string!
+Furion.Web.Administration.IFurionAccessAdministration.ResetUserPasswordAsync(string! userId, string! newPassword, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Administration.IFurionAccessAdministration.SetRolePermissionsAsync(string! roleId, System.Collections.Generic.IReadOnlyList<string!>! permissions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Administration.IFurionAccessAdministration.SetUserRolesAsync(string! userId, System.Collections.Generic.IReadOnlyList<string!>! roleIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Administration.IFurionAccessAdministration.UpdateRoleAsync(string! roleId, Furion.Web.Administration.FurionRoleUpdateRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Administration.IFurionAccessAdministration.UpdateUserAsync(string! userId, Furion.Web.Administration.FurionUserUpdateRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Furion.Web.Authentication.FurionPermissionDefinition
+Furion.Web.Authentication.FurionPermissionDefinition.<Clone>$() -> Furion.Web.Authentication.FurionPermissionDefinition!
+Furion.Web.Authentication.FurionPermissionDefinition.Code.get -> string!
+Furion.Web.Authentication.FurionPermissionDefinition.Code.init -> void
+Furion.Web.Authentication.FurionPermissionDefinition.Deconstruct(out string! Code, out string! PluginId, out string! ShortCode, out string! DisplayName, out string? Description) -> void
+Furion.Web.Authentication.FurionPermissionDefinition.Description.get -> string?
+Furion.Web.Authentication.FurionPermissionDefinition.Description.init -> void
+Furion.Web.Authentication.FurionPermissionDefinition.DisplayName.get -> string!
+Furion.Web.Authentication.FurionPermissionDefinition.DisplayName.init -> void
+Furion.Web.Authentication.FurionPermissionDefinition.Equals(Furion.Web.Authentication.FurionPermissionDefinition? other) -> bool
+Furion.Web.Authentication.FurionPermissionDefinition.FurionPermissionDefinition(string! Code, string! PluginId, string! ShortCode, string! DisplayName, string? Description) -> void
+Furion.Web.Authentication.FurionPermissionDefinition.PluginId.get -> string!
+Furion.Web.Authentication.FurionPermissionDefinition.PluginId.init -> void
+Furion.Web.Authentication.FurionPermissionDefinition.ShortCode.get -> string!
+Furion.Web.Authentication.FurionPermissionDefinition.ShortCode.init -> void
+Furion.Web.Authentication.IFurionPermissionCatalog
+Furion.Web.Authentication.IFurionPermissionCatalog.List() -> System.Collections.Generic.IReadOnlyList<Furion.Web.Authentication.FurionPermissionDefinition!>!
+override Furion.Web.Administration.FurionRoleCreateRequest.Equals(object? obj) -> bool
+override Furion.Web.Administration.FurionRoleCreateRequest.GetHashCode() -> int
+override Furion.Web.Administration.FurionRoleCreateRequest.ToString() -> string!
+override Furion.Web.Administration.FurionRoleRow.Equals(object? obj) -> bool
+override Furion.Web.Administration.FurionRoleRow.GetHashCode() -> int
+override Furion.Web.Administration.FurionRoleRow.ToString() -> string!
+override Furion.Web.Administration.FurionRoleUpdateRequest.Equals(object? obj) -> bool
+override Furion.Web.Administration.FurionRoleUpdateRequest.GetHashCode() -> int
+override Furion.Web.Administration.FurionRoleUpdateRequest.ToString() -> string!
+override Furion.Web.Administration.FurionUserCreateRequest.Equals(object? obj) -> bool
+override Furion.Web.Administration.FurionUserCreateRequest.GetHashCode() -> int
+override Furion.Web.Administration.FurionUserCreateRequest.ToString() -> string!
+override Furion.Web.Administration.FurionUserRow.Equals(object? obj) -> bool
+override Furion.Web.Administration.FurionUserRow.GetHashCode() -> int
+override Furion.Web.Administration.FurionUserRow.ToString() -> string!
+override Furion.Web.Administration.FurionUserUpdateRequest.Equals(object? obj) -> bool
+override Furion.Web.Administration.FurionUserUpdateRequest.GetHashCode() -> int
+override Furion.Web.Administration.FurionUserUpdateRequest.ToString() -> string!
+override Furion.Web.Authentication.FurionPermissionDefinition.Equals(object? obj) -> bool
+override Furion.Web.Authentication.FurionPermissionDefinition.GetHashCode() -> int
+override Furion.Web.Authentication.FurionPermissionDefinition.ToString() -> string!
+static Furion.Web.Administration.FurionRoleCreateRequest.operator !=(Furion.Web.Administration.FurionRoleCreateRequest? left, Furion.Web.Administration.FurionRoleCreateRequest? right) -> bool
+static Furion.Web.Administration.FurionRoleCreateRequest.operator ==(Furion.Web.Administration.FurionRoleCreateRequest? left, Furion.Web.Administration.FurionRoleCreateRequest? right) -> bool
+static Furion.Web.Administration.FurionRoleRow.operator !=(Furion.Web.Administration.FurionRoleRow? left, Furion.Web.Administration.FurionRoleRow? right) -> bool
+static Furion.Web.Administration.FurionRoleRow.operator ==(Furion.Web.Administration.FurionRoleRow? left, Furion.Web.Administration.FurionRoleRow? right) -> bool
+static Furion.Web.Administration.FurionRoleUpdateRequest.operator !=(Furion.Web.Administration.FurionRoleUpdateRequest? left, Furion.Web.Administration.FurionRoleUpdateRequest? right) -> bool
+static Furion.Web.Administration.FurionRoleUpdateRequest.operator ==(Furion.Web.Administration.FurionRoleUpdateRequest? left, Furion.Web.Administration.FurionRoleUpdateRequest? right) -> bool
+static Furion.Web.Administration.FurionUserCreateRequest.operator !=(Furion.Web.Administration.FurionUserCreateRequest? left, Furion.Web.Administration.FurionUserCreateRequest? right) -> bool
+static Furion.Web.Administration.FurionUserCreateRequest.operator ==(Furion.Web.Administration.FurionUserCreateRequest? left, Furion.Web.Administration.FurionUserCreateRequest? right) -> bool
+static Furion.Web.Administration.FurionUserRow.operator !=(Furion.Web.Administration.FurionUserRow? left, Furion.Web.Administration.FurionUserRow? right) -> bool
+static Furion.Web.Administration.FurionUserRow.operator ==(Furion.Web.Administration.FurionUserRow? left, Furion.Web.Administration.FurionUserRow? right) -> bool
+static Furion.Web.Administration.FurionUserUpdateRequest.operator !=(Furion.Web.Administration.FurionUserUpdateRequest? left, Furion.Web.Administration.FurionUserUpdateRequest? right) -> bool
+static Furion.Web.Administration.FurionUserUpdateRequest.operator ==(Furion.Web.Administration.FurionUserUpdateRequest? left, Furion.Web.Administration.FurionUserUpdateRequest? right) -> bool
+static Furion.Web.Authentication.FurionPermissionDefinition.operator !=(Furion.Web.Authentication.FurionPermissionDefinition? left, Furion.Web.Authentication.FurionPermissionDefinition? right) -> bool
+static Furion.Web.Authentication.FurionPermissionDefinition.operator ==(Furion.Web.Authentication.FurionPermissionDefinition? left, Furion.Web.Authentication.FurionPermissionDefinition? right) -> bool

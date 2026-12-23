@@ -40,6 +40,8 @@ export interface AppsOverviewProps {
   aliases: Readonly<Record<string, string>>;
   /** 是否可安装插件 */
   canInstall: boolean;
+  /** 是否可写入应用设置 */
+  canManageSettings: boolean;
   /** 打开应用 */
   onOpenApp: (pluginId: string) => void;
   /** 打开应用对应插件详情 */
@@ -125,10 +127,20 @@ interface AppEntryCardProps {
   onViewDetails: () => void;
   /** 置顶或取消置顶 */
   onTogglePin: () => void;
+  /** 是否可写入应用设置 */
+  canManageSettings: boolean;
 }
 
 /** 应用入口卡片 */
-function AppEntryCard({ app, displayName, isPinned, onOpen, onViewDetails, onTogglePin }: AppEntryCardProps) {
+function AppEntryCard({
+  app,
+  displayName,
+  isPinned,
+  onOpen,
+  onViewDetails,
+  onTogglePin,
+  canManageSettings,
+}: AppEntryCardProps) {
   const t = useTranslations('apps');
   const pluginsT = useTranslations('plugins');
   return (
@@ -150,7 +162,9 @@ function AppEntryCard({ app, displayName, isPinned, onOpen, onViewDetails, onTog
                 </HStack>
               </VStack>
             </StackItem>
-            <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
+            {canManageSettings ? (
+              <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
+            ) : null}
           </HStack>
           <AppDescription pluginId={app.pluginId} maxLines={2} />
         </VStack>
@@ -193,10 +207,12 @@ interface AppCompactCardProps {
   onOpen: () => void;
   /** 置顶或取消置顶 */
   onTogglePin: () => void;
+  /** 是否可写入应用设置 */
+  canManageSettings: boolean;
 }
 
 /** 简洁应用卡片 */
-function AppCompactCard({ app, displayName, isPinned, onOpen, onTogglePin }: AppCompactCardProps) {
+function AppCompactCard({ app, displayName, isPinned, onOpen, onTogglePin, canManageSettings }: AppCompactCardProps) {
   const t = useTranslations('apps');
   return (
     <ClickableCard label={t('openAppFor', { name: displayName })} onClick={onOpen} padding={3}>
@@ -210,7 +226,9 @@ function AppCompactCard({ app, displayName, isPinned, onOpen, onTogglePin }: App
             <AppDescription pluginId={app.pluginId} maxLines={1} />
           </VStack>
         </StackItem>
-        <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
+        {canManageSettings ? (
+          <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
+        ) : null}
       </HStack>
     </ClickableCard>
   );
@@ -266,6 +284,7 @@ export function AppsOverview({
   pinned,
   aliases,
   canInstall,
+  canManageSettings,
   onOpenApp,
   onViewDetails,
   onInstall,
@@ -338,6 +357,7 @@ export function AppsOverview({
               isPinned={pinnedIds.has(app.pluginId)}
               onOpen={() => onOpenApp(app.pluginId)}
               onTogglePin={() => onTogglePin(app.pluginId)}
+              canManageSettings={canManageSettings}
             />
           ))}
         </Grid>
@@ -355,6 +375,7 @@ export function AppsOverview({
             onOpen={() => onOpenApp(app.pluginId)}
             onViewDetails={() => onViewDetails(app.pluginId)}
             onTogglePin={() => onTogglePin(app.pluginId)}
+            canManageSettings={canManageSettings}
           />
         ))}
       </Grid>
@@ -377,14 +398,16 @@ export function AppsOverview({
                 onClick={onInstall}
               />
             ) : null}
-            <IconButton
-              label={t('openSettings')}
-              tooltip={t('openSettings')}
-              icon={<Icon icon={Settings2} size="sm" />}
-              variant="secondary"
-              size="sm"
-              onClick={onOpenSettings}
-            />
+            {canManageSettings ? (
+              <IconButton
+                label={t('openSettings')}
+                tooltip={t('openSettings')}
+                icon={<Icon icon={Settings2} size="sm" />}
+                variant="secondary"
+                size="sm"
+                onClick={onOpenSettings}
+              />
+            ) : null}
           </HStack>
         ) : undefined
       }

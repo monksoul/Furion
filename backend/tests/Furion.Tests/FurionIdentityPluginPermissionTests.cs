@@ -83,7 +83,7 @@ public sealed class FurionIdentityPluginPermissionTests
 
             using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
             var declared = document.RootElement.EnumerateArray()
-                .Select(static item => item.GetProperty("permission").GetString())
+                .Select(static item => item.GetProperty("code").GetString())
                 .ToArray();
             await Assert.That(declared).IsNotEmpty();
             await Assert.That(declared).Contains("furion-identity.roles.view");

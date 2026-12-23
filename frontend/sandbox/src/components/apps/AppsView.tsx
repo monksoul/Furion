@@ -66,6 +66,7 @@ export function AppsView({ locale }: AppsViewProps) {
   const selected = appId === null ? undefined : apps.find((app) => app.pluginId === appId);
   const appUrl = selected?.url ?? null;
   const canInstall = account?.capabilities.pluginsInstall === true;
+  const canManageSettings = account?.capabilities.settingsManage === true;
   const [frameState, setFrameState] = useState<FrameState>('checking');
   const [frameStatus, setFrameStatus] = useState<number | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -148,6 +149,7 @@ export function AppsView({ locale }: AppsViewProps) {
   );
 
   const togglePin = (pluginId: string): void => {
+    if (!canManageSettings) return;
     const current = appSettings.settings.pinnedPluginIds;
     const next = current.includes(pluginId) ? current.filter((id) => id !== pluginId) : [...current, pluginId];
     setSaveError(null);
@@ -157,6 +159,7 @@ export function AppsView({ locale }: AppsViewProps) {
   };
 
   const saveSettings = async (next: AppSettings): Promise<unknown> => {
+    if (!canManageSettings) return appSettings.settings;
     setSaveError(null);
     try {
       return await appSettings.save(next);
@@ -173,6 +176,7 @@ export function AppsView({ locale }: AppsViewProps) {
         pinned={pinned}
         aliases={appSettings.settings.aliases}
         canInstall={canInstall}
+        canManageSettings={canManageSettings}
         onOpenApp={openApp}
         onViewDetails={openPluginDetail}
         onInstall={openInstall}
@@ -182,15 +186,17 @@ export function AppsView({ locale }: AppsViewProps) {
           setSettingsOpen(true);
         }}
       />
-      <AppsSettingsDialog
-        isOpen={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        apps={apps}
-        settings={appSettings.settings}
-        isSaving={appSettings.isSaving}
-        error={saveError}
-        onSave={saveSettings}
-      />
+      {canManageSettings ? (
+        <AppsSettingsDialog
+          isOpen={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          apps={apps}
+          settings={appSettings.settings}
+          isSaving={appSettings.isSaving}
+          error={saveError}
+          onSave={saveSettings}
+        />
+      ) : null}
     </>
   );
 

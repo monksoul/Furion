@@ -62,6 +62,9 @@ export interface Capabilities {
   settingsManage: boolean;
   hostView: boolean;
   hostRestart: boolean;
+  accessView: boolean;
+  accessManage: boolean;
+  auditsView: boolean;
 }
 
 /** 账户载荷 */

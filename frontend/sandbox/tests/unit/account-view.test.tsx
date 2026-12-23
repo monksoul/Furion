@@ -53,7 +53,7 @@ describe('账户页', () => {
     expect(getRefreshTokenExpiresAt()).toBe(REFRESH_EXPIRES);
   });
 
-  it('明确说明本控制台不做用户或角色管理', () => {
+  it('明确说明用户与角色在访问工作区管理', () => {
     renderWithIntl(<AccountView locale="zh-CN" />);
 
     expect(screen.getByText(zhCN.account.noUserManagement)).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('账户页', () => {
   it('权限区给出授予数量摘要', () => {
     renderWithIntl(<AccountView locale="zh-CN" />);
 
-    expect(screen.getByText('已授予 15/15 项能力')).toBeInTheDocument();
+    expect(screen.getByText('已授予 18/18 项能力')).toBeInTheDocument();
   });
 
   it('账户没有角色时给出占位说明', () => {

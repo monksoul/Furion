@@ -17,6 +17,7 @@ const EXTRA_ACCOUNT = {
   groupObservability: '观测',
   groupSettings: '配置',
   groupHost: '宿主',
+  groupAccess: '访问',
   permissionSource: '权限码来自访问令牌的 furion:permission 声明；以下能力由权限码派生，最终由服务端裁决。',
 } as const;
 
@@ -39,6 +40,10 @@ const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }
   { name: EXTRA_ACCOUNT.groupObservability, labels: [zhCN.account.cap_observabilityView] },
   { name: EXTRA_ACCOUNT.groupSettings, labels: [zhCN.account.cap_settingsView, zhCN.account.cap_settingsManage] },
   { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostView, zhCN.account.cap_hostRestart] },
+  {
+    name: EXTRA_ACCOUNT.groupAccess,
+    labels: [zhCN.account.cap_accessView, zhCN.account.cap_accessManage, zhCN.account.cap_auditsView],
+  },
 ];
 
 function renderAccount(ui: ReactNode) {
@@ -60,7 +65,7 @@ describe('账户能力清单', () => {
     resetConsoleSession();
   });
 
-  it('15 项能力按五个分组呈现，标签走账户文案并说明权限来源', async () => {
+  it('18 项能力按六个分组呈现，标签走账户文案并说明权限来源', async () => {
     renderAccount(<AccountView locale="zh-CN" />);
     await userEvent.click(screen.getByRole('button', { name: new RegExp(zhCN.account.permissionsDetails) }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();

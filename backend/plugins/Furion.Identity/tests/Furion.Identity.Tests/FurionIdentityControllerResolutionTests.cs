@@ -3,14 +3,11 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Identity.Controllers;
-using Furion.Identity.Data;
-using Furion.Identity.Security;
+using Furion.Identity.Tests.Support;
 using Furion.Tenancy;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Http;
 using System.Reflection;
 
 namespace Furion.Identity.Tests;
@@ -26,31 +23,18 @@ public sealed class FurionIdentityControllerResolutionTests
     /// <summary>
     /// 验证用户控制器可从插件容器解析
     /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task UsersController_ResolvesFromPluginServiceProvider()
+    public async Task UsersController_ResolvesFromPluginServiceProvider(CancellationToken cancellationToken)
     {
-        using var connection = new SqliteConnection("DataSource=:memory:");
-        connection.Open();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddHttpContextAccessor();
-        services.AddDbContextFactory<FurionIdentityDbContext>((_, options) => options.UseSqlite(connection));
-        FurionIdentityModule.AddStores(services);
-        services.AddSingleton<IFurionTenant, NullTenant>();
-        services.AddSingleton<IFurionTokenRevoker, NoopRevoker>();
-        services.AddScoped(static provider => new FurionUserDirectory(
-            provider.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>(),
-            TimeProvider.System,
-            provider.GetRequiredService<IFurionTenant>(),
-            provider.GetRequiredService<IServiceScopeFactory>()));
-        services.AddScoped<IFurionUserDirectory>(static provider => provider.GetRequiredService<FurionUserDirectory>());
-        services.AddScoped<IFurionUserDirectoryAdministration>(static provider => provider.GetRequiredService<FurionUserDirectory>());
+        await using var host = await IdentityManagementHost.CreateAsync(
+            new NullTenant(),
+            new HttpContextAccessor(),
+            new EmptyCatalog(),
+            cancellationToken: cancellationToken);
 
-        using var providerRoot = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = false });
-        using var scope = providerRoot.CreateScope();
-        var controller = ActivatorUtilities.CreateInstance<UsersController>(scope.ServiceProvider);
-
-        await Assert.That(controller).IsNotNull();
+        await Assert.That(host.Users).IsNotNull();
+        await Assert.That(host.Roles).IsNotNull();
     }
 
     /// <summary>
@@ -115,14 +99,11 @@ public sealed class FurionIdentityControllerResolutionTests
     }
 
     /// <summary>
-    /// 不执行吊销的替身
+    /// 空权限目录
     /// </summary>
-    private sealed class NoopRevoker : IFurionTokenRevoker
+    private sealed class EmptyCatalog : IFurionPermissionCatalog
     {
         /// <inheritdoc />
-        public Task RevokeAllAsync(string userId, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        /// <inheritdoc />
-        public Task RevokeManyAsync(IReadOnlyCollection<string> userIds, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public IReadOnlyList<FurionPermissionDefinition> List() => [];
     }
 }

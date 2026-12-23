@@ -140,6 +140,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
             ConflictObjectResult { Value: FurionSandboxTrustDenial denial } => denial.PluginId,
             ConflictObjectResult { Value: FurionSandboxIdentityDenial denial } => denial.PluginId,
             ObjectResult { Value: FurionSandboxTrustedAuthorRow row } => row.Fingerprint,
+            ObjectResult { Value: FurionSandboxAccessCreated created } => created.Id,
             ObjectResult { Value: FurionSandboxOperationResult result } when result.Plugins.Count > 0 => result.Plugins[^1],
             _ => null
         };

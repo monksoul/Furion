@@ -5,10 +5,10 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { Text } from '@astryxdesign/core/Text';
 import { formatDateTime } from '@/lib/format';
-import { auditTargetDisplayName } from '@/lib/observability';
+import { auditTargetLabel } from '@/components/access/audits/audit-target-label';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { CopyButton } from '@/components/common/CopyButton';
-import { AuditOutcomeBadge } from '@/components/plugins/audits/AuditOutcomeBadge';
+import { AuditOutcomeBadge } from '@/components/access/audits/AuditOutcomeBadge';
 import type { AuditEntry } from '@/lib/api/schemas';
 
 /** 审计记录表格属性 */
@@ -23,7 +23,7 @@ export interface AuditsTableProps {
 
 /** 审计记录表格 */
 export function AuditsTable({ entries, locale, pluginNames }: AuditsTableProps) {
-  const t = useTranslations('plugins.audits');
+  const t = useTranslations('access.audits');
   const common = useTranslations('common');
   const density = useTableDensity();
   const rows = entries.map((entry, index) => ({ ...entry, __rowId: index }));
@@ -81,7 +81,10 @@ export function AuditsTable({ entries, locale, pluginNames }: AuditsTableProps) 
             }
             return (
               <Text type="body" maxLines={1}>
-                {auditTargetDisplayName(action, target, pluginNames, common('hostScope'))}
+                {auditTargetLabel(action, target, pluginNames, common('hostScope'), {
+                  user: (id) => t('targetUser', { id }),
+                  role: (id) => t('targetRole', { id }),
+                })}
               </Text>
             );
           },

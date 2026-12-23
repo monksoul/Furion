@@ -27,7 +27,7 @@ export interface AuditOutcomeBadgeProps {
 
 /** 审计结果标签 */
 export function AuditOutcomeBadge({ outcome }: AuditOutcomeBadgeProps) {
-  const t = useTranslations('plugins.audits');
+  const t = useTranslations('access.audits');
   if (isKnownOutcome(outcome)) {
     const label =
       outcome === 'Succeeded' ? t('outcomeSucceeded') : outcome === 'Denied' ? t('outcomeDenied') : t('outcomeFaulted');

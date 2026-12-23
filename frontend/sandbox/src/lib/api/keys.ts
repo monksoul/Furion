@@ -43,4 +43,16 @@ export const apiKeys = {
   appSettings: '/apps/settings',
   /** 按节读取配置 */
   settingsFor: (section: string | null) => withQuery('/settings', { section }),
+  /** 访问管理面状态 */
+  accessStatus: '/access',
+  /** 权限目录 */
+  accessPermissions: '/access/permissions',
+  /** 用户列表 */
+  accessUsers: '/access/users',
+  /** 用户角色 */
+  accessUserRoles: (id: string) => '/access/users/' + encodeURIComponent(id) + '/roles',
+  /** 角色列表 */
+  accessRoles: '/access/roles',
+  /** 角色权限 */
+  accessRolePermissions: (id: string) => '/access/roles/' + encodeURIComponent(id) + '/permissions',
 } as const;

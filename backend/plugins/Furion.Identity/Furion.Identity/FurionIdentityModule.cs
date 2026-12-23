@@ -8,6 +8,7 @@ using Furion.Modules;
 using Furion.Plugins.Runtime;
 using Furion.Plugins.Scope;
 using Furion.Tenancy;
+using Furion.Web.Administration;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -137,6 +138,14 @@ internal sealed class FurionIdentityModule : IFurionModule
                 sp.GetService<IHttpContextAccessor>()));
         services.TryAddSingleton<IFurionUserDirectory>(static sp => sp.GetRequiredService<FurionUserDirectory>());
         services.TryAddSingleton<IFurionUserDirectoryAdministration>(static sp => sp.GetRequiredService<FurionUserDirectory>());
+        services.TryAddSingleton<IFurionAccessAdministration>(sp => new FurionIdentityAccessAdministration(
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            sp.GetRequiredService<IFurionPermissionCatalog>(),
+            pluginId,
+            sp.GetService<IFurionTenant>(),
+            sp.GetService<IHttpContextAccessor>(),
+            sp.GetService<ILogger<FurionIdentityAccessAdministration>>(),
+            sp.GetService<TimeProvider>()));
     }
 
     /// <summary>

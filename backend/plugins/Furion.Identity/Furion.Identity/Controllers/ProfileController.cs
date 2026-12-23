@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Security.Claims;
 
@@ -117,6 +118,55 @@ public sealed class ProfileController(
         }
 
         await RecordAuditAsync(user, FurionAuthAuditOutcome.Succeeded, clientAddress, cancellationToken).ConfigureAwait(false);
+        return new NoContentResult();
+    }
+
+    /// <summary>
+    /// 自助更新当前账号资料
+    /// </summary>
+    /// <remarks>
+    /// 只改显示名与邮箱，不改用户名、口令与启用状态。
+    /// 显示名为空、邮箱格式不对或超出长度时拒绝。
+    /// </remarks>
+    /// <param name="request">资料更新请求</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>成功返回 204，取不到本人账号返回 401</returns>
+    /// <exception cref="FurionIdentityException">资料不合法或并发冲突时抛出</exception>
+    [HttpPut]
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var user = await ResolveCurrentUserAsync(cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return new UnauthorizedResult();
+        }
+
+        var displayName = request.DisplayName is null ? string.Empty : request.DisplayName.Trim();
+        var email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        if (displayName.Length is 0 or > 64)
+        {
+            throw FurionIdentityException.UserValidationFailed("The display name must be between 1 and 64 characters.");
+        }
+
+        if (email is not null && (email.Length > 256 || !new EmailAddressAttribute().IsValid(email)))
+        {
+            throw FurionIdentityException.UserValidationFailed("The email address is not valid.");
+        }
+
+        user.DisplayName = displayName;
+        user.Email = email;
+        var updated = await userManager.UpdateAsync(user).ConfigureAwait(false);
+        if (!updated.Succeeded)
+        {
+            if (updated.Errors.Any(static error => error.Code is "user.concurrent_update" or "user.store_write_failed"))
+            {
+                throw FurionIdentityException.ConcurrentUpdate();
+            }
+
+            throw FurionIdentityException.UserValidationFailed(string.Join("; ", updated.Errors.Select(static error => error.Description)));
+        }
+
         return new NoContentResult();
     }
 

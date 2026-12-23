@@ -16,6 +16,7 @@ export {
   usePluginConfigurationMutation,
   useRevokeAuthorMutation,
   useSettingsMutation,
+  useUpdateProfile,
 } from '@/lib/api/mutations';
 export { useAuthProviders, useBootstrap } from './queries/bootstrap';
 export { initializeSetup, useFirstSetupStatus, useSetupStatus } from './queries/setup';
@@ -36,5 +37,14 @@ export {
 } from './queries/plugins';
 export { fetchSessionAccount } from './queries/session';
 export { useAppSettings } from './queries/app-settings';
+export { useAccessMutation, type AccessMutationInput } from '@/lib/api/mutations-access';
+export {
+  useAccessPermissions,
+  useAccessRolePermissions,
+  useAccessRoles,
+  useAccessStatus,
+  useAccessUserRoles,
+  useAccessUsers,
+} from './queries/access';
 export { usePluginConfiguration } from './queries/plugin-configuration';
 export { useEventCaptureEnabled, useSettings, type SettingsReadOptions } from './queries/settings';

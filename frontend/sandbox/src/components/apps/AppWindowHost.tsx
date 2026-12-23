@@ -124,6 +124,7 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const managerRef = useRef<WindowManager | null>(null);
   const entriesRef = useRef<Map<string, WindowEntry>>(new Map());
+  const processedRequestRef = useRef<AppWindowOpenRequest | null>(null);
   const openRequest = useAppWindows((state) => state.openRequest);
   const windows = useAppWindows((state) => state.windows);
   const activePluginId = useAppWindows((state) => state.activePluginId);
@@ -298,8 +299,14 @@ export function AppWindowHost({ locale }: AppWindowHostProps) {
   useEffect(() => {
     if (!windowMode) return;
     const request: AppWindowOpenRequest | null = openRequest;
+    if (request === null) {
+      processedRequestRef.current = null;
+      return;
+    }
+
     const manager = managerRef.current;
-    if (request === null || manager === null) return;
+    if (manager === null || processedRequestRef.current === request) return;
+    processedRequestRef.current = request;
 
     const { app } = request;
     if (manager.getWindowIds().includes(app.pluginId)) {

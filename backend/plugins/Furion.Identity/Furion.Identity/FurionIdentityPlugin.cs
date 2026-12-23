@@ -3,7 +3,6 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Identity.Data;
-using Furion.Identity.Security;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Scope;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,7 +29,6 @@ public sealed class FurionIdentityPlugin : IFurionPlugin
     /// <inheritdoc />
     public Task StopAsync(IFurionPluginContext context, CancellationToken cancellationToken = default)
     {
-        FurionPermissionCatalog.Clear();
         try
         {
             FurionIdentitySqliteDatabase.CheckpointFromServices(context.Services);

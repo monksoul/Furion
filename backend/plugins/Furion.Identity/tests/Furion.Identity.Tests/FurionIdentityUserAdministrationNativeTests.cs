@@ -12,7 +12,6 @@ using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -46,7 +45,7 @@ public sealed class FurionIdentityUserAdministrationNativeTests
         var id = (int)((OkObjectResult)result).Value!;
         await using var verifyContext = await fixture.Factory.CreateDbContextAsync(cancellationToken);
         var user = await verifyContext.Users.AsNoTracking().SingleAsync(candidate => candidate.Id == id, cancellationToken);
-        var hasher = fixture.Scope.ServiceProvider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
+        var hasher = fixture.Services.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
         await Assert.That(hasher.VerifyHashedPassword(user, user.PasswordHash, "Passw0rd!"))
             .IsNotEqualTo(PasswordVerificationResult.Failed)
             .Because("the stored hash must be produced by the registered IPasswordHasher");
@@ -67,7 +66,7 @@ public sealed class FurionIdentityUserAdministrationNativeTests
     public async Task HardLimitValidator_IsRegisteredAndConsumedByUserManager(CancellationToken cancellationToken)
     {
         await using var fixture = await NativeFixture.CreateAsync(cancellationToken);
-        var validators = fixture.Scope.ServiceProvider.GetServices<IPasswordValidator<FurionIdentityUser>>().ToArray();
+        var validators = fixture.Services.GetServices<IPasswordValidator<FurionIdentityUser>>().ToArray();
         await Assert.That(validators.Any(static validator => validator is FurionIdentityPasswordHardLimitValidator)).IsTrue();
 
         var tooLong = new StringBuilder();
@@ -77,7 +76,7 @@ public sealed class FurionIdentityUserAdministrationNativeTests
         }
 
         tooLong.Append("A1!");
-        var manager = fixture.Scope.ServiceProvider.GetRequiredService<UserManager<FurionIdentityUser>>();
+        var manager = fixture.Services.GetRequiredService<UserManager<FurionIdentityUser>>();
         var result = await manager.CreateAsync(new FurionIdentityUser { Username = "long-password-user", DisplayName = "Long" }, tooLong.ToString());
 
         await Assert.That(result.Succeeded).IsFalse();
@@ -99,7 +98,7 @@ public sealed class FurionIdentityUserAdministrationNativeTests
         await Assert.That(result).IsTypeOf<NoContentResult>();
         await using var verifyContext = await fixture.Factory.CreateDbContextAsync(cancellationToken);
         var user = await verifyContext.Users.AsNoTracking().SingleAsync(candidate => candidate.Id == id, cancellationToken);
-        var hasher = fixture.Scope.ServiceProvider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
+        var hasher = fixture.Services.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
         await Assert.That(hasher.VerifyHashedPassword(user, user.PasswordHash, "Another1!Password")).IsNotEqualTo(PasswordVerificationResult.Failed);
         await Assert.That(hasher.VerifyHashedPassword(user, user.PasswordHash, "Passw0rd!")).IsEqualTo(PasswordVerificationResult.Failed);
         await Assert.That(fixture.Revoker.RevokedUserIds).Contains(id.ToString(CultureInfo.InvariantCulture));
@@ -126,7 +125,7 @@ public sealed class FurionIdentityUserAdministrationNativeTests
         await Assert.That(error.Code).IsEqualTo("user.password_policy");
         await using var verifyContext = await fixture.Factory.CreateDbContextAsync(cancellationToken);
         var user = await verifyContext.Users.AsNoTracking().SingleAsync(candidate => candidate.Id == id, cancellationToken);
-        var hasher = fixture.Scope.ServiceProvider.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
+        var hasher = fixture.Services.GetRequiredService<IPasswordHasher<FurionIdentityUser>>();
         await Assert.That(hasher.VerifyHashedPassword(user, user.PasswordHash, "Passw0rd!")).IsNotEqualTo(PasswordVerificationResult.Failed)
             .Because("a failed reset must not clear the existing password hash");
     }
@@ -176,60 +175,56 @@ public sealed class FurionIdentityUserAdministrationNativeTests
     private sealed class NativeFixture : IAsyncDisposable
     {
         /// <summary>
-        /// 服务容器
+        /// 测试宿主
         /// </summary>
-        private readonly ServiceProvider _provider;
+        private readonly IdentityManagementHost _host;
+
+        /// <summary>
+        /// 记录存储的持有者
+        /// </summary>
+        private readonly StoreHolder _storeHolder;
 
         /// <summary>
         /// 初始化夹具
         /// </summary>
-        /// <param name="provider">服务容器</param>
-        /// <param name="scope">作用域</param>
-        /// <param name="controller">用户控制器</param>
-        /// <param name="factory">上下文工厂</param>
-        /// <param name="store">记录存储</param>
+        /// <param name="host">测试宿主</param>
+        /// <param name="storeHolder">记录存储的持有者</param>
         /// <param name="userValidator">记录用户校验器</param>
         /// <param name="blockingValidator">拒绝指定口令的校验器</param>
         /// <param name="revoker">记录吊销器</param>
         private NativeFixture(
-            ServiceProvider provider,
-            IServiceScope scope,
-            UsersController controller,
-            IDbContextFactory<FurionIdentityDbContext> factory,
-            RecordingUserStore store,
+            IdentityManagementHost host,
+            StoreHolder storeHolder,
             CountingUserValidator userValidator,
             BlockingPasswordValidator blockingValidator,
             RecordingRevoker revoker)
         {
-            _provider = provider;
-            Scope = scope;
-            Controller = controller;
-            Factory = factory;
-            Store = store;
+            _host = host;
+            _storeHolder = storeHolder;
             UserValidator = userValidator;
             BlockingValidator = blockingValidator;
             Revoker = revoker;
         }
 
         /// <summary>
-        /// 作用域
+        /// 控制器所在作用域的服务提供器
         /// </summary>
-        public IServiceScope Scope { get; }
+        public IServiceProvider Services => _host.Services;
 
         /// <summary>
         /// 用户控制器
         /// </summary>
-        public UsersController Controller { get; }
+        public UsersController Controller => _host.Users;
 
         /// <summary>
         /// 上下文工厂
         /// </summary>
-        public IDbContextFactory<FurionIdentityDbContext> Factory { get; }
+        public IDbContextFactory<FurionIdentityDbContext> Factory => _host.Factory;
 
         /// <summary>
-        /// 记录写入次数的用户存储
+        /// 最近一次解析出的记录存储
         /// </summary>
-        public RecordingUserStore Store { get; }
+        public RecordingUserStore Store => _storeHolder.Current!;
 
         /// <summary>
         /// 记录调用次数的用户校验器
@@ -253,53 +248,40 @@ public sealed class FurionIdentityUserAdministrationNativeTests
         /// <returns>夹具</returns>
         public static async Task<NativeFixture> CreateAsync(CancellationToken cancellationToken)
         {
-            var connection = new SqliteConnection("DataSource=:memory:");
-            await connection.OpenAsync(cancellationToken);
-            var services = new ServiceCollection();
-            services.AddLogging();
-            var accessor = new FixedContextAccessor();
-            services.AddSingleton<IHttpContextAccessor>(accessor);
-            accessor.HttpContext = new DefaultHttpContext
+            var accessor = new FixedContextAccessor
             {
-                User = new ClaimsPrincipal(new ClaimsIdentity(
-                    [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, FurionDefaults.WildcardPermission)],
-                    "test"))
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, FurionDefaults.WildcardPermission)],
+                        "test"))
+                }
             };
-            services.AddDbContextFactory<FurionIdentityDbContext>((_, options) => options.UseSqlite(connection));
-            FurionIdentityModule.AddStores(services);
-            services.AddSingleton<IFurionTenant, NullTenant>();
-            var revoker = new RecordingRevoker();
-            services.AddSingleton<IFurionTokenRevoker>(revoker);
-            services.AddScoped(static provider => new FurionUserDirectory(
-                provider.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>(),
-                TimeProvider.System,
-                provider.GetRequiredService<IFurionTenant>(),
-                provider.GetRequiredService<IServiceScopeFactory>()));
-            services.AddScoped<IFurionUserDirectory>(static provider => provider.GetRequiredService<FurionUserDirectory>());
-            services.AddScoped<IFurionUserDirectoryAdministration>(static provider => provider.GetRequiredService<FurionUserDirectory>());
             var userValidator = new CountingUserValidator();
-            services.AddScoped<IUserValidator<FurionIdentityUser>>(_ => userValidator);
             var blockingValidator = new BlockingPasswordValidator();
-            services.AddScoped<IPasswordValidator<FurionIdentityUser>>(_ => blockingValidator);
-            services.RemoveAll<IUserStore<FurionIdentityUser>>();
-            RecordingUserStore? store = null;
-            services.AddScoped<IUserStore<FurionIdentityUser>>(provider =>
-            {
-                store = new RecordingUserStore(new FurionIdentityUserStore(provider.GetRequiredService<FurionIdentityDbContext>()));
-                return store;
-            });
+            var revoker = new RecordingRevoker();
+            var storeHolder = new StoreHolder();
 
-            var provider = services.BuildServiceProvider();
-            var scope = provider.CreateScope();
-            var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<FurionIdentityDbContext>>();
-            await using (var db = await factory.CreateDbContextAsync(cancellationToken))
-            {
-                await db.Database.MigrateAsync(cancellationToken);
-            }
+            var host = await IdentityManagementHost.CreateAsync(
+                new NullTenant(),
+                accessor,
+                new EmptyCatalog(),
+                configure: services => services.AddSingleton<IFurionTokenRevoker>(revoker),
+                configureAfter: services =>
+                {
+                    _ = services.AddScoped<IUserValidator<FurionIdentityUser>>(_ => userValidator);
+                    _ = services.AddScoped<IPasswordValidator<FurionIdentityUser>>(_ => blockingValidator);
+                    services.RemoveAll<IUserStore<FurionIdentityUser>>();
+                    _ = services.AddScoped<IUserStore<FurionIdentityUser>>(provider =>
+                    {
+                        var store = new RecordingUserStore(new FurionIdentityUserStore(provider.GetRequiredService<FurionIdentityDbContext>()));
+                        storeHolder.Current = store;
+                        return store;
+                    });
+                },
+                cancellationToken: cancellationToken);
 
-            var controller = ActivatorUtilities.CreateInstance<UsersController>(scope.ServiceProvider);
-            _ = scope.ServiceProvider.GetRequiredService<IUserStore<FurionIdentityUser>>();
-            return new NativeFixture(provider, scope, controller, factory, store!, userValidator, blockingValidator, revoker);
+            return new NativeFixture(host, storeHolder, userValidator, blockingValidator, revoker);
         }
 
         /// <summary>
@@ -316,11 +298,30 @@ public sealed class FurionIdentityUserAdministrationNativeTests
         }
 
         /// <inheritdoc />
-        public async ValueTask DisposeAsync()
-        {
-            Scope.Dispose();
-            await _provider.DisposeAsync();
-        }
+        public ValueTask DisposeAsync() => _host.DisposeAsync();
+    }
+
+    /// <summary>
+    /// 记录存储的持有者
+    /// </summary>
+    /// <remarks>
+    /// 每次调用自建作用域，存储实例按调用更新。
+    /// </remarks>
+    private sealed class StoreHolder
+    {
+        /// <summary>
+        /// 最近一次解析出的记录存储
+        /// </summary>
+        public RecordingUserStore? Current { get; set; }
+    }
+
+    /// <summary>
+    /// 空权限目录
+    /// </summary>
+    private sealed class EmptyCatalog : IFurionPermissionCatalog
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FurionPermissionDefinition> List() => [];
     }
 
     /// <summary>

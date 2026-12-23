@@ -9,6 +9,7 @@ using Furion.Modules.Activation;
 using Furion.Plugins.Loading;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
+using Furion.Web.Administration;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
 using Furion.Web.Pipeline;
@@ -100,7 +101,7 @@ internal sealed partial class FurionPluginRuntimeHost
 
             RegisterAdministrationContracts(pluginId, record.Manifest.AdministrationContracts, buffer);
 
-            EnsureSingleAuthenticationProvider(dynamicServices, pluginId);
+            EnsureSingleProviderContracts(dynamicServices, pluginId);
 
             await ReportIgnoredHostSurfaceRegistrationsAsync(pluginId, assembly, buffer, pluginRegistrationStart, runtimeLogger, cancellationToken).ConfigureAwait(false);
 
@@ -418,37 +419,63 @@ internal sealed partial class FurionPluginRuntimeHost
     ];
 
     /// <summary>
-    /// 确认认证契约没有被别的插件占用
+    /// 访问管理面契约的提供方类型
     /// </summary>
     /// <remarks>
-    /// 第二个提供同一契约的插件在激活期失败，安装动作不替换已生效的令牌校验器。
+    /// 一个宿主只允许一个插件提供访问管理面。
+    /// </remarks>
+    private static readonly Type[] s_singleOwnerAccessContracts = [typeof(IFurionAccessAdministration)];
+
+    /// <summary>
+    /// 确认单一提供方的契约没有被别的插件占用
+    /// </summary>
+    /// <remarks>
+    /// 第二个提供同一契约的插件在激活期失败，安装动作不替换已生效的提供方。
     /// 未提供这类契约的插件不受影响。
     /// </remarks>
     /// <param name="dynamicServices">动态服务注册表</param>
     /// <param name="pluginId">正在激活的插件标识</param>
     /// <exception cref="FurionPluginOperationException">同一契约已由别的插件提供时抛出</exception>
-    private static void EnsureSingleAuthenticationProvider(FurionDynamicServiceRegistry dynamicServices, string pluginId)
+    private static void EnsureSingleProviderContracts(FurionDynamicServiceRegistry dynamicServices, string pluginId)
     {
         foreach (var contract in s_singleOwnerAuthenticationContracts)
         {
-            var owners = dynamicServices.GetOwners(contract);
-            if (owners is null || !owners.Contains(pluginId, StringComparer.Ordinal))
-            {
-                continue;
-            }
-
-            var otherOwner = owners.FirstOrDefault(owner => !string.Equals(owner, pluginId, StringComparison.Ordinal));
-            if (otherOwner is null)
-            {
-                continue;
-            }
-
-            throw FurionPluginOperationException.ActivationFailed(
-                pluginId,
-                FurionDefaults.WatchdogActivationPhase,
-                FurionTypeNames.Format(contract),
-                new InvalidOperationException($"Plugin '{pluginId}' provides '{FurionTypeNames.Format(contract)}', which plugin '{otherOwner}' already provides. A host allows exactly one plugin to provide the authentication gate, token issuer and token revoker; disable or uninstall '{otherOwner}' first."));
+            EnsureSingleOwner(dynamicServices, pluginId, contract, "the authentication gate, token issuer and token revoker");
         }
+
+        foreach (var contract in s_singleOwnerAccessContracts)
+        {
+            EnsureSingleOwner(dynamicServices, pluginId, contract, "the access administration");
+        }
+    }
+
+    /// <summary>
+    /// 确认契约只有正在激活的插件提供
+    /// </summary>
+    /// <param name="dynamicServices">动态服务注册表</param>
+    /// <param name="pluginId">正在激活的插件标识</param>
+    /// <param name="contract">契约类型</param>
+    /// <param name="capability">契约覆盖的能力，英文，写进失败消息</param>
+    /// <exception cref="FurionPluginOperationException">同一契约已由别的插件提供时抛出</exception>
+    private static void EnsureSingleOwner(FurionDynamicServiceRegistry dynamicServices, string pluginId, Type contract, string capability)
+    {
+        var owners = dynamicServices.GetOwners(contract);
+        if (owners is null || !owners.Contains(pluginId, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        var otherOwner = owners.FirstOrDefault(owner => !string.Equals(owner, pluginId, StringComparison.Ordinal));
+        if (otherOwner is null)
+        {
+            return;
+        }
+
+        throw FurionPluginOperationException.ActivationFailed(
+            pluginId,
+            FurionDefaults.WatchdogActivationPhase,
+            FurionTypeNames.Format(contract),
+            new InvalidOperationException($"Plugin '{pluginId}' provides '{FurionTypeNames.Format(contract)}', which plugin '{otherOwner}' already provides. A host allows exactly one plugin to provide {capability}; disable or uninstall '{otherOwner}' first."));
     }
 
     /// <summary>

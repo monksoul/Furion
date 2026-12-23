@@ -30,7 +30,7 @@ export interface AuditsToolbarProps {
 
 /** 审计工具栏 */
 export function AuditsToolbar({ limit, onLimitChange, isRefreshing, onRefresh }: AuditsToolbarProps) {
-  const t = useTranslations('plugins.audits');
+  const t = useTranslations('access.audits');
   const common = useTranslations('common');
   return (
     <HStack gap={2} vAlign="center">

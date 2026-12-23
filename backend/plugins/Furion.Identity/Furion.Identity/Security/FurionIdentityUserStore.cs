@@ -50,6 +50,7 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
     /// <remarks>
     /// 删除用户时一并清理角色关联、刷新令牌与外部身份。
     /// 删除同一租户范围最后一个启用用户时返回失败结果，错误码为 <c>user.last_enabled_guard</c>。
+    /// 删除最后一个启用管理员时返回失败结果，错误码为 <c>user.last_admin_guard</c>。
     /// </remarks>
     /// <exception cref="ArgumentNullException">用户为空时抛出</exception>
     public async Task<IdentityResult> DeleteAsync(FurionIdentityUser user, CancellationToken cancellationToken)
@@ -57,12 +58,19 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
         ArgumentNullException.ThrowIfNull(user);
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-        var deleted = await _db.Users
+        var deletable = _db.Users
             .Where(candidate => candidate.Id == user.Id)
             .Where(candidate => !candidate.IsEnabled
-                || _db.Users.Any(other => other.TenantId == candidate.TenantId && other.IsEnabled && other.Id != candidate.Id))
-            .ExecuteDeleteAsync(cancellationToken)
-            .ConfigureAwait(false);
+                || _db.Users.Any(other => other.TenantId == candidate.TenantId && other.IsEnabled && other.Id != candidate.Id));
+        if (await GetAdministratorRoleIdAsync(cancellationToken).ConfigureAwait(false) is { } administratorRole)
+        {
+            deletable = deletable.Where(candidate =>
+                !_db.UserRoles.Any(link => link.UserId == candidate.Id && link.RoleId == administratorRole && link.TenantId == string.Empty)
+                || _db.UserRoles.Any(link => link.RoleId == administratorRole && link.UserId != candidate.Id && link.TenantId == string.Empty
+                    && _db.Users.Any(other => other.Id == link.UserId && other.IsEnabled)));
+        }
+
+        var deleted = await deletable.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
         if (deleted == 0)
         {
@@ -70,13 +78,18 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
             var enabled = await _db.Users
                 .AnyAsync(candidate => candidate.Id == user.Id && candidate.IsEnabled, cancellationToken)
                 .ConfigureAwait(false);
-            return enabled
-                ? IdentityResult.Failed(new IdentityError
+            if (!enabled)
+            {
+                return IdentityResult.Success;
+            }
+
+            return await IsLastAdministratorAsync(user.Id, cancellationToken).ConfigureAwait(false)
+                ? LastAdministratorFailure()
+                : IdentityResult.Failed(new IdentityError
                 {
                     Code = "user.last_enabled_guard",
                     Description = "At least one enabled user must remain."
-                })
-                : IdentityResult.Success;
+                });
         }
 
         _ = await _db.UserRoles.Where(link => link.UserId == user.Id).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
@@ -261,6 +274,7 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
     /// <inheritdoc />
     /// <remarks>
     /// 停用租户最后一个启用用户时返回 <c>user.last_enabled_guard</c>。
+    /// 停用最后一个启用管理员时返回 <c>user.last_admin_guard</c>。
     /// 更新资料时不写口令散列与失败计数。
     /// 并发冲突返回 <c>user.concurrent_update</c> 或 <c>user.store_write_failed</c>。
     /// </remarks>
@@ -289,7 +303,16 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
         if (originallyEnabled && !user.IsEnabled)
         {
             var targetTenantScope = _db.Users.Where(candidate => candidate.TenantId == user.TenantId);
-            var disabled = await FurionIdentityUserDisabling.Guarded(targetTenantScope, user.Id)
+            var disabling = FurionIdentityUserDisabling.Guarded(targetTenantScope, user.Id);
+            if (await GetAdministratorRoleIdAsync(cancellationToken).ConfigureAwait(false) is { } administratorRole)
+            {
+                disabling = disabling.Where(candidate =>
+                    !_db.UserRoles.Any(link => link.UserId == candidate.Id && link.RoleId == administratorRole && link.TenantId == string.Empty)
+                    || _db.UserRoles.Any(link => link.RoleId == administratorRole && link.UserId != candidate.Id && link.TenantId == string.Empty
+                        && _db.Users.Any(other => other.Id == link.UserId && other.IsEnabled)));
+            }
+
+            var disabled = await disabling
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(candidate => candidate.IsEnabled, false)
@@ -300,11 +323,16 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
             entry.State = EntityState.Unchanged;
             if (disabled == 0)
             {
-                return IdentityResult.Failed(new IdentityError
-                {
-                    Code = "user.last_enabled_guard",
-                    Description = "At least one enabled user must remain."
-                });
+                var stillEnabled = await _db.Users.AsNoTracking()
+                    .AnyAsync(candidate => candidate.Id == user.Id && candidate.IsEnabled, cancellationToken)
+                    .ConfigureAwait(false);
+                return stillEnabled && await IsLastAdministratorAsync(user.Id, cancellationToken).ConfigureAwait(false)
+                    ? LastAdministratorFailure()
+                    : IdentityResult.Failed(new IdentityError
+                    {
+                        Code = "user.last_enabled_guard",
+                        Description = "At least one enabled user must remain."
+                    });
             }
 
             return IdentityResult.Success;
@@ -525,5 +553,56 @@ internal sealed class FurionIdentityUserStore : IUserStore<FurionIdentityUser>, 
                 Description = "The user could not be saved because of a storage conflict; retry the action."
             });
         }
+    }
+
+    /// <summary>
+    /// 最后一个启用管理员受保护时的失败结果
+    /// </summary>
+    /// <returns>失败结果</returns>
+    private static IdentityResult LastAdministratorFailure() => IdentityResult.Failed(new IdentityError
+    {
+        Code = "user.last_admin_guard",
+        Description = "At least one enabled administrator must remain."
+    });
+
+    /// <summary>
+    /// 读取宿主域内置管理员角色的标识
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>角色标识，没有内置管理员角色时为空</returns>
+    private Task<int?> GetAdministratorRoleIdAsync(CancellationToken cancellationToken) => _db.Roles.AsNoTracking()
+        .Where(role => role.Name == FurionIdentityBootstrapper.BuiltInAdminRoleName)
+        .Select(role => (int?)role.Id)
+        .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>
+    /// 判断用户是不是最后一个启用管理员
+    /// </summary>
+    /// <remarks>
+    /// 只看宿主域的内置管理员角色。
+    /// </remarks>
+    /// <param name="userId">用户标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>是最后一个启用管理员时为真</returns>
+    private async Task<bool> IsLastAdministratorAsync(int userId, CancellationToken cancellationToken)
+    {
+        if (await GetAdministratorRoleIdAsync(cancellationToken).ConfigureAwait(false) is not { } administratorRole)
+        {
+            return false;
+        }
+
+        var holds = await _db.UserRoles.AsNoTracking()
+            .AnyAsync(link => link.UserId == userId && link.RoleId == administratorRole && link.TenantId == string.Empty, cancellationToken)
+            .ConfigureAwait(false);
+        if (!holds)
+        {
+            return false;
+        }
+
+        return !await _db.UserRoles.AsNoTracking()
+            .Where(link => link.RoleId == administratorRole && link.UserId != userId && link.TenantId == string.Empty)
+            .Join(_db.Users.Where(candidate => candidate.IsEnabled), link => link.UserId, candidate => candidate.Id, (_, _) => true)
+            .AnyAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 }

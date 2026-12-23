@@ -8,12 +8,9 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@hookform/resolvers@7.0.24'
   - 'browserslist@4.30.0'
   - 'flow-estree@0.349.0'
   - 'flow-parser@0.349.0'
-  - '@astryxdesign/build@0.7.32'
-  - '@astryxdesign/cli@0.7.32'
   - '@typescript-eslint/eslint-plugin@8.77.0'
   - '@typescript-eslint/parser@8.77.0'
   - '@typescript-eslint/project-service@8.77.0'
@@ -26,6 +23,12 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/visitor-keys@8.77.0'
   - globals@17.15.1
   - typescript-eslint@8.77.0
-  - '@astryxdesign/core@0.7.32'
-  - '@astryxdesign/theme-neutral@0.7.32'
+  - '@astryxdesign/build@0.7.33'
+  - '@astryxdesign/cli@0.7.33'
+  - '@astryxdesign/core@0.7.33'
+  - '@astryxdesign/theme-neutral@0.7.33'
+  - '@hookform/resolvers@7.0.26'
+  - '@vitejs/plugin-react@6.4.0'
+  - lucide-react@1.95.0
+  - zustand@5.1.1
 minimumReleaseAgeExcludePrune: true

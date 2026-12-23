@@ -93,6 +93,24 @@ internal static class FurionSandboxPermissions
     public const string ManageSettings = "settings.manage";
 
     /// <summary>
+    /// 查看访问管理面
+    /// </summary>
+    public const string ViewAccess = "access.view";
+
+    /// <summary>
+    /// 查看管理审计
+    /// </summary>
+    public const string ViewAudits = "audits.view";
+
+    /// <summary>
+    /// 管理访问管理面
+    /// </summary>
+    /// <remarks>
+    /// 本类其余以 <c>access</c> 开头的权限码都是下级权限。
+    /// </remarks>
+    public const string ManageAccess = "access.manage";
+
+    /// <summary>
     /// 总权限的声明承载类型
     /// </summary>
     /// <remarks>
@@ -101,4 +119,14 @@ internal static class FurionSandboxPermissions
     /// </remarks>
     [FurionPermission(ManagePlugins, "Manage plugins", Description = "Grants every plugin-management permission below it.")]
     internal sealed class PermissionDeclaration;
+
+    /// <summary>
+    /// 访问管理总权限的声明承载类型
+    /// </summary>
+    /// <remarks>
+    /// 权限目录由大脑扫描插件程序集里的 <see cref="FurionPermissionAttribute"/> 声明生成。
+    /// 本类型必须是非抽象普通类型，且不能是控制器。
+    /// </remarks>
+    [FurionPermission(ManageAccess, "Manage access administration", Description = "Grants every access-administration permission below it.")]
+    internal sealed class AccessPermissionDeclaration;
 }

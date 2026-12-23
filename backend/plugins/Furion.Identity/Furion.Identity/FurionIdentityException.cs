@@ -17,10 +17,21 @@ internal sealed class FurionIdentityException : FurionException
     /// <param name="code">业务短码</param>
     /// <param name="message">异常消息</param>
     /// <param name="details">结构化细节，默认空</param>
-    private FurionIdentityException(string code, string message, object? details = null)
-        : base(code, message, null, null, details)
+    /// <param name="sourcePluginId">抛出方插件标识，默认空表示由边界按端点归属补齐</param>
+    private FurionIdentityException(string code, string message, object? details = null, string? sourcePluginId = null)
+        : base(code, message, null, sourcePluginId, details)
     {
     }
+
+    /// <summary>
+    /// 复制本异常并带上抛出方插件标识
+    /// </summary>
+    /// <remarks>
+    /// 完整错误码按抛出方插件标识限定，调用方插件标识不参与拼码。
+    /// </remarks>
+    /// <param name="pluginId">抛出方插件标识</param>
+    /// <returns>带抛出方插件标识的同类异常</returns>
+    public FurionIdentityException WithSourcePlugin(string pluginId) => new(Code, Message, Details, pluginId);
 
     /// <summary>
     /// 用户名已存在

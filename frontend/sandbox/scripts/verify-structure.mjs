@@ -16,12 +16,6 @@ const required = [
   'src/app/[locale]/layout.tsx',
   'src/app/[locale]/(auth)/login/page.tsx',
   'src/app/[locale]/(auth)/setup/page.tsx',
-  'src/app/[locale]/(console)/overview/page.tsx',
-  'src/app/[locale]/(console)/plugins/page.tsx',
-  'src/app/[locale]/(console)/runtime/page.tsx',
-  'src/app/[locale]/(console)/observe/page.tsx',
-  'src/app/[locale]/(console)/account/page.tsx',
-  'src/app/[locale]/(console)/about/page.tsx',
   'src/app/global-not-found.tsx',
   'e2e/console.spec.ts',
   'e2e/errors.spec.ts',
@@ -34,9 +28,32 @@ const required = [
 
 const removed = ['src/components/plugins/InstallView.tsx', 'src/components/plugins/UpgradeView.tsx'];
 
-const missing = required.filter((path) => !existsSync(join(root, path)));
+const constants = readFileSync(join(root, 'src/lib/constants.ts'), 'utf8');
+const workspaces = constants.match(/export const WORKSPACES = \[([^\]]*)\]/)?.[1];
+if (workspaces === undefined) {
+  console.error('VERIFY_STRUCTURE_FAIL workspaces-declaration');
+  process.exit(1);
+}
+
+const workspaceIds = [...workspaces.matchAll(/'([^']+)'/g)].map((match) => match[1]);
+if (workspaceIds.length === 0) {
+  console.error('VERIFY_STRUCTURE_FAIL workspaces-empty');
+  process.exit(1);
+}
+
+const workspacePages = workspaceIds.map((id) => `src/app/[locale]/(console)/${id}/page.tsx`);
+const missing = [...required, ...workspacePages].filter((path) => !existsSync(join(root, path)));
 if (missing.length > 0) {
   console.error('VERIFY_STRUCTURE_FAIL missing=' + missing.join(','));
+  process.exit(1);
+}
+
+const consoleEntries = readdirSync(join(root, 'src/app/[locale]/(console)'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+const undeclared = consoleEntries.filter((name) => !workspaceIds.includes(name));
+if (undeclared.length > 0) {
+  console.error('VERIFY_STRUCTURE_FAIL undeclared-workspaces=' + undeclared.join(','));
   process.exit(1);
 }
 
@@ -62,4 +79,10 @@ for (const locale of ['zh-CN', 'en']) {
   }
 }
 
-console.log('VERIFY_STRUCTURE_OK required=' + required.length + ' messages=2');
+console.log(
+  'VERIFY_STRUCTURE_OK required=' +
+    (required.length + workspacePages.length) +
+    ' workspaces=' +
+    workspaceIds.length +
+    ' messages=2',
+);

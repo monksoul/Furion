@@ -4,7 +4,7 @@
 
 using Furion.Identity.Controllers;
 using Furion.Identity.Data;
-using Furion.Identity.Security;
+using Furion.Web.Administration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -53,7 +53,8 @@ public sealed class FurionIdentityNativeStoreWiringTests
     private static readonly HashSet<Type> s_externalExtensionPoints =
     [
         typeof(IFurionExternalLoginStore),
-        typeof(IFurionExternalLoginLookup)
+        typeof(IFurionExternalLoginLookup),
+        typeof(IFurionAccessAdministration)
     ];
 
     /// <summary>
@@ -76,9 +77,9 @@ public sealed class FurionIdentityNativeStoreWiringTests
         await Assert.That(contracts.GetType("Furion.Identity.FurionRolePage", throwOnError: false)).IsNull();
 
         var roleParameters = typeof(RolesController).GetConstructors().Single().GetParameters().Select(static parameter => Unwrap(parameter.ParameterType)).ToArray();
-        await Assert.That(roleParameters).Contains(typeof(RoleManager<FurionIdentityRole>));
+        await Assert.That(roleParameters).Contains(typeof(IFurionAccessAdministration));
         var userParameters = typeof(UsersController).GetConstructors().Single().GetParameters().Select(static parameter => Unwrap(parameter.ParameterType)).ToArray();
-        await Assert.That(userParameters).Contains(typeof(FurionIdentityAccountService));
+        await Assert.That(userParameters).Contains(typeof(IFurionAccessAdministration));
 
         var productionConstructors = implementation.GetTypes()
             .SelectMany(static type => type.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))

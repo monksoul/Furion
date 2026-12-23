@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Scanning;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Authorization;
 
@@ -64,8 +65,22 @@ internal sealed class FurionAuthenticationModule : IFurionModule
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// 权限目录登记为大脑自有的动态服务，插件在根激活与请求作用域都解析得到。
+    /// </remarks>
     public void ConfigureApp(FurionModuleAppContext context)
     {
+        var services = context.App.ApplicationServices;
+        var catalog = new FurionPermissionCatalog(
+            services.GetRequiredService<IFurionPluginTypeScanner>(),
+            services.GetService<IFurionEventBus>());
+        catalog.Subscribe();
+
+        var dynamicServices = services.GetRequiredService<FurionDynamicServiceRegistry>();
+        dynamicServices.Register(
+            FurionDefaults.BrainId,
+            ServiceDescriptor.Singleton<IFurionPermissionCatalog>(catalog));
+
         context.App.UseAuthentication();
         context.App.UseMiddleware<FurionPluginRequestTrackingMiddleware>();
     }

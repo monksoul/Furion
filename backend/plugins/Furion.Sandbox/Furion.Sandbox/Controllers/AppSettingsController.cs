@@ -56,6 +56,7 @@ public sealed class AppSettingsController(FurionSandboxAppSettingsStore settings
     /// <param name="request">写入请求体</param>
     /// <returns>规范化后实际生效的设置</returns>
     [HttpPut]
+    [FurionPermission(FurionSandboxPermissions.ManageSettings, "Manage settings")]
     public IActionResult Write([FromBody] FurionSandboxAppSettingsWriteRequest request)
     {
         try

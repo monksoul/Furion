@@ -1,7 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Activity, AppWindow, Blocks, Info, LayoutDashboard, LayoutGrid, ServerCog, UserRound } from 'lucide-react';
+import {
+  Activity,
+  AppWindow,
+  Blocks,
+  Info,
+  LayoutDashboard,
+  LayoutGrid,
+  ServerCog,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { SideNav, SideNavCollapseButton, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -21,6 +31,7 @@ import { useAttention } from '@/hooks/use-attention';
 import { useSelectedWorkspace } from '@/hooks/use-workspace';
 import { useHealthLabel } from '@/hooks/use-health-label';
 import { healthDotTone } from '@/lib/status-tone';
+import type { Capability } from '@/lib/authz';
 import { PluginIcon } from '@/components/plugins/PluginRowItem';
 
 /** 一级导航属性 */
@@ -41,9 +52,7 @@ export function GlobalRail({ locale }: GlobalRailProps) {
   const collapsed = usePreferences((state) => state.railCollapsed);
   const setCollapsed = usePreferences((state) => state.setRailCollapsed);
   const windowMode = usePreferences((state) => state.windowMode);
-  const can = (
-    capability: 'pluginsView' | 'settingsView' | 'hostView' | 'hostRestart' | 'observabilityView' | 'healthView',
-  ) => account?.capabilities[capability] === true;
+  const can = (capability: Capability) => account?.capabilities[capability] === true;
   const canHealth = can('healthView');
   const health = useHostHealth(canHealth);
   const attention = useAttention({ plugins: can('pluginsView'), health: canHealth });
@@ -163,6 +172,14 @@ export function GlobalRail({ locale }: GlobalRailProps) {
             ) : null}
           </SideNavSection>
           <SideNavSection title={t('system')}>
+            {can('accessView') ? (
+              <SideNavItem
+                label={t('access')}
+                icon={<Icon icon={ShieldCheck} size="sm" />}
+                isSelected={selected === 'access'}
+                href={navHref('access')}
+              />
+            ) : null}
             <SideNavItem
               label={t('account')}
               icon={<Icon icon={UserRound} size="sm" />}
