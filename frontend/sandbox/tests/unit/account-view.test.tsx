@@ -53,7 +53,7 @@ describe('账户页', () => {
     expect(getRefreshTokenExpiresAt()).toBe(REFRESH_EXPIRES);
   });
 
-  it('明确说明用户与角色在访问工作区管理', () => {
+  it('明确说明用户与角色在访问页管理', () => {
     renderWithIntl(<AccountView locale="zh-CN" />);
 
     expect(screen.getByText(zhCN.account.noUserManagement)).toBeInTheDocument();

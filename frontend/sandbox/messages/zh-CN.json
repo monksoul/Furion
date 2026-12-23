@@ -228,7 +228,7 @@
     },
     "configInvalidKey": {
       "message": "配置键不合法，宿主没有写入。",
-      "next": "按「节:键」格式确认键名后再提交。"
+      "next": "按 节:键 格式确认键名后再提交。"
     },
     "configProtectedKey": {
       "message": "此配置键受保护，无法通过运行时接口修改。",
@@ -398,7 +398,7 @@
       "groupsTitle": "菜单分组",
       "groupsDescription": "按此顺序显示在左侧菜单，空分组不会保存。",
       "noGroupsTitle": "暂无分组",
-      "noGroupsDescription": "未归组的应用显示在默认分组「插件」下。",
+      "noGroupsDescription": "未归组的应用显示在默认的插件分组下。",
       "groupName": "分组名",
       "newGroupName": "新分组名",
       "newGroupPlaceholder": "例如：运维",
@@ -420,7 +420,7 @@
       "aliasTooLong": "别名最多 {limit} 个字符。"
     },
     "searchResultsTitle": "搜索结果",
-    "searchResultsDescription": "名称、插件标识或版本里含「{query}」的应用。",
+    "searchResultsDescription": "名称、插件标识或版本里含 {query} 的应用。",
     "allPinnedTitle": "全部应用都已置顶",
     "allPinnedDescription": "取消置顶后，应用会回到这里。"
   },
@@ -1331,8 +1331,8 @@
     "displayName": "显示名",
     "noRoles": "无角色",
     "capabilitySummary": "已授予 {granted}/{total} 项能力",
-    "noUserManagement": "用户与角色在「访问」页管理。",
-    "noUserManagementDescription": "打开「访问」页管理用户、角色与权限授予；这里只展示当前登录信息。",
+    "noUserManagement": "用户与角色在访问页管理。",
+    "noUserManagementDescription": "打开访问页管理用户、角色与权限授予；这里只展示当前登录信息。",
     "sessionMissingTitle": "会话信息不可用",
     "sessionMissingDescription": "刷新页面重新读取会话；仍不可用则重新登录。",
     "reload": "重新加载",
@@ -1726,7 +1726,9 @@
     "statusLockedSelf": "不能停用当前登录的账号。",
     "statusLockedProtected": "不能停用最后一个启用管理员。",
     "resetPassword": "重置口令",
+    "assignRolesFor": "为 {name} 分配角色",
     "assignRoles": "分配角色",
+    "assignPermissionsFor": "为 {name} 分配权限",
     "assignPermissions": "分配权限",
     "createRole": "新建角色",
     "editRole": "编辑角色",

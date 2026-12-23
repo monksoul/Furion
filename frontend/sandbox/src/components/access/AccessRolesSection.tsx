@@ -179,7 +179,7 @@ export function AccessRolesSection({ providerPluginId, createTick }: AccessRoles
       <AccessPermissionsDialog
         isOpen={dialog?.kind === 'permissions'}
         onOpenChange={close}
-        title={t('assignPermissions')}
+        title={t('assignPermissionsFor', { name: dialog?.kind === 'permissions' ? dialog.role.name : '' })}
         isProtected={dialog?.kind === 'permissions' ? dialog.role.isProtected : false}
         entries={permissions.data ?? []}
         granted={granted.data ?? []}

@@ -208,7 +208,7 @@ export function AccessUsersSection({ providerPluginId, createTick }: AccessUsers
       <AccessSelectionDialog
         isOpen={dialog?.kind === 'roles'}
         onOpenChange={close}
-        title={t('assignRoles')}
+        title={t('assignRolesFor', { name: dialog?.kind === 'roles' ? dialog.user.username : '' })}
         options={(roles.data ?? []).map((role) => ({
           id: role.id,
           label: role.name,
