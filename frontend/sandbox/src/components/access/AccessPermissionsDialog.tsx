@@ -93,7 +93,8 @@ export function AccessPermissionsDialog({
         .map((entry) => entry.code),
     [entries, granted],
   );
-  const unknownCount = granted.filter((code) => !catalogCodes.includes(code)).length;
+  const hasWildcard = granted.includes('*');
+  const unknownCount = granted.filter((code) => code !== '*' && !catalogCodes.includes(code)).length;
   const groups = useMemo(() => groupByPlugin(entries), [entries]);
   const grantedKey = granted.join('\n');
   const catalogKey = catalogCodes.join('\n');
@@ -163,7 +164,12 @@ export function AccessPermissionsDialog({
                 {t('protectedRoleNotice')}
               </Text>
             ) : null}
-            {unknownCount > 0 ? (
+            {!isProtected && hasWildcard ? (
+              <Text type="supporting" color="secondary">
+                {t('wildcardGranted')}
+              </Text>
+            ) : null}
+            {!isProtected && unknownCount > 0 ? (
               <Text type="supporting" color="secondary">
                 {t('unknownGranted', { count: unknownCount })}
               </Text>

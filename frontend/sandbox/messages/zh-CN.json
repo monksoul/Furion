@@ -1741,6 +1741,7 @@
     "passwordReset": "口令已重置",
     "protected": "受保护",
     "protectedRoleNotice": "内置角色持有全部权限，不能修改。",
+    "wildcardGranted": "该角色持有通配权限 *，等于拥有目录中的全部权限。",
     "unknownGranted": "有 {count} 个已授予权限不在当前目录中，保存后会被移除。",
     "selectedCount": "已选 {selected} / {total}",
     "selectAll": "全选",

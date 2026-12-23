@@ -1741,6 +1741,7 @@
     "passwordReset": "Password reset",
     "protected": "Protected",
     "protectedRoleNotice": "The built-in role holds every permission and cannot be modified.",
+    "wildcardGranted": "This role holds the wildcard permission *, which grants every permission in the catalog.",
     "unknownGranted": "{count} granted permission(s) are not in the current catalog and will be removed on save.",
     "selectedCount": "{selected} of {total} selected",
     "selectAll": "Select all",
