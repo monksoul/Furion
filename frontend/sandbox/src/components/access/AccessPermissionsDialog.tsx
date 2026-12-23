@@ -8,6 +8,7 @@ import { CheckboxList, CheckboxListItem } from '@astryxdesign/core/CheckboxList'
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Divider } from '@astryxdesign/core/Divider';
 import { HStack } from '@astryxdesign/core/HStack';
+import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -209,86 +210,87 @@ export function AccessPermissionsDialog({
                 : [...draft.filter((code) => groupCodes.includes(code)), ...groupCovered];
               const selectedCount = value.length;
               return (
-                <VStack key={group.pluginId} gap={2} width="100%">
-                  <Divider />
-                  <Collapsible
-                    defaultIsOpen
-                    trigger={
-                      <HStack gap={2} vAlign="center" wrap="wrap">
-                        <Text type="body" weight="semibold">
-                          {group.pluginId}
-                        </Text>
-                        <Badge
-                          variant="neutral"
-                          label={t('selectedCount', { selected: selectedCount, total: groupCodes.length })}
-                        />
-                      </HStack>
-                    }
-                  >
-                    <VStack gap={2} paddingBlockStart={2} width="100%">
-                      <HStack gap={1} vAlign="center" justify="end">
-                        <Button
-                          label={t('selectAll')}
-                          variant="ghost"
-                          size="sm"
-                          isDisabled={locked}
-                          onClick={() => apply(groupSelectable, true)}
-                        />
-                        <Button
-                          label={t('invertSelection')}
-                          variant="ghost"
-                          size="sm"
-                          isDisabled={locked}
-                          onClick={() => invert(groupSelectable)}
-                        />
-                      </HStack>
-                      <CheckboxList
-                        label={group.pluginId}
-                        isLabelHidden
-                        value={value}
-                        density="compact"
-                        hasDividers
+                <Collapsible
+                  key={group.pluginId}
+                  defaultIsOpen={false}
+                  trigger={
+                    <HStack gap={2} vAlign="center" width="100%">
+                      <Text type="body" weight="bold">
+                        {group.pluginId}
+                      </Text>
+                      <Badge
+                        variant="neutral"
+                        label={t('selectedCount', { selected: selectedCount, total: groupCodes.length })}
+                      />
+                      <StackItem size="fill">
+                        <Divider />
+                      </StackItem>
+                    </HStack>
+                  }
+                >
+                  <VStack gap={2} paddingBlockStart={2} width="100%">
+                    <HStack gap={1} vAlign="center" justify="end">
+                      <Button
+                        label={t('selectAll')}
+                        variant="ghost"
+                        size="sm"
                         isDisabled={locked}
-                        onChange={(values) =>
-                          setDraft((current) => mergeGroupDraft(current, groupCodes, values, covered))
-                        }
-                      >
-                        {group.entries.map((entry) => {
-                          const nameKey = permissionNameKey(entry.code);
-                          const translated =
-                            nameKey === null
-                              ? null
-                              : nameKey.namespace === 'account'
-                                ? accountT.has(nameKey.key)
-                                  ? accountT(nameKey.key)
-                                  : null
-                                : t.has(nameKey.key)
-                                  ? t(nameKey.key)
-                                  : null;
-                          const label = translated ?? entry.displayName;
-                          const description =
-                            translated !== null && translated !== entry.displayName
-                              ? entry.code + ' · ' + entry.displayName
-                              : entry.code;
-                          return (
-                            <CheckboxListItem
-                              key={entry.code}
-                              value={entry.code}
-                              label={label}
-                              description={description}
-                              isDisabled={locked || covered.includes(entry.code)}
-                              endContent={
-                                covered.includes(entry.code) ? (
-                                  <Token size="sm" label={t('coveredByParent')} />
-                                ) : undefined
-                              }
-                            />
-                          );
-                        })}
-                      </CheckboxList>
-                    </VStack>
-                  </Collapsible>
-                </VStack>
+                        onClick={() => apply(groupSelectable, true)}
+                      />
+                      <Button
+                        label={t('invertSelection')}
+                        variant="ghost"
+                        size="sm"
+                        isDisabled={locked}
+                        onClick={() => invert(groupSelectable)}
+                      />
+                    </HStack>
+                    <CheckboxList
+                      label={group.pluginId}
+                      isLabelHidden
+                      value={value}
+                      density="compact"
+                      hasDividers
+                      isDisabled={locked}
+                      onChange={(values) =>
+                        setDraft((current) => mergeGroupDraft(current, groupCodes, values, covered))
+                      }
+                    >
+                      {group.entries.map((entry) => {
+                        const nameKey = permissionNameKey(entry.code);
+                        const translated =
+                          nameKey === null
+                            ? null
+                            : nameKey.namespace === 'account'
+                              ? accountT.has(nameKey.key)
+                                ? accountT(nameKey.key)
+                                : null
+                              : t.has(nameKey.key)
+                                ? t(nameKey.key)
+                                : null;
+                        const label = translated ?? entry.displayName;
+                        const description =
+                          translated !== null && translated !== entry.displayName
+                            ? entry.code + ' · ' + entry.displayName
+                            : entry.code;
+                        return (
+                          <CheckboxListItem
+                            key={entry.code}
+                            value={entry.code}
+                            label={label}
+                            description={description}
+                            isDisabled={locked || covered.includes(entry.code)}
+                            endContent={
+                              covered.includes(entry.code) ? (
+                                <Token size="sm" label={t('coveredByParent')} />
+                              ) : undefined
+                            }
+                          />
+                        );
+                      })}
+                    </CheckboxList>
+                  </VStack>
+                </Collapsible>
               );
             })}
           </>

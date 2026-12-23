@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { SWRConfig } from 'swr';
 import { LayerProvider } from '@astryxdesign/core/Layer';
@@ -101,6 +102,13 @@ describe('运行工作区装配视图', () => {
     expect(groupHeader?.firstElementChild?.textContent).toContain('Demo.Abstractions');
     expect(groupHeader?.querySelector('[role="separator"]')).not.toBeNull();
     expect(screen.queryByRole('separator', { name: /Demo.Abstractions|Other.Lib/ })).toBeNull();
+
+    const groupTrigger = screen.getByText('Demo.Abstractions').closest('button');
+    expect(groupTrigger).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(groupTrigger as HTMLButtonElement);
+    expect(groupTrigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(groupTrigger as HTMLButtonElement);
+    expect(groupTrigger).toHaveAttribute('aria-expanded', 'false');
     expect(requested).toContain('/host/composition');
   });
 

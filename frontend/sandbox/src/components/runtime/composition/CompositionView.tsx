@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Boxes, Layers3 } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
+import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Divider } from '@astryxdesign/core/Divider';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -337,27 +338,34 @@ export function CompositionView() {
                 ) : (
                   <VStack gap={4} width="100%">
                     {serviceGroups.map((group) => (
-                      <VStack key={group.assembly} gap={2} width="100%">
-                        <HStack gap={2} vAlign="center" width="100%">
-                          <Text type="body" weight="bold">
-                            {group.assembly}
-                          </Text>
-                          <Badge
-                            variant="neutral"
-                            label={t('compositionServiceGroupCount', { count: group.rows.length })}
+                      <Collapsible
+                        key={group.assembly}
+                        defaultIsOpen={false}
+                        trigger={
+                          <HStack gap={2} vAlign="center" width="100%">
+                            <Text type="body" weight="bold">
+                              {group.assembly}
+                            </Text>
+                            <Badge
+                              variant="neutral"
+                              label={t('compositionServiceGroupCount', { count: group.rows.length })}
+                            />
+                            <StackItem size="fill">
+                              <Divider />
+                            </StackItem>
+                          </HStack>
+                        }
+                      >
+                        <VStack paddingBlockStart={2} width="100%">
+                          <ServiceList
+                            services={group.rows}
+                            desktop={desktop}
+                            density={density}
+                            sourceLabel={sourceLabel}
+                            lifetimeLabel={lifetimeLabel}
                           />
-                          <StackItem size="fill">
-                            <Divider />
-                          </StackItem>
-                        </HStack>
-                        <ServiceList
-                          services={group.rows}
-                          desktop={desktop}
-                          density={density}
-                          sourceLabel={sourceLabel}
-                          lifetimeLabel={lifetimeLabel}
-                        />
-                      </VStack>
+                        </VStack>
+                      </Collapsible>
                     ))}
                   </VStack>
                 )}
