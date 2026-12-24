@@ -76,11 +76,11 @@ Request `http://127.0.0.1:5189/furion/acme-greeter/Plugin/hello`; the response i
 
 ## Documentation
 
-- [Documentation](https://furion.net/docs)
-- [Quick start](https://furion.net/docs/getting-started/quickstart)
-- [Architecture](https://furion.net/docs/core/architecture)
-- [CLI reference](https://furion.net/docs/reference/cli)
-- [Changelog](https://furion.net/changelog)
+- [Documentation](https://next.furion.net/docs)
+- [Quick start](https://next.furion.net/docs/getting-started/quickstart)
+- [Architecture](https://next.furion.net/docs/core/architecture)
+- [CLI reference](https://next.furion.net/docs/reference/cli)
+- [Changelog](https://next.furion.net/changelog)
 
 ## Contributing
 
