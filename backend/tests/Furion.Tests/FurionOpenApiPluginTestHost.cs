@@ -9,7 +9,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 启动真实宿主并监听随机端口，映射一个探测端点。
-/// 插件启动与关闭超时均为 5 秒，包信任策略为告警。
+/// 插件启动与关闭超时均为 5 秒，缓存驱逐预算放宽到 120 秒，包信任策略为告警。
 /// 配套用例见 <see cref="FurionOpenApiPluginTests" />。
 /// </remarks>
 internal static class FurionOpenApiPluginTestHost
@@ -40,6 +40,7 @@ internal static class FurionOpenApiPluginTestHost
         {
             options.PluginHost.StartupTimeout = TimeSpan.FromSeconds(5);
             options.PluginHost.ShutdownTimeout = TimeSpan.FromSeconds(5);
+            options.PluginHost.CacheEvictionBudget = TimeSpan.FromSeconds(120);
             options.PluginHost.PackageTrustPolicy = FurionPackageTrustPolicy.Warn;
         });
         if (explicitEndpointsApiExplorer)

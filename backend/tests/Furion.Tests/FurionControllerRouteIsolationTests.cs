@@ -65,6 +65,12 @@ public sealed class FurionControllerRouteIsolationTests
                 using var response = await client.GetAsync(baseUrl + expected, cancellationToken);
                 await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.OK);
                 await Assert.That(await response.Content.ReadAsStringAsync(cancellationToken)).IsEqualTo(expected);
+
+                var link = await client.GetStringAsync(baseUrl + "/furion/" + pluginId + "/link", cancellationToken);
+                await Assert.That(link).IsEqualTo(expected);
+
+                var item = await client.GetStringAsync(baseUrl + "/furion/" + pluginId + "/items/any-plugin", cancellationToken);
+                await Assert.That(item).IsEqualTo("any-plugin");
             }
         }
         finally
@@ -102,6 +108,21 @@ public sealed class ProbeController : Controller
     /// <returns>路由路径文本</returns>
     [HttpGet("probe", Name = "Probe")]
     public IActionResult Index() => Content(Url.RouteUrl("Probe") ?? "null", "text/plain");
+
+    /// <summary>
+    /// 本插件同控制器动作链接
+    /// </summary>
+    /// <returns>链接文本</returns>
+    [HttpGet("link")]
+    public IActionResult Link() => Content(Url.Action("Index", "Probe") ?? "null", "text/plain");
+
+    /// <summary>
+    /// 路由参数回显
+    /// </summary>
+    /// <param name="pluginId">路由参数值</param>
+    /// <returns>参数文本</returns>
+    [HttpGet("items/{pluginId}")]
+    public IActionResult Item(string pluginId) => Content(pluginId, "text/plain");
 }
 """;
 }

@@ -15,7 +15,7 @@ export function BaiqianSupport() {
         {t('poweredBy')}
       </Text>
       <Link href="https://baiqian.com" target="_blank" rel="noopener noreferrer" label="baiqian" isStandalone>
-        <img src="../../baiqian.svg" alt="" width={51} height={16} draggable={false} decoding="async" />
+        <img src="./baiqian.svg" alt="" width={51} height={16} draggable={false} decoding="async" />
       </Link>
     </HStack>
   );

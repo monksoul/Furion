@@ -51,6 +51,8 @@
     <Project Path="plugins/Furion.Identity/tests/Furion.Identity.Tests/Furion.Identity.Tests.csproj" />
     <Project Path="plugins/Furion.Sandbox/Furion.Sandbox/Furion.Sandbox.csproj" />
     <Project Path="plugins/Furion.Sandbox/tests/Furion.Sandbox.Tests/Furion.Sandbox.Tests.csproj" />
+    <Project Path="plugins/Furion.Marketplace/Furion.Marketplace/Furion.Marketplace.csproj" />
+    <Project Path="plugins/Furion.Marketplace/tests/Furion.Marketplace.Tests/Furion.Marketplace.Tests.csproj" />
   </Folder>
   <Folder Name="/templates/">
     <Project Path="templates/Furion.Plugin.Template/Furion.Plugin.Template.csproj" />

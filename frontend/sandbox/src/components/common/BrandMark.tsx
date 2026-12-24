@@ -3,7 +3,7 @@
 import { HStack } from '@astryxdesign/core/HStack';
 
 /** 品牌图标路径 */
-export const BRAND_LOGO_SRC = '../../logo.svg';
+export const BRAND_LOGO_SRC = './logo.svg';
 
 /** 品牌标识属性 */
 export interface BrandMarkProps {

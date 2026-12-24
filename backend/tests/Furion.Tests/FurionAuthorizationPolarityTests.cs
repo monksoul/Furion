@@ -427,7 +427,7 @@ public sealed class FurionAuthorizationPolarityTests
 
             using var root = await client.GetAsync(baseUrl + "/furion/", cancellationToken);
             await Assert.That(root.StatusCode).IsEqualTo(HttpStatusCode.OK);
-            await Assert.That(await root.Content.ReadAsStringAsync(cancellationToken)).IsEqualTo("<html>admin</html>");
+            await Assert.That(await root.Content.ReadAsStringAsync(cancellationToken)).IsEqualTo("<html><base href=\"/furion/\">admin</html>");
             await Assert.That(root.Headers.CacheControl?.NoStore).IsTrue();
             await Assert.That(root.Headers.CacheControl?.NoCache).IsTrue();
 

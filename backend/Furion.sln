@@ -118,12 +118,24 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Tests.HttpClientPlug
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Tests.CustomAuthPlugin", "tests\Furion.Tests.CustomAuthPlugin\Furion.Tests.CustomAuthPlugin.csproj", "{B0225F83-A312-40C1-8AD8-E60088481180}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Marketplace", "plugins\Furion.Marketplace\Furion.Marketplace\Furion.Marketplace.csproj", "{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Furion.Marketplace.Tests", "plugins\Furion.Marketplace\tests\Furion.Marketplace.Tests\Furion.Marketplace.Tests.csproj", "{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D02}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D02}.Release|Any CPU.Build.0 = Release|Any CPU
 		{F271377A-F411-4607-91B6-9C1CE754F876}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{F271377A-F411-4607-91B6-9C1CE754F876}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F271377A-F411-4607-91B6-9C1CE754F876}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -337,6 +349,8 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D01} = {07D57EEB-2F50-60C4-C011-FE4FA775C9A8}
+		{6A2E9B44-4C3D-4F15-9E20-7B1D1A2C3D02} = {07D57EEB-2F50-60C4-C011-FE4FA775C9A8}
 		{F271377A-F411-4607-91B6-9C1CE754F876} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{B0225F83-A312-40C1-8AD8-E60088481180} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{CF87D15E-AABE-4F17-94B7-E1F0FB5C95F6} = {9A0CCAB9-4303-13B4-2371-F1B97FF5B728}

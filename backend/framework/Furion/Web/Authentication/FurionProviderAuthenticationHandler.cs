@@ -24,14 +24,14 @@ internal sealed class FurionProviderAuthenticationHandler(
     UrlEncoder encoder) : AuthenticationHandler<FurionProviderAuthenticationOptions>(options, loggerFactory, encoder)
 {
     /// <summary>
-    /// 请求描述在请求项里的键名
+    /// 认证请求描述在请求项里的键名
     /// </summary>
-    internal const string RequestItemKey = "Furion.ProviderAuthentication.Request";
+    internal const string AuthenticationRequestItemKey = "Furion.ProviderAuthentication.Request";
 
     /// <summary>
     /// 令牌对在认证票据属性里的键名
     /// </summary>
-    internal const string TokensItemKey = "Furion.ProviderAuthentication.Tokens";
+    internal const string AuthenticationTokensItemKey = "Furion.ProviderAuthentication.Tokens";
 
     /// <inheritdoc />
     /// <remarks>
@@ -83,7 +83,7 @@ internal sealed class FurionProviderAuthenticationHandler(
         }
 
         var ticket = new AuthenticationTicket(login.Principal, Scheme.Name);
-        ticket.Properties.Items[TokensItemKey] = JsonSerializer.Serialize(login.Tokens, FurionJsonSerializer.PlatformOptions);
+        ticket.Properties.Items[AuthenticationTokensItemKey] = JsonSerializer.Serialize(login.Tokens, FurionJsonSerializer.PlatformOptions);
         return AuthenticateResult.Success(ticket);
     }
 
@@ -152,7 +152,7 @@ internal sealed class FurionProviderAuthenticationHandler(
     internal static FurionTokenPair? ResolveTokens(AuthenticationProperties? properties)
     {
         if (properties is null
-            || !properties.Items.TryGetValue(TokensItemKey, out var json)
+            || !properties.Items.TryGetValue(AuthenticationTokensItemKey, out var json)
             || string.IsNullOrWhiteSpace(json))
         {
             return null;
@@ -199,7 +199,7 @@ internal sealed class FurionProviderAuthenticationHandler(
     /// <returns>请求项存在且类型匹配时为真</returns>
     private bool TryGetRequest([NotNullWhen(true)] out FurionProviderAuthenticationRequest? request)
     {
-        if (Context.Items.TryGetValue(RequestItemKey, out var value) && value is FurionProviderAuthenticationRequest typed)
+        if (Context.Items.TryGetValue(AuthenticationRequestItemKey, out var value) && value is FurionProviderAuthenticationRequest typed)
         {
             request = typed;
             return true;

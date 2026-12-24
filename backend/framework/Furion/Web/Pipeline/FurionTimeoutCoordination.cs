@@ -15,5 +15,5 @@ internal static class FurionTimeoutCoordination
     /// <summary>
     /// 原生限时已处理超时响应的上下文项键
     /// </summary>
-    internal const string NativeTimeoutResponseItemKey = "Furion.NativeTimeoutResponseWritten";
+    internal const string NativeTimeoutResponseItemKey = "Furion.Timeout.NativeResponseWritten";
 }

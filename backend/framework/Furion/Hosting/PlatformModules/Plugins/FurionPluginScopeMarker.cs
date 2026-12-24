@@ -10,9 +10,9 @@ namespace Furion.Hosting.PlatformModules;
 internal static class FurionPluginScopeMarker
 {
     /// <summary>
-    /// 标记键
+    /// 插件作用域标记在请求项里的键名
     /// </summary>
-    private const string ItemKey = "__furion_plugin_scope";
+    private const string PluginScopeItemKey = "Furion.PluginScope.Marker";
 
     /// <summary>
     /// 尝试占用本次请求的插件作用域名额
@@ -23,6 +23,6 @@ internal static class FurionPluginScopeMarker
     public static bool TryBegin(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return !context.Items.ContainsKey(ItemKey) && context.Items.TryAdd(ItemKey, true);
+        return !context.Items.ContainsKey(PluginScopeItemKey) && context.Items.TryAdd(PluginScopeItemKey, true);
     }
 }

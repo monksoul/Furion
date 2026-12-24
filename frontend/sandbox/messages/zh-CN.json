@@ -226,7 +226,7 @@
       "message": "旧实例已交接，新实例就绪尚未确认。",
       "next": "继续等待宿主恢复，不要重复提交重启。"
     },
-    "reservedIdentityOverridden": {
+    "reservedPluginOverridden": {
       "message": "已强制放行保留插件标识。",
       "next": "核对插件标识与宿主命名空间后继续。"
     },

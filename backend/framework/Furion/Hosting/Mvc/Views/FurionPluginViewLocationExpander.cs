@@ -18,9 +18,9 @@ namespace Furion.Hosting.Mvc.Views;
 internal sealed class FurionPluginViewLocationExpander : IViewLocationExpander
 {
     /// <summary>
-    /// 扩展器值字典键
+    /// 扩展器值字典里的插件标识键
     /// </summary>
-    private const string PluginKey = "furion.plugin";
+    private const string ViewLocationPluginIdKey = "Furion.PluginViewLocation.Id";
 
     /// <summary>
     /// 当前请求访问器
@@ -45,7 +45,7 @@ internal sealed class FurionPluginViewLocationExpander : IViewLocationExpander
         ArgumentNullException.ThrowIfNull(context);
         var pluginId = _httpContextAccessor.HttpContext?.GetEndpoint()?.Metadata
             .GetMetadata<FurionPluginEndpointMetadata>()?.PluginId;
-        context.Values[PluginKey] = pluginId ?? string.Empty;
+        context.Values[ViewLocationPluginIdKey] = pluginId ?? string.Empty;
     }
 
     /// <inheritdoc />
@@ -54,7 +54,7 @@ internal sealed class FurionPluginViewLocationExpander : IViewLocationExpander
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(viewLocations);
-        if (context.Values.TryGetValue(PluginKey, out var pluginId) && !string.IsNullOrEmpty(pluginId))
+        if (context.Values.TryGetValue(ViewLocationPluginIdKey, out var pluginId) && !string.IsNullOrEmpty(pluginId))
         {
             if (!string.IsNullOrEmpty(context.PageName))
             {

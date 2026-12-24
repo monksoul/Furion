@@ -95,9 +95,10 @@ public static partial class FurionDefaults
     /// 插件端点区分同名动作的路由值名
     /// </summary>
     /// <remarks>
-    /// 值为 <c>pluginId</c>，由大脑写入，插件作者不写它。
+    /// 值为 <c>Furion.Plugin.Id</c>，由大脑在控制器动作、Razor 页面登记与链接生成时写入。
+    /// 插件作者不写它。
     /// </remarks>
-    internal const string PluginRouteValueName = "pluginId";
+    internal const string PluginRouteValueName = "Furion.Plugin.Id";
 
     /// <summary>
     /// 插件端点默认授权策略名

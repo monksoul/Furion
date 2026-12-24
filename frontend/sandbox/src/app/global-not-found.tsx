@@ -48,10 +48,10 @@ export default function GlobalNotFound() {
             No console page matches this address. Check the link or return to the console.
           </p>
           <div className="actions">
-            <a id="not-found-overview" className="primary" href="../overview/">
+            <a id="not-found-overview" className="primary" href="./zh-CN/overview/">
               返回控制台
             </a>
-            <a id="not-found-login" href="../login/">
+            <a id="not-found-login" href="./zh-CN/login/">
               重新登录
             </a>
           </div>

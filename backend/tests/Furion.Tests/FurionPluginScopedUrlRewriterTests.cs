@@ -108,7 +108,7 @@ public sealed class FurionPluginScopedUrlRewriterTests
 
         await Assert.That(result).IsNull();
         var values = new RouteValueDictionary(inner.LastLinkValues);
-        await Assert.That(values["pluginId"]).IsEqualTo("demo");
+        await Assert.That(values[FurionDefaults.PluginRouteValueName]).IsEqualTo("demo");
         await Assert.That(values["id"]).IsEqualTo(7);
     }
 

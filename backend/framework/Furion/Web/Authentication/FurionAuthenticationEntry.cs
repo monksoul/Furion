@@ -457,7 +457,7 @@ internal static class FurionAuthenticationEntry
             MaxAge = TimeSpan.FromMinutes(10),
             IsEssential = true
         });
-        context.Items[FurionProviderAuthenticationHandler.RequestItemKey] = FurionProviderAuthenticationRequest.Challenge(provider, state, redirectUri, codeChallenge);
+        context.Items[FurionProviderAuthenticationHandler.AuthenticationRequestItemKey] = FurionProviderAuthenticationRequest.Challenge(provider, state, redirectUri, codeChallenge);
         await context.ChallengeAsync(FurionDefaults.ProviderAuthenticationScheme).ConfigureAwait(false);
     }
 
@@ -665,7 +665,7 @@ internal static class FurionAuthenticationEntry
     /// <returns>原生认证结果</returns>
     private static Task<AuthenticateResult> AuthenticateProviderAsync(HttpContext context, FurionProviderAuthenticationRequest request)
     {
-        context.Items[FurionProviderAuthenticationHandler.RequestItemKey] = request;
+        context.Items[FurionProviderAuthenticationHandler.AuthenticationRequestItemKey] = request;
         return context.AuthenticateAsync(FurionDefaults.ProviderAuthenticationScheme);
     }
 

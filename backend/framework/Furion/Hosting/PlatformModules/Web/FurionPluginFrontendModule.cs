@@ -23,12 +23,12 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
     /// <summary>
     /// 预压缩响应保留原始内容类型的上下文键
     /// </summary>
-    internal const string OriginalContentTypeItemKey = "Furion.PrecompressedContentType";
+    internal const string OriginalContentTypeItemKey = "Furion.Frontend.PrecompressedContentType";
 
     /// <summary>
     /// 预压缩后缀在请求项里的键
     /// </summary>
-    internal const string PrecompressedSuffixItemKey = "Furion.PrecompressedSuffix";
+    internal const string PrecompressedSuffixItemKey = "Furion.Frontend.PrecompressedSuffix";
 
     /// <inheritdoc />
     /// <remarks>

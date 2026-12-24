@@ -57,13 +57,13 @@ public sealed class FurionApplicationBuilderFailureTests
         var firstFailure = CaptureModuleException(() => app.UseFurion());
         await Assert.That(firstFailure).IsNotNull();
         var properties = ((IApplicationBuilder)app).Properties;
-        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerKey)).IsFalse()
+        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerPropertyKey)).IsFalse()
             .Because("a failed app phase must not set the idempotency marker.");
 
         var secondFailure = CaptureModuleException(() => app.UseFurion());
         await Assert.That(secondFailure).IsNotNull()
             .Because("retrying a failing app phase must execute it again instead of reporting success with an empty plan.");
-        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerKey)).IsFalse()
+        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerPropertyKey)).IsFalse()
             .Because("a failed retry must not set the idempotency marker.");
     }
 
@@ -88,14 +88,14 @@ public sealed class FurionApplicationBuilderFailureTests
         var firstFailure = CaptureModuleException(() => app.UseFurion());
         await Assert.That(firstFailure).IsNotNull();
         await Assert.That(ThrowingOnceAppModule.ConfigureAppCalls).IsEqualTo(1);
-        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerKey)).IsFalse();
+        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerPropertyKey)).IsFalse();
 
         var secondFailure = CaptureModuleException(() => app.UseFurion());
 
         await Assert.That(secondFailure).IsNull();
         await Assert.That(ThrowingOnceAppModule.ConfigureAppCalls).IsEqualTo(2)
             .Because("a retry must execute the app-phase modules again instead of iterating an empty released plan");
-        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerKey)).IsTrue();
+        await Assert.That(properties.ContainsKey(FurionApplicationBuilderExtensions.UseFurionMarkerPropertyKey)).IsTrue();
     }
 
     /// <summary>

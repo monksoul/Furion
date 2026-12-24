@@ -22,11 +22,6 @@ namespace Furion.Web.Endpoints;
 internal static class FurionPluginHomeValidator
 {
     /// <summary>
-    /// 描述符里的插件标识键
-    /// </summary>
-    private const string PluginRouteValueKey = "pluginId";
-
-    /// <summary>
     /// 校验插件根地址落点
     /// </summary>
     /// <param name="record">插件记录</param>
@@ -191,5 +186,5 @@ internal static class FurionPluginHomeValidator
     /// <param name="routeValues">路由值</param>
     /// <returns>插件标识，取不到时为空</returns>
     private static string? PluginIdOf(IDictionary<string, string?> routeValues) =>
-        routeValues.TryGetValue(PluginRouteValueKey, out var value) ? value as string : null;
+        routeValues.TryGetValue(FurionDefaults.PluginRouteValueName, out var value) ? value : null;
 }

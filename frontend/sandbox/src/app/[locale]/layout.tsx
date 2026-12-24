@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t('name') + ' · ' + t('tagline'),
     description: t('description'),
-    icons: { icon: '../../favicon.svg' },
+    icons: { icon: './favicon.svg' },
   };
 }
 

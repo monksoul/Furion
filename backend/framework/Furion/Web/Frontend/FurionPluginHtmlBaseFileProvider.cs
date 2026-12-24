@@ -233,6 +233,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// </summary>
     /// <remarks>
     /// 空文件、超大文件与已声明 base 的 HTML 原样返回。
+    /// 普通插件按子路径首段插件标识归属，首段不是插件标识时按活跃管理槽归属。
     /// 归属插件未声明前端或基地址为空时原样返回，IO 或权限错误也按原文件返回。
     /// </remarks>
     /// <param name="subpath">相对插件前端根的路径</param>
@@ -248,7 +249,10 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
         }
 
         var pluginId = FirstSegment(subpath);
-        if (pluginId.Length == 0 || _registry.FindActive(pluginId) is not { Manifest.Frontend: not null } record)
+        var record = pluginId.Length == 0 ? null : _registry.FindActive(pluginId);
+        record ??= _registry.FindActiveAdminMount();
+
+        if (record?.Manifest.Frontend is null)
         {
             return file;
         }

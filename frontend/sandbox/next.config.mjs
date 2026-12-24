@@ -11,7 +11,7 @@ const nextConfig = {
   output: 'export',
   env: { NEXT_PUBLIC_SANDBOX_VERSION: version },
   trailingSlash: true,
-  assetPrefix: '../..',
+  assetPrefix: './',
   images: { unoptimized: true },
   reactStrictMode: true,
   poweredByHeader: false,

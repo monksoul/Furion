@@ -112,6 +112,21 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
+    /// 验证管理槽真实请求路径注入管理槽基地址
+    /// </summary>
+    [Test]
+    public async Task AdminMount_LocalePath_InjectsAdminBase()
+    {
+        var file = new CountingFileProvider("<html><head><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry { AdminMount = CreateRecord(FurionPluginMountSlot.Admin) };
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor());
+
+        var html = Read(provider.GetFileInfo("/zh-CN/overview/index.html"));
+
+        await Assert.That(html).Contains("<base href=\"/furion/\">");
+    }
+
+    /// <summary>
     /// 验证模板默认根基址归一化为插件规范基址
     /// </summary>
     [Test]

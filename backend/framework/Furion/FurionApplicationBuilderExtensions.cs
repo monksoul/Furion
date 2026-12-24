@@ -20,9 +20,9 @@ namespace Furion;
 public static class FurionApplicationBuilderExtensions
 {
     /// <summary>
-    /// <c>UseFurion</c> 幂等标记键
+    /// <c>UseFurion</c> 幂等标记在应用构建器属性里的键名
     /// </summary>
-    internal const string UseFurionMarkerKey = "Furion.UseFurion.Marker";
+    internal const string UseFurionMarkerPropertyKey = "Furion.UseFurion.Marker";
 
     /// <summary>
     /// 注册大脑服务并装配模块图
@@ -198,14 +198,14 @@ public static class FurionApplicationBuilderExtensions
         }
 
         var properties = ((IApplicationBuilder)app).Properties;
-        if (properties.ContainsKey(UseFurionMarkerKey))
+        if (properties.ContainsKey(UseFurionMarkerPropertyKey))
         {
             return app;
         }
 
         FurionModuleAssembler.RunAppPhase(app);
         app.Services.GetService<FurionRootRouteTable>()?.SetSources([.. ((IEndpointRouteBuilder)app).DataSources]);
-        properties[UseFurionMarkerKey] = new object();
+        properties[UseFurionMarkerPropertyKey] = new object();
         return app;
     }
 }

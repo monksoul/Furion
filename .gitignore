@@ -26,7 +26,7 @@ node_modules/
 .next/
 out/
 dist/
-.tsbuildinfo
+*.tsbuildinfo
 next-env.d.ts
 npm-debug.log*
 pnpm-debug.log*
@@ -48,6 +48,7 @@ test-results-*.txt
 /test-*.txt
 
 backend/plugins/Furion.Sandbox/Furion.Sandbox/wwwroot/
+backend/plugins/Furion.Marketplace/Furion.Marketplace/wwwroot/
 
 frontend/astryx-cache.md
 

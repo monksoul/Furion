@@ -45,6 +45,16 @@ internal sealed class FurionPageRouteModelProvider : IPageRouteModelProvider
     private static readonly string s_pageExtension = RazorViewEngine.ViewExtension;
 
     /// <summary>
+    /// 页面路由值键
+    /// </summary>
+    private const string PageRouteValueKey = "page";
+
+    /// <summary>
+    /// 区域路由值键
+    /// </summary>
+    private const string AreaRouteValueKey = "area";
+
+    /// <summary>
     /// 区域页面根目录段
     /// </summary>
     private const string AreaRootSegment = "/Areas/";
@@ -157,11 +167,11 @@ internal sealed class FurionPageRouteModelProvider : IPageRouteModelProvider
         var routeModel = areaName is null
             ? new PageRouteModel(relativePath, viewEnginePath)
             : new PageRouteModel(relativePath, viewEnginePath, areaName);
-        routeModel.RouteValues["page"] = viewEnginePath;
-        routeModel.RouteValues["pluginId"] = pluginId!;
+        routeModel.RouteValues[PageRouteValueKey] = viewEnginePath;
+        routeModel.RouteValues[FurionDefaults.PluginRouteValueName] = pluginId!;
         if (areaName is not null)
         {
-            routeModel.RouteValues["area"] = areaName;
+            routeModel.RouteValues[AreaRouteValueKey] = areaName;
         }
 
         PopulateSelectors(routeModel, relativePath, pageRoute, routeTemplate, prefixTemplate);

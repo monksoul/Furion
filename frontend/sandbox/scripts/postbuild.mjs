@@ -62,6 +62,9 @@ function walk(directory) {
     if (html.includes("'/_next/")) {
       violations.push('absolute /_next/ asset reference: ' + path.relative(out, full));
     }
+    if (/["']\.\.\/[^"']*_next\//.test(html)) {
+      violations.push('parent-relative _next asset reference escapes the plugin base: ' + path.relative(out, full));
+    }
     const withCsp = addContentSecurityPolicy(full, html);
     if (withCsp !== html) {
       fs.writeFileSync(full, withCsp);
@@ -80,6 +83,8 @@ function fixThemeFontUrls() {
     const css = fs.readFileSync(full, 'utf8');
     const next = css
       .replaceAll('url(../../_next/static/media/', 'url(../media/')
+      .replaceAll('url(./_next/static/media/', 'url(../media/')
+      .replaceAll('url(_next/static/media/', 'url(../media/')
       .replaceAll('url(/_next/static/media/', 'url(../media/');
     if (next !== css) {
       fs.writeFileSync(full, next);

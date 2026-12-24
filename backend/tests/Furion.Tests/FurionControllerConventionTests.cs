@@ -238,6 +238,23 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
+    /// 验证插件动作写入内部路由值键
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_PluginControllerAction_WritesInternalPluginRouteValue()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider("acme-jobs"));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute());
+        var action = CreateAction(controller, nameof(FurionControllerFixture.Index));
+
+        convention.OnProvidersExecuting(CreateContext(controller));
+
+        await Assert.That(action.RouteValues[FurionDefaults.PluginRouteValueName]).IsEqualTo("acme-jobs");
+        await Assert.That(action.RouteValues.ContainsKey(FurionDefaults.PluginRouteValueName)).IsTrue();
+        await Assert.That(action.RouteValues.ContainsKey("pluginId")).IsFalse();
+    }
+
+    /// <summary>
     /// 验证管理槽控制器类级路由收编到管理前缀且不带插件标识段
     /// </summary>
     [Test]
