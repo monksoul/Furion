@@ -533,6 +533,21 @@ public sealed class FurionDeclarativeEndpointTests
     }
 
     /// <summary>
+    /// 验证声明接受域的端点携带域元数据
+    /// </summary>
+    [Test]
+    public async Task Compile_RealmsDeclared_AddsRealmMetadata()
+    {
+        var scoped = FurionDeclarativeEndpointFactory.Create("demo", new FurionPluginEndpoint { Method = "GET", Path = "/items", Handler = "RouteFixtures:ReturnString", Permission = "items.read", Realms = ["self", "partner"] }, typeof(RouteFixtures).Assembly, new ServiceCollection().BuildServiceProvider());
+        var plain = Compile("demo", "/open", "RouteFixtures:ReturnString", anonymous: true);
+
+        var realm = scoped.Metadata.GetMetadata<FurionRealmAttribute>();
+        await Assert.That(realm).IsNotNull();
+        await Assert.That(realm!.Realms).IsEquivalentTo(["self", "partner"], CollectionOrdering.Matching);
+        await Assert.That(plain.Metadata.GetMetadata<FurionRealmAttribute>()).IsNull();
+    }
+
+    /// <summary>
     /// 验证查询串与路径约束原生绑定服务
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

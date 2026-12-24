@@ -41,6 +41,25 @@ public sealed class FurionPackageSignatureCoverageTests
     }
 
     /// <summary>
+    /// 验证端点接受域纳入签名面且改写后验签失败
+    /// </summary>
+    [Test]
+    public async Task EndpointRealms_AreCoveredBySignature()
+    {
+        using var rsa = RSA.Create(2048);
+        const string manifest = """{"id":"demo","name":"Demo","version":"1.0.0","entry":"Demo.dll","endpoints":[{"method":"GET","path":"/items","handler":"Demo:Items","permission":"items.read","realms":["self"]}]}""";
+        var signer = new FurionPackageSigner();
+        var signature = signer.Sign(manifest, null, rsa, "alice", DateTimeOffset.UnixEpoch);
+        var protocol = new FurionPackageSignatureProtocol();
+        var canonical = protocol.CreateCanonicalManifestJson(manifest, IFurionPackageSignature.CurrentVersion);
+        var tampered = manifest.Replace("\"self\"", "\"*\"", StringComparison.Ordinal);
+        var tamperedCanonical = protocol.CreateCanonicalManifestJson(tampered, IFurionPackageSignature.CurrentVersion);
+
+        await Assert.That(protocol.Verify(signature, canonical, null)).IsTrue();
+        await Assert.That(protocol.Verify(signature, tamperedCanonical, null)).IsFalse();
+    }
+
+    /// <summary>
     /// 验证签名展示字段不参与验签
     /// </summary>
     [Test]

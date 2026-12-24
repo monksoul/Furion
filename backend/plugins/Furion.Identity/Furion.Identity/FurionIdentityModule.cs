@@ -83,7 +83,7 @@ internal sealed class FurionIdentityModule : IFurionModule
             return new FurionIdentityTokenService(
                 signingSecret,
                 sp.GetRequiredService<ILogger<FurionIdentityTokenService>>(),
-                string.IsNullOrWhiteSpace(furionIdentityOptions.TokenIssuer) ? pluginId : furionIdentityOptions.TokenIssuer,
+                pluginId,
                 furionIdentityOptions.TokenLifetimeHours,
                 sp.GetService<TimeProvider>(),
                 furionIdentityOptions.TokenAudience);

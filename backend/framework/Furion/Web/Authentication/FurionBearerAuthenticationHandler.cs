@@ -12,9 +12,9 @@ namespace Furion.Web.Authentication;
 /// Furion 令牌认证处理器
 /// </summary>
 /// <remarks>
-/// 请求头带 Bearer 令牌时交给认证守门服务校验。
-/// 请求头没有 Bearer 令牌时不作处理，校验失败时返回认证失败。
-/// 本方案不替换宿主默认认证方案。
+/// 请求头带 Bearer 令牌时按签发方找到对应身份域的认证守门校验。
+/// 没有签发方时按宿主域处理，校验失败时返回认证失败。
+/// 请求头没有 Bearer 令牌时不作处理，本方案不替换宿主默认认证方案。
 /// </remarks>
 /// <param name="options">方案选项</param>
 /// <param name="loggerFactory">日志工厂</param>
@@ -46,11 +46,13 @@ internal sealed class FurionBearerAuthenticationHandler(
 
         var token = header[FurionDefaults.BearerPrefix.Length..].Trim();
         var httpContext = Request.HttpContext;
-        var services = httpContext.RequestServices;
-        IFurionAuthenticationGate? gate;
+        var hostRealm = FurionAuthenticationRealms.ResolveHostRealm(httpContext.RequestServices);
+        var issuer = FurionAuthenticationRealms.ReadIssuer(token);
+        var realm = issuer ?? hostRealm;
+        FurionAuthenticationGateBinding? binding;
         try
         {
-            gate = services.GetService<IFurionAuthenticationGate>();
+            binding = FurionAuthenticationRealms.ResolveGate(httpContext, realm, hostRealm);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -58,20 +60,21 @@ internal sealed class FurionBearerAuthenticationHandler(
             return AuthenticateResult.Fail(FurionAuthenticationErrorCodes.GateFaulted);
         }
 
-        if (gate is null)
+        if (binding is null)
         {
-            return AuthenticateResult.Fail(FurionAuthenticationErrorCodes.GateMissing);
+            return AuthenticateResult.Fail(issuer is null ? FurionAuthenticationErrorCodes.GateMissing : FurionAuthenticationErrorCodes.InvalidToken);
         }
 
-        var call = FurionPluginBoundaryCall.Create(services, httpContext, typeof(IFurionAuthenticationGate), Logger, FurionDefaults.WatchdogInvocationPhase);
+        var services = httpContext.RequestServices;
+        var call = FurionPluginBoundaryCall.Create(services, httpContext, binding.PluginId, Logger, FurionDefaults.WatchdogInvocationPhase);
         var (outcome, principal) = await FurionPluginWatchdog.GuardResultAsync(
-            cancellationToken => gate.ValidateTokenAsync(token, cancellationToken),
+            cancellationToken => binding.Gate.ValidateTokenAsync(token, cancellationToken),
             call).ConfigureAwait(false);
 
         if (outcome.Succeeded)
         {
             return principal is not null
-                ? AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name))
+                ? AuthenticateResult.Success(new AuthenticationTicket(FurionAuthenticationRealms.BindRealm(principal, realm), Scheme.Name))
                 : AuthenticateResult.Fail(FurionAuthenticationErrorCodes.InvalidToken);
         }
 

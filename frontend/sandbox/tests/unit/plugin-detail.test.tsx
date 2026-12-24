@@ -501,6 +501,7 @@ describe('插件详情运行状态条', () => {
           integrity: 'hmac-sha256',
           interopOnly: true,
           interopCallers: ['caller-plugin'],
+          realms: ['host', 'self'],
         },
       ],
     };
@@ -514,5 +515,6 @@ describe('插件详情运行状态条', () => {
     expect(screen.getByText(`${zhCN.plugins.endpointIntegrity}: hmac-sha256`)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.endpointInteropOnly)).toBeInTheDocument();
     expect(screen.getByText(`${zhCN.plugins.endpointInteropCallers}: caller-plugin`)).toBeInTheDocument();
+    expect(screen.getByText(`${zhCN.plugins.endpointRealms}: host, self`)).toBeInTheDocument();
   });
 });

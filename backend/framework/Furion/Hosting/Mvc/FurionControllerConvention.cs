@@ -386,6 +386,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
                         Anonymous: actionAnonymous, Mount: mount, RoutePrefix: _routePrefix, PrefixBody: prefixBody));
                 }
 
+                ApplyRealm(controller, action, selector);
                 CollectAuthorizationPolicies(controller, action, selector, pluginId);
                 NormalizeAuthorization(controller, action, selector, actionAnonymous, permission is { Length: > 0 }, _requirePluginAuthorization);
             }
@@ -417,6 +418,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
                         Anonymous: actionAnonymous, Mount: FurionPluginMountSlot.Root, RoutePrefix: _routePrefix));
                 }
 
+                ApplyRealm(controller, action, selector);
                 CollectAuthorizationPolicies(controller, action, selector, pluginId);
                 NormalizeAuthorization(controller, action, selector, actionAnonymous, permission is { Length: > 0 }, _requirePluginAuthorization);
             }
@@ -677,6 +679,25 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
         return string.IsNullOrWhiteSpace(controllerPermission)
             ? null
             : FurionPluginCodeQualifier.Qualify(pluginId, controllerPermission);
+    }
+
+    /// <summary>
+    /// 把动作或控制器声明的接受域补进端点元数据
+    /// </summary>
+    /// <remarks>
+    /// 动作声明优先于控制器声明。
+    /// </remarks>
+    /// <param name="controller">控制器模型</param>
+    /// <param name="action">动作模型</param>
+    /// <param name="selector">端点选择器模型</param>
+    private static void ApplyRealm(ControllerModel controller, ActionModel action, SelectorModel selector)
+    {
+        var realm = action.Attributes.OfType<FurionRealmAttribute>().FirstOrDefault()
+            ?? controller.Attributes.OfType<FurionRealmAttribute>().FirstOrDefault();
+        if (realm is not null && selector.EndpointMetadata.OfType<FurionRealmAttribute>().Any() is false)
+        {
+            selector.EndpointMetadata.Add(realm);
+        }
     }
 
     /// <summary>

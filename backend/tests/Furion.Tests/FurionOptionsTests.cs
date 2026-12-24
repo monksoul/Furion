@@ -129,6 +129,23 @@ public sealed class FurionOptionsTests
     }
 
     /// <summary>
+    /// 验证安全分组校验后冻结并校验宿主域标识
+    /// </summary>
+    [Test]
+    public async Task Validate_SecurityOptions_ValidatesHostRealmAndFreezes()
+    {
+        var options = new FurionSecurityOptions();
+        await Assert.That(options.HostRealmPluginId).IsEqualTo(FurionDefaults.DefaultHostRealmPluginId);
+
+        options.Validate();
+        await Assert.That(() => options.HostRealmPluginId = "acme-auth").ThrowsExactly<NotSupportedException>();
+
+        var invalid = new FurionOptions { Security = new FurionSecurityOptions { HostRealmPluginId = "Bad Realm" } };
+        var exception = (await Assert.That(() => invalid.Validate()).ThrowsExactly<ArgumentException>())!;
+        await Assert.That(exception.ParamName).IsEqualTo("HostRealmPluginId");
+    }
+
+    /// <summary>
     /// 验证请求安全分组校验后冻结
     /// </summary>
     [Test]

@@ -237,8 +237,8 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
   },
   'host.restart_failed': { message: 'errors.restartFailed.message', next: 'errors.restartFailed.next' },
   'plugin.reserved_identity_overridden': {
-    message: 'errors.reservedPluginOverridden.message',
-    next: 'errors.reservedPluginOverridden.next',
+    message: 'errors.reservedIdentityOverridden.message',
+    next: 'errors.reservedIdentityOverridden.next',
   },
   'plugin.signature.untrusted': { message: 'errors.trustUntrusted.message', next: 'errors.trustUntrusted.next' },
   'authentication.external_login_unavailable': {

@@ -190,6 +190,14 @@ public sealed record FurionSandboxPluginEndpoint(
     /// 允许调用的插件标识清单，默认空
     /// </summary>
     public IReadOnlyList<string> InteropCallers { get; init; } = [];
+
+    /// <summary>
+    /// 接受的令牌所属域清单，默认空
+    /// </summary>
+    /// <remarks>
+    /// 空表示只接受宿主域。
+    /// </remarks>
+    public IReadOnlyList<string> Realms { get; init; } = [];
 }
 
 /// <summary>

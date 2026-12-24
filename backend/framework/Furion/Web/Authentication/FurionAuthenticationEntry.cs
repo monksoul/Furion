@@ -57,6 +57,7 @@ internal static class FurionAuthenticationEntry
         RequireRateLimit(login, options);
 
         auth.MapGet("/me", (Func<HttpContext, Task>)MeAsync)
+            .WithMetadata(new FurionRealmAttribute(FurionRealmAttribute.Any))
             .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status200OK, typeof(FurionCurrentUserResponse), json))
             .RequireAuthorization(FurionDefaults.FurionPolicyName);
 
@@ -72,6 +73,7 @@ internal static class FurionAuthenticationEntry
         RequireRateLimit(refresh, FurionDefaults.RefreshRateLimitPolicy, options);
 
         auth.MapPost("/{provider}/logout", (Func<HttpContext, string, Task>)LogoutAsync)
+            .WithMetadata(new FurionRealmAttribute(FurionRealmAttribute.Any))
             .WithMetadata(new ProducesResponseTypeMetadata(StatusCodes.Status204NoContent, typeof(void), []))
             .RequireAuthorization(FurionDefaults.FurionPolicyName);
 
@@ -297,6 +299,9 @@ internal static class FurionAuthenticationEntry
     /// <summary>
     /// 按认证方式登出并吊销当前用户的全部令牌
     /// </summary>
+    /// <remarks>
+    /// 令牌所属域与令牌签发插件不一致时返回 403。
+    /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="provider">认证方式插件标识</param>
     private static async Task LogoutAsync(HttpContext context, string provider)
@@ -312,6 +317,13 @@ internal static class FurionAuthenticationEntry
 
         using var providerScope = registry.CreatePluginScope(provider);
         var authority = ResolveTokenAuthority(providerScope, provider);
+        var hostRealm = FurionAuthenticationRealms.ResolveHostRealm(context.RequestServices);
+        if (!string.Equals(authority, FurionAuthenticationRealms.ResolveRealm(context.User, hostRealm), StringComparison.Ordinal))
+        {
+            await WriteErrorAsync(context, StatusCodes.Status403Forbidden, FurionAuthenticationErrorCodes.Forbidden).ConfigureAwait(false);
+            return;
+        }
+
         using var authorityScope = string.Equals(authority, provider, StringComparison.Ordinal)
             ? null
             : registry.CreatePluginScope(authority);

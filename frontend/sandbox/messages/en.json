@@ -226,7 +226,7 @@
       "message": "The old instance handed over, but new-instance readiness is unconfirmed.",
       "next": "Keep waiting for recovery and do not submit another restart."
     },
-    "reservedPluginOverridden": {
+    "reservedIdentityOverridden": {
       "message": "The reserved plugin identity was overridden for this request.",
       "next": "Verify the plugin identity and host namespace before continuing."
     },
@@ -1048,6 +1048,7 @@
     "endpointIntegrity": "Request integrity",
     "endpointInteropOnly": "Signed plugins only",
     "endpointInteropCallers": "Allowed callers",
+    "endpointRealms": "Accepted realms",
     "trustStatus": "Trust status",
     "trustStatusUnsigned": "Unsigned",
     "trustStatusTrusted": "Trusted",

@@ -954,6 +954,38 @@ public sealed class FurionControllerConventionTests
     }
 
     /// <summary>
+    /// 验证控制器与动作的接受域标注按动作优先进入端点元数据
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_RealmAttribute_ActionOverridesController()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider("acme"));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute(), new FurionRealmAttribute(FurionRealmAttribute.Host));
+        var action = CreateAction(controller, nameof(FurionControllerFixture.GetEcho), new FurionRealmAttribute(FurionRealmAttribute.Self));
+
+        convention.OnProvidersExecuting(CreateContext(controller));
+
+        var realm = action.Selectors[0].EndpointMetadata.OfType<FurionRealmAttribute>().Single();
+        await Assert.That(realm.Realms).IsEquivalentTo([FurionRealmAttribute.Self], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证动作未标注接受域时沿用控制器声明
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_RealmAttribute_ControllerAppliesToAction()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider("acme"));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute(), new FurionRealmAttribute(FurionRealmAttribute.Self));
+        var action = CreateAction(controller, nameof(FurionControllerFixture.GetEcho));
+
+        convention.OnProvidersExecuting(CreateContext(controller));
+
+        var realm = action.Selectors[0].EndpointMetadata.OfType<FurionRealmAttribute>().Single();
+        await Assert.That(realm.Realms).IsEquivalentTo([FurionRealmAttribute.Self], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
     /// 创建控制器模型
     /// </summary>
     /// <param name="type">控制器类型</param>

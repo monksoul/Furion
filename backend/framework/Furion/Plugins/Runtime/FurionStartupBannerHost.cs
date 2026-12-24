@@ -184,7 +184,7 @@ internal sealed class FurionStartupBannerHost : IHostedService
         }
 
         if (_services.GetService(typeof(FurionDynamicServiceRegistry)) is FurionDynamicServiceRegistry dynamicServices
-            && dynamicServices.FindOwner(typeof(IFurionAuthenticationGate)) is not null)
+            && dynamicServices.GetOwners(typeof(IFurionAuthenticationGate)) is { Length: > 0 })
         {
             return "plugin gate (FurionBearer)";
         }

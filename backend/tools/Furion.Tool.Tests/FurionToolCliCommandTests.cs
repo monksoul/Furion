@@ -657,6 +657,40 @@ public sealed partial class FurionToolCliCommandTests
     }
 
     /// <summary>
+    /// 验证声明端点接受域的清单可以正常打包
+    /// </summary>
+    [Test]
+    public async Task Pack_EndpointRealms_Succeeds()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        using var staging = CreateStagingCopy(manifest =>
+        {
+            manifest["endpoints"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["method"] = "GET",
+                    ["path"] = "/items",
+                    ["text"] = "ok",
+                    ["permission"] = "items.read",
+                    ["realms"] = new JsonArray("self", "partner-plugin")
+                }
+            };
+        });
+        var outputDirectory = Directory.CreateTempSubdirectory("furion-pack-realms-");
+        try
+        {
+            var (exitCode, _) = await RunPackAsync(staging.Source, Path.Combine(outputDirectory.FullName, string.Concat("plugin", ".", "fpkg")));
+
+            await Assert.That(exitCode).IsEqualTo(CliExitCodes.Success);
+        }
+        finally
+        {
+            outputDirectory.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
     /// 验证包内出现 runtimes 目录时给出卸载风险告警而不是静默通过
     /// </summary>
     [Test]

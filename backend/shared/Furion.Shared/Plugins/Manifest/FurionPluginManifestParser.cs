@@ -369,7 +369,8 @@ internal static partial class FurionPluginManifestParser
                         Integrity = endpoint.Integrity,
                         InteropOnly = endpoint.InteropOnly,
                         Tags = endpoint.Tags,
-                        InteropCallers = endpoint.InteropCallers
+                        InteropCallers = endpoint.InteropCallers,
+                        Realms = endpoint.Realms
                     })
                 ],
             Frontend = manifest.Frontend,
@@ -455,8 +456,10 @@ internal static partial class FurionPluginManifestParser
                 }
 
                 AddIfNull(errors, endpoint.InteropCallers, $"endpoints[{index}].interopCallers");
+                AddIfNull(errors, endpoint.Realms, $"endpoints[{index}].realms");
                 AddIfNull(errors, endpoint.Tags, $"endpoints[{index}].tags");
                 AddIfNullItem(errors, endpoint.InteropCallers, $"endpoints[{index}].interopCallers");
+                AddIfNullItem(errors, endpoint.Realms, $"endpoints[{index}].realms");
             }
         }
 

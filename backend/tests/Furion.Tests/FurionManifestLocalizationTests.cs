@@ -326,7 +326,8 @@ public sealed class FurionManifestLocalizationTests
                         Integrity = new string('B', 64),
                         InteropOnly = true,
                         Tags = ["tag-1"],
-                        InteropCallers = ["other"]
+                        InteropCallers = ["other"],
+                        Realms = ["host", "self"]
                     }
                 ],
                 Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" },

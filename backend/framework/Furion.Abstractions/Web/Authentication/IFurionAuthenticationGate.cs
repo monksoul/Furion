@@ -10,8 +10,8 @@ namespace Furion.Web.Authentication;
 /// 插件端点认证守门契约
 /// </summary>
 /// <remarks>
-/// 由认证插件实现。
-/// 大脑做 Bearer 提取、401 与 403 响应和超时，不内置认证方案。
+/// 由身份域权威插件实现，一个插件一份。
+/// 大脑按令牌签发方解析对应域的权威，只验本域的令牌与本域的权限。
 /// 用户身份用原生 <see cref="ClaimsPrincipal" /> 表达，不要返回自定义用户模型。
 /// </remarks>
 public interface IFurionAuthenticationGate

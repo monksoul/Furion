@@ -7,6 +7,7 @@ using Furion.Plugins.ExternalProcess;
 using Furion.Plugins.Identity;
 using Furion.Plugins.Loading;
 using Furion.Plugins.Storage;
+using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Routing.Patterns;
 
 namespace Furion.Plugins.Manifest;
@@ -240,6 +241,32 @@ internal static partial class FurionPluginManifestParser
                 errors.Add(
                     $"Endpoint '{route.Method} {route.Path}' cannot combine the interop-only surface with 'integrity'; interop callers sign with the host interop key instead of a Bearer token.");
             }
+
+            foreach (var realm in route.Realms)
+            {
+                if (!IsValidRealm(realm))
+                {
+                    errors.Add(
+                        $"Endpoint '{route.Method} {route.Path}' has invalid realm '{realm}'. Expected 'host', 'self', '*', or a plugin id.");
+                }
+            }
+
+            if (route.Realms.Distinct(StringComparer.Ordinal).Count() != route.Realms.Count)
+            {
+                errors.Add($"Endpoint '{route.Method} {route.Path}' declares duplicate realms.");
+            }
+
+            if (route.Realms.Count > 0 && route.Anonymous == true)
+            {
+                errors.Add(
+                    $"Endpoint '{route.Method} {route.Path}' cannot combine 'realms' with 'anonymous'; anonymous endpoints do not accept tokens.");
+            }
+
+            if (route.Realms.Count > 0 && interopScoped)
+            {
+                errors.Add(
+                    $"Endpoint '{route.Method} {route.Path}' cannot combine 'realms' with the interop-only surface; interop callers are not bearer tokens.");
+            }
         }
 
         if (manifest.Shape is FurionPluginShape.Frontend && manifest.Endpoints.Count > 0)
@@ -252,6 +279,10 @@ internal static partial class FurionPluginManifestParser
         {
             errors.Add("Frontend plugins (shape: frontend) must declare the 'frontend' section.");
         }
+
+        static bool IsValidRealm(string realm) =>
+            realm is FurionRealmAttribute.Host or FurionRealmAttribute.Self or FurionRealmAttribute.Any
+            || FurionPluginIds.IsValid(realm);
 
         static bool IsValidRouteTemplate(string path)
         {

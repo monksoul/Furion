@@ -8,8 +8,8 @@ namespace Furion.Web.Authentication;
 /// 令牌吊销契约
 /// </summary>
 /// <remarks>
-/// 由身份插件实现，全宿主唯一，两个成员都必须实现。
-/// 登出与账号状态变化时调用，吊销按用户粒度生效。
+/// 由身份域权威插件实现。
+/// 登出与账号状态变化时调用，只吊销本域用户的令牌。
 /// 已签发的访问令牌立即失效。
 /// </remarks>
 public interface IFurionTokenRevoker

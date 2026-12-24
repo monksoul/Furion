@@ -2,13 +2,15 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Identity;
+
 namespace Furion;
 
 /// <summary>
 /// 安全分组选项
 /// </summary>
 /// <remarks>
-/// 控制插件端点与 hub 是否默认要求登录。
+/// 控制插件端点与 hub 是否默认要求登录，以及宿主域权威插件标识。
 /// 配置节 <c>Furion:Security</c>。
 /// </remarks>
 public sealed class FurionSecurityOptions
@@ -33,6 +35,24 @@ public sealed class FurionSecurityOptions
     }
 
     /// <summary>
+    /// 宿主域权威插件标识
+    /// </summary>
+    /// <remarks>
+    /// 默认 <see cref="FurionDefaults.DefaultHostRealmPluginId" />。
+    /// 未声明接受域的端点只接受本域令牌，没有签发方的令牌也按本域解析守门。
+    /// </remarks>
+    /// <exception cref="NotSupportedException">选项在冻结后修改时抛出</exception>
+    public string HostRealmPluginId
+    {
+        get;
+        set
+        {
+            ThrowIfFrozen();
+            field = value;
+        }
+    } = FurionDefaults.DefaultHostRealmPluginId;
+
+    /// <summary>
     /// 冻结标记
     /// </summary>
     private bool _frozen;
@@ -40,7 +60,16 @@ public sealed class FurionSecurityOptions
     /// <summary>
     /// 校验配置是否合法
     /// </summary>
-    internal void Validate() => _frozen = true;
+    /// <exception cref="ArgumentException">宿主域权威插件标识不是合法插件标识时抛出</exception>
+    internal void Validate()
+    {
+        if (!FurionPluginIds.IsValid(HostRealmPluginId))
+        {
+            throw new ArgumentException("HostRealmPluginId must be a valid plugin identifier.", nameof(HostRealmPluginId));
+        }
+
+        _frozen = true;
+    }
 
     /// <summary>
     /// 创建独立快照

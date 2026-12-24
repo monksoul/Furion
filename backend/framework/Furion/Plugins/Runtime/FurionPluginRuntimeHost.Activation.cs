@@ -406,23 +406,11 @@ internal sealed partial class FurionPluginRuntimeHost
     }
 
     /// <summary>
-    /// 认证守门、签发与吊销三类契约的提供方类型
-    /// </summary>
-    /// <remarks>
-    /// 一个宿主只允许一个插件提供这三类契约，登录方案不受限制。
-    /// </remarks>
-    private static readonly Type[] s_singleOwnerAuthenticationContracts =
-    [
-        typeof(IFurionAuthenticationGate),
-        typeof(IFurionTokenIssuer),
-        typeof(IFurionTokenRevoker)
-    ];
-
-    /// <summary>
     /// 访问管理面契约的提供方类型
     /// </summary>
     /// <remarks>
     /// 一个宿主只允许一个插件提供访问管理面。
+    /// 认证守门、令牌签发与吊销由各身份域插件各自提供，可多域并存。
     /// </remarks>
     private static readonly Type[] s_singleOwnerAccessContracts = [typeof(IFurionAccessAdministration)];
 
@@ -438,11 +426,6 @@ internal sealed partial class FurionPluginRuntimeHost
     /// <exception cref="FurionPluginOperationException">同一契约已由别的插件提供时抛出</exception>
     private static void EnsureSingleProviderContracts(FurionDynamicServiceRegistry dynamicServices, string pluginId)
     {
-        foreach (var contract in s_singleOwnerAuthenticationContracts)
-        {
-            EnsureSingleOwner(dynamicServices, pluginId, contract, "the authentication gate, token issuer and token revoker");
-        }
-
         foreach (var contract in s_singleOwnerAccessContracts)
         {
             EnsureSingleOwner(dynamicServices, pluginId, contract, "the access administration");

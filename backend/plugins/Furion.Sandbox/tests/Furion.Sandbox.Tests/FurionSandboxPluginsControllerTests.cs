@@ -475,7 +475,8 @@ public sealed class FurionSandboxPluginsControllerTests
                     Description = "Localized endpoint",
                     Integrity = "hmac-sha256",
                     InteropOnly = true,
-                    InteropCallers = ["caller-plugin"]
+                    InteropCallers = ["caller-plugin"],
+                    Realms = ["host", "self"]
                 }
             ]
         };
@@ -504,6 +505,7 @@ public sealed class FurionSandboxPluginsControllerTests
         await Assert.That(detail.Endpoints[0].Integrity).IsEqualTo("hmac-sha256");
         await Assert.That(detail.Endpoints[0].InteropOnly).IsTrue();
         await Assert.That(detail.Endpoints[0].InteropCallers).IsEquivalentTo(["caller-plugin"]);
+        await Assert.That(detail.Endpoints[0].Realms).IsEquivalentTo(["host", "self"]);
         await Assert.That(detail.Dependents).IsEquivalentTo(["dependent-plugin"]);
         await Assert.That((await Assert.That(list.Items).HasSingleItem())!.Dependents).IsEquivalentTo(["dependent-plugin"]);
     }

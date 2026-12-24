@@ -5,6 +5,7 @@
 using Furion.Plugins.Identity;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Storage;
+using Furion.Web.Authentication;
 using Furion.Web.Frontend;
 using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.Authorization;
@@ -64,6 +65,10 @@ internal static class FurionDeclarativeEndpointFactory
         builder.Metadata.Add(new FurionPluginEndpointMetadata(pluginId, permission, declaration.Anonymous == true,
             declaration.InteropOnly, declaration.InteropCallers.Count > 0 ? declaration.InteropCallers : null, mount,
             routePrefix));
+        if (declaration.Realms.Count > 0)
+        {
+            builder.Metadata.Add(new FurionRealmAttribute([.. declaration.Realms]));
+        }
         if (declaration.Anonymous == true)
         {
             builder.Metadata.Add(new AllowAnonymousAttribute());

@@ -11,12 +11,18 @@ namespace Furion.Web.Authentication;
 /// 判断请求是否满足 Furion 授权要求
 /// </summary>
 /// <remarks>
-/// 已登录用户必须通过端点声明的权限检查，请求带租户时令牌租户须一致。
+/// 已登录用户的令牌域须被端点接受，权限交由令牌所属域的权威判定。
+/// 请求带租户时令牌租户须一致。
 /// 插件调用方只能访问声明互调且没有权限要求的插件端点，端点声明名单时须在名单内。
-/// 大脑自身的端点不接受插件调用方身份。
+/// 大脑自身的端点按声明的接受域判定。
 /// </remarks>
 internal sealed class FurionAuthorizationHandler : AuthorizationHandler<FurionAuthorizationRequirement>
 {
+    /// <summary>
+    /// 域不匹配的审计原因短码
+    /// </summary>
+    private const string RealmDeniedReason = "realm";
+
     /// <summary>
     /// 权限不足的审计原因短码
     /// </summary>
@@ -55,20 +61,31 @@ internal sealed class FurionAuthorizationHandler : AuthorizationHandler<FurionAu
 
         if (context.User.Identity?.IsAuthenticated == true)
         {
-            var metadata = http?.GetEndpoint()?.Metadata.GetMetadata<FurionPluginEndpointMetadata>();
+            var endpoint = http?.GetEndpoint();
+            var metadata = endpoint?.Metadata.GetMetadata<FurionPluginEndpointMetadata>();
+            var hostRealm = FurionAuthenticationRealms.ResolveHostRealm(http?.RequestServices);
+            var realm = FurionAuthenticationRealms.ResolveRealm(context.User, hostRealm);
+            var accepted = FurionAuthenticationRealms.ResolveAccepted(endpoint?.Metadata ?? [], metadata?.PluginId, hostRealm);
+            if (!FurionAuthenticationRealms.Accepts(accepted, realm))
+            {
+                FurionSecurityAudit.Denied(RealmDeniedReason, metadata?.PluginId, "realm " + realm, _logger);
+                context.Fail();
+                return;
+            }
+
             if (metadata is { Permission: { Length: > 0 } permission })
             {
-                var gate = ResolveGate(http);
-                if (gate is null || http is null)
+                var binding = FurionAuthenticationRealms.ResolveGate(http, realm, hostRealm);
+                if (binding is null || http is null)
                 {
                     FurionSecurityAudit.Denied(PermissionDeniedReason, metadata.PluginId, "authentication gate is missing", _logger);
                     context.Fail();
                     return;
                 }
 
-                var call = FurionPluginBoundaryCall.Create(http.RequestServices, http, typeof(IFurionAuthenticationGate), _logger, FurionDefaults.WatchdogInvocationPhase);
+                var call = FurionPluginBoundaryCall.Create(http.RequestServices, http, binding.PluginId, _logger, FurionDefaults.WatchdogInvocationPhase);
                 var (outcome, allowed) = await FurionPluginWatchdog.GuardResultAsync(
-                    cancellationToken => gate.CheckPermissionAsync(context.User, permission, cancellationToken),
+                    cancellationToken => binding.Gate.CheckPermissionAsync(context.User, permission, cancellationToken),
                     call).ConfigureAwait(false);
                 if (!outcome.Succeeded || !allowed)
                 {
@@ -109,33 +126,5 @@ internal sealed class FurionAuthorizationHandler : AuthorizationHandler<FurionAu
 
             context.Succeed(requirement);
         }
-    }
-
-    /// <summary>
-    /// 解析当前请求的认证守门
-    /// </summary>
-    /// <remarks>
-    /// 按归属插件从宿主请求级提供器解析认证守门。
-    /// </remarks>
-    /// <param name="http">HTTP 上下文</param>
-    /// <returns>认证守门，无法解析时为空</returns>
-    private static IFurionAuthenticationGate? ResolveGate(HttpContext? http)
-    {
-        if (http is null)
-        {
-            return null;
-        }
-
-        if (http.RequestServices is FurionPluginServiceScope { HostRequestServices: FurionRequestServiceProvider requestServices })
-        {
-            var registry = requestServices.HostServices.GetService<FurionDynamicServiceRegistry>();
-            var owner = registry?.FindOwner(typeof(IFurionAuthenticationGate));
-            if (owner is not null)
-            {
-                return requestServices.ResolvePluginService(owner, typeof(IFurionAuthenticationGate)) as IFurionAuthenticationGate;
-            }
-        }
-
-        return http.RequestServices.GetService<IFurionAuthenticationGate>();
     }
 }

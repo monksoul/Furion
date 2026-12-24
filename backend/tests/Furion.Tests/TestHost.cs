@@ -122,6 +122,7 @@ internal sealed class TestHost : IDisposable
         target.RequestSecurity = snapshot.RequestSecurity;
         target.PluginCall = snapshot.PluginCall;
         target.Observability = snapshot.Observability;
+        target.Security = snapshot.Security;
         target.Controllers = snapshot.Controllers;
         target.Modules = snapshot.Modules;
         target.HostLifecycle = snapshot.HostLifecycle;

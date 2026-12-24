@@ -368,6 +368,34 @@
               }
             ]
           }
+        },
+        {
+          "if": {
+            "required": ["realms"],
+            "properties": { "realms": { "minItems": 1 } }
+          },
+          "then": {
+            "allOf": [
+              {
+                "not": {
+                  "required": ["anonymous"],
+                  "properties": { "anonymous": { "const": true } }
+                }
+              },
+              {
+                "not": {
+                  "required": ["interopOnly"],
+                  "properties": { "interopOnly": { "const": true } }
+                }
+              },
+              {
+                "not": {
+                  "required": ["interopCallers"],
+                  "properties": { "interopCallers": { "minItems": 1 } }
+                }
+              }
+            ]
+          }
         }
       ],
       "properties": {
@@ -391,6 +419,12 @@
           "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
           "uniqueItems": true,
           "description": "允许互调的调用方插件标识清单，非空时该端点即为互调面，不得重复"
+        },
+        "realms": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^(host|self|\\*|[a-z0-9]+(-[a-z0-9]+)*)$" },
+          "uniqueItems": true,
+          "description": "接受的令牌所属域清单，可为 host、self、* 或插件标识；空表示只接受宿主域；不得与 anonymous 或互调面同存，不得重复"
         },
         "tags": {
           "type": "array",

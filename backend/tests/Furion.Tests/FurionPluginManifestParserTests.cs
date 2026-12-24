@@ -1062,6 +1062,37 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
+    /// 验证端点接受域清单合法声明被接受并保留
+    /// </summary>
+    [Test]
+    public async Task Parse_EndpointRealms_AcceptsValidList()
+    {
+        var manifest = FurionPluginManifestParser.Parse("""
+            { "id": "demo", "name": "demo", "version": "1.0.0", "entry": "demo.dll",
+              "endpoints": [{ "method": "GET", "path": "/items", "handler": "Demo:Items", "permission": "items.read", "realms": ["host", "self", "partner-plugin", "*"] }] }
+            """);
+
+        await Assert.That(manifest.Endpoints[0].Realms).IsEquivalentTo(["host", "self", "partner-plugin", "*"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// 验证端点接受域非法、重复与冲突声明被拒绝
+    /// </summary>
+    [Test]
+    public async Task Validate_EndpointRealms_RejectsInvalidDuplicateAndConflicts()
+    {
+        var invalid = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0", Entry = "demo.dll", Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/items", Handler = "Demo:Items", Permission = "items.read", Realms = ["Host"] }] };
+        var duplicate = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0", Entry = "demo.dll", Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/items", Handler = "Demo:Items", Permission = "items.read", Realms = ["self", "self"] }] };
+        var anonymous = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0", Entry = "demo.dll", Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/items", Handler = "Demo:Items", Anonymous = true, Realms = ["self"] }] };
+        var interop = new FurionPluginManifest { Id = "demo", Name = "demo", Version = "1.0.0", Entry = "demo.dll", Endpoints = [new FurionPluginEndpoint { Method = "GET", Path = "/items", Handler = "Demo:Items", InteropOnly = true, Realms = ["self"] }] };
+
+        await Assert.That(FurionPluginManifestParser.Validate(invalid)).Contains(error => error.Contains("invalid realm", StringComparison.Ordinal));
+        await Assert.That(FurionPluginManifestParser.Validate(duplicate)).Contains(error => error.Contains("duplicate realms", StringComparison.Ordinal));
+        await Assert.That(FurionPluginManifestParser.Validate(anonymous)).Contains(error => error.Contains("'realms' with 'anonymous'", StringComparison.Ordinal));
+        await Assert.That(FurionPluginManifestParser.Validate(interop)).Contains(error => error.Contains("'realms' with the interop-only surface", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// 构建签名对象
     /// </summary>
     /// <param name="algorithm">算法</param>

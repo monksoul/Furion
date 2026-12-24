@@ -314,7 +314,8 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
                         Integrity = endpoint.Integrity,
                         InteropOnly = endpoint.InteropOnly,
                         Tags = endpoint.Tags,
-                        InteropCallers = endpoint.InteropCallers
+                        InteropCallers = endpoint.InteropCallers,
+                        Realms = endpoint.Realms
                     };
                 })
             ],

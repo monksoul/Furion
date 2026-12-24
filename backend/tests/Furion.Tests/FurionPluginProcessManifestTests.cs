@@ -251,6 +251,16 @@ public sealed class FurionPluginProcessManifestTests
             """, "endpoints[0].interopCallers");
 
     /// <summary>
+    /// 验证端点接受域清单为空时按字段路径被拒
+    /// </summary>
+    [Test]
+    public async Task Parse_NullEndpointRealms_IsRejectedWithFieldPath()
+        => await AssertManifestRejected("""
+            { "id": "acme-greeter", "name": "greeter", "version": "1.0.0", "entry": "Acme.dll",
+              "endpoints": [{ "method": "GET", "path": "/hello", "handler": "Acme:Hello", "anonymous": false, "realms": null }] }
+            """, "endpoints[0].realms");
+
+    /// <summary>
     /// 验证 UTF-8 字节重载与文本重载同一套校验
     /// </summary>
     [Test]

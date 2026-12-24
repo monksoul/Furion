@@ -66,8 +66,6 @@ Furion.Identity.FurionIdentityOptions.SeedInitialAdmin.get -> bool
 Furion.Identity.FurionIdentityOptions.SeedInitialAdmin.set -> void
 Furion.Identity.FurionIdentityOptions.TokenAudience.get -> string?
 Furion.Identity.FurionIdentityOptions.TokenAudience.set -> void
-Furion.Identity.FurionIdentityOptions.TokenIssuer.get -> string?
-Furion.Identity.FurionIdentityOptions.TokenIssuer.set -> void
 Furion.Identity.FurionIdentityOptions.TokenLifetimeHours.get -> int
 Furion.Identity.FurionIdentityOptions.TokenLifetimeHours.set -> void
 Furion.Identity.FurionIdentityOptions.TokenSigningSecret.get -> string?

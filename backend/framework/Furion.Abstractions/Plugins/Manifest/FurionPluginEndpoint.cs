@@ -164,6 +164,16 @@ public sealed class FurionPluginEndpoint
     public IReadOnlyList<string> InteropCallers { get; init; } = [];
 
     /// <summary>
+    /// 接受的令牌所属域
+    /// </summary>
+    /// <remarks>
+    /// 默认空列表表示只接受宿主域。
+    /// 元素可为 <c>host</c>、<c>self</c>、<c>*</c> 或插件标识。
+    /// </remarks>
+    [JsonPropertyName("realms")]
+    public IReadOnlyList<string> Realms { get; init; } = [];
+
+    /// <summary>
     /// 校验端点载荷来源互斥且恰好一种
     /// </summary>
     /// <exception cref="InvalidOperationException">未声明来源或同时声明多种来源时抛出</exception>

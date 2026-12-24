@@ -8,7 +8,9 @@ namespace Furion.Web.Authentication;
 /// 认证方式契约
 /// </summary>
 /// <remarks>
-/// 由身份类插件实现，一个插件一份。
+/// 由身份域插件实现，一个插件一份。
+/// 令牌默认由本插件签发与撤销。
+/// 实现可经 <see cref="TokenAuthorityPluginId" /> 委托给其他身份域插件。
 /// </remarks>
 public interface IFurionAuthenticationScheme
 {

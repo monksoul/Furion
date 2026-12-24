@@ -84,6 +84,22 @@ public static partial class FurionDefaults
     public const string MustChangePasswordClaimType = "furion:must_change_password";
 
     /// <summary>
+    /// 令牌所属域声明类型
+    /// </summary>
+    /// <remarks>
+    /// 大脑在校验通过后写入主体，值为令牌签发插件标识。
+    /// </remarks>
+    public const string RealmClaimType = "furion:realm";
+
+    /// <summary>
+    /// 默认宿主域权威插件标识
+    /// </summary>
+    /// <remarks>
+    /// 宿主未配置 <c>Furion:Security:HostRealmPluginId</c> 时使用。
+    /// </remarks>
+    public const string DefaultHostRealmPluginId = "furion-identity";
+
+    /// <summary>
     /// 权限声明类型
     /// </summary>
     /// <remarks>

@@ -23,8 +23,9 @@ function EndpointSecurity({
   t: ReturnType<typeof useTranslations<'plugins'>>;
 }) {
   const callers = endpoint.interopCallers ?? [];
+  const realms = endpoint.realms ?? [];
   const hasIntegrity = endpoint.integrity !== null && endpoint.integrity !== undefined && endpoint.integrity.length > 0;
-  if (!hasIntegrity && endpoint.interopOnly !== true && callers.length === 0) {
+  if (!hasIntegrity && endpoint.interopOnly !== true && callers.length === 0 && realms.length === 0) {
     return (
       <Text type="supporting" color="secondary">
         —
@@ -46,6 +47,11 @@ function EndpointSecurity({
       {callers.length > 0 ? (
         <Text type="supporting" color="secondary">
           {t('endpointInteropCallers')}: {callers.join(', ')}
+        </Text>
+      ) : null}
+      {realms.length > 0 ? (
+        <Text type="supporting" color="secondary">
+          {t('endpointRealms')}: {realms.join(', ')}
         </Text>
       ) : null}
     </VStack>

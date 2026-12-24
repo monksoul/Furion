@@ -1,6 +1,8 @@
 #nullable enable
 Furion.FurionSecurityOptions
 Furion.FurionSecurityOptions.FurionSecurityOptions() -> void
+Furion.FurionSecurityOptions.HostRealmPluginId.get -> string!
+Furion.FurionSecurityOptions.HostRealmPluginId.set -> void
 Furion.FurionSecurityOptions.RequirePluginAuthorization.get -> bool
 Furion.FurionSecurityOptions.RequirePluginAuthorization.set -> void
 Furion.FurionOptions.Security.get -> Furion.FurionSecurityOptions!
@@ -859,6 +861,8 @@ Furion.Plugins.Manifest.FurionPluginEndpoint.Integrity.get -> string?
 Furion.Plugins.Manifest.FurionPluginEndpoint.Integrity.init -> void
 Furion.Plugins.Manifest.FurionPluginEndpoint.InteropCallers.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Furion.Plugins.Manifest.FurionPluginEndpoint.InteropCallers.init -> void
+Furion.Plugins.Manifest.FurionPluginEndpoint.Realms.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Plugins.Manifest.FurionPluginEndpoint.Realms.init -> void
 Furion.Plugins.Manifest.FurionPluginEndpoint.InteropOnly.get -> bool
 Furion.Plugins.Manifest.FurionPluginEndpoint.InteropOnly.init -> void
 Furion.Plugins.Manifest.FurionPluginEndpoint.Method.get -> string!
@@ -1790,3 +1794,13 @@ static Furion.Web.Administration.FurionUserUpdateRequest.operator !=(Furion.Web.
 static Furion.Web.Administration.FurionUserUpdateRequest.operator ==(Furion.Web.Administration.FurionUserUpdateRequest? left, Furion.Web.Administration.FurionUserUpdateRequest? right) -> bool
 static Furion.Web.Authentication.FurionPermissionDefinition.operator !=(Furion.Web.Authentication.FurionPermissionDefinition? left, Furion.Web.Authentication.FurionPermissionDefinition? right) -> bool
 static Furion.Web.Authentication.FurionPermissionDefinition.operator ==(Furion.Web.Authentication.FurionPermissionDefinition? left, Furion.Web.Authentication.FurionPermissionDefinition? right) -> bool
+const Furion.FurionDefaults.RealmClaimType = "furion:realm" -> string!
+const Furion.FurionDefaults.DefaultHostRealmPluginId = "furion-identity" -> string!
+Furion.Web.Authentication.FurionRealmAttribute
+const Furion.Web.Authentication.FurionRealmAttribute.Host = "host" -> string!
+const Furion.Web.Authentication.FurionRealmAttribute.Self = "self" -> string!
+const Furion.Web.Authentication.FurionRealmAttribute.Any = "*" -> string!
+Furion.Web.Authentication.FurionRealmAttribute.FurionRealmAttribute(params string![]! realms) -> void
+Furion.Web.Authentication.FurionRealmAttribute.Realms.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Web.Authentication.FurionRealmEndpointExtensions
+static Furion.Web.Authentication.FurionRealmEndpointExtensions.RequireFurionRealm(this Microsoft.AspNetCore.Builder.IEndpointConventionBuilder! builder, params string![]! realms) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!

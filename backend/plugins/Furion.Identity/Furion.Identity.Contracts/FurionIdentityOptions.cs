@@ -88,18 +88,11 @@ public sealed class FurionIdentityOptions : IValidatableObject
     public string? TokenSigningSecret { get; set; }
 
     /// <summary>
-    /// 令牌签发方，写入令牌并参与校验
-    /// </summary>
-    /// <remarks>
-    /// 空时取插件自身的运行时插件标识。
-    /// </remarks>
-    public string? TokenIssuer { get; set; }
-
-    /// <summary>
     /// 令牌受众，即令牌允许的使用方
     /// </summary>
     /// <remarks>
     /// 空时取令牌服务默认受众 <c>furion</c>。
+    /// 签发方固定为插件标识。本插件作为宿主域权威时即宿主域标识。
     /// </remarks>
     public string? TokenAudience { get; set; }
 

@@ -117,6 +117,7 @@ export const PluginEndpointSchema = z
     integrity: NullableText.optional(),
     interopOnly: z.boolean().optional(),
     interopCallers: z.array(z.string()).optional(),
+    realms: z.array(z.string()).optional(),
   })
   .loose();
 

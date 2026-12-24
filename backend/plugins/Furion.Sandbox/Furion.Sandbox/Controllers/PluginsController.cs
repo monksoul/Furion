@@ -944,7 +944,8 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
             {
                 Integrity = endpoint.Integrity,
                 InteropOnly = endpoint.InteropOnly,
-                InteropCallers = endpoint.InteropCallers
+                InteropCallers = endpoint.InteropCallers,
+                Realms = endpoint.Realms
             })
             .ToArray();
         var signature = manifest.Signature is null

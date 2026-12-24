@@ -14,9 +14,9 @@ namespace Furion.Web.SignalR;
 /// 校验 hub 调用权限的过滤器
 /// </summary>
 /// <remarks>
-/// 方法或 hub 声明权限时，要求已登录并通过认证守门校验。
+/// 方法或 hub 声明权限时，要求已登录、令牌域被接受并通过认证守门校验。
 /// 开启 <c>Furion:Security:RequirePluginAuthorization</c> 后，未声明权限的方法也要求登录。
-/// 权限失败或调用超时只让本次调用失败，连接不断开。
+/// 校验失败或调用超时只让本次调用失败，连接不断开。
 /// </remarks>
 /// <param name="pluginId">归属插件标识</param>
 /// <param name="invocationTimeout">插件调用限时，取宿主配置</param>
@@ -30,12 +30,13 @@ internal sealed class FurionHubInvocationAuthorizationFilter(string pluginId, Ti
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">hub 调用上下文或后续调用链为空时抛出</exception>
-    /// <exception cref="HubException">租户不一致、权限不足或调用超时时抛出</exception>
+    /// <exception cref="HubException">租户不一致、令牌域不被接受、权限不足或调用超时时抛出</exception>
     public async ValueTask<object?> InvokeMethodAsync(HubInvocationContext invocationContext, Func<HubInvocationContext, ValueTask<object?>> next)
     {
         ArgumentNullException.ThrowIfNull(invocationContext);
         ArgumentNullException.ThrowIfNull(next);
         VerifyTenant(invocationContext.Context.User, invocationContext.ServiceProvider.GetService<IFurionTenant>()?.TenantId);
+        VerifyRealm(invocationContext);
         var permission = ResolvePermission(invocationContext);
         if (permission is not null)
         {
@@ -87,20 +88,87 @@ internal sealed class FurionHubInvocationAuthorizationFilter(string pluginId, Ti
     {
         var services = invocationContext.ServiceProvider;
         var principal = invocationContext.Context.User;
-        var gate = services.GetService<IFurionAuthenticationGate>();
-        if (gate is null || principal?.Identity?.IsAuthenticated != true)
+        var hostRealm = FurionAuthenticationRealms.ResolveHostRealm(services);
+        var realm = FurionAuthenticationRealms.ResolveRealm(principal, hostRealm);
+        var binding = ResolveGate(invocationContext, services, realm, hostRealm);
+        if (binding is null || principal?.Identity?.IsAuthenticated != true)
         {
             throw Denied(invocationContext, permission);
         }
 
         var httpContext = invocationContext.Context.GetHttpContext();
-        var call = FurionPluginBoundaryCall.Create(services, httpContext, pluginId, ResolveLogger(services), FurionDefaults.WatchdogInvocationPhase);
+        var call = FurionPluginBoundaryCall.Create(services, httpContext, binding.PluginId, ResolveLogger(services), FurionDefaults.WatchdogInvocationPhase);
         var (outcome, allowed) = await FurionPluginWatchdog.GuardResultAsync(
-            cancellationToken => gate.CheckPermissionAsync(principal, permission, cancellationToken),
+            cancellationToken => binding.Gate.CheckPermissionAsync(principal, permission, cancellationToken),
             call).ConfigureAwait(false);
         if (!outcome.Succeeded || !allowed)
         {
             throw Denied(invocationContext, permission);
+        }
+    }
+
+    /// <summary>
+    /// 校验令牌所属域被 hub 方法接受
+    /// </summary>
+    /// <remarks>
+    /// 未声明接受域时只接受宿主域。
+    /// 不接受时只失败本次调用，连接保留。
+    /// </remarks>
+    /// <param name="invocationContext">hub 调用上下文</param>
+    /// <exception cref="HubException">令牌所属域不被接受时抛出</exception>
+    private void VerifyRealm(HubInvocationContext invocationContext)
+    {
+        var principal = invocationContext.Context.User;
+        if (principal?.Identity?.IsAuthenticated != true || invocationContext.Hub is not { } hub || invocationContext.HubMethod is not { } method)
+        {
+            return;
+        }
+
+        var declaration = method.GetCustomAttributes(inherit: true).OfType<FurionRealmAttribute>().FirstOrDefault()
+            ?? hub.GetType().GetCustomAttributes(inherit: true).OfType<FurionRealmAttribute>().FirstOrDefault();
+        var hostRealm = FurionAuthenticationRealms.ResolveHostRealm(invocationContext.ServiceProvider);
+        var accepted = declaration is null
+            ? new HashSet<string>([hostRealm], StringComparer.Ordinal)
+            : FurionAuthenticationRealms.ResolveAccepted([declaration], pluginId, hostRealm);
+        if (!FurionAuthenticationRealms.Accepts(accepted, FurionAuthenticationRealms.ResolveRealm(principal, hostRealm)))
+        {
+            throw new HubException($"Failed to invoke '{invocationContext.HubMethodName}' because the token realm is not accepted by this hub.");
+        }
+    }
+
+    /// <summary>
+    /// 解析指定域的认证守门
+    /// </summary>
+    /// <param name="invocationContext">hub 调用上下文</param>
+    /// <param name="services">本次调用的服务提供者</param>
+    /// <param name="realm">域标识</param>
+    /// <param name="hostRealm">宿主域标识</param>
+    /// <returns>守门与归属插件，无法解析时为空</returns>
+    private FurionAuthenticationGateBinding? ResolveGate(HubInvocationContext invocationContext, IServiceProvider services, string realm, string hostRealm)
+    {
+        var http = invocationContext.Context.GetHttpContext();
+        if (http is not null)
+        {
+            var binding = FurionAuthenticationRealms.ResolveGate(http, realm, hostRealm);
+            if (binding is not null)
+            {
+                return binding;
+            }
+
+            if (!string.Equals(realm, hostRealm, StringComparison.Ordinal))
+            {
+                return null;
+            }
+        }
+
+        try
+        {
+            var gate = services.GetService<IFurionAuthenticationGate>();
+            return gate is null ? null : new FurionAuthenticationGateBinding(gate, pluginId);
+        }
+        catch (FurionPluginOperationException)
+        {
+            return null;
         }
     }
 

@@ -28,14 +28,14 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.33",
-    "@astryxdesign/theme-neutral": "0.7.33",
+    "@astryxdesign/core": "0.7.34",
+    "@astryxdesign/theme-neutral": "0.7.34",
     "@furion/plugin-sdk": "workspace:*",
-    "@hookform/resolvers": "7.0.26",
+    "@hookform/resolvers": "7.0.27",
     "@stylexjs/stylex": "0.19.2",
-    "lucide-react": "1.95.0",
+    "lucide-react": "1.96.0",
     "next": "16.5.3",
-    "next-intl": "4.17.4",
+    "next-intl": "4.17.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.94.0",
@@ -45,8 +45,8 @@
     "zustand": "5.1.1"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.33",
-    "@astryxdesign/cli": "0.7.33",
+    "@astryxdesign/build": "0.7.34",
+    "@astryxdesign/cli": "0.7.34",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.9",
     "@eslint/js": "10.0.1",
