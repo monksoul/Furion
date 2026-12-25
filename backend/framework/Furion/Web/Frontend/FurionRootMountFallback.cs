@@ -33,6 +33,16 @@ internal sealed class FurionRootMountFallback
     private int _hasEntry;
 
     /// <summary>
+    /// 缓存的入口页注入结果
+    /// </summary>
+    private CachedEntry? _cachedEntry;
+
+    /// <summary>
+    /// 尝试注入入口页的次数
+    /// </summary>
+    private int _injectionCount;
+
+    /// <summary>
     /// 初始化根前端深链回退
     /// </summary>
     /// <param name="fileProvider">根前端文件提供器</param>
@@ -73,9 +83,23 @@ internal sealed class FurionRootMountFallback
     }
 
     /// <summary>
-    /// 按入口页是否存在刷新标记
+    /// 刷新入口页存在标记并清空注入缓存
     /// </summary>
-    public void Synchronize() => Volatile.Write(ref _hasEntry, _fileProvider.GetEntryFile().Exists ? 1 : 0);
+    public void Synchronize()
+    {
+        Volatile.Write(ref _cachedEntry, null);
+        Volatile.Write(ref _hasEntry, _fileProvider.GetEntryFile().Exists ? 1 : 0);
+    }
+
+    /// <summary>
+    /// 当前是否已缓存入口页注入结果
+    /// </summary>
+    internal bool HasCachedEntry => Volatile.Read(ref _cachedEntry) is not null;
+
+    /// <summary>
+    /// 尝试注入入口页的次数
+    /// </summary>
+    internal int InjectionCount => Volatile.Read(ref _injectionCount);
 
     /// <summary>
     /// 把根前端深链请求回送到入口页
@@ -101,16 +125,15 @@ internal sealed class FurionRootMountFallback
         var entry = _fileProvider.GetEntryFile();
         if (!entry.Exists)
         {
+            Volatile.Write(ref _cachedEntry, null);
             await next(context).ConfigureAwait(false);
             return;
         }
 
         FurionFrontendSecurityHeaders.Apply(context.Response);
         context.Response.ContentType = FurionFrontendContentTypes.HtmlContentType;
-        var pathBase = context.Request.PathBase.Value;
-        var baseHref = FurionHtmlBaseInjector.BuildBaseHref(pathBase, string.Empty);
-        var routePrefix = FurionHtmlBaseInjector.BuildRoutePrefix(pathBase, _routePrefix);
-        if (FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, out var bytes))
+        var bytes = GetInjectedContent(entry, context.Request.PathBase.Value);
+        if (bytes is not null)
         {
             context.Response.ContentLength = bytes.Length;
             if (context.Request.Method != HttpMethods.Head)
@@ -123,4 +146,46 @@ internal sealed class FurionRootMountFallback
 
         await context.Response.SendFileAsync(entry, context.RequestAborted).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// 读取或复用入口页注入结果
+    /// </summary>
+    /// <param name="entry">入口文件信息</param>
+    /// <param name="pathBase">宿主请求路径基址</param>
+    /// <returns>注入后的字节，无法注入时为空</returns>
+    private byte[]? GetInjectedContent(IFileInfo entry, string? pathBase)
+    {
+        var source = entry.PhysicalPath ?? entry.Name;
+        var normalizedPathBase = pathBase ?? string.Empty;
+        var cached = Volatile.Read(ref _cachedEntry);
+        if (cached is not null
+            && string.Equals(cached.Source, source, StringComparison.Ordinal)
+            && cached.LastModified == entry.LastModified
+            && cached.Length == entry.Length
+            && string.Equals(cached.PathBase, normalizedPathBase, StringComparison.Ordinal))
+        {
+            return cached.Content;
+        }
+
+        Interlocked.Increment(ref _injectionCount);
+        var baseHref = FurionHtmlBaseInjector.BuildBaseHref(normalizedPathBase, string.Empty);
+        var routePrefix = FurionHtmlBaseInjector.BuildRoutePrefix(normalizedPathBase, _routePrefix);
+        if (!FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, out var bytes))
+        {
+            return null;
+        }
+
+        Volatile.Write(ref _cachedEntry, new CachedEntry(source, entry.LastModified, entry.Length, normalizedPathBase, bytes));
+        return bytes;
+    }
+
+    /// <summary>
+    /// 入口页注入缓存条目
+    /// </summary>
+    /// <param name="Source">入口文件路径或名称</param>
+    /// <param name="LastModified">入口文件最后修改时间</param>
+    /// <param name="Length">入口文件长度</param>
+    /// <param name="PathBase">宿主请求路径基址</param>
+    /// <param name="Content">注入后的字节</param>
+    private sealed record CachedEntry(string Source, DateTimeOffset LastModified, long Length, string PathBase, byte[] Content);
 }

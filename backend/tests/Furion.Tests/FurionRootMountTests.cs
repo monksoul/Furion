@@ -147,6 +147,45 @@ public sealed class FurionRootMountTests
     }
 
     /// <summary>
+    /// 验证根槽深链回退复用注入结果并在刷新或入口变化后重新注入
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RootEntry_RepeatedFallback_ReusesInjectedHtml(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site"));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        Directory.CreateDirectory(frontendDirectory);
+        var entryPath = Path.Combine(frontendDirectory, "index.html");
+        await File.WriteAllTextAsync(entryPath,
+            "<html><head><title>site</title></head><body>v1</body></html>", cancellationToken);
+
+        var provider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: testContext.Options);
+        var fallback = new FurionRootMountFallback(provider, testContext.Options);
+        fallback.Synchronize();
+
+        var first = await InvokeRootFallbackAsync(fallback, "/deep/one", string.Empty);
+        var second = await InvokeRootFallbackAsync(fallback, "/deep/two", string.Empty);
+        await Assert.That(second).IsEqualTo(first);
+        await Assert.That(fallback.InjectionCount).IsEqualTo(1);
+        await Assert.That(fallback.HasCachedEntry).IsTrue();
+
+        fallback.Synchronize();
+        await Assert.That(fallback.HasCachedEntry).IsFalse();
+
+        var otherBase = await InvokeRootFallbackAsync(fallback, "/deep/three", "/market");
+        await Assert.That(otherBase).Contains("<base href=\"/market/\">");
+        await Assert.That(fallback.InjectionCount).IsEqualTo(2);
+
+        await File.WriteAllTextAsync(entryPath,
+            "<html><head><title>site</title></head><body>longer-content</body></html>", cancellationToken);
+        var changed = await InvokeRootFallbackAsync(fallback, "/deep/four", "/market");
+        await Assert.That(changed).Contains("longer-content");
+        await Assert.That(fallback.InjectionCount).IsEqualTo(3);
+    }
+
+    /// <summary>
     /// 验证根槽静态页面直出时注入宿主根基地址
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -173,6 +212,27 @@ public sealed class FurionRootMountTests
         await Assert.That(html).Contains("<base href=\"/\">");
         await Assert.That(html).Contains("<meta name=\"furion-route-prefix\" content=\"/furion\">");
         await Assert.That(html).Contains("./_next/static/css/app.css");
+    }
+
+    /// <summary>
+    /// 调用根槽深链回退并读取响应正文
+    /// </summary>
+    /// <param name="fallback">根槽深链回退</param>
+    /// <param name="path">请求路径</param>
+    /// <param name="pathBase">请求路径基址</param>
+    /// <returns>响应正文</returns>
+    /// <exception cref="InvalidOperationException">回退未返回入口页时抛出</exception>
+    private static async Task<string> InvokeRootFallbackAsync(FurionRootMountFallback fallback, string path, string pathBase)
+    {
+        var context = new DefaultHttpContext
+        {
+            Request = { Method = HttpMethods.Get, Path = path, PathBase = pathBase },
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Headers.Accept = "text/html";
+
+        await fallback.InvokeAsync(context, _ => throw new InvalidOperationException("The fallback must serve the entry page."));
+        return Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
     }
 
     /// <summary>

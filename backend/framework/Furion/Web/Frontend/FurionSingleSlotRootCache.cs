@@ -23,7 +23,7 @@ internal sealed class FurionSingleSlotRootCache
     /// <summary>
     /// 缓存占位插件标识
     /// </summary>
-    private string? _cachedPluginId;
+    private volatile string? _cachedPluginId;
 
     /// <summary>
     /// 缓存物理根
@@ -33,16 +33,7 @@ internal sealed class FurionSingleSlotRootCache
     /// <summary>
     /// 当前缓存的占位插件标识
     /// </summary>
-    internal string? CachedPluginId
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return _cachedPluginId;
-            }
-        }
-    }
+    internal string? CachedPluginId => _cachedPluginId;
 
     /// <summary>
     /// 驱逐归属占位插件的根缓存

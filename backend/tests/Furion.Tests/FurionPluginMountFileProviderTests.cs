@@ -208,6 +208,27 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
+    /// 验证重复斜杠与首尾斜杠按单斜杠路径归一化解析
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GetFileInfo_DuplicateSlashes_NormalizesPath(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(FrontendManifest());
+        var root = Path.Combine(testContext.Storage.GetInstallPath("demo"), "wwwroot");
+        Directory.CreateDirectory(Path.Combine(root, "js"));
+        await File.WriteAllTextAsync(Path.Combine(root, "js", "app.js"), "console.log(1);", cancellationToken);
+        var provider = new FurionPluginMountFileProvider(testContext.Registry, testContext.Bus, testContext.Admin);
+
+        await Assert.That(provider.GetFileInfo("demo//js/app.js").Exists).IsTrue();
+        await Assert.That(provider.GetFileInfo("//demo///js/app.js").Exists).IsTrue();
+        var directory = provider.GetDirectoryContents("demo/js//");
+        await Assert.That(directory.Exists).IsTrue();
+        await Assert.That(directory).Contains(static item => item.Name == "app.js");
+    }
+
+    /// <summary>
     /// 验证资源目录缺失时按未找到处理
     /// </summary>
     [Test]
@@ -216,6 +237,27 @@ public sealed class FurionPluginMountFileProviderTests
         using var testContext = new RegistryTestContext();
         await testContext.InstallAsync(FrontendManifest());
         var provider = new FurionPluginMountFileProvider(testContext.Registry, testContext.Bus, testContext.Admin);
+        await Assert.That(provider.GetFileInfo("demo/index.html").Exists).IsFalse();
+        await Assert.That(provider.GetDirectoryContents("demo").Exists).IsFalse();
+    }
+
+    /// <summary>
+    /// 验证缓存物理根后删除资源目录仍按未找到处理
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GetFileInfo_DirectoryRemovedAfterCache_ReturnsNotFound(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(FrontendManifest());
+        var root = Path.Combine(testContext.Storage.GetInstallPath("demo"), "wwwroot");
+        Directory.CreateDirectory(root);
+        await File.WriteAllTextAsync(Path.Combine(root, "index.html"), "<html>", cancellationToken);
+        var provider = new FurionPluginMountFileProvider(testContext.Registry, testContext.Bus, testContext.Admin);
+        await Assert.That(provider.GetFileInfo("demo/index.html").Exists).IsTrue();
+
+        TestHelpers.TryDeleteDirectory(root, wait: true);
+
         await Assert.That(provider.GetFileInfo("demo/index.html").Exists).IsFalse();
         await Assert.That(provider.GetDirectoryContents("demo").Exists).IsFalse();
     }

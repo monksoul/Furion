@@ -51,6 +51,8 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
     {
         var app = context.App;
         var options = app.ApplicationServices.GetRequiredService<FurionOptions>();
+        var routePrefix = options.RoutePrefix;
+        var routePrefixWithSlash = routePrefix + "/";
         var frontendFileProvider = app.ApplicationServices.GetRequiredService<FurionPluginMountFileProvider>();
         var htmlFileProvider = app.ApplicationServices.GetRequiredService<FurionPluginHtmlBaseFileProvider>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
@@ -60,19 +62,19 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
             {
                 branch.UseDefaultFiles(new DefaultFilesOptions
                 {
-                    RequestPath = options.RoutePrefix,
+                    RequestPath = routePrefix,
                     FileProvider = htmlFileProvider
                 });
                 branch.Use(async (httpContext, next) =>
                 {
                     var requestPath = httpContext.Request.Path.Value;
-                    if (requestPath is null || !requestPath.StartsWith(options.RoutePrefix + "/", StringComparison.OrdinalIgnoreCase))
+                    if (requestPath is null || !requestPath.StartsWith(routePrefixWithSlash, StringComparison.OrdinalIgnoreCase))
                     {
                         await next(httpContext);
                         return;
                     }
 
-                    var assetPath = requestPath[(options.RoutePrefix.Length + 1)..];
+                    var assetPath = requestPath[(routePrefix.Length + 1)..];
                     if (FurionFrontendAssetPolicy.IsDeniedAssetPath(assetPath))
                     {
                         httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -107,7 +109,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                 });
                 branch.UseStaticFiles(new StaticFileOptions
                 {
-                    RequestPath = options.RoutePrefix,
+                    RequestPath = routePrefix,
                     FileProvider = htmlFileProvider,
                     ContentTypeProvider = FurionFrontendContentTypes.Provider,
 
@@ -132,7 +134,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                         }
 
                         FurionFrontendSecurityHeaders.Apply(response);
-                        if (FurionFrontendCachePolicy.ShouldApplyNoStore(responseContext.Context.Request, options.RoutePrefix, registry))
+                        if (FurionFrontendCachePolicy.ShouldApplyNoStore(responseContext.Context.Request, routePrefix, registry))
                         {
                             FurionFrontendCachePolicy.ApplyNoStore(response);
                         }
@@ -202,17 +204,18 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                 }
 
                 var quality = value.Quality ?? 1d;
-                switch (value.Value.Trim().ToLowerInvariant())
+                var encoding = value.Value.AsSpan().Trim();
+                if (encoding.Equals("br", StringComparison.OrdinalIgnoreCase))
                 {
-                    case "br":
-                        brotliQuality = Math.Max(brotliQuality, quality);
-                        break;
-                    case "gzip":
-                        gzipQuality = Math.Max(gzipQuality, quality);
-                        break;
-                    case "*":
-                        wildcardQuality = Math.Max(wildcardQuality, quality);
-                        break;
+                    brotliQuality = Math.Max(brotliQuality, quality);
+                }
+                else if (encoding.Equals("gzip", StringComparison.OrdinalIgnoreCase))
+                {
+                    gzipQuality = Math.Max(gzipQuality, quality);
+                }
+                else if (encoding.Equals("*", StringComparison.Ordinal))
+                {
+                    wildcardQuality = Math.Max(wildcardQuality, quality);
                 }
             }
         }

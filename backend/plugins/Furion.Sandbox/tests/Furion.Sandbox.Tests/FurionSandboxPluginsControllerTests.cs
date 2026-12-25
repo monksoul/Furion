@@ -15,6 +15,7 @@ using Furion.Plugins.Scope;
 using Furion.Sandbox.Controllers;
 using Furion.Sandbox.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using System.Runtime.Versioning;
@@ -633,13 +634,15 @@ public sealed class FurionSandboxPluginsControllerTests
     }
 
     /// <summary>
-    /// 验证分块上传超过上限同样返回 413
+    /// 验证分块上传超限返回 413 并放宽请求体上限
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     public async Task Install_ChunkedBodyExceedsConfiguredLimit_Returns413(CancellationToken cancellationToken)
     {
         var accessor = new StubHttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        var requestSize = new StubMaxRequestBodySizeFeature();
+        accessor.HttpContext.Features.Set<IHttpMaxRequestBodySizeFeature>(requestSize);
         accessor.HttpContext.Request.ContentLength = null;
         accessor.HttpContext.Request.Body = new MemoryStream(new byte[11]);
         var controller = new PluginsController(
@@ -658,6 +661,7 @@ public sealed class FurionSandboxPluginsControllerTests
 
         var content = (await Assert.That(result).IsTypeOf<ContentResult>())!;
         await Assert.That(content.StatusCode).IsEqualTo(StatusCodes.Status413PayloadTooLarge);
+        await Assert.That(requestSize.MaxRequestBodySize).IsEqualTo(10);
     }
 
     /// <summary>
@@ -1322,6 +1326,18 @@ internal sealed class StubHttpContextAccessor : IHttpContextAccessor
 {
     /// <inheritdoc />
     public HttpContext? HttpContext { get; set; }
+}
+
+/// <summary>
+/// 测试用请求体上限特性桩
+/// </summary>
+internal sealed class StubMaxRequestBodySizeFeature : IHttpMaxRequestBodySizeFeature
+{
+    /// <inheritdoc />
+    public bool IsReadOnly => false;
+
+    /// <inheritdoc />
+    public long? MaxRequestBodySize { get; set; }
 }
 
 /// <summary>

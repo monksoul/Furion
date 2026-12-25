@@ -218,7 +218,7 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     /// 解析插件前端物理根
     /// </summary>
     /// <param name="record">插件记录</param>
-    /// <returns>物理根，插件不可用或前端目录缺失时为空</returns>
+    /// <returns>物理根，插件不可用或未缓存且前端目录缺失时为空</returns>
     private FurionPluginFrontendRoot? ResolveRoot(FurionPluginRecord record)
     {
         var pluginId = record.PluginId;
@@ -230,64 +230,53 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
         }
 
         var frontend = record.Manifest.Frontend;
-        string frontendPath;
-        string entry;
-        string? basePath;
-        if (frontend is not null)
+        var frontendPath = frontend?.Path ?? ConventionWwwRoot;
+        var entry = frontend?.Entry ?? string.Empty;
+        var basePath = frontend?.BasePath;
+        if (_roots.TryGetValue(pluginId, out var cached) && MatchesRoot(cached, frontendPath, entry, basePath))
         {
-            frontendPath = frontend.Path;
-            entry = frontend.Entry;
-            basePath = frontend.BasePath;
-        }
-        else if (Directory.Exists(Path.Combine(record.InstallPath, ConventionWwwRoot)))
-        {
-            frontendPath = ConventionWwwRoot;
-            entry = string.Empty;
-            basePath = null;
-        }
-        else
-        {
-            Evict(pluginId);
-            return null;
+            return cached;
         }
 
-        if (!Directory.Exists(Path.Combine(record.InstallPath, frontendPath)))
-        {
-            Evict(pluginId);
-            return null;
-        }
-
-        FurionPluginFrontendRoot? created;
-        FurionPluginFrontendRoot? stale;
+        FurionPluginFrontendRoot? created = null;
+        FurionPluginFrontendRoot? stale = null;
         lock (_rootsSync)
         {
-            if (_roots.TryGetValue(pluginId, out var existing)
-                && existing.FrontendPath == frontendPath
-                && existing.Entry == entry
-                && existing.BasePath == basePath)
+            if (_roots.TryGetValue(pluginId, out var existing) && MatchesRoot(existing, frontendPath, entry, basePath))
             {
-                if (!existing.IsDisposed)
-                {
-                    return existing;
-                }
-
-                _roots.TryRemove(pluginId, out stale);
+                return existing;
             }
 
-            if (!FurionPluginFrontendRoot.TryCreate(record.InstallPath, frontendPath, entry, basePath, out created))
-            {
-                _roots.TryRemove(pluginId, out stale);
-            }
-            else
+            if (Directory.Exists(Path.Combine(record.InstallPath, frontendPath))
+                && FurionPluginFrontendRoot.TryCreate(record.InstallPath, frontendPath, entry, basePath, out created))
             {
                 _roots.TryGetValue(pluginId, out stale);
                 _roots[pluginId] = created;
+            }
+            else
+            {
+                created = null;
+                _roots.TryRemove(pluginId, out stale);
             }
         }
 
         stale?.Dispose();
         return created;
     }
+
+    /// <summary>
+    /// 判断缓存的物理根是否匹配当前前端配置
+    /// </summary>
+    /// <param name="root">缓存的物理根</param>
+    /// <param name="frontendPath">资源目录</param>
+    /// <param name="entry">入口文件</param>
+    /// <param name="basePath">前端静态资源子路径</param>
+    /// <returns>匹配且未释放时返回真</returns>
+    private static bool MatchesRoot(FurionPluginFrontendRoot root, string frontendPath, string entry, string? basePath) =>
+        !root.IsDisposed
+        && root.FrontendPath == frontendPath
+        && root.Entry == entry
+        && root.BasePath == basePath;
 
     /// <summary>
     /// 按声明基路径剥离请求前缀段
@@ -349,15 +338,72 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     {
         pluginId = string.Empty;
         relativePath = string.Empty;
-        var segments = subpath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (segments.Length < 1)
+        var span = subpath.AsSpan();
+        var start = 0;
+        while (start < span.Length && span[start] == '/')
+        {
+            start++;
+        }
+
+        if (start >= span.Length)
         {
             return false;
         }
 
-        pluginId = segments[0];
-        relativePath = segments.Length == 1 ? string.Empty : string.Join('/', segments.Skip(1));
+        var rest = span[start..];
+        var separator = rest.IndexOf('/');
+        if (separator < 0)
+        {
+            pluginId = rest.ToString();
+            return true;
+        }
+
+        pluginId = rest[..separator].ToString();
+        relativePath = NormalizeRelativePath(rest[(separator + 1)..]);
         return true;
+    }
+
+    /// <summary>
+    /// 去掉相对路径中的空段
+    /// </summary>
+    /// <param name="path">去掉插件标识后的路径</param>
+    /// <returns>单斜杠分隔的相对路径</returns>
+    private static string NormalizeRelativePath(ReadOnlySpan<char> path)
+    {
+        if (path.IsEmpty)
+        {
+            return string.Empty;
+        }
+
+        if (path[0] != '/' && path[^1] != '/' && path.IndexOf("//", StringComparison.Ordinal) < 0)
+        {
+            return path.ToString();
+        }
+
+        var builder = new StringBuilder(path.Length);
+        while (!path.IsEmpty)
+        {
+            var separator = path.IndexOf('/');
+            var segment = separator < 0 ? path : path[..separator];
+            if (!segment.IsEmpty)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Append('/');
+                }
+
+                builder.Append(segment);
+            }
+
+            if (separator < 0)
+            {
+                break;
+            }
+
+            path = path[(separator + 1)..];
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>
