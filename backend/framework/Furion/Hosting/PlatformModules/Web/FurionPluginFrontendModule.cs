@@ -79,7 +79,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                         return;
                     }
 
-                    if (!Path.HasExtension(assetPath)
+                    if (!FurionFrontendAssetPolicy.HasStaticAssetExtension(assetPath)
                         || assetPath.EndsWith(".br", StringComparison.OrdinalIgnoreCase)
                         || assetPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
                     {

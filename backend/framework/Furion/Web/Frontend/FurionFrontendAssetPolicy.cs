@@ -67,4 +67,22 @@ internal static class FurionFrontendAssetPolicy
     /// <returns>不外发时返回真</returns>
     public static bool IsDeniedAssetPath(string relativePath) =>
         IsDeniedAsset(StripPrecompressedSuffix(relativePath.TrimStart('/')));
+
+    /// <summary>
+    /// 判断路径末段是否为已知静态资源扩展名
+    /// </summary>
+    /// <param name="path">资源路径</param>
+    /// <returns>扩展名在内容类型表中时为真</returns>
+    public static bool HasStaticAssetExtension(string path) =>
+        FurionFrontendContentTypes.Provider.TryGetContentType(path, out _);
+
+    /// <summary>
+    /// 判断缺失路径是否前端路由
+    /// </summary>
+    /// <param name="relativePath">相对路径</param>
+    /// <returns>是前端路由时为真</returns>
+    public static bool IsFrontendRoutePath(string relativePath) =>
+        relativePath.Length > 0
+        && !IsDeniedAssetPath(relativePath)
+        && !HasStaticAssetExtension(StripPrecompressedSuffix(relativePath));
 }

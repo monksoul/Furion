@@ -90,6 +90,27 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
     }
 
     /// <summary>
+    /// 验证前端路由与静态资源按内容类型表区分
+    /// </summary>
+    /// <param name="path">相对路径</param>
+    /// <param name="expected">期望是否为前端路由</param>
+    [Test]
+    [Arguments("zh-CN/packages/furion-sandbox/6.0.0-preview.29", true)]
+    [Arguments("zh-CN/packages/furion-sandbox/6.0.0-preview.29/", true)]
+    [Arguments("console/settings", true)]
+    [Arguments("locale-redirect.js.br", false)]
+    [Arguments("locale-redirect.js.gz", false)]
+    [Arguments("app.js.br", false)]
+    [Arguments("app.js.gz", false)]
+    [Arguments("app.js", false)]
+    [Arguments("styles/site.css", false)]
+    [Arguments("index.html", false)]
+    [Arguments("app.js.map", false)]
+    [Arguments(".env", false)]
+    public async Task IsFrontendRoutePath_DistinguishesRoutesFromAssets(string path, bool expected) =>
+        await Assert.That(FurionFrontendAssetPolicy.IsFrontendRoutePath(path)).IsEqualTo(expected);
+
+    /// <summary>
     /// 验证预压缩副本按去掉压缩后缀后的名字判定
     /// </summary>
     [Test]

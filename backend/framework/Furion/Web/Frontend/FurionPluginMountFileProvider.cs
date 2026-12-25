@@ -14,7 +14,7 @@ namespace Furion.Web.Frontend;
 /// </summary>
 /// <remarks>
 /// 访问地址形如 /furion/{插件标识}/{基路径}，空子路径转管理控制台提供器。
-/// 不带扩展名的缺失路径回退入口页，带扩展名的缺失文件返回 404。
+/// 未知扩展名的缺失路径回退入口页，已知静态资源扩展名的缺失文件返回 404。
 /// 插件禁用或卸载后目录立即不可访问，未声明前端的插件按 wwwroot 约定挂载。
 /// </remarks>
 internal sealed class FurionPluginMountFileProvider : IFileProvider
@@ -322,8 +322,7 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     /// <returns>是否按入口页回退</returns>
     private static bool IsFrontendRoute(string relativePath, FurionPluginFrontendRoot root)
     {
-        return relativePath.Length > 0
-               && Path.GetExtension(relativePath).Length == 0
+        return FurionFrontendAssetPolicy.IsFrontendRoutePath(relativePath)
                && FurionPluginPaths.IsSafeRelativePath(root.Entry)
                && root.Provider.GetFileInfo(root.Entry).Exists;
     }

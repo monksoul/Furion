@@ -13,7 +13,7 @@ namespace Furion.Web.Frontend;
 /// <remarks>
 /// 把活跃管理控制台插件的前端目录挂到统一路由前缀根地址。
 /// 没有活跃控制台时交回后续管道，插件禁用或卸载后文件立即不可访问。
-/// 无扩展名的单段缺失路径回退入口页，其余缺失路径返回未找到。
+/// 根路径与未知扩展名的单段缺失路径回退入口页，其余缺失路径返回未找到。
 /// </remarks>
 internal sealed class FurionAdminMountFileProvider : IFileProvider
 {
@@ -100,6 +100,11 @@ internal sealed class FurionAdminMountFileProvider : IFileProvider
         }
 
         var relativePath = subpath.TrimStart('/');
+        if (relativePath.EndsWith('/') || relativePath.EndsWith('\\'))
+        {
+            return new NotFoundFileInfo(subpath);
+        }
+
         if (!FurionPluginPaths.IsSafeAssetPath(relativePath)
             || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
         {
@@ -184,7 +189,8 @@ internal sealed class FurionAdminMountFileProvider : IFileProvider
     /// 判断子路径是否控制台前端路由
     /// </summary>
     /// <remarks>
-    /// 只对单段且无扩展名的缺失路径回退，入口文件必须安全且存在。
+    /// 只对根路径或单段未知扩展名的缺失路径回退。
+    /// 入口文件必须安全且存在。
     /// </remarks>
     /// <param name="relativePath">相对路径</param>
     /// <param name="root">控制台物理根</param>
@@ -192,7 +198,7 @@ internal sealed class FurionAdminMountFileProvider : IFileProvider
     private static bool IsFrontendRoute(string relativePath, FurionPluginFrontendRoot root)
     {
         return relativePath.IndexOf('/') < 0
-               && Path.GetExtension(relativePath).Length == 0
+               && (relativePath.Length == 0 || FurionFrontendAssetPolicy.IsFrontendRoutePath(relativePath))
                && FurionPluginPaths.IsSafeRelativePath(root.Entry)
                && root.Provider.GetFileInfo(root.Entry).Exists;
     }

@@ -15,7 +15,7 @@ namespace Furion.Tests;
 /// </summary>
 /// <remarks>
 /// 纯前端插件只有静态产物。
-/// 安装后按插件前缀提供资源，深链回退到入口页。
+/// 安装后按插件前缀提供资源，未知扩展名深链回退到入口页。
 /// 卸载后目录、路由与待重启台账一并收敛。
 /// </remarks>
 public sealed class FurionPureFrontendPluginTests
@@ -49,6 +49,19 @@ public sealed class FurionPureFrontendPluginTests
         using var deepLink = await host.Client.GetAsync("/furion/static-frontend/console/settings", cancellationToken);
         await Assert.That(deepLink.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(await deepLink.Content.ReadAsStringAsync(cancellationToken)).Contains("static-frontend");
+
+        using var dottedDeepLink = await host.Client.GetAsync(
+            "/furion/static-frontend/zh-CN/packages/furion-sandbox/6.0.0-preview.29", cancellationToken);
+        await Assert.That(dottedDeepLink.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await dottedDeepLink.Content.ReadAsStringAsync(cancellationToken))
+            .Contains("<base href=\"/furion/static-frontend/\"");
+
+        using var dottedTrailingSlash = await host.Client.GetAsync(
+            "/furion/static-frontend/zh-CN/packages/furion-sandbox/6.0.0-preview.29/", cancellationToken);
+        await Assert.That(dottedTrailingSlash.StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+        using var missingAsset = await host.Client.GetAsync("/furion/static-frontend/assets/missing.js", cancellationToken);
+        await Assert.That(missingAsset.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
 
         await host.Registry.UninstallAsync("static-frontend", null, cancellationToken);
         await host.Registry.DrainReclamationsAsync("static-frontend", cancellationToken);

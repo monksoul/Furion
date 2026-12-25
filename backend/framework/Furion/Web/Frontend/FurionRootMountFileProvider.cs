@@ -213,6 +213,11 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
         }
 
         var relativePath = subpath.TrimStart('/');
+        if (relativePath.EndsWith('/') || relativePath.EndsWith('\\'))
+        {
+            return new NotFoundFileInfo(subpath);
+        }
+
         var root = ResolveRoot();
         if (root is null
             || !FurionPluginPaths.IsSafeAssetPath(relativePath)

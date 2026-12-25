@@ -101,7 +101,7 @@ public sealed class FurionPluginMountFileProviderTests
     /// 验证管理控制台根路径与单段路由回退入口页
     /// </summary>
     /// <remarks>
-    /// 多段路径与带扩展名的缺失文件都不回退到控制台入口页。
+    /// 多段路径与已知静态资源扩展名的缺失文件都不回退到控制台入口页。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -132,6 +132,8 @@ public sealed class FurionPluginMountFileProviderTests
         await Assert.That(provider.GetFileInfo("login").Exists).IsTrue();
         await Assert.That(provider.GetFileInfo("login").Name).IsEqualTo("index.html");
         await Assert.That(provider.GetFileInfo("missing.css").Exists).IsFalse();
+        await Assert.That(provider.GetFileInfo("locale-redirect.js.br").Exists).IsFalse();
+        await Assert.That(provider.GetFileInfo("locale-redirect.js.gz").Exists).IsFalse();
         await Assert.That(provider.GetFileInfo("some/deep-route").Exists).IsFalse();
         await Assert.That(provider.GetFileInfo("static/app.js").Exists).IsFalse();
     }
@@ -160,7 +162,7 @@ public sealed class FurionPluginMountFileProviderTests
     /// 验证未声明前端的插件按 wwwroot 约定提供静态资源
     /// </summary>
     /// <remarks>
-    /// 无扩展名深链接不回退到入口页。
+    /// 深链接不回退到入口页。
     /// </remarks>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -293,7 +295,7 @@ public sealed class FurionPluginMountFileProviderTests
     }
 
     /// <summary>
-    /// 验证无扩展名深链接回退入口页、带扩展名缺失文件如实拒绝
+    /// 验证未知扩展名回退与已知静态资源拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
@@ -310,7 +312,11 @@ public sealed class FurionPluginMountFileProviderTests
         await Assert.That(page.Exists).IsTrue();
         await Assert.That(page.Name).IsEqualTo("index.html");
         await Assert.That(provider.GetFileInfo("demo/menu/child").Exists).IsTrue();
+        await Assert.That(provider.GetFileInfo("demo/zh-CN/packages/furion-sandbox/6.0.0-preview.29").Name).IsEqualTo("index.html");
+        await Assert.That(provider.GetFileInfo("demo/zh-CN/packages/furion-sandbox/6.0.0-preview.29/").Name).IsEqualTo("index.html");
         await Assert.That(provider.GetFileInfo("demo/app.js").Exists).IsFalse();
+        await Assert.That(provider.GetFileInfo("demo/app.js.br").Exists).IsFalse();
+        await Assert.That(provider.GetFileInfo("demo/app.js.gz").Exists).IsFalse();
 
         var evilManifest = new FurionPluginManifest
         {
