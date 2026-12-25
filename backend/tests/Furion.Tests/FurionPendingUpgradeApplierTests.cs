@@ -19,6 +19,7 @@ namespace Furion.Tests;
 /// <remarks>
 /// 记录缺失或不可读时保留升级副本，不静默丢弃。
 /// 严格信任策略下未受信的升级副本不得替换旧版本。
+/// 带放行标记的未签名副本按未签名应用。
 /// </remarks>
 public sealed class FurionPendingUpgradeApplierTests
 {
@@ -66,6 +67,51 @@ public sealed class FurionPendingUpgradeApplierTests
         await Assert.That(context.Ledger.GetRestarts()).DoesNotContain(static entry => entry.PluginId == PluginId);
         await Assert.That(ReadInstalledVersion(context.Storage)).IsEqualTo("1.0.0");
         await Assert.That(discardCount).IsEqualTo(0);
+    }
+
+    /// <summary>
+    /// 验证严格策略下带放行标记的未签名副本按未签名应用
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ApplyForPluginAsync_StrictPolicy_AllowedUnsigned_AppliesAndRecordsUnsigned(CancellationToken cancellationToken)
+    {
+        var context = CreateContext(FurionPackageTrustPolicy.Strict);
+        var previous = StageUpgrade(context, previousVersion: "1.0.0", stagedVersion: "2.0.0");
+        context.Ledger.RegisterRestart(PluginId, "2.0.0", FurionDefaults.PendingRestartReasonUpgrade, allowUnsigned: true);
+        FurionPluginRecord? replaced = null;
+        var applier = CreateApplier(context, _ => previous, (_, _) => { }, (_, record) => replaced = record);
+
+        var applied = await applier.ApplyForPluginAsync(PluginId, cancellationToken);
+
+        await Assert.That(applied).IsTrue();
+        await Assert.That(ReadInstalledVersion(context.Storage)).IsEqualTo("2.0.0");
+        await Assert.That(context.Storage.PendingUpgradeExists(PluginId)).IsFalse();
+        await Assert.That(context.Ledger.GetRestarts()).DoesNotContain(static entry => entry.PluginId == PluginId);
+        await Assert.That(context.Ledger.IsRestartAllowedUnsigned(PluginId, FurionDefaults.PendingRestartReasonUpgrade)).IsFalse();
+        await Assert.That(replaced).IsNotNull();
+        await Assert.That(replaced!.TrustStatus).IsEqualTo(FurionPackageTrustStatus.Unsigned);
+    }
+
+    /// <summary>
+    /// 验证放行标记不放行不受信的已签名副本
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ApplyForPluginAsync_StrictPolicy_AllowedUnsignedFlagOnSignedCopy_KeepsPreviousVersion(CancellationToken cancellationToken)
+    {
+        var context = CreateContext(FurionPackageTrustPolicy.Strict);
+        using var rsa = RSA.Create(2048);
+        var previous = await StageSignedUpgradeAsync(context, rsa, previousVersion: "1.0.0", stagedVersion: "2.0.0", cancellationToken);
+        context.Ledger.RegisterRestart(PluginId, "2.0.0", FurionDefaults.PendingRestartReasonUpgrade, allowUnsigned: true);
+        var applier = CreateApplier(context, _ => previous, (_, _) => { });
+
+        var applied = await applier.ApplyForPluginAsync(PluginId, cancellationToken);
+
+        await Assert.That(applied).IsTrue();
+        await Assert.That(ReadInstalledVersion(context.Storage)).IsEqualTo("1.0.0");
+        await Assert.That(context.Storage.PendingUpgradeExists(PluginId)).IsFalse();
+        await Assert.That(context.Ledger.GetRestarts()).DoesNotContain(static entry => entry.PluginId == PluginId);
     }
 
     /// <summary>
@@ -264,8 +310,9 @@ public sealed class FurionPendingUpgradeApplierTests
     /// <param name="context">测试上下文</param>
     /// <param name="find">按插件标识读取记录</param>
     /// <param name="discardBackup">丢弃备份回调</param>
+    /// <param name="replace">替换内存记录回调，默认空</param>
     /// <returns>应用器</returns>
-    private static FurionPluginPendingUpgradeApplier CreateApplier(ApplierContext context, Func<string, FurionPluginRecord?> find, Action<string, string> discardBackup) =>
+    private static FurionPluginPendingUpgradeApplier CreateApplier(ApplierContext context, Func<string, FurionPluginRecord?> find, Action<string, string> discardBackup, Action<string, FurionPluginRecord>? replace = null) =>
         new(
             context.Storage,
             context.Options,
@@ -273,7 +320,7 @@ public sealed class FurionPendingUpgradeApplierTests
             context.Ledger,
             NullLogger.Instance,
             find,
-            (_, _) => { },
+            (pluginId, record) => replace?.Invoke(pluginId, record),
             _ => Task.CompletedTask,
             discardBackup);
 

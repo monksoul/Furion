@@ -890,7 +890,7 @@
       "fileSize": "包大小：{size}",
       "maxSizeHint": "最大 100 MiB，以宿主配置为准。",
       "allowUnsigned": "允许未签名包",
-      "allowUnsignedHint": "仅对本次安装生效。",
+      "allowUnsignedHint": "仅对本次安装或升级生效。",
       "confirmSystem": "确认系统插件操作",
       "confirmSystemHint": "系统插件受保护，需要额外确认。",
       "privilegedHint": "替换系统插件或安装未签名包，需要受信作者权限。",

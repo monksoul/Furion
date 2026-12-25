@@ -148,9 +148,10 @@ internal sealed class FurionPendingLedger
     /// <param name="pluginId">插件标识</param>
     /// <param name="version">插件版本</param>
     /// <param name="reason">操作原因标识</param>
+    /// <param name="allowUnsigned">本次待重启升级是否已一次性放行未签名包，默认假</param>
     /// <exception cref="ArgumentNullException">任一参数为空时抛出</exception>
     /// <exception cref="ArgumentException">任一参数为空或只含空白时抛出</exception>
-    public void RegisterRestart(string pluginId, string version, string reason)
+    public void RegisterRestart(string pluginId, string version, string reason, bool allowUnsigned = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(version);
@@ -165,8 +166,30 @@ internal sealed class FurionPendingLedger
             }
             document.Restarts.RemoveAll(entry => entry.PluginId == pluginId
                 && string.Equals(entry.Reason, reason, StringComparison.Ordinal));
-            document.Restarts.Add(new FurionPendingRestartEntry { PluginId = pluginId, Version = version, Reason = reason });
+            document.Restarts.Add(new FurionPendingRestartEntry { PluginId = pluginId, Version = version, Reason = reason, AllowUnsigned = allowUnsigned });
             Save(document, dataLockHeld: dataLock is not null);
+        }
+    }
+
+    /// <summary>
+    /// 读取待重启升级是否放行未签名包
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="reason">操作原因标识</param>
+    /// <returns>放行未签名包返回真</returns>
+    /// <exception cref="ArgumentNullException">任一参数为空时抛出</exception>
+    /// <exception cref="ArgumentException">任一参数为空或只含空白时抛出</exception>
+    public bool IsRestartAllowedUnsigned(string pluginId, string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        lock (_sync)
+        {
+            var document = Load();
+            return document is not null && document.Restarts.Any(entry =>
+                string.Equals(entry.PluginId, pluginId, StringComparison.Ordinal)
+                && string.Equals(entry.Reason, reason, StringComparison.Ordinal)
+                && entry.AllowUnsigned);
         }
     }
 
@@ -918,6 +941,11 @@ internal sealed class FurionPendingLedger
         /// 操作原因标识，默认空
         /// </summary>
         public string Reason { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 本次待重启升级是否已一次性放行未签名包
+        /// </summary>
+        public bool AllowUnsigned { get; set; }
     }
 
     /// <summary>

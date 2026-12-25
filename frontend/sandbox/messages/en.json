@@ -890,7 +890,7 @@
       "fileSize": "Package size: {size}",
       "maxSizeHint": "Maximum 100 MiB; the host configuration sets the limit.",
       "allowUnsigned": "Allow an unsigned package",
-      "allowUnsignedHint": "Applies to this installation only.",
+      "allowUnsignedHint": "Applies to this install or upgrade only.",
       "confirmSystem": "Confirm system plugin changes",
       "confirmSystemHint": "System plugins are protected and need explicit confirmation.",
       "privilegedHint": "Replacing a system plugin or installing an unsigned package requires trusted-author permission.",

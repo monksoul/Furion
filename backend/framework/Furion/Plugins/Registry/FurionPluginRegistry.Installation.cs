@@ -314,6 +314,7 @@ internal sealed partial class FurionPluginRegistry
                     upgradeDeferred = await TryDeferUpgradeIfReplacedCopyNotReclaimedAsync(
                         manifest,
                         replacedRecord,
+                        options.AllowUnsigned,
                         reclamationTail,
                         unloadedContext,
                         previousIntegrity,
@@ -390,12 +391,14 @@ internal sealed partial class FurionPluginRegistry
     /// 暂存升级前的信任判定
     /// </summary>
     /// <param name="manifest">升级包清单</param>
-    /// <exception cref="FurionPluginOperationException">严格信任档下暂存副本不受信时抛出</exception>
-    private void EvaluateStagedUpgradeTrustOrThrow(FurionPluginManifest manifest)
+    /// <param name="allowUnsigned">本次升级是否已一次性放行未签名包</param>
+    /// <exception cref="FurionPluginOperationException">严格信任档下暂存副本不受信且未放行未签名时抛出</exception>
+    private void EvaluateStagedUpgradeTrustOrThrow(FurionPluginManifest manifest, bool allowUnsigned)
     {
         var stagedTrust = _trust.EvaluateStagedUpgrade(manifest);
         if (_options.PluginHost.PackageTrustPolicy is FurionPackageTrustPolicy.Strict
-            && stagedTrust is not FurionPackageTrustStatus.Trusted)
+            && stagedTrust is not FurionPackageTrustStatus.Trusted
+            && !allowUnsigned)
         {
             _logger.LogError(
                 "Upgrade of plugin {PluginId} cannot be staged because the staged copy is not trusted under the strict package trust policy; the install fails now instead of being dropped at the next restart.",
@@ -412,20 +415,23 @@ internal sealed partial class FurionPluginRegistry
     /// <remarks>
     /// 升级不中止、不回滚，旧版继续运行，重启后应用新副本。
     /// 同版本重装不切换版本，旧副本晚一步回收也不转为待重启。
+    /// 未签名放行标记随待重启条目保存，应用后清除。
     /// </remarks>
     /// <param name="manifest">新副本清单</param>
     /// <param name="replaced">被替换的旧副本记录</param>
+    /// <param name="allowUnsigned">本次升级是否由管理员一次性放行未签名包</param>
     /// <param name="reclamationTail">旧副本回收尾任务，空表示无回收任务</param>
     /// <param name="unloadedContext">旧副本装载上下文弱引用</param>
     /// <param name="previousIntegrity">旧副本完整性表，空表示无旧表</param>
     /// <param name="backupId">旧副本备份标识</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>已暂存待重启返回真，可原地升级返回假</returns>
-    /// <exception cref="FurionPluginOperationException">严格信任档下暂存副本不受信时抛出</exception>
+    /// <exception cref="FurionPluginOperationException">严格信任档下暂存副本不受信且未放行未签名时抛出</exception>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     private async Task<bool> TryDeferUpgradeIfReplacedCopyNotReclaimedAsync(
         FurionPluginManifest manifest,
         FurionPluginRecord replaced,
+        bool allowUnsigned,
         Task? reclamationTail,
         WeakReference<AssemblyLoadContext>? unloadedContext,
         byte[]? previousIntegrity,
@@ -461,7 +467,8 @@ internal sealed partial class FurionPluginRegistry
             return false;
         }
 
-        EvaluateStagedUpgradeTrustOrThrow(manifest);
+        var unsignedOverride = allowUnsigned && manifest.Signature is null;
+        EvaluateStagedUpgradeTrustOrThrow(manifest, unsignedOverride);
         var probeDeadline = _timeProvider.GetTimestamp() + (long)(Stopwatch.Frequency * 1.2);
         while (_timeProvider.GetTimestamp() < probeDeadline)
         {
@@ -480,6 +487,13 @@ internal sealed partial class FurionPluginRegistry
         }
 
         var pluginId = manifest.Id;
+        if (unsignedOverride)
+        {
+            _logger.LogInformation(
+                "Plugin {PluginId} staged upgrade is unsigned and an authenticated administrator explicitly allowed it for this upgrade; the staged copy is applied on the next host restart.",
+                pluginId);
+        }
+
         _storage.HoldInstalledForPendingUpgrade(pluginId);
         await FurionPackageIntegrity.CopyCurrentToStagedAsync(_options, _environment, pluginId, CancellationToken.None).ConfigureAwait(false);
 
@@ -511,7 +525,7 @@ internal sealed partial class FurionPluginRegistry
 
         _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonUnload);
         _ledger.RemoveRestart(pluginId, FurionDefaults.PendingRestartReasonDisable);
-        _ledger.RegisterRestart(pluginId, manifest.Version, FurionDefaults.PendingRestartReasonUpgrade);
+        _ledger.RegisterRestart(pluginId, manifest.Version, FurionDefaults.PendingRestartReasonUpgrade, unsignedOverride);
         _logger.LogWarning("Plugin {PluginId} upgrade is staged for a host restart; the previous version keeps running until then.", pluginId);
         return true;
     }

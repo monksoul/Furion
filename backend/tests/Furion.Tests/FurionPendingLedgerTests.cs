@@ -127,6 +127,29 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
+    /// 验证放行标记随升级待重启条目保存并随移除清除
+    /// </summary>
+    [Test]
+    public async Task RegisterRestart_AllowUnsigned_RoundTripsAndClears()
+    {
+        var ledger = CreateLedger(out var directory);
+        ledger.RegisterRestart("a", "2.0.0", FurionDefaults.PendingRestartReasonUpgrade, allowUnsigned: true);
+        ledger.RegisterRestart("b", "2.0.0", FurionDefaults.PendingRestartReasonUpgrade);
+
+        await Assert.That(ledger.IsRestartAllowedUnsigned("a", FurionDefaults.PendingRestartReasonUpgrade)).IsTrue();
+        await Assert.That(ledger.IsRestartAllowedUnsigned("b", FurionDefaults.PendingRestartReasonUpgrade)).IsFalse();
+
+        var reopened = OpenLedger(directory);
+        await Assert.That(reopened.IsRestartAllowedUnsigned("a", FurionDefaults.PendingRestartReasonUpgrade)).IsTrue();
+        reopened.RemoveRestart("a", FurionDefaults.PendingRestartReasonUpgrade);
+        await Assert.That(reopened.IsRestartAllowedUnsigned("a", FurionDefaults.PendingRestartReasonUpgrade)).IsFalse();
+
+        reopened.RegisterRestart("b", "2.0.0", FurionDefaults.PendingRestartReasonUpgrade, allowUnsigned: true);
+        reopened.RegisterRestart("b", "3.0.0", FurionDefaults.PendingRestartReasonUpgrade);
+        await Assert.That(reopened.IsRestartAllowedUnsigned("b", FurionDefaults.PendingRestartReasonUpgrade)).IsFalse();
+    }
+
+    /// <summary>
     /// 验证查询待重启清单不触发落盘
     /// </summary>
     /// <remarks>

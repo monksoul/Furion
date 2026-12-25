@@ -165,6 +165,7 @@ internal sealed class FurionPluginPendingUpgradeApplier
     /// </summary>
     /// <remarks>
     /// 应用前重验作者签名，验签失败时保留旧版本并丢弃副本。
+    /// 带放行标记的未签名副本按未签名应用。
     /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <param name="applyWhenDisabled">为真时禁用状态也应用</param>
@@ -287,8 +288,17 @@ internal sealed class FurionPluginPendingUpgradeApplier
                 }
             }
 
+            var allowUnsigned = manifest.Signature is null
+                && _ledger.IsRestartAllowedUnsigned(pluginId, FurionDefaults.PendingRestartReasonUpgrade);
             var trustStatus = ResolveStagedTrustStatus(manifest);
-            if (_options.PluginHost.PackageTrustPolicy is FurionPackageTrustPolicy.Strict
+            if (allowUnsigned)
+            {
+                trustStatus = FurionPackageTrustStatus.Unsigned;
+                _logger.LogInformation(
+                    "Staged upgrade of plugin {PluginId} is unsigned and was allowed for this upgrade by an authenticated administrator; the staged copy is applied and recorded as unsigned.",
+                    pluginId);
+            }
+            else if (_options.PluginHost.PackageTrustPolicy is FurionPackageTrustPolicy.Strict
                 && trustStatus is not FurionPackageTrustStatus.Trusted)
             {
                 _logger.LogError(
