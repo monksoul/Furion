@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { PackageUploadView } from '@/components/plugins/PackageUploadView';
+import { buildTaskRecord } from '@/features/tasks/task-updates';
+import { SESSION_KEYS } from '@/lib/constants';
+import { setQueryNavigator } from '@/lib/query';
 import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
@@ -34,6 +37,8 @@ describe('插件包上传视图', () => {
     signIn();
     useTasks.setState({ tasks: [] });
     useUi.setState({ taskTrayOpen: false });
+    setQueryNavigator(null);
+    window.sessionStorage.removeItem(SESSION_KEYS.upgradeTask);
   });
 
   afterEach(() => {
@@ -41,6 +46,8 @@ describe('插件包上传视图', () => {
     resetConsoleSession();
     useTasks.setState({ tasks: [] });
     useUi.setState({ taskTrayOpen: false });
+    setQueryNavigator(null);
+    window.sessionStorage.removeItem(SESSION_KEYS.upgradeTask);
   });
 
   it('无受信权限时隐藏未签名与系统插件特权选项', async () => {
@@ -225,5 +232,96 @@ describe('插件包上传视图', () => {
 
     await waitFor(() => expect(useTasks.getState().tasks.some((task) => task.status === 'canceled')).toBe(true));
     expect(aborted).toBe(true);
+  });
+
+  it('升级暂存待重启时跳转回插件详情', async () => {
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    stubFetchRoutes([
+      { method: 'POST', path: 'plugins', body: { plugins: ['demo'], state: 'completed' } },
+      { path: 'plugins/demo', body: ENABLED_DETAIL },
+      {
+        path: 'plugins/pending-restarts',
+        body: [{ pluginId: 'demo', version: '1.1.0', reason: 'upgrade' }],
+        once: true,
+      },
+      ...EMPTY_LEDGERS,
+      { path: 'plugins', body: { items: [ENABLED_ROW] } },
+    ]);
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+    expect(await screen.findByText(/Demo · 当前版本: 1\.0\.0/)).toBeInTheDocument();
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.upgradeForm.submit }));
+
+    await waitFor(() => expect(navigator).toHaveBeenCalledWith('/zh-CN/plugins/?view=detail&id=demo'));
+    expect(window.sessionStorage.getItem(SESSION_KEYS.upgradeTask)).toBeNull();
+  });
+
+  it('清理受阻的升级结论同样跳转回插件详情', async () => {
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    const blocked = buildTaskRecord({
+      kind: 'upgrade',
+      targetId: 'demo',
+      targetLabel: 'Demo',
+      status: 'blocked',
+      stage: 'stage.cleanupBlocked',
+    });
+    useTasks.setState({ tasks: [blocked] });
+    window.sessionStorage.setItem(
+      SESSION_KEYS.upgradeTask,
+      JSON.stringify({ targetId: 'demo', taskId: blocked.id, createdAt: Date.now() }),
+    );
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    await waitFor(() => expect(navigator).toHaveBeenCalledWith('/zh-CN/plugins/?view=detail&id=demo'));
+    expect(window.sessionStorage.getItem(SESSION_KEYS.upgradeTask)).toBeNull();
+  });
+
+  it('页面重载后按恢复指针跳转回插件详情', async () => {
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    const restored = buildTaskRecord({
+      kind: 'upgrade',
+      targetId: 'demo',
+      targetLabel: 'Demo',
+      status: 'pending',
+      stage: 'stage.pendingRestart',
+    });
+    useTasks.setState({ tasks: [restored] });
+    window.sessionStorage.setItem(
+      SESSION_KEYS.upgradeTask,
+      JSON.stringify({ targetId: 'demo', taskId: restored.id, createdAt: Date.now() }),
+    );
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    await waitFor(() => expect(navigator).toHaveBeenCalledWith('/zh-CN/plugins/?view=detail&id=demo'));
+    expect(window.sessionStorage.getItem(SESSION_KEYS.upgradeTask)).toBeNull();
+  });
+
+  it('过期恢复指针不会触发跳转', async () => {
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    const stale = buildTaskRecord({
+      kind: 'upgrade',
+      targetId: 'demo',
+      targetLabel: 'Demo',
+      status: 'success',
+      stage: 'stage.completed',
+    });
+    useTasks.setState({ tasks: [stale] });
+    window.sessionStorage.setItem(
+      SESSION_KEYS.upgradeTask,
+      JSON.stringify({ targetId: 'demo', taskId: stale.id, createdAt: Date.now() - 10 * 60_000 }),
+    );
+    stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    expect(await screen.findByText(/Demo · 当前版本: 1\.2\.3/)).toBeInTheDocument();
+    expect(navigator).not.toHaveBeenCalled();
   });
 });

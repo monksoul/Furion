@@ -31,6 +31,8 @@ export const SESSION_KEYS = {
   provider: 'furion.sandbox.provider',
   /** 跳转前写入、登录页读取并清除的一次性提示 */
   flash: 'furion.sandbox.flash',
+  /** 升级视图当前任务的恢复指针 */
+  upgradeTask: 'furion.sandbox.upgrade-task',
 } as const;
 
 /** 一次性提示的取值 */

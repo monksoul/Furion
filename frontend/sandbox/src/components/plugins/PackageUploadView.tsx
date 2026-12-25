@@ -19,6 +19,11 @@ import { goToQueryUrl } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
 import { usePlugins } from '@/lib/api/hooks';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
+import {
+  clearUpgradeTaskPointer,
+  readUpgradeTaskPointer,
+  writeUpgradeTaskPointer,
+} from '@/lib/tasks/upgrade-view-task';
 import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { useSession } from '@/stores/session';
@@ -51,14 +56,14 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
   const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
   const plugins = usePlugins();
   const actions = useTaskActions();
+  const upgrading = kind === 'upgrade';
   const trayOpen = useUi((state) => state.taskTrayOpen);
-  const [taskId, setTaskId] = useState<string | null>(null);
+  const [taskId, setTaskId] = useState<string | null>(() => (upgrading ? readUpgradeTaskPointer(targetId) : null));
   const task = useTasks((state) => state.tasks.find((candidate) => candidate.id === taskId) ?? null);
   const target = useMemo(
     () => plugins.data?.items.find((plugin) => plugin.pluginId === targetId) ?? null,
     [plugins.data?.items, targetId],
   );
-  const upgrading = kind === 'upgrade';
   const busy = task?.status === 'queued' || task?.status === 'running';
   const systemBlocked = upgrading && target?.system === true && !canTrust;
   const tooLarge = task?.status === 'error' && task.error?.status === 413;
@@ -76,13 +81,22 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
   useEffect(() => {
     if (task === null) return;
     if (upgrading) {
-      if ((task.status === 'success' || task.status === 'accepted') && targetId !== null) {
-        if (onClose !== undefined) {
-          onClose();
-          return;
-        }
-        goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(targetId)));
+      if (targetId === null) return;
+      const settled =
+        task.status === 'success' ||
+        task.status === 'accepted' ||
+        task.status === 'pending' ||
+        task.status === 'blocked';
+      if (!settled) {
+        if (task.status === 'error' || task.status === 'canceled') clearUpgradeTaskPointer();
+        return;
       }
+      clearUpgradeTaskPointer();
+      if (onClose !== undefined) {
+        onClose();
+        return;
+      }
+      goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(targetId)));
       return;
     }
     if (task.status === 'success' && task.resultPlugins.length > 0) {
@@ -129,6 +143,7 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
         ? actions.startPackage('upgrade', values.file, options, target.name, target.pluginId, target.version)
         : actions.startPackage('install', values.file, options, values.file.name, null);
     setTaskId(id);
+    if (upgrading && target !== null) writeUpgradeTaskPointer(target.pluginId, id);
   });
 
   return (
@@ -186,6 +201,7 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
                   label={common('cancel')}
                   variant="secondary"
                   onClick={() => {
+                    clearUpgradeTaskPointer();
                     if (onClose !== undefined) {
                       onClose();
                       return;
