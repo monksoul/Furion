@@ -51,13 +51,13 @@ public sealed class FurionPureFrontendPluginTests
         await Assert.That(await deepLink.Content.ReadAsStringAsync(cancellationToken)).Contains("static-frontend");
 
         using var dottedDeepLink = await host.Client.GetAsync(
-            "/furion/static-frontend/zh-CN/packages/furion-sandbox/6.0.0-preview.30", cancellationToken);
+            "/furion/static-frontend/zh-CN/packages/furion-sandbox/6.0.0-preview.31", cancellationToken);
         await Assert.That(dottedDeepLink.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(await dottedDeepLink.Content.ReadAsStringAsync(cancellationToken))
             .Contains("<base href=\"/furion/static-frontend/\"");
 
         using var dottedTrailingSlash = await host.Client.GetAsync(
-            "/furion/static-frontend/zh-CN/packages/furion-sandbox/6.0.0-preview.30/", cancellationToken);
+            "/furion/static-frontend/zh-CN/packages/furion-sandbox/6.0.0-preview.31/", cancellationToken);
         await Assert.That(dottedTrailingSlash.StatusCode).IsEqualTo(HttpStatusCode.OK);
 
         using var missingAsset = await host.Client.GetAsync("/furion/static-frontend/assets/missing.js", cancellationToken);

@@ -1437,6 +1437,7 @@
     "subtitle": "版本、许可与文档。",
     "sandboxVersion": "控制台版本",
     "docs": "文档",
+    "marketplace": "插件市场",
     "docsDescription": "查看 Furion 宿主与插件开发文档。",
     "license": "许可证",
     "licenseValue": "MPL-2.0",

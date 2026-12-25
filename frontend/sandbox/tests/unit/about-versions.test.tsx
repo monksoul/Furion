@@ -7,7 +7,7 @@ import { LayerProvider } from '@astryxdesign/core/Layer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { AboutView } from '@/components/about/AboutView';
-import { DOCS_URL } from '@/lib/constants';
+import { DOCS_URL, MARKETPLACE_URL } from '@/lib/constants';
 import { formatVersion } from '@/lib/format';
 import { SANDBOX_VERSION } from '@/lib/version';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
@@ -55,6 +55,14 @@ describe('关于页版本信息', () => {
     expect(docsLinks.length).toBeGreaterThan(0);
     for (const link of docsLinks) {
       expect(link).toHaveAttribute('href', DOCS_URL);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.getAttribute('rel')).toContain('noreferrer');
+    }
+    const marketplaceLinks = screen.getAllByRole('link', { name: zhCN.about.marketplace });
+    expect(marketplaceLinks.length).toBeGreaterThan(0);
+    for (const link of marketplaceLinks) {
+      expect(link).toHaveAttribute('href', MARKETPLACE_URL);
       expect(link).toHaveAttribute('target', '_blank');
       expect(link.getAttribute('rel')).toContain('noopener');
       expect(link.getAttribute('rel')).toContain('noreferrer');

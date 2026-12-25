@@ -58,6 +58,9 @@ export const MAX_PLUGIN_CONFIGURATION_LENGTH = 64 * 1024;
 /** 产品文档地址 */
 export const DOCS_URL = 'https://furion.net';
 
+/** 插件市场地址 */
+export const MARKETPLACE_URL = 'https://fpkg.net';
+
 /** Sandbox 账户端点暴露的能力名 */
 export { CAPABILITY_KEYS, type Capability } from '@/lib/authz';
 

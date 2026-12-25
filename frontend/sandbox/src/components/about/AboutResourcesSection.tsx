@@ -9,11 +9,18 @@ import { Link } from '@astryxdesign/core/Link';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
 import { PageSection } from '@/components/common/PageSection';
-import { DOCS_URL } from '@/lib/constants';
+import { DOCS_URL, MARKETPLACE_URL } from '@/lib/constants';
 
 /** 文档链接 */
 const DOCS_LINK = {
   href: DOCS_URL,
+  target: '_blank',
+  rel: 'noopener noreferrer',
+} as const;
+
+/** 插件市场链接 */
+const MARKETPLACE_LINK = {
+  href: MARKETPLACE_URL,
   target: '_blank',
   rel: 'noopener noreferrer',
 } as const;
@@ -29,6 +36,12 @@ export function AboutResourcesSection() {
           <Link {...DOCS_LINK} type="body" isStandalone>
             <HStack as="span" gap={1} vAlign="center">
               <Text type="body">{t('docs')}</Text>
+              <Icon icon={ExternalLink} size="sm" />
+            </HStack>
+          </Link>
+          <Link {...MARKETPLACE_LINK} type="body" isStandalone>
+            <HStack as="span" gap={1} vAlign="center">
+              <Text type="body">{t('marketplace')}</Text>
               <Icon icon={ExternalLink} size="sm" />
             </HStack>
           </Link>

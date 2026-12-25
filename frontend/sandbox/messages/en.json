@@ -1437,6 +1437,7 @@
     "subtitle": "Version, license, and docs.",
     "sandboxVersion": "Console version",
     "docs": "Documentation",
+    "marketplace": "Plugin marketplace",
     "docsDescription": "Read the Furion host and plugin documentation.",
     "license": "License",
     "licenseValue": "MPL-2.0",

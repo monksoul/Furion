@@ -1,6 +1,6 @@
 {
   "name": "furion-sandbox-console",
-  "version": "6.0.0-preview.30",
+  "version": "6.0.0-preview.31",
   "private": true,
   "packageManager": "pnpm@11.22.0",
   "engines": {
