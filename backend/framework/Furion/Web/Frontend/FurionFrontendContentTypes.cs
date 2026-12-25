@@ -14,6 +14,16 @@ namespace Furion.Web.Frontend;
 internal static class FurionFrontendContentTypes
 {
     /// <summary>
+    /// HTML 内容类型
+    /// </summary>
+    internal const string HtmlContentType = "text/html; charset=utf-8";
+
+    /// <summary>
+    /// 未知扩展名的默认内容类型
+    /// </summary>
+    internal const string DefaultContentType = "application/octet-stream";
+
+    /// <summary>
     /// 内容类型提供器
     /// </summary>
     internal static FileExtensionContentTypeProvider Provider { get; } = Create();
@@ -28,8 +38,8 @@ internal static class FurionFrontendContentTypes
         {
             Mappings =
             {
-                [".html"] = "text/html; charset=utf-8",
-                [".htm"] = "text/html; charset=utf-8",
+                [".html"] = HtmlContentType,
+                [".htm"] = HtmlContentType,
                 [".js"] = "text/javascript; charset=utf-8",
                 [".mjs"] = "text/javascript; charset=utf-8",
                 [".cjs"] = "text/javascript; charset=utf-8",
@@ -50,5 +60,5 @@ internal static class FurionFrontendContentTypes
     /// <returns>内容类型，未知扩展名按二进制流</returns>
     internal static string Resolve(string path) => Provider.TryGetContentType(path, out var contentType)
         ? contentType
-        : "application/octet-stream";
+        : DefaultContentType;
 }

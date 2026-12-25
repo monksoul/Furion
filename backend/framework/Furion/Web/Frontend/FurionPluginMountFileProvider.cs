@@ -119,29 +119,13 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     /// <inheritdoc />
     public IFileInfo GetFileInfo(string subpath)
     {
-        if (FurionPluginPaths.IsRootRequest(subpath))
+        var resolution = ResolveAsset(subpath, out var root, out var relativePath);
+        if (resolution is AssetResolution.Admin)
         {
             return _admin.GetFileInfo(subpath);
         }
 
-        if (!TryParse(subpath, out var pluginId, out var relativePath) || _uninstalled.ContainsKey(pluginId))
-        {
-            return new NotFoundFileInfo(subpath);
-        }
-
-        var record = _registry.FindActive(pluginId);
-        if (record is null)
-        {
-            return _admin.GetFileInfo(subpath);
-        }
-
-        if (record.Manifest.MountAt is not FurionPluginMountSlot.Plugin)
-        {
-            return new NotFoundFileInfo(subpath);
-        }
-
-        var root = ResolveRoot(record);
-        if (root is null || !StripBasePath(root, ref relativePath) || !FurionPluginPaths.IsSafeAssetPath(relativePath) || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
+        if (resolution is AssetResolution.NotFound || root is null)
         {
             return new NotFoundFileInfo(subpath);
         }
@@ -162,29 +146,13 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     /// <inheritdoc />
     public IDirectoryContents GetDirectoryContents(string subpath)
     {
-        if (FurionPluginPaths.IsRootRequest(subpath))
+        var resolution = ResolveAsset(subpath, out var root, out var relativePath);
+        if (resolution is AssetResolution.Admin)
         {
             return _admin.GetDirectoryContents(subpath);
         }
 
-        if (!TryParse(subpath, out var pluginId, out var relativePath) || _uninstalled.ContainsKey(pluginId))
-        {
-            return NotFoundDirectoryContents.Singleton;
-        }
-
-        var record = _registry.FindActive(pluginId);
-        if (record is null)
-        {
-            return _admin.GetDirectoryContents(subpath);
-        }
-
-        if (record.Manifest.MountAt is not FurionPluginMountSlot.Plugin)
-        {
-            return NotFoundDirectoryContents.Singleton;
-        }
-
-        var root = ResolveRoot(record);
-        if (root is null || !StripBasePath(root, ref relativePath) || !FurionPluginPaths.IsSafeAssetPath(relativePath) || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
+        if (resolution is AssetResolution.NotFound || root is null)
         {
             return NotFoundDirectoryContents.Singleton;
         }
@@ -201,6 +169,50 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
 
     /// <inheritdoc />
     public IChangeToken Watch(string filter) => NullChangeToken.Singleton;
+
+    /// <summary>
+    /// 解析请求归属的前端物理根与相对路径
+    /// </summary>
+    /// <param name="subpath">子路径</param>
+    /// <param name="root">普通插件槽物理根，未归属时为空</param>
+    /// <param name="relativePath">去掉插件标识与基路径后的相对路径</param>
+    /// <returns>请求归属结果</returns>
+    private AssetResolution ResolveAsset(string subpath, out FurionPluginFrontendRoot? root, out string relativePath)
+    {
+        root = null;
+        relativePath = string.Empty;
+        if (FurionPluginPaths.IsRootRequest(subpath))
+        {
+            return AssetResolution.Admin;
+        }
+
+        if (!TryParse(subpath, out var pluginId, out relativePath) || _uninstalled.ContainsKey(pluginId))
+        {
+            return AssetResolution.NotFound;
+        }
+
+        var record = _registry.FindActive(pluginId);
+        if (record is null)
+        {
+            return AssetResolution.Admin;
+        }
+
+        if (record.Manifest.MountAt is not FurionPluginMountSlot.Plugin)
+        {
+            return AssetResolution.NotFound;
+        }
+
+        root = ResolveRoot(record);
+        if (root is null
+            || !StripBasePath(root, ref relativePath)
+            || !FurionFrontendAssetPolicy.IsServableAssetPath(relativePath))
+        {
+            root = null;
+            return AssetResolution.NotFound;
+        }
+
+        return AssetResolution.Plugin;
+    }
 
     /// <summary>
     /// 解析插件前端物理根
@@ -323,8 +335,7 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
     private static bool IsFrontendRoute(string relativePath, FurionPluginFrontendRoot root)
     {
         return FurionFrontendAssetPolicy.IsFrontendRoutePath(relativePath)
-               && FurionPluginPaths.IsSafeRelativePath(root.Entry)
-               && root.Provider.GetFileInfo(root.Entry).Exists;
+               && root.HasEntryFile();
     }
 
     /// <summary>
@@ -347,5 +358,26 @@ internal sealed class FurionPluginMountFileProvider : IFileProvider
         pluginId = segments[0];
         relativePath = segments.Length == 1 ? string.Empty : string.Join('/', segments.Skip(1));
         return true;
+    }
+
+    /// <summary>
+    /// 前端资源请求归属
+    /// </summary>
+    private enum AssetResolution
+    {
+        /// <summary>
+        /// 未找到
+        /// </summary>
+        NotFound,
+
+        /// <summary>
+        /// 转交管理控制台提供器
+        /// </summary>
+        Admin,
+
+        /// <summary>
+        /// 归普通插件槽
+        /// </summary>
+        Plugin
     }
 }

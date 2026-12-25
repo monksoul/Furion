@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Registry.Events;
+using Furion.Web.Endpoints;
 
 namespace Furion.Web.Frontend;
 
@@ -90,8 +91,7 @@ internal sealed class FurionRootMountFallback
         var accept = context.Request.Headers.Accept.ToString();
         if (Volatile.Read(ref _hasEntry) == 0
             || (context.Request.Method != HttpMethods.Get && context.Request.Method != HttpMethods.Head)
-            || path.StartsWithSegments(_routePrefix)
-            || path.StartsWithSegments(FurionDefaults.ApiRoutePrefix)
+            || FurionReservedPathPolicy.IsPlatformPath(path, _routePrefix)
             || !accept.Contains("text/html", StringComparison.OrdinalIgnoreCase))
         {
             await next(context).ConfigureAwait(false);
@@ -106,32 +106,19 @@ internal sealed class FurionRootMountFallback
         }
 
         FurionFrontendSecurityHeaders.Apply(context.Response);
-        context.Response.ContentType = "text/html; charset=utf-8";
-        var baseHref = (context.Request.PathBase.Value ?? string.Empty).TrimEnd('/') + "/";
-        try
+        context.Response.ContentType = FurionFrontendContentTypes.HtmlContentType;
+        var pathBase = context.Request.PathBase.Value;
+        var baseHref = FurionHtmlBaseInjector.BuildBaseHref(pathBase, string.Empty);
+        var routePrefix = FurionHtmlBaseInjector.BuildRoutePrefix(pathBase, _routePrefix);
+        if (FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, out var bytes))
         {
-            using var stream = entry.CreateReadStream();
-            using var memory = new MemoryStream();
-            stream.CopyTo(memory);
-            if (memory.Length is > 0 and <= FurionHtmlBaseInjector.MaxHtmlBytes)
+            context.Response.ContentLength = bytes.Length;
+            if (context.Request.Method != HttpMethods.Head)
             {
-                var html = Encoding.UTF8.GetString(memory.GetBuffer(), 0, (int)memory.Length);
-                var injected = FurionHtmlBaseInjector.Inject(html, baseHref);
-                if (!ReferenceEquals(injected, html))
-                {
-                    var bytes = Encoding.UTF8.GetBytes(injected);
-                    context.Response.ContentLength = bytes.Length;
-                    if (context.Request.Method != HttpMethods.Head)
-                    {
-                        await context.Response.Body.WriteAsync(bytes, context.RequestAborted).ConfigureAwait(false);
-                    }
-
-                    return;
-                }
+                await context.Response.Body.WriteAsync(bytes, context.RequestAborted).ConfigureAwait(false);
             }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
+
+            return;
         }
 
         await context.Response.SendFileAsync(entry, context.RequestAborted).ConfigureAwait(false);

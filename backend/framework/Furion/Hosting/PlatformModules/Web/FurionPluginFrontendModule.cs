@@ -73,15 +73,13 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                     }
 
                     var assetPath = requestPath[(options.RoutePrefix.Length + 1)..];
-                    if (FurionFrontendAssetPolicy.IsDeniedAsset(FurionFrontendAssetPolicy.StripPrecompressedSuffix(assetPath)))
+                    if (FurionFrontendAssetPolicy.IsDeniedAssetPath(assetPath))
                     {
                         httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
                         return;
                     }
 
-                    if (!FurionFrontendAssetPolicy.HasStaticAssetExtension(assetPath)
-                        || assetPath.EndsWith(".br", StringComparison.OrdinalIgnoreCase)
-                        || assetPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase))
+                    if (!FurionFrontendAssetPolicy.HasStaticAssetExtension(assetPath))
                     {
                         await next(httpContext);
                         return;
@@ -114,7 +112,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                     ContentTypeProvider = FurionFrontendContentTypes.Provider,
 
                     ServeUnknownFileTypes = true,
-                    DefaultContentType = "application/octet-stream",
+                    DefaultContentType = FurionFrontendContentTypes.DefaultContentType,
 
                     OnPrepareResponse = responseContext =>
                     {
@@ -181,8 +179,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
     /// <returns>选中的后缀，没有可用预压缩文件时为空</returns>
     private static string? ResolvePrecompressedSuffix(HttpRequest request, FurionPluginMountFileProvider fileProvider, string assetPath)
     {
-        if (assetPath.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
-            || assetPath.EndsWith(".htm", StringComparison.OrdinalIgnoreCase))
+        if (FurionFrontendAssetPolicy.IsHtmlPath(assetPath))
         {
             return null;
         }

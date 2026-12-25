@@ -2,7 +2,9 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
+using Furion.Plugins.Storage;
 using Furion.Web.Endpoints;
 
 namespace Furion.Web.Frontend;
@@ -12,8 +14,8 @@ namespace Furion.Web.Frontend;
 /// </summary>
 /// <remarks>
 /// 插件前端无需写死运行时挂载前缀。
-/// 入口 HTML 插入 base 标签，已声明 base 的 HTML 原样返回。
-/// 非 HTML 文件原样返回。
+/// 入口 HTML 插入或归一化 base 标签，非 HTML 文件原样返回。
+/// 根槽额外注入路由前缀 meta。
 /// </remarks>
 internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
 {
@@ -73,6 +75,11 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     private readonly long _maxCachedHtmlBytes;
 
     /// <summary>
+    /// 归属槽位
+    /// </summary>
+    private readonly FurionPluginMountSlot _slot;
+
+    /// <summary>
     /// 初始化 HTML 基地址注入提供器
     /// </summary>
     /// <param name="inner">内层插件前端文件提供器</param>
@@ -81,11 +88,12 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <param name="httpContextAccessor">当前请求访问器</param>
     /// <param name="eventBus">事件总线，空表示不订阅插件释放事件</param>
     /// <param name="maxCachedHtmlBytes">注入结果缓存的总字节预算，默认 32 MB</param>
+    /// <param name="slot">归属槽位，默认插件槽</param>
     /// <exception cref="ArgumentNullException">任一必填依赖为空时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">字节预算不是正数时抛出</exception>
     public FurionPluginHtmlBaseFileProvider(IFileProvider inner, IFurionPluginRegistry registry, FurionOptions options,
         IHttpContextAccessor httpContextAccessor, IFurionEventBus? eventBus = null,
-        long maxCachedHtmlBytes = DefaultMaxCachedHtmlBytes)
+        long maxCachedHtmlBytes = DefaultMaxCachedHtmlBytes, FurionPluginMountSlot slot = FurionPluginMountSlot.Plugin)
     {
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(registry);
@@ -97,6 +105,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
         _options = options;
         _httpContextAccessor = httpContextAccessor;
         _maxCachedHtmlBytes = maxCachedHtmlBytes;
+        _slot = slot;
         if (eventBus is not null)
         {
             FurionPluginReleasePath.Subscribe(eventBus, (pluginId, _) =>
@@ -150,7 +159,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
             while (node is not null)
             {
                 var next = node.Next;
-                if (string.Equals(FirstSegment(node.Value.Key), pluginId, StringComparison.Ordinal))
+                if (string.Equals(FurionPluginPaths.FirstSegment(node.Value.Key), pluginId, StringComparison.Ordinal))
                 {
                     _htmlCache.Remove(node.Value.Key);
                     _htmlCacheLru.Remove(node);
@@ -232,9 +241,9 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// 读取文件，入口 HTML 注入插件基地址
     /// </summary>
     /// <remarks>
-    /// 空文件、超大文件与已声明 base 的 HTML 原样返回。
-    /// 普通插件按子路径首段插件标识归属，首段不是插件标识时按活跃管理槽归属。
-    /// 归属插件未声明前端或基地址为空时原样返回，IO 或权限错误也按原文件返回。
+    /// 缺失、空文件、非 HTML 与超大文件原样返回。
+    /// 根槽归属活跃根前端，其余按首段插件标识归属，无匹配时按管理槽归属。
+    /// 归属插件未声明前端、基地址为空或读取失败时原样返回。
     /// </remarks>
     /// <param name="subpath">相对插件前端根的路径</param>
     /// <returns>文件信息</returns>
@@ -243,15 +252,14 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     {
         ArgumentNullException.ThrowIfNull(subpath);
         var file = _inner.GetFileInfo(subpath);
-        if (!file.Exists || file.IsDirectory || (!IsHtml(subpath) && !IsHtml(file.Name)) || file.Length is <= 0 or > FurionHtmlBaseInjector.MaxHtmlBytes)
+        if (!file.Exists || file.IsDirectory
+            || (!FurionFrontendAssetPolicy.IsHtmlPath(subpath) && !FurionFrontendAssetPolicy.IsHtmlPath(file.Name))
+            || file.Length is <= 0 or > FurionHtmlBaseInjector.MaxHtmlBytes)
         {
             return file;
         }
 
-        var pluginId = FirstSegment(subpath);
-        var record = pluginId.Length == 0 ? null : _registry.FindActive(pluginId);
-        record ??= _registry.FindActiveAdminMount();
-
+        var record = ResolveRecord(subpath);
         if (record?.Manifest.Frontend is null)
         {
             return file;
@@ -263,28 +271,17 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
             return file;
         }
 
-        var cacheKey = pluginId + "/" + (file.PhysicalPath ?? file.Name) + "|" + baseHref;
+        var routePrefix = _slot is FurionPluginMountSlot.Root
+            ? FurionHtmlBaseInjector.BuildRoutePrefix(
+                _httpContextAccessor.HttpContext?.Request.PathBase.Value, _options.RoutePrefix)
+            : null;
+        var cacheKey = record.PluginId + "/" + (file.PhysicalPath ?? file.Name) + "|" + baseHref + "|" + routePrefix;
         if (TryGetCached(cacheKey, file.LastModified, file.Length, out var cachedContent))
         {
             return new FurionHtmlFileInfo(file, cachedContent!);
         }
 
-        byte[] content;
-        try
-        {
-            using var stream = file.CreateReadStream();
-            using var memory = new MemoryStream();
-            stream.CopyTo(memory);
-            var html = Encoding.UTF8.GetString(memory.ToArray());
-            var injected = FurionHtmlBaseInjector.Inject(html, baseHref);
-            if (ReferenceEquals(injected, html))
-            {
-                return file;
-            }
-
-            content = Encoding.UTF8.GetBytes(injected);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        if (!FurionHtmlBaseInjector.TryInject(file, baseHref, routePrefix, out var content))
         {
             return file;
         }
@@ -297,24 +294,20 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     public IChangeToken Watch(string filter) => _inner.Watch(filter);
 
     /// <summary>
-    /// 判断路径是否为 HTML
+    /// 查找归属槽位的活跃插件记录
     /// </summary>
     /// <param name="subpath">相对路径</param>
-    /// <returns>是 HTML 时为真</returns>
-    private static bool IsHtml(string subpath) =>
-        subpath.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
-        || subpath.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// 取相对路径的第一段
-    /// </summary>
-    /// <param name="subpath">相对路径</param>
-    /// <returns>第一段，空路径时为空串</returns>
-    private static string FirstSegment(string subpath)
+    /// <returns>插件记录，无匹配时为空</returns>
+    private FurionPluginRecord? ResolveRecord(string subpath)
     {
-        var trimmed = subpath.TrimStart('/');
-        var slash = trimmed.IndexOf('/');
-        return slash < 0 ? trimmed : trimmed[..slash];
+        if (_slot is FurionPluginMountSlot.Root)
+        {
+            return _registry.FindActiveRootMount();
+        }
+
+        var pluginId = FurionPluginPaths.FirstSegment(subpath);
+        var record = pluginId.Length == 0 ? null : _registry.FindActive(pluginId);
+        return record ?? _registry.FindActiveAdminMount();
     }
 
     /// <summary>
@@ -327,16 +320,9 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <returns>带尾随斜杠的基地址</returns>
     private string BuildBaseHref(FurionPluginRecord record)
     {
-        var pathBase = _httpContextAccessor.HttpContext?.Request.PathBase.Value ?? string.Empty;
+        var pathBase = _httpContextAccessor.HttpContext?.Request.PathBase.Value;
         var prefixBody = record.Manifest.GetFrontendPrefixBody(_options.RoutePrefix);
-        var builder = new StringBuilder(pathBase.TrimEnd('/'));
-        builder.Append('/');
-        if (prefixBody.Length > 0)
-        {
-            builder.Append(prefixBody).Append('/');
-        }
-
-        return builder.ToString();
+        return FurionHtmlBaseInjector.BuildBaseHref(pathBase, prefixBody);
     }
 
     /// <summary>

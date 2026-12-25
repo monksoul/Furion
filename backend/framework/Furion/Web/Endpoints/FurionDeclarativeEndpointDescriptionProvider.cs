@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Storage;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
@@ -80,7 +81,7 @@ internal sealed class FurionDeclarativeEndpointDescriptionProvider(
         {
             DisplayName = route.DisplayName ?? template,
             EndpointMetadata = metadata,
-            RouteValues = { ["controller"] = plugin?.PluginId ?? FirstSegment(template) }
+            RouteValues = { ["controller"] = plugin?.PluginId ?? FurionPluginPaths.FirstSegment(template) }
         };
 
         var description = new ApiDescription
@@ -94,18 +95,6 @@ internal sealed class FurionDeclarativeEndpointDescriptionProvider(
 
         AddResponses(route, description);
         return description;
-    }
-
-    /// <summary>
-    /// 取路由模板首段
-    /// </summary>
-    /// <param name="template">路由模板</param>
-    /// <returns>首段</returns>
-    private static string FirstSegment(string template)
-    {
-        var trimmed = template.TrimStart('/');
-        var separator = trimmed.IndexOf('/');
-        return separator < 0 ? trimmed : trimmed[..separator];
     }
 
     /// <summary>

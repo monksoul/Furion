@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Storage;
 using System.Security;
 
 namespace Furion.Web.Frontend;
@@ -57,6 +58,13 @@ internal sealed record FurionPluginFrontendRoot(string InstallPath, string Front
     /// 释放后不可再用，否则在途请求会读到已释放的提供器。
     /// </remarks>
     public bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+
+    /// <summary>
+    /// 判断入口文件是否安全且存在
+    /// </summary>
+    /// <returns>安全且存在时返回真</returns>
+    internal bool HasEntryFile() =>
+        FurionPluginPaths.IsSafeRelativePath(Entry) && Provider.GetFileInfo(Entry).Exists;
 
     /// <summary>
     /// 释放标记

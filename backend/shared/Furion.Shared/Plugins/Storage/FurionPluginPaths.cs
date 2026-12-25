@@ -196,6 +196,18 @@ internal static class FurionPluginPaths
         string.IsNullOrWhiteSpace(subpath) || subpath.Trim('/').Length == 0;
 
     /// <summary>
+    /// 取路径的第一段
+    /// </summary>
+    /// <param name="path">路径，可带前导斜杠</param>
+    /// <returns>第一段，空路径时为空串</returns>
+    internal static string FirstSegment(string path)
+    {
+        var trimmed = path.TrimStart('/');
+        var slash = trimmed.IndexOf('/');
+        return slash < 0 ? trimmed : trimmed[..slash];
+    }
+
+    /// <summary>
     /// 判断归档条目名是否安全且跨平台可解压
     /// </summary>
     /// <remarks>

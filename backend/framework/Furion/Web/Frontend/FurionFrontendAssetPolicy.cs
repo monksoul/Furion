@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Storage;
+
 namespace Furion.Web.Frontend;
 
 /// <summary>
@@ -67,6 +69,23 @@ internal static class FurionFrontendAssetPolicy
     /// <returns>不外发时返回真</returns>
     public static bool IsDeniedAssetPath(string relativePath) =>
         IsDeniedAsset(StripPrecompressedSuffix(relativePath.TrimStart('/')));
+
+    /// <summary>
+    /// 判断资源路径是否可对外提供
+    /// </summary>
+    /// <param name="relativePath">相对路径</param>
+    /// <returns>路径安全且不在拒绝外发名单时为真</returns>
+    public static bool IsServableAssetPath(string relativePath) =>
+        FurionPluginPaths.IsSafeAssetPath(relativePath) && !IsDeniedAssetPath(relativePath);
+
+    /// <summary>
+    /// 判断路径是否为 HTML
+    /// </summary>
+    /// <param name="path">资源路径</param>
+    /// <returns>是 HTML 时为真</returns>
+    public static bool IsHtmlPath(string path) =>
+        path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+        || path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// 判断路径末段是否为已知静态资源扩展名

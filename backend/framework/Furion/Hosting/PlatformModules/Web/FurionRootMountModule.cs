@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Web.Frontend;
 using Microsoft.AspNetCore.Routing;
@@ -12,8 +13,8 @@ namespace Furion.Hosting.PlatformModules;
 /// 把根前端插件的静态资源挂到宿主根地址
 /// </summary>
 /// <remarks>
-/// 未命中的请求交回宿主管道。
-/// 有活跃根前端时启用深链回退，Accept 含 text/html 的请求返回入口页。
+/// 未命中的请求交回宿主管道，有活跃根前端时深链回退返回入口页。
+/// 静态 HTML 与深链回退都注入宿主根基地址。
 /// 根前端卸载后深链回退失效，未命中的页面请求回到宿主原生的 404。
 /// </remarks>
 [FurionModule(After = [typeof(FurionRoutingModule)], Before = [typeof(FurionPluginServiceScopeModule)])]
@@ -42,6 +43,13 @@ internal sealed class FurionRootMountModule : IFurionModule
         var rootProvider = app.ApplicationServices.GetRequiredService<FurionRootMountFileProvider>();
         var fallback = app.ApplicationServices.GetRequiredService<FurionRootMountFallback>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
+        var htmlProvider = new FurionPluginHtmlBaseFileProvider(
+            rootProvider,
+            registry,
+            app.ApplicationServices.GetRequiredService<FurionOptions>(),
+            app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
+            app.ApplicationServices.GetRequiredService<FurionEventBus>(),
+            slot: FurionPluginMountSlot.Root);
         fallback.Subscribe(app.ApplicationServices.GetRequiredService<FurionEventBus>());
         fallback.Synchronize();
 
@@ -49,7 +57,7 @@ internal sealed class FurionRootMountModule : IFurionModule
             static httpContext => httpContext.GetEndpoint() is null,
             branch =>
             {
-                branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = rootProvider });
+                branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = htmlProvider });
                 branch.Use(async (httpContext, next) =>
                 {
                     if (FurionFrontendAssetPolicy.IsDeniedAssetPath(httpContext.Request.Path.Value ?? string.Empty))
@@ -62,10 +70,10 @@ internal sealed class FurionRootMountModule : IFurionModule
                 });
                 branch.UseStaticFiles(new StaticFileOptions
                 {
-                    FileProvider = rootProvider,
+                    FileProvider = htmlProvider,
                     ContentTypeProvider = FurionFrontendContentTypes.Provider,
                     ServeUnknownFileTypes = true,
-                    DefaultContentType = "application/octet-stream",
+                    DefaultContentType = FurionFrontendContentTypes.DefaultContentType,
                     OnPrepareResponse = responseContext =>
                     {
                         FurionFrontendSecurityHeaders.Apply(responseContext.Context.Response);

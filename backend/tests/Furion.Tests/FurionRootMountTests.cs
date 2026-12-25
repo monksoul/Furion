@@ -110,7 +110,69 @@ public sealed class FurionRootMountTests
         var html = Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
         await Assert.That(html).Contains("<base href=\"/\">")
             .Because("the root entry needs an absolute base so relative assets resolve from the host root after a deep link.");
+        await Assert.That(html).Contains("<meta name=\"furion-route-prefix\" content=\"/furion\">");
         await Assert.That(html).Contains("assets/logo.png");
+    }
+
+    /// <summary>
+    /// 验证根槽深链回退按自定义路由前缀与请求基址写入路由前缀 meta
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RootEntry_CustomPrefixWithPathBase_InjectsRoutePrefixMeta(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site"));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        Directory.CreateDirectory(frontendDirectory);
+        await File.WriteAllTextAsync(Path.Combine(frontendDirectory, "index.html"),
+            "<html><head><title>site</title></head><body></body></html>", cancellationToken);
+
+        var options = new FurionOptions { RoutePrefix = "/studio" };
+        var provider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: options);
+        var fallback = new FurionRootMountFallback(provider, options);
+        fallback.Synchronize();
+        var context = new DefaultHttpContext
+        {
+            Request = { Method = HttpMethods.Get, Path = "/deep/link", PathBase = "/market" },
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Headers.Accept = "text/html";
+
+        await fallback.InvokeAsync(context, _ => throw new InvalidOperationException("The fallback must serve the entry page."));
+
+        var html = Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
+        await Assert.That(html).Contains("<base href=\"/market/\">");
+        await Assert.That(html).Contains("<meta name=\"furion-route-prefix\" content=\"/market/studio\">");
+    }
+
+    /// <summary>
+    /// 验证根槽静态页面直出时注入宿主根基地址
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task StaticLocalePage_InjectsRootBase(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site"));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        var localeDirectory = Path.Combine(frontendDirectory, "zh-CN");
+        Directory.CreateDirectory(localeDirectory);
+        await File.WriteAllTextAsync(Path.Combine(localeDirectory, "index.html"),
+            "<html><head><title>site</title></head><body><link rel=\"stylesheet\" href=\"./_next/static/css/app.css\"></body></html>", cancellationToken);
+
+        var rootProvider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: testContext.Options);
+        var htmlProvider = new FurionPluginHtmlBaseFileProvider(rootProvider, testContext.Registry, testContext.Options,
+            new HttpContextAccessor(), slot: FurionPluginMountSlot.Root);
+
+        var file = htmlProvider.GetFileInfo("zh-CN/index.html");
+        using var stream = file.CreateReadStream();
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        var html = await reader.ReadToEndAsync(cancellationToken);
+
+        await Assert.That(html).Contains("<base href=\"/\">");
+        await Assert.That(html).Contains("<meta name=\"furion-route-prefix\" content=\"/furion\">");
+        await Assert.That(html).Contains("./_next/static/css/app.css");
     }
 
     /// <summary>

@@ -35,6 +35,7 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
 
         await Assert.That(html).Contains("<base href=\"/furion/demo/app/\">")
             .Because("a deep-link fallback serves the entry HTML and still needs the absolute plugin base.");
+        await Assert.That(html).DoesNotContain(FurionHtmlBaseInjector.RoutePrefixMetaName);
     }
 
     /// <summary>
@@ -124,6 +125,60 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
         var html = Read(provider.GetFileInfo("/zh-CN/overview/index.html"));
 
         await Assert.That(html).Contains("<base href=\"/furion/\">");
+        await Assert.That(html).DoesNotContain(FurionHtmlBaseInjector.RoutePrefixMetaName);
+    }
+
+    /// <summary>
+    /// 验证根槽直接访问本地化页面时注入宿主根基地址与路由前缀
+    /// </summary>
+    [Test]
+    public async Task RootMount_LocalePage_InjectsRootBase()
+    {
+        var file = new CountingFileProvider("<html><head><title>demo</title></head><body><script src=\"./_next/static/chunks/app.js\"></script></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry { RootMount = CreateRecord(FurionPluginMountSlot.Root) };
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor(), slot: FurionPluginMountSlot.Root);
+
+        var html = Read(provider.GetFileInfo("/zh-CN/packages/index.html"));
+
+        await Assert.That(html).Contains("<base href=\"/\">")
+            .Because("a root slot page needs the host root base so relative assets resolve from the root.");
+        await Assert.That(html).Contains("<meta name=\"furion-route-prefix\" content=\"/furion\">");
+        await Assert.That(html).Contains("./_next/static/chunks/app.js");
+    }
+
+    /// <summary>
+    /// 验证根槽自定义路由前缀与请求基址写入路由前缀 meta
+    /// </summary>
+    [Test]
+    public async Task RootMount_CustomPrefixWithPathBase_InjectsRoutePrefixMeta()
+    {
+        var file = new CountingFileProvider("<html><head><title>demo</title><meta name=\"furion-route-prefix\" content=\"/old\"></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry { RootMount = CreateRecord(FurionPluginMountSlot.Root) };
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        accessor.HttpContext.Request.PathBase = "/market";
+        var options = new FurionOptions { RoutePrefix = "/studio" };
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, options, accessor, slot: FurionPluginMountSlot.Root);
+
+        var html = Read(provider.GetFileInfo("/zh-CN/packages/index.html"));
+
+        await Assert.That(html).Contains("<meta name=\"furion-route-prefix\" content=\"/market/studio\">");
+        await Assert.That(html).Contains("<base href=\"/market/\">");
+        await Assert.That(html).DoesNotContain("content=\"/old\"");
+    }
+
+    /// <summary>
+    /// 验证根槽不借用管理槽记录注入基地址
+    /// </summary>
+    [Test]
+    public async Task RootSlot_AdminMountOnly_DoesNotInjectBase()
+    {
+        var file = new CountingFileProvider("<html><head><title>demo</title></head><body></body></html>");
+        var registry = new TestHelpers.FakeRouteRegistry { AdminMount = CreateRecord(FurionPluginMountSlot.Admin) };
+        var provider = new FurionPluginHtmlBaseFileProvider(file, registry, new FurionOptions(), new HttpContextAccessor(), slot: FurionPluginMountSlot.Root);
+
+        var html = Read(provider.GetFileInfo("/zh-CN/packages/index.html"));
+
+        await Assert.That(html).DoesNotContain("<base");
     }
 
     /// <summary>

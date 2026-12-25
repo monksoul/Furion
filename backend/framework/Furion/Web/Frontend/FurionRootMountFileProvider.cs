@@ -25,19 +25,9 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
     private readonly IFurionPluginRegistry _registry;
 
     /// <summary>
-    /// 缓存同步锁
+    /// 根槽物理根缓存
     /// </summary>
-    private readonly Lock _sync = new();
-
-    /// <summary>
-    /// 缓存占位插件标识
-    /// </summary>
-    private string? _cachedPluginId;
-
-    /// <summary>
-    /// 缓存物理根
-    /// </summary>
-    private FurionPluginFrontendRoot? _cachedRoot;
+    private readonly FurionSingleSlotRootCache _rootCache = new();
 
     /// <summary>
     /// 宿主已登记端点数据源
@@ -75,7 +65,7 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
         _routePrefix = options?.RoutePrefix ?? FurionDefaults.RoutePrefix;
         FurionPluginReleasePath.Subscribe(eventBus, (pluginId, _) =>
         {
-            Evict(pluginId);
+            _rootCache.Evict(pluginId);
             return Task.CompletedTask;
         });
     }
@@ -86,41 +76,12 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
     /// <param name="pluginId">归属插件标识</param>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-    public void Evict(string pluginId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
-        lock (_sync)
-        {
-            if (string.Equals(_cachedPluginId, pluginId, StringComparison.Ordinal))
-            {
-                Clear();
-            }
-        }
-    }
-
-    /// <summary>
-    /// 清空缓存占位与物理根
-    /// </summary>
-    private void Clear()
-    {
-        _cachedPluginId = null;
-        _cachedRoot?.Dispose();
-        _cachedRoot = null;
-    }
+    public void Evict(string pluginId) => _rootCache.Evict(pluginId);
 
     /// <summary>
     /// 当前缓存的占位插件标识
     /// </summary>
-    internal string? CachedPluginId
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return _cachedPluginId;
-            }
-        }
-    }
+    internal string? CachedPluginId => _rootCache.CachedPluginId;
 
     /// <summary>
     /// 判断相对路径是否属于保留前缀
@@ -133,7 +94,7 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
     /// <returns>落在保留前缀内时为真</returns>
     private bool IsReservedPath(string relativePath)
     {
-        var segment = FirstSegment(relativePath.TrimStart('/'));
+        var segment = FurionPluginPaths.FirstSegment(relativePath);
         if (segment.Length == 0)
         {
             return false;
@@ -144,23 +105,12 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
     }
 
     /// <summary>
-    /// 取相对路径首段
-    /// </summary>
-    /// <param name="trimmed">已去掉起始斜杠的相对路径</param>
-    /// <returns>首段，路径为空时为空串</returns>
-    private static string FirstSegment(string trimmed)
-    {
-        var separator = trimmed.IndexOf('/', StringComparison.Ordinal);
-        return separator < 0 ? trimmed : trimmed[..separator];
-    }
-
-    /// <summary>
     /// 取宿主自有路由首段集合
     /// </summary>
     /// <returns>宿主自有路由首段集合</returns>
     private IReadOnlySet<string> HostRouteSegments()
     {
-        var owner = _cachedPluginId;
+        var owner = _rootCache.CachedPluginId;
         if (_hostRoutes is { } cached && string.Equals(cached.Owner, owner, StringComparison.Ordinal))
         {
             return cached.Segments;
@@ -182,7 +132,7 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
                     continue;
                 }
 
-                var segment = FirstSegment(raw.TrimStart('/'));
+                var segment = FurionPluginPaths.FirstSegment(raw);
                 if (segment.Length > 0 && segment[0] is not ('{' or '*'))
                 {
                     segments.Add(segment);
@@ -220,9 +170,8 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
 
         var root = ResolveRoot();
         if (root is null
-            || !FurionPluginPaths.IsSafeAssetPath(relativePath)
-            || IsReservedPath(relativePath)
-            || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
+            || !FurionFrontendAssetPolicy.IsServableAssetPath(relativePath)
+            || IsReservedPath(relativePath))
         {
             return new NotFoundFileInfo(subpath);
         }
@@ -253,9 +202,8 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
         var relativePath = subpath.TrimStart('/');
         var root = ResolveRoot();
         if (root is null
-            || !FurionPluginPaths.IsSafeAssetPath(relativePath)
-            || IsReservedPath(relativePath)
-            || FurionFrontendAssetPolicy.IsDeniedAssetPath(relativePath))
+            || !FurionFrontendAssetPolicy.IsServableAssetPath(relativePath)
+            || IsReservedPath(relativePath))
         {
             return NotFoundDirectoryContents.Singleton;
         }
@@ -270,48 +218,6 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
     /// 解析活跃根前端物理根
     /// </summary>
     /// <returns>物理根，无活跃根前端插件或资源目录缺失时为空</returns>
-    private FurionPluginFrontendRoot? ResolveRoot()
-    {
-        var record = _registry.FindActiveRootMount();
-        if (record is null)
-        {
-            lock (_sync)
-            {
-                Clear();
-            }
-
-            return null;
-        }
-
-        var frontend = record.Manifest.Frontend;
-        FurionPluginFrontendRoot? root;
-        FurionPluginFrontendRoot? stale;
-        lock (_sync)
-        {
-            if (string.Equals(_cachedPluginId, record.PluginId, StringComparison.Ordinal) && _cachedRoot is not null)
-            {
-                return _cachedRoot;
-            }
-
-            if (frontend is null
-                || !Directory.Exists(Path.Combine(record.InstallPath, frontend.Path))
-                || !FurionPluginFrontendRoot.TryCreate(record.InstallPath, frontend.Path, frontend.Entry, null,
-                    out root))
-            {
-                stale = _cachedRoot;
-                _cachedPluginId = null;
-                _cachedRoot = null;
-                root = null;
-            }
-            else
-            {
-                stale = _cachedRoot;
-                _cachedPluginId = record.PluginId;
-                _cachedRoot = root;
-            }
-        }
-
-        stale?.Dispose();
-        return root;
-    }
+    private FurionPluginFrontendRoot? ResolveRoot() =>
+        _rootCache.Resolve(_registry.FindActiveRootMount());
 }
