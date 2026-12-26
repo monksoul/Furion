@@ -19,10 +19,16 @@ namespace Furion.Sandbox;
 /// </summary>
 /// <remarks>
 /// 登记管理操作审计存储，审计写在宿主数据目录，卸载插件不删除。
+/// 插件数据目录没有父目录时审计退回插件数据目录，卸载会一并删除。
 /// 登记应用设置存储并订阅插件卸载，卸载后摘掉对应菜单条目。
 /// </remarks>
 public sealed class FurionSandboxModule : IFurionModule
 {
+    /// <summary>
+    /// 管理审计目录名
+    /// </summary>
+    private const string AuditDirectoryName = "management-audit";
+
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">模块构建上下文为空时抛出</exception>
     public void ConfigureBuilder(FurionModuleBuilderContext context)
@@ -31,8 +37,7 @@ public sealed class FurionSandboxModule : IFurionModule
         context.Services.TryAddSingleton(provider =>
         {
             var pluginDataPath = provider.GetRequiredService<IFurionPluginEnvironment>().DataPath;
-            var auditDirectory = Path.Combine(Path.GetDirectoryName(pluginDataPath) ?? pluginDataPath, "management-audit");
-            return new FurionSandboxAuditStore(auditDirectory, provider.GetService<ILogger<FurionSandboxAuditStore>>());
+            return new FurionSandboxAuditStore(ResolveAuditDirectory(pluginDataPath), provider.GetService<ILogger<FurionSandboxAuditStore>>());
         });
         context.Services.TryAddSingleton(provider =>
         {
@@ -42,6 +47,25 @@ public sealed class FurionSandboxModule : IFurionModule
             return store;
         });
         AddHostMonitoring(context.Services);
+    }
+
+    /// <summary>
+    /// 解析管理审计目录
+    /// </summary>
+    /// <remarks>
+    /// 审计目录取插件数据目录父目录下的 <c>management-audit</c>。
+    /// 插件数据目录被删除时审计目录不受影响。
+    /// 取不到父目录时退回插件数据目录本身。
+    /// </remarks>
+    /// <param name="pluginDataPath">插件数据目录</param>
+    /// <returns>审计目录路径</returns>
+    /// <exception cref="ArgumentNullException">插件数据目录为 null 时抛出</exception>
+    /// <exception cref="ArgumentException">插件数据目录为空或只含空白时抛出</exception>
+    internal static string ResolveAuditDirectory(string pluginDataPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pluginDataPath);
+        var parent = Path.GetDirectoryName(pluginDataPath);
+        return Path.Combine(string.IsNullOrEmpty(parent) ? pluginDataPath : parent, AuditDirectoryName);
     }
 
     /// <summary>

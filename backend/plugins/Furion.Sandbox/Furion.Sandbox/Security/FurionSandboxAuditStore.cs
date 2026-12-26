@@ -12,9 +12,9 @@ namespace Furion.Sandbox.Security;
 /// 管理操作审计的落盘存储
 /// </summary>
 /// <remarks>
-/// 记录以 JSON 行追加到数据目录下的 <c>management-audit.jsonl</c>，文件权限收紧到仅当前账号访问。
+/// 记录以 JSON 行追加到审计目录下的 <c>management-audit.jsonl</c>，文件权限收紧到仅当前账号访问。
 /// 文件超过上限时只保留最近 2000 条。
-/// 读取按新到旧，损坏行跳过，插件数据目录删除不影响审计。
+/// 读取按新到旧，损坏行跳过。
 /// </remarks>
 public sealed class FurionSandboxAuditStore
 {
