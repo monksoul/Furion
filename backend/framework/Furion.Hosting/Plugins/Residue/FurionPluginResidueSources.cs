@@ -97,6 +97,21 @@ public static class FurionPluginResidueSources
     public const string DiagnosticsListeners = "diagnostics-listeners";
 
     /// <summary>
+    /// 进程级静态事件与静态回调
+    /// </summary>
+    public const string StaticCallbacks = "static-callbacks";
+
+    /// <summary>
+    /// 运行时事件监听器静态表
+    /// </summary>
+    public const string EventListeners = "event-listeners";
+
+    /// <summary>
+    /// 指标仪表与观测回调
+    /// </summary>
+    public const string Metrics = "metrics";
+
+    /// <summary>
     /// 装载上下文之外的不可回收程序集副本
     /// </summary>
     /// <remarks>

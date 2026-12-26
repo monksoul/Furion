@@ -17,6 +17,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.Metrics;
 using System.Diagnostics.Tracing;
+using System.Net.NetworkInformation;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using System.Text.Json;
@@ -189,6 +190,50 @@ public sealed class FurionCacheAnchorTests
                 if (typeof(Delegate).IsAssignableFrom(field.FieldType) && field.GetValue(null) is Delegate value)
                 {
                     handlers.AddRange(value.GetInvocationList());
+                }
+            }
+        }
+
+        return [.. handlers];
+    }
+
+    /// <summary>
+    /// 读取默认装载上下文的程序集解析处理器快照
+    /// </summary>
+    /// <returns>处理器数组</returns>
+    private static Delegate[] ReadDefaultContextResolvingHandlers()
+    {
+        var field = typeof(AssemblyLoadContext).GetField("_resolving", BindingFlags.Instance | BindingFlags.NonPublic);
+        return field?.GetValue(AssemblyLoadContext.Default) is Delegate value
+            ? value.GetInvocationList()
+            : [];
+    }
+
+    /// <summary>
+    /// 读取网络变更事件的订阅处理器快照
+    /// </summary>
+    /// <returns>处理器数组</returns>
+    private static Delegate[] ReadNetworkChangeHandlers()
+    {
+        var handlers = new List<Delegate>();
+        var hostType = Type.GetType("System.Net.NetworkInformation.NetworkChange, System.Net.NetworkInformation", throwOnError: false);
+        if (hostType is null)
+        {
+            return [];
+        }
+
+        foreach (var field in hostType.GetFields(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public))
+        {
+            if (field.GetValue(null) is not IDictionary dictionary)
+            {
+                continue;
+            }
+
+            foreach (var key in dictionary.Keys)
+            {
+                if (key is Delegate handler)
+                {
+                    handlers.AddRange(handler.GetInvocationList());
                 }
             }
         }
@@ -681,6 +726,56 @@ public sealed class FurionCacheAnchorTests
         {
             loader.Unload();
         }
+    }
+
+    /// <summary>
+    /// 验证静态回调锚点摘掉默认上下文事件与网络变更事件的插件处理器
+    /// </summary>
+    [Test]
+    public async Task StaticCallbackAnchor_RemovesPluginHandlersFromDefaultContextAndNetworkChangeEvents()
+    {
+        var loader = new CollectiblePluginContext();
+        try
+        {
+            var assembly = loader.LoadFromAssemblyPath(_fixture.AssemblyPath);
+            var callbacks = assembly.GetType("Plugin.PluginCallbacks", throwOnError: true)!;
+            var onResolving = (Func<AssemblyLoadContext, AssemblyName, Assembly?>)Delegate.CreateDelegate(
+                typeof(Func<AssemblyLoadContext, AssemblyName, Assembly?>),
+                callbacks.GetMethod("OnResolving")!);
+            var onNetwork = (NetworkAddressChangedEventHandler)Delegate.CreateDelegate(
+                typeof(NetworkAddressChangedEventHandler),
+                callbacks.GetMethod("OnNetworkAddressChanged")!);
+            var onRefreshed = (RefreshEventHandler)Delegate.CreateDelegate(
+                typeof(RefreshEventHandler),
+                callbacks.GetMethod("OnRefreshed")!);
+
+            AssemblyLoadContext.Default.Resolving += onResolving;
+            NetworkChange.NetworkAddressChanged += onNetwork;
+            TypeDescriptor.Refreshed += onRefreshed;
+            await Assert.That(ReadDefaultContextResolvingHandlers()).Contains(onResolving);
+            await Assert.That(ReadNetworkChangeHandlers()).Contains(onNetwork);
+
+            using var services = new ServiceCollection().BuildServiceProvider();
+            new FurionStaticCallbackAnchor().Evict(new FurionCacheEvictionContext("process-callback-anchor", assembly, loader, services));
+
+            await Assert.That(ReadDefaultContextResolvingHandlers()).DoesNotContain(onResolving);
+            await Assert.That(ReadNetworkChangeHandlers()).DoesNotContain(onNetwork);
+            await Assert.That(ReadRefreshedHandlers()).DoesNotContain(onRefreshed);
+        }
+        finally
+        {
+            loader.Unload();
+        }
+    }
+
+    /// <summary>
+    /// 读取类型描述符刷新事件的处理器快照
+    /// </summary>
+    /// <returns>处理器数组</returns>
+    private static Delegate[] ReadRefreshedHandlers()
+    {
+        var field = typeof(TypeDescriptor).GetField("Refreshed", BindingFlags.Static | BindingFlags.NonPublic);
+        return field?.GetValue(null) is Delegate value ? value.GetInvocationList() : [];
     }
 
     /// <summary>
@@ -2148,6 +2243,14 @@ public sealed class PluginDtoFixture : IDisposable
                     public static void OnUnobservedTask(object? sender, System.Threading.Tasks.UnobservedTaskExceptionEventArgs args) => Count++;
 
                     public static void OnCancelKeyPress(object? sender, System.ConsoleCancelEventArgs args) => Count++;
+
+                    public static System.Reflection.Assembly? OnResolving(System.Runtime.Loader.AssemblyLoadContext context, System.Reflection.AssemblyName name) => null;
+
+                    public static void OnNetworkAddressChanged(object? sender, System.EventArgs args) => Count++;
+
+                    public static void OnRefreshed(System.ComponentModel.RefreshEventArgs args) => Count++;
+
+                    public static int Observe() => Count++;
 
                     public static void OnInstrumentPublished(System.Diagnostics.Metrics.Instrument instrument, System.Diagnostics.Metrics.MeterListener listener)
                     {

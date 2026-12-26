@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using static Furion.Hosting.Caching.FurionCacheReflection;
 using Furion.Plugins.Runtime;
 using System.Diagnostics.Metrics;
 
@@ -99,7 +100,7 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
         foreach (var instrument in instruments)
         {
             var hasCallback = false;
-            foreach (var field in instrument.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+            foreach (var field in GatherInstanceFields(instrument.GetType()))
             {
                 if (field.GetValue(instrument) is not Delegate callback)
                 {
@@ -107,7 +108,7 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
                 }
 
                 hasCallback = true;
-                if (callback.Method.DeclaringType is not { } declaringType || !context.Owns(declaringType))
+                if (!DelegateReferencesContext(callback, context.LoadContext))
                 {
                     blocked = true;
                     continue;

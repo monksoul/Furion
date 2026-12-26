@@ -87,6 +87,9 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionArrayPoolResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionJsonResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionDiagnosticsListenerResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionStaticCallbacksResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionEventListenersResidueProbe>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionMetricsResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionMemoryCacheResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionNonCollectibleLoadResidueProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IFurionPluginResidueProbe, FurionNativeLibraryResidueProbe>());
