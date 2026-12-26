@@ -4,6 +4,7 @@
 
 using Furion.Plugins.Dependency;
 using Furion.Plugins.Registry.Events;
+using Furion.Plugins.Runtime;
 using Furion.Plugins.Storage;
 
 namespace Furion.Plugins.Registry;
@@ -181,6 +182,12 @@ internal sealed partial class FurionPluginRegistry
                     continue;
                 }
 
+                if (IsCleanupWaitingForRestart(pluginId))
+                {
+                    _logger.LogDebug("Deferred cleanup of plugin {PluginId} waits for the pending restart before removing installation files.", pluginId);
+                    continue;
+                }
+
                 var current = Find(pluginId);
                 if (current is not null)
                 {
@@ -207,6 +214,7 @@ internal sealed partial class FurionPluginRegistry
                         RefreshMountCaches();
                     }
 
+                    ReleaseNativeLibraries(pluginId);
                     await _storage.DeleteAsync(pluginId, cancellationToken);
                     if (!auxiliaryRemoved)
                     {
@@ -315,6 +323,56 @@ internal sealed partial class FurionPluginRegistry
         if (probeAfterSweep && !await FurionPluginUnloadCollection.CollectForProbeAsync(cancellationToken).ConfigureAwait(false) && _logger.IsEnabled(LogLevel.Warning))
         {
             _logger.LogWarning("Pending plugin finalizers did not finish within the wait limit; the cleanup sweep retries without another forced collection.");
+        }
+    }
+
+    /// <summary>
+    /// 判断待清理插件是否仍在等宿主重启
+    /// </summary>
+    /// <remarks>
+    /// 等重启的插件安装目录仍被装载上下文或原生库占用。
+    /// 此时跳过删除且不计失败次数。
+    /// </remarks>
+    /// <param name="pluginId">插件标识</param>
+    /// <returns>仍等待重启时返回真</returns>
+    private bool IsCleanupWaitingForRestart(string pluginId) =>
+        _host.IsQuarantined(pluginId)
+        || _host.GetAssembly(pluginId) is not null
+        || _ledger.GetRestarts().Any(restart => string.Equals(restart.PluginId, pluginId, StringComparison.Ordinal)
+            && restart.Reason is FurionDefaults.PendingRestartReasonUnload or FurionDefaults.PendingRestartReasonDisable);
+
+    /// <summary>
+    /// 释放插件安装目录里仍被映射的原生库
+    /// </summary>
+    /// <remarks>
+    /// 装载上下文仍存活时不释放，残留的原生库由待重启收尾。
+    /// </remarks>
+    /// <param name="pluginId">插件标识</param>
+    private void ReleaseNativeLibraries(string pluginId)
+    {
+        if (_reclamation.TryGetContext(pluginId, out var contextReference)
+            && FurionPluginLoadContextProbe.IsAlive(contextReference))
+        {
+            return;
+        }
+
+        string installPath;
+        try
+        {
+            installPath = _storage.GetInstallPath(pluginId);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        var (_, remaining) = FurionNativeLibraryRelease.Release(installPath);
+        if (remaining.Count > 0)
+        {
+            _logger.LogWarning(
+                "Native libraries of plugin {PluginId} stay mapped after release: {Libraries}; a host restart finishes the cleanup.",
+                pluginId,
+                string.Join(", ", remaining));
         }
     }
 

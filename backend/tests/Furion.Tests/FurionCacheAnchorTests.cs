@@ -2276,6 +2276,13 @@ public sealed class PluginDtoFixture : IDisposable
                 {
                     public void WriteTick() => WriteEvent(1, PluginCallbacks.Count);
                 }
+
+                public sealed class PinnedTraceListener : System.Diagnostics.TraceListener
+                {
+                    public override void Write(string? message) => PluginCallbacks.Count++;
+
+                    public override void WriteLine(string? message) => PluginCallbacks.Count++;
+                }
             }
             """;
         var syntaxTree = CSharpSyntaxTree.ParseText(source, CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Latest));

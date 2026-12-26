@@ -803,6 +803,8 @@
       "residueSourceDiagnosticsListeners": "Runtime diagnostics listeners",
       "residueSourceStaticCallbacks": "Static events and callbacks",
       "residueSourceEventListeners": "Runtime event listeners",
+      "residueSourceTraceListeners": "Process-wide trace listeners",
+      "residueSourceAppContextData": "Process-wide application data slots",
       "residueSourceMetrics": "Metrics instrument callbacks",
       "residueSourceNonCollectibleLoads": "Non-collectible assembly copies",
       "residueSourceNativeLibraries": "Native libraries still mapped from the plugin directory",

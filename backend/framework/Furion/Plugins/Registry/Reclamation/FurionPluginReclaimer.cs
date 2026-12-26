@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Identity;
+using Furion.Plugins.Runtime;
 using Furion.Plugins.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -311,11 +312,37 @@ internal sealed class FurionPluginReclaimer
     /// <summary>
     /// 删除插件安装目录
     /// </summary>
+    /// <remarks>
+    /// 删除失败时先释放目录内仍被映射的原生库再重试一次。
+    /// 调用方必须确认装载上下文已回收。
+    /// </remarks>
     /// <param name="pluginId">插件标识</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>删除成功返回真，目录仍锁定返回假</returns>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
     private async Task<bool> TryRemoveFilesAsync(string pluginId, CancellationToken cancellationToken)
+    {
+        if (await TryDeleteInstallDirectoryAsync(pluginId, cancellationToken).ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        if (ReleaseNativeLibraries(pluginId) == 0)
+        {
+            return false;
+        }
+
+        return await TryDeleteInstallDirectoryAsync(pluginId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 删除插件安装目录一次
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>删除成功返回真，目录仍锁定返回假</returns>
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
+    private async Task<bool> TryDeleteInstallDirectoryAsync(string pluginId, CancellationToken cancellationToken)
     {
         try
         {
@@ -331,6 +358,35 @@ internal sealed class FurionPluginReclaimer
             _logger.LogDebug(ex, "Plugin {PluginId} files are still locked; reclamation retries.", pluginId);
             return false;
         }
+    }
+
+    /// <summary>
+    /// 释放插件安装目录里仍被映射的原生库
+    /// </summary>
+    /// <param name="pluginId">插件标识</param>
+    /// <returns>已释放的原生库数，取不到安装目录时为零</returns>
+    private int ReleaseNativeLibraries(string pluginId)
+    {
+        string installPath;
+        try
+        {
+            installPath = _storage.GetInstallPath(pluginId);
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+
+        var (released, remaining) = FurionNativeLibraryRelease.Release(installPath);
+        if (remaining.Count > 0)
+        {
+            _logger.LogWarning(
+                "Native libraries of plugin {PluginId} stay mapped after release: {Libraries}; a host restart finishes the cleanup.",
+                pluginId,
+                string.Join(", ", remaining));
+        }
+
+        return released;
     }
 
     /// <summary>

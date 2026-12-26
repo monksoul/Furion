@@ -34,13 +34,13 @@ internal sealed class FurionStaticCacheResidueProbe : IFurionPluginResidueProbe,
             return FurionPluginResidueProbeOutcome.Clean;
         }
 
-        var scan = FurionMvcCacheAnchor.FindContextReferences(loadContext, s_scanBudget);
+        var scan = FurionMvcCacheAnchor.FindContextReferences(loadContext, s_scanBudget, FurionMvcCacheAnchor.HasCompiledViews(loadContext));
         if (scan.References.Count == 0)
         {
-            if (scan.Truncated || scan.Unverified > 0)
+            if (scan.Truncated || scan.Unverified > 0 || scan.IncompleteReason is not null)
             {
                 return FurionPluginResidueProbeOutcome.Incomplete(
-                    $"The static-cache scan was incomplete: truncated={scan.Truncated}, unverified={scan.Unverified}");
+                    $"The static-cache scan was incomplete: truncated={scan.Truncated}, unverified={scan.Unverified}, candidateGap={scan.IncompleteReason ?? "none"}");
             }
 
             return FurionPluginResidueProbeOutcome.Clean;
@@ -66,6 +66,11 @@ internal sealed class FurionStaticCacheResidueProbe : IFurionPluginResidueProbe,
         if (scan.Truncated)
         {
             details.Add("scan truncated at its time budget");
+        }
+
+        if (scan.IncompleteReason is { } incompleteReason)
+        {
+            details.Add("candidate gap: " + incompleteReason);
         }
 
         return FurionPluginResidueProbeOutcome.FromLeak(new FurionPluginResidueLeak(

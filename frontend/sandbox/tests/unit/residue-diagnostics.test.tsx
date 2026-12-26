@@ -127,6 +127,8 @@ describe('残留诊断对话框', () => {
         { source: 'non-collectible-loads', status: 'failed' },
         { source: 'static-callbacks', status: 'clean' },
         { source: 'event-listeners', status: 'clean' },
+        { source: 'trace-listeners', status: 'clean' },
+        { source: 'app-context-data', status: 'clean' },
         { source: 'metrics', status: 'clean' },
         { source: 'static-caches', status: 'leak' },
       ],
@@ -152,6 +154,8 @@ describe('残留诊断对话框', () => {
     expect(screen.getByText('宿主内存缓存')).toBeInTheDocument();
     expect(screen.getByText('静态事件与静态回调')).toBeInTheDocument();
     expect(screen.getByText('运行时事件监听器')).toBeInTheDocument();
+    expect(screen.getByText('进程级跟踪监听器')).toBeInTheDocument();
+    expect(screen.getByText('进程级应用数据槽')).toBeInTheDocument();
     expect(screen.getByText('指标仪表回调')).toBeInTheDocument();
     expect(screen.getByText('不可回收的程序集副本')).toBeInTheDocument();
     expect(screen.getAllByText('静态缓存').length).toBeGreaterThanOrEqual(2);

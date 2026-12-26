@@ -119,7 +119,7 @@ public sealed class FurionMvcPropertyHelperCacheTests
                 }
             }
 
-            var scan = FurionMvcCacheAnchor.FindContextReferences(loadContext, TimeSpan.FromSeconds(2));
+            var scan = FurionMvcCacheAnchor.FindContextReferences(loadContext, TimeSpan.FromSeconds(2), includeExpressionCaches: true);
 
             await Assert.That(scan.References.Any(static reference => reference.Field.Contains("PropertyHelper", StringComparison.Ordinal))).IsTrue();
         }

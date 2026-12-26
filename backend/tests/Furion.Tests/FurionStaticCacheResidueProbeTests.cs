@@ -130,6 +130,36 @@ public sealed class FurionStaticCacheResidueProbeTests
     }
 
     /// <summary>
+    /// 验证大量上下文类型时静态缓存扫描仍在预算内完成
+    /// </summary>
+    /// <remarks>
+    /// 扫描结果必须是确认干净或确认残留。
+    /// 时间预算内完成前不得把无命中当成未知。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task InspectOutcome_ManyContextTypes_CompletesWithinBudget(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+        var loadContext = new AssemblyLoadContext("static-cache-many-types", isCollectible: true);
+        try
+        {
+            loadContext.LoadFromAssemblyPath(typeof(FurionStaticCacheResidueProbeTests).Assembly.Location);
+            var probe = new FurionStaticCacheResidueProbe();
+            var outcome = probe.InspectOutcome(
+                "plugin.static-cache-many-types",
+                new WeakReference<AssemblyLoadContext>(loadContext));
+
+            await Assert.That(outcome.Status).IsEqualTo(FurionPluginResidueProbeStatus.Clean)
+                .Because("a bounded scan of a plugin with many types must finish and report clean or leak, not unknown.");
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
+    }
+
+    /// <summary>
     /// 枚举即抛异常的字典
     /// </summary>
     /// <remarks>

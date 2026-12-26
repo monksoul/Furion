@@ -40,18 +40,19 @@ internal sealed partial class FurionMvcCacheAnchor
         }
 
         var removed = 0;
+        var truncated = false;
         var deadline = Stopwatch.GetTimestamp() + s_staticEvictionBudgetTicks;
         foreach (var field in fields)
         {
             if (Stopwatch.GetTimestamp() >= deadline)
             {
-                logger?.LogDebug("Static type cache eviction reached its time budget; remaining caches are left to the pending-restart safety net.");
+                truncated = true;
                 break;
             }
 
             try
             {
-                if (field.GetValue(null) is not IDictionary dictionary)
+                if (field.GetValue(null) is not IDictionary dictionary || IsKnownEmptyDictionary(dictionary))
                 {
                     continue;
                 }
@@ -83,6 +84,11 @@ internal sealed partial class FurionMvcCacheAnchor
             }
         }
 
+        if (truncated)
+        {
+            context.ReportFailure("static type cache eviction reached its time budget");
+        }
+
         logger?.LogDebug("Static type cache eviction of context {ContextName} inspected {FieldCount} dictionary field or fields and removed {Removed} entry or entries.", loadContext.Name, fields.Length, removed);
     }
 
@@ -100,6 +106,31 @@ internal sealed partial class FurionMvcCacheAnchor
         }
 
         return dictionary.IsSynchronized;
+    }
+
+    /// <summary>
+    /// 判断字典是否类型已知且没有条目
+    /// </summary>
+    /// <remarks>
+    /// 自定义字典可能谎报条目数，类型未知时一律逐条检查。
+    /// </remarks>
+    /// <param name="dictionary">待判断字典</param>
+    /// <returns>类型已知且为空时返回真</returns>
+    private static bool IsKnownEmptyDictionary(IDictionary dictionary)
+    {
+        if (dictionary.Count != 0)
+        {
+            return false;
+        }
+
+        var type = dictionary.GetType();
+        if (!type.IsGenericType)
+        {
+            return type == typeof(Hashtable);
+        }
+
+        var definition = type.GetGenericTypeDefinition();
+        return definition == typeof(ConcurrentDictionary<,>) || definition == typeof(Dictionary<,>);
     }
 
     /// <summary>
@@ -148,7 +179,7 @@ internal sealed partial class FurionMvcCacheAnchor
     /// <summary>
     /// 剔除候选静态字典的时间上限
     /// </summary>
-    private static readonly long s_staticEvictionBudgetTicks = Stopwatch.Frequency / 20;
+    private static readonly long s_staticEvictionBudgetTicks = Stopwatch.Frequency / 2;
 
     /// <summary>
     /// 取框架程序集里的静态类型字典字段
@@ -479,9 +510,11 @@ internal sealed partial class FurionMvcCacheAnchor
     /// </remarks>
     /// <param name="loadContext">待检查的装载上下文</param>
     /// <param name="budget">扫描时间上限</param>
+    /// <param name="includeExpressionCaches">是否扫描逐模型表达式缓存</param>
     /// <returns>引用明细、无法检查的字典数与是否截断</returns>
     /// <exception cref="ArgumentNullException">装载上下文为空时抛出</exception>
-    internal static StaticCacheScanResult FindContextReferences(AssemblyLoadContext loadContext, TimeSpan budget)
+    internal static StaticCacheScanResult FindContextReferences(AssemblyLoadContext loadContext, TimeSpan budget,
+        bool includeExpressionCaches)
     {
         ArgumentNullException.ThrowIfNull(loadContext);
         var deadline = Stopwatch.GetTimestamp() + (long)Math.Max(1, budget.TotalSeconds * Stopwatch.Frequency);
@@ -489,6 +522,7 @@ internal sealed partial class FurionMvcCacheAnchor
         var unverified = 0;
         var fields = GetStaticTypeKeyedDictionaryFields(null, out var discoveryTruncated, deadline);
         var truncated = discoveryTruncated;
+        string? incompleteReason = null;
         foreach (var field in fields)
         {
             if (Stopwatch.GetTimestamp() >= deadline)
@@ -500,7 +534,7 @@ internal sealed partial class FurionMvcCacheAnchor
             var fieldName = (field.DeclaringType?.Assembly.GetName().Name ?? string.Empty) + "!" + (field.DeclaringType?.FullName ?? string.Empty) + "." + field.Name;
             try
             {
-                if (field.GetValue(null) is not IDictionary dictionary)
+                if (field.GetValue(null) is not IDictionary dictionary || IsKnownEmptyDictionary(dictionary))
                 {
                     continue;
                 }
@@ -543,12 +577,12 @@ internal sealed partial class FurionMvcCacheAnchor
             }
         }
 
-        if (!truncated)
+        if (!truncated && includeExpressionCaches)
         {
-            truncated = FindExpressionCacheReferences(loadContext, deadline, references);
+            (truncated, incompleteReason) = FindExpressionCacheReferences(loadContext, deadline, references);
         }
 
-        return new StaticCacheScanResult(references, unverified, truncated);
+        return new StaticCacheScanResult(references, unverified, truncated, incompleteReason);
     }
 
     /// <summary>
@@ -564,5 +598,6 @@ internal sealed partial class FurionMvcCacheAnchor
     /// <param name="References">确认引用装载上下文的字段</param>
     /// <param name="Unverified">无法安全检查的字典数量</param>
     /// <param name="Truncated">是否因时间上限提前结束</param>
-    internal sealed record StaticCacheScanResult(IReadOnlyList<StaticCacheReference> References, int Unverified, bool Truncated);
+    /// <param name="IncompleteReason">候选不完整的说明，完整时为空</param>
+    internal sealed record StaticCacheScanResult(IReadOnlyList<StaticCacheReference> References, int Unverified, bool Truncated, string? IncompleteReason = null);
 }

@@ -114,6 +114,11 @@ internal static class FurionCacheAnchorTargets
     public const string MemoryCache = "Microsoft.Extensions.Caching.Memory.MemoryCache";
 
     /// <summary>
+    /// 进程级应用数据槽宿主
+    /// </summary>
+    public const string AppContext = "System.AppContext";
+
+    /// <summary>
     /// EF Core 服务提供器缓存宿主
     /// </summary>
     public const string EntityFramework = "Microsoft.EntityFrameworkCore.Internal.ServiceProviderCache";
@@ -152,6 +157,7 @@ internal static class FurionCacheAnchorTargets
         ActivatorUtilities,
         ArrayPool,
         Metrics,
-        MemoryCache
+        MemoryCache,
+        AppContext
     ];
 }

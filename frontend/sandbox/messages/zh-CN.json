@@ -803,6 +803,8 @@
       "residueSourceDiagnosticsListeners": "运行时诊断监听器",
       "residueSourceStaticCallbacks": "静态事件与静态回调",
       "residueSourceEventListeners": "运行时事件监听器",
+      "residueSourceTraceListeners": "进程级跟踪监听器",
+      "residueSourceAppContextData": "进程级应用数据槽",
       "residueSourceMetrics": "指标仪表回调",
       "residueSourceNonCollectibleLoads": "不可回收的程序集副本",
       "residueSourceNativeLibraries": "插件目录里仍被映射的原生库",

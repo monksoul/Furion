@@ -23,13 +23,19 @@ internal sealed partial class FurionMvcCacheAnchor
     /// <summary>
     /// 剔除逐模型表达式缓存的时间上限
     /// </summary>
-    private static readonly long s_expressionEvictionBudgetTicks = Stopwatch.Frequency / 10;
+    private static readonly long s_expressionEvictionBudgetTicks = Stopwatch.Frequency / 2;
+
+    /// <summary>
+    /// 表达式属性链的最大展开层数，5 层
+    /// </summary>
+    private const int MaxExpressionChainDepth = 5;
 
     /// <summary>
     /// 清空表达式编译器的插件静态缓存
     /// </summary>
     /// <remarks>
-    /// 剔除时间超出上限时停止，未清完的等宿主重启回收。
+    /// 剔除时间超出上限时停止并登记失败，未清完的等宿主重启回收。
+    /// 候选不完整时同样登记失败，报告不再冒充扫完。
     /// </remarks>
     /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
@@ -59,6 +65,20 @@ internal sealed partial class FurionMvcCacheAnchor
             }
 
             var outcome = ClearExpressionCaches(loadContext, compilerType, logger);
+            if (outcome.Truncated)
+            {
+                context.ReportFailure("compiled expression cache eviction reached its time budget");
+            }
+
+            if (outcome.IncompleteReason is { } incompleteReason)
+            {
+                context.ReportFailure("compiled expression cache candidates were incomplete: " + incompleteReason);
+                logger?.LogWarning(
+                    "Compiled expression cache candidates of context {ContextName} were incomplete because {Reason}; closed caches outside the candidate set stay referenced until the process restarts.",
+                    loadContext.Name,
+                    incompleteReason);
+            }
+
             logger?.LogInformation(
                 "Compiled expression cache eviction of context {ContextName} closed {ClosedTypes} type or types, cleared {ClearedTables} table or tables and removed {Entries} entry or entries.",
                 loadContext.Name,
@@ -78,21 +98,22 @@ internal sealed partial class FurionMvcCacheAnchor
     /// </summary>
     /// <remarks>
     /// 剔除时间超出上限时停止，未清完的等宿主重启回收。
+    /// 候选不完整时在结果里写明说明，调用方按未完成处理。
     /// </remarks>
     /// <param name="loadContext">插件装载上下文</param>
     /// <param name="compilerType">表达式编译器封闭泛型</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    /// <returns>封闭类型数、清空表数、移除条目数与是否截断</returns>
-    internal static (int ClosedTypes, int ClearedTables, int Entries, bool Truncated) ClearExpressionCaches(
+    /// <returns>封闭类型数、清空表数、移除条目数、是否截断与候选不完整的说明</returns>
+    internal static (int ClosedTypes, int ClearedTables, int Entries, bool Truncated, string? IncompleteReason) ClearExpressionCaches(
         AssemblyLoadContext loadContext, Type compilerType, ILogger? logger)
     {
-        var pairs = PrepareExpressionCachePairs(loadContext);
+        var candidates = PrepareExpressionCachePairs(loadContext);
         var cleared = 0;
         var entries = 0;
         var closedTypes = 0;
         var truncated = false;
         var deadline = Stopwatch.GetTimestamp() + s_expressionEvictionBudgetTicks;
-        foreach (var (modelType, resultType) in pairs)
+        foreach (var (modelType, resultType) in candidates.Pairs)
         {
             if ((closedTypes & 31) == 0 && Stopwatch.GetTimestamp() >= deadline)
             {
@@ -140,24 +161,23 @@ internal sealed partial class FurionMvcCacheAnchor
                 loadContext.Name);
         }
 
-        return (closedTypes, cleared, entries, truncated);
+        return (closedTypes, cleared, entries, truncated, candidates.IncompleteReason);
     }
 
     /// <summary>
     /// 准备逐模型表达式缓存的封闭类型候选
     /// </summary>
     /// <remarks>
-    /// 候选覆盖插件类型、插件属性类型与视图渲染使用的模型泛型。
+    /// 候选取模型自身、属性链前 5 层的属性类型、视图泛型与 <c>object</c> 结果。
+    /// 模型为 <c>object</c> 时配对全部引用插件的结果类型，属性图里引用插件的类型同时作为模型候选。
     /// 调用方必须自行限时。
     /// </remarks>
     /// <param name="loadContext">插件装载上下文</param>
-    /// <returns>模型类型与结果类型组合</returns>
-    private static IEnumerable<(Type Model, Type Result)> PrepareExpressionCachePairs(AssemblyLoadContext loadContext)
+    /// <returns>候选集合，枚举期间可能标记不完整</returns>
+    private static ExpressionCacheCandidates PrepareExpressionCachePairs(AssemblyLoadContext loadContext)
     {
         var models = new List<Type> { typeof(object) };
-        var results = new List<Type> { typeof(object) };
         var seenModels = new HashSet<Type> { typeof(object) };
-        var seenResults = new HashSet<Type> { typeof(object) };
         foreach (var assembly in loadContext.Assemblies)
         {
             foreach (var type in GetAccessibleTypes(assembly))
@@ -171,48 +191,185 @@ internal sealed partial class FurionMvcCacheAnchor
                 {
                     models.Add(type);
                 }
-
-                if (seenResults.Add(type))
-                {
-                    results.Add(type);
-                }
-
-                foreach (var property in type.GetProperties(InstanceMembers))
-                {
-                    AddResultType(property.PropertyType, results, seenResults);
-                }
-
-                AddResultType(CloseModelGeneric(FurionCacheAnchorTargets.HtmlHelper, type), results, seenResults);
-                AddResultType(CloseModelGeneric(FurionCacheAnchorTargets.ViewDataDictionary, type), results, seenResults);
             }
         }
 
-        var seenPairs = new HashSet<(Type Model, Type Result)>();
-        foreach (var result in results)
-        {
-            if (seenPairs.Add((typeof(object), result)))
-            {
-                yield return (typeof(object), result);
-            }
-        }
+        var candidates = new ExpressionCacheCandidates();
+        candidates.Pairs = EnumeratePairs(loadContext, models, candidates);
+        return candidates;
+    }
 
+    /// <summary>
+    /// 枚举模型类型与结果类型组合
+    /// </summary>
+    /// <param name="loadContext">插件装载上下文</param>
+    /// <param name="models">插件模型类型与 <c>object</c></param>
+    /// <param name="candidates">候选集合，枚举期间标记不完整</param>
+    /// <returns>模型类型与结果类型组合</returns>
+    private static IEnumerable<(Type Model, Type Result)> EnumeratePairs(AssemblyLoadContext loadContext,
+        List<Type> models, ExpressionCacheCandidates candidates)
+    {
+        var contextResults = new List<Type>();
+        var seenContextResults = new HashSet<Type>();
+        var declaredModels = new HashSet<Type>(models);
         foreach (var model in models)
         {
-            if (seenPairs.Add((model, typeof(object))))
+            yield return (model, model);
+            yield return (model, typeof(object));
+            if (TypeReferencesContext(model, loadContext) && seenContextResults.Add(model))
             {
-                yield return (model, typeof(object));
+                contextResults.Add(model);
+            }
+
+            var seen = new HashSet<Type>();
+            foreach (var resultType in EnumerateChainResultTypes(model, seen, candidates))
+            {
+                yield return (model, resultType);
+                if (TypeReferencesContext(resultType, loadContext) && seenContextResults.Add(resultType))
+                {
+                    contextResults.Add(resultType);
+                }
+            }
+
+            foreach (var closed in new[]
+                     {
+                         CloseModelGeneric(FurionCacheAnchorTargets.HtmlHelper, model),
+                         CloseModelGeneric(FurionCacheAnchorTargets.ViewDataDictionary, model)
+                     })
+            {
+                if (closed is not null && seen.Add(closed))
+                {
+                    yield return (model, closed);
+                }
             }
         }
 
-        foreach (var model in models)
+        foreach (var result in contextResults)
         {
-            foreach (var result in results)
+            if (declaredModels.Contains(result))
             {
-                if (seenPairs.Add((model, result)))
-                {
-                    yield return (model, result);
-                }
+                continue;
             }
+
+            yield return (result, result);
+            yield return (result, typeof(object));
+        }
+
+        foreach (var result in contextResults)
+        {
+            yield return (typeof(object), result);
+        }
+    }
+
+    /// <summary>
+    /// 枚举模型属性链上的结果类型
+    /// </summary>
+    /// <remarks>
+    /// 只产出可作结果类型的属性类型。
+    /// 层数到顶仍有未展开的属性类型时标记候选不完整。
+    /// </remarks>
+    /// <param name="model">起始模型类型</param>
+    /// <param name="seen">本模型已产出的结果类型</param>
+    /// <param name="candidates">候选集合，枚举期间标记不完整</param>
+    /// <returns>属性链上的结果类型</returns>
+    private static IEnumerable<Type> EnumerateChainResultTypes(Type model, HashSet<Type> seen,
+        ExpressionCacheCandidates candidates)
+    {
+        var pending = new Queue<(Type Type, int Depth)>();
+        pending.Enqueue((model, 0));
+        while (pending.Count > 0)
+        {
+            var (current, depth) = pending.Dequeue();
+            if (depth >= MaxExpressionChainDepth)
+            {
+                if (HasUnexpandedPropertyType(current, seen))
+                {
+                    candidates.MarkIncomplete(
+                        $"the property chain of {model.FullName} stopped at {MaxExpressionChainDepth} level(s)");
+                }
+
+                continue;
+            }
+
+            PropertyInfo[] properties;
+            try
+            {
+                properties = current.GetProperties(InstanceMembers);
+            }
+            catch (Exception exception) when (exception is TypeLoadException or FileNotFoundException or NotSupportedException)
+            {
+                continue;
+            }
+
+            foreach (var property in properties)
+            {
+                var resultType = property.PropertyType;
+                if (resultType.ContainsGenericParameters || resultType == typeof(void) || !seen.Add(resultType))
+                {
+                    continue;
+                }
+
+                yield return resultType;
+                pending.Enqueue((resultType, depth + 1));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 判断类型是否还有未展开的属性类型
+    /// </summary>
+    /// <param name="type">待判断类型</param>
+    /// <param name="seen">已产出的结果类型</param>
+    /// <returns>存在未展开的属性类型时返回真</returns>
+    private static bool HasUnexpandedPropertyType(Type type, HashSet<Type> seen)
+    {
+        PropertyInfo[] properties;
+        try
+        {
+            properties = type.GetProperties(InstanceMembers);
+        }
+        catch (Exception exception) when (exception is TypeLoadException or FileNotFoundException or NotSupportedException)
+        {
+            return false;
+        }
+
+        foreach (var property in properties)
+        {
+            var resultType = property.PropertyType;
+            if (!resultType.ContainsGenericParameters && resultType != typeof(void) && !seen.Contains(resultType))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 把单参数框架泛型的类型实参换成插件类型
+    /// </summary>
+    /// <param name="targetName">框架泛型类型全名</param>
+    /// <param name="modelType">插件类型</param>
+    /// <returns>封闭类型，目标或封闭失败时为空</returns>
+    private static Type? CloseModelGeneric(string targetName, Type modelType)
+    {
+        var target = FindTypeByName(targetName);
+        if (target is null || !target.IsGenericTypeDefinition)
+        {
+            return null;
+        }
+
+        try
+        {
+            return target.MakeGenericType(modelType);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (TypeLoadException)
+        {
+            return null;
         }
     }
 
@@ -221,23 +378,25 @@ internal sealed partial class FurionMvcCacheAnchor
     /// </summary>
     /// <remarks>
     /// 只读扫描，不改写缓存。
+    /// 候选不完整时按未完成返回，零命中也不当作干净。
     /// </remarks>
-    /// <param name="loadContext">插件装载上下文</param>
+    /// <param name="loadContext">待检查的装载上下文</param>
     /// <param name="deadline">扫描截止时间戳</param>
     /// <param name="references">命中静态字典的追加目标</param>
-    /// <returns>是否因时间上限提前结束</returns>
-    internal static bool FindExpressionCacheReferences(AssemblyLoadContext loadContext, long deadline,
-        List<StaticCacheReference> references)
+    /// <returns>是否因时间上限未完成与候选不完整的说明</returns>
+    internal static (bool Truncated, string? IncompleteReason) FindExpressionCacheReferences(
+        AssemblyLoadContext loadContext, long deadline, List<StaticCacheReference> references)
     {
         var compilerType = FindTypeByName(FurionCacheAnchorTargets.CachedExpressionCompiler);
         if (compilerType is null)
         {
-            return false;
+            return (false, null);
         }
 
+        var candidates = PrepareExpressionCachePairs(loadContext);
         var truncated = false;
         var inspected = 0;
-        foreach (var (modelType, resultType) in PrepareExpressionCachePairs(loadContext))
+        foreach (var (modelType, resultType) in candidates.Pairs)
         {
             if ((inspected & 31) == 0 && Stopwatch.GetTimestamp() >= deadline)
             {
@@ -272,54 +431,7 @@ internal sealed partial class FurionMvcCacheAnchor
             }
         }
 
-        return truncated;
-    }
-
-    /// <summary>
-    /// 记录一个可作为表达式结果类型的类型
-    /// </summary>
-    /// <param name="type">结果类型，空表示跳过</param>
-    /// <param name="results">结果类型清单</param>
-    /// <param name="seen">已记录的结果类型</param>
-    private static void AddResultType(Type? type, List<Type> results, HashSet<Type> seen)
-    {
-        if (type is null || type.ContainsGenericParameters || type == typeof(void))
-        {
-            return;
-        }
-
-        if (seen.Add(type))
-        {
-            results.Add(type);
-        }
-    }
-
-    /// <summary>
-    /// 把单参数框架泛型的类型实参换成插件类型
-    /// </summary>
-    /// <param name="targetName">框架泛型类型全名</param>
-    /// <param name="modelType">插件类型</param>
-    /// <returns>封闭类型，目标或封闭失败时为空</returns>
-    private static Type? CloseModelGeneric(string targetName, Type modelType)
-    {
-        var target = FindTypeByName(targetName);
-        if (target is null || !target.IsGenericTypeDefinition)
-        {
-            return null;
-        }
-
-        try
-        {
-            return target.MakeGenericType(modelType);
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-        catch (TypeLoadException)
-        {
-            return null;
-        }
+        return (truncated, candidates.IncompleteReason);
     }
 
     /// <summary>
@@ -327,7 +439,7 @@ internal sealed partial class FurionMvcCacheAnchor
     /// </summary>
     /// <param name="loadContext">插件装载上下文</param>
     /// <returns>任一程序集带预编译视图返回真</returns>
-    private static bool HasCompiledViews(AssemblyLoadContext loadContext)
+    internal static bool HasCompiledViews(AssemblyLoadContext loadContext)
     {
         foreach (var assembly in loadContext.Assemblies)
         {
@@ -397,5 +509,40 @@ internal sealed partial class FurionMvcCacheAnchor
             null => 0,
             _ => value.GetType().GetProperty("Count", InstanceMembers)?.GetValue(value) is int count ? count : 0
         };
+    }
+
+    /// <summary>
+    /// 逐模型表达式缓存的封闭类型候选
+    /// </summary>
+    /// <remarks>
+    /// 候选只能靠枚举可能组合得到，枚举期间可能发现覆盖不全。
+    /// 不完整说明随候选一起交给调用方，调用方不得当作扫完。
+    /// </remarks>
+    internal sealed class ExpressionCacheCandidates
+    {
+        /// <summary>
+        /// 模型类型与结果类型组合
+        /// </summary>
+        internal IEnumerable<(Type Model, Type Result)> Pairs { get; set; } = [];
+
+        /// <summary>
+        /// 候选不完整的说明，完整时为空
+        /// </summary>
+        internal string? IncompleteReason { get; private set; }
+
+        /// <summary>
+        /// 标记候选不完整
+        /// </summary>
+        /// <remarks>
+        /// 只保留第一条说明。
+        /// </remarks>
+        /// <param name="reason">不完整的说明</param>
+        /// <exception cref="ArgumentNullException">说明为空时抛出</exception>
+        /// <exception cref="ArgumentException">说明为空或只含空白时抛出</exception>
+        internal void MarkIncomplete(string reason)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+            IncompleteReason ??= reason;
+        }
     }
 }

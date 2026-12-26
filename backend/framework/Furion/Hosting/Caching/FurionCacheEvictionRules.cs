@@ -23,7 +23,7 @@ internal static class FurionCacheEvictionRules
     /// <remarks>
     /// 只供观测与排障，不参与判定。
     /// </remarks>
-    public const int RuleSetVersion = 14;
+    public const int RuleSetVersion = 15;
 
     /// <summary>
     /// 规则判为可执行的原因
@@ -121,6 +121,16 @@ internal static class FurionCacheEvictionRules
     public const string ApiExplorer = "api-explorer";
 
     /// <summary>
+    /// 进程级跟踪监听器集合驱逐规则名
+    /// </summary>
+    public const string TraceListeners = "trace-listeners";
+
+    /// <summary>
+    /// 进程级应用数据槽驱逐规则名
+    /// </summary>
+    public const string AppContextData = "app-context-data";
+
+    /// <summary>
     /// 规则经过验证的运行时区间
     /// </summary>
     /// <remarks>
@@ -147,7 +157,9 @@ internal static class FurionCacheEvictionRules
         new(ApiExplorer, typeof(FurionApiExplorerCacheAnchor), [FurionCacheAnchorTargets.ApiDescriptionGroupCollectionProvider], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(HostCaches, typeof(FurionHostCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(MemoryCache, typeof(FurionMemoryCacheAnchor), [FurionCacheAnchorTargets.MemoryCache], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
-        new(ArrayPools, typeof(FurionArrayPoolCacheAnchor), [FurionCacheAnchorTargets.ArrayPool], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion)
+        new(ArrayPools, typeof(FurionArrayPoolCacheAnchor), [FurionCacheAnchorTargets.ArrayPool], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
+        new(TraceListeners, typeof(FurionTraceListenerCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
+        new(AppContextData, typeof(FurionAppContextDataCacheAnchor), [FurionCacheAnchorTargets.AppContext], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion)
     ];
 
     /// <summary>

@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Runtime;
 using Furion.Plugins.Storage;
 
 namespace Furion.Plugins.Residue;
@@ -11,7 +12,7 @@ namespace Furion.Plugins.Residue;
 /// </summary>
 /// <remarks>
 /// 只读读取进程模块表，不释放任何句柄。
-/// 原生库按路径映射，装载上下文回收前不释放。
+/// 装载上下文回收后由框架释放原生库，本探针只报告仍被映射的库。
 /// </remarks>
 /// <param name="storage">插件文件存储</param>
 internal sealed class FurionNativeLibraryResidueProbe(IFurionPluginStorage storage) : IFurionPluginResidueProbe, IFurionPluginResidueProbeWithOutcome
@@ -43,32 +44,14 @@ internal sealed class FurionNativeLibraryResidueProbe(IFurionPluginStorage stora
         }
 
         var mapped = new List<string>();
-        try
+        if (!FurionNativeLibraryRelease.TryReadMappedModulePaths(installPath, out var modulePaths))
         {
-            using var process = Process.GetCurrentProcess();
-            foreach (ProcessModule module in process.Modules)
-            {
-                string fileName;
-                try
-                {
-                    fileName = module.FileName ?? string.Empty;
-                }
-                catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException)
-                {
-                    continue;
-                }
-
-                if (fileName.Length > 0 && IsInsideInstallPath(installPath, fileName))
-                {
-                    mapped.Add(Path.GetFileName(fileName));
-                }
-            }
+            return FurionPluginResidueProbeOutcome.Incomplete("The process module list is not available on this platform.");
         }
-        catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException
-                                              or PlatformNotSupportedException)
+
+        foreach (var modulePath in modulePaths)
         {
-            return FurionPluginResidueProbeOutcome.Incomplete(
-                $"The process module list is not available on this platform: {exception.GetType().Name}");
+            mapped.Add(Path.GetFileName(modulePath));
         }
 
         if (mapped.Count == 0)
@@ -89,26 +72,8 @@ internal sealed class FurionNativeLibraryResidueProbe(IFurionPluginStorage stora
 
         return FurionPluginResidueProbeOutcome.FromLeak(new FurionPluginResidueLeak(
             Source,
-            "Native libraries of this plugin are still mapped by the process. A native library is released only when the load context is collected, so a host restart finishes the cleanup; avoid shipping native libraries when the plugin must be reloaded in place.",
+            "Native libraries of this plugin are still mapped by the process. The framework releases them once the load context is reclaimed; a library that stays mapped is only released by a host restart, so avoid shipping native libraries when the plugin must be reloaded in place.",
             mapped.Count,
             string.Join("; ", details)));
-    }
-
-    /// <summary>
-    /// 判断模块路径是否落在插件安装目录内
-    /// </summary>
-    /// <param name="installPath">插件安装目录</param>
-    /// <param name="modulePath">模块文件路径</param>
-    /// <returns>落在安装目录内时返回真</returns>
-    private static bool IsInsideInstallPath(string installPath, string modulePath)
-    {
-        try
-        {
-            return FurionPluginPaths.IsWithin(installPath, modulePath);
-        }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return false;
-        }
     }
 }

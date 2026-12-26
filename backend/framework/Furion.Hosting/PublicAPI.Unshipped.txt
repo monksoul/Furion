@@ -25,6 +25,8 @@ const Furion.Plugins.Residue.FurionPluginResidueSources.NonCollectibleLoads = "n
 const Furion.Plugins.Residue.FurionPluginResidueSources.Runtime = "runtime" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.SelfInitiatedRetirement = "self-initiated-retirement" -> string!
 const Furion.Plugins.Residue.FurionPluginResidueSources.StaticCaches = "static-caches" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.TraceListeners = "trace-listeners" -> string!
+const Furion.Plugins.Residue.FurionPluginResidueSources.AppContextData = "app-context-data" -> string!
 Furion.Configuration.FurionPluginConfigurationDocument
 Furion.Configuration.FurionPluginConfigurationDocument.<Clone>$() -> Furion.Configuration.FurionPluginConfigurationDocument!
 Furion.Configuration.FurionPluginConfigurationDocument.Deconstruct(out string! PluginId, out string! Json, out System.Collections.Generic.IReadOnlyList<string!>! SecretKeys) -> void

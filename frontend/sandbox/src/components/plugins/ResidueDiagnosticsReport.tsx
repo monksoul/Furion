@@ -64,6 +64,10 @@ function sourceLabel(t: AttentionTranslator, pluginsT: PluginsTranslator, source
       return t('residueSourceStaticCallbacks');
     case 'event-listeners':
       return t('residueSourceEventListeners');
+    case 'trace-listeners':
+      return t('residueSourceTraceListeners');
+    case 'app-context-data':
+      return t('residueSourceAppContextData');
     case 'metrics':
       return t('residueSourceMetrics');
     case 'non-collectible-loads':

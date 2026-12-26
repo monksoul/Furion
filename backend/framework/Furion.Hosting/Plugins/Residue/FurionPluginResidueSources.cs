@@ -123,9 +123,19 @@ public static class FurionPluginResidueSources
     /// 插件目录里仍被进程映射的原生库
     /// </summary>
     /// <remarks>
-    /// 原生库按路径映射，装载上下文回收前不释放。
+    /// 原生库按路径映射，装载上下文回收后由框架释放。
     /// </remarks>
     public const string NativeLibraries = "native-libraries";
+
+    /// <summary>
+    /// 进程级跟踪监听器集合
+    /// </summary>
+    public const string TraceListeners = "trace-listeners";
+
+    /// <summary>
+    /// 进程级应用数据槽
+    /// </summary>
+    public const string AppContextData = "app-context-data";
 
     /// <summary>
     /// 由插件自身请求发起的停用
