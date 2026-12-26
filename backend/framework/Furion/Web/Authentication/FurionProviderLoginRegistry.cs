@@ -24,10 +24,11 @@ internal sealed class FurionProviderLoginRegistry
     /// <param name="providerId">认证方式插件标识</param>
     /// <param name="displayName">显示名</param>
     /// <param name="supportsChallenge">是否支持跳转式认证</param>
+    /// <param name="supportsSetup">是否支持首次初始化</param>
     /// <param name="loginRequestType">认证方式声明的登录请求体类型，空表示任意 JSON</param>
     /// <exception cref="ArgumentNullException">插件标识或显示名为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识或显示名为空或只含空白时抛出</exception>
-    public void Set(string providerId, string displayName, bool supportsChallenge, Type? loginRequestType)
+    public void Set(string providerId, string displayName, bool supportsChallenge, bool supportsSetup, Type? loginRequestType)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -35,6 +36,7 @@ internal sealed class FurionProviderLoginRegistry
             providerId,
             displayName,
             supportsChallenge,
+            supportsSetup,
             loginRequestType is null ? null : new WeakReference<Type>(loginRequestType));
     }
 

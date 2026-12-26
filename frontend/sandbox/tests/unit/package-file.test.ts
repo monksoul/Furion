@@ -18,7 +18,7 @@ describe('插件包选择校验', () => {
     expect(errorKeyFor(undefined)).toBe('validation.packageRequired');
   });
 
-  it('扩展名不对时在选文件阶段就拦下，不把注定被拒绝的包传上去', () => {
+  it('非 .fpkg 文件在选文件阶段就拦下', () => {
     expect(errorKeyFor(new File(['x'], 'demo.zip'))).toBe('validation.packageExtension');
     expect(errorKeyFor(new File(['x'], 'demo'))).toBe('validation.packageExtension');
     expect(errorKeyFor(new File(['x'], 'demo.fpkg.txt'))).toBe('validation.packageExtension');

@@ -102,9 +102,9 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
               ? buildPackageReceipt('upgrade', evidence)
               : buildPackageReceipt('install', evidence);
         refreshPluginSurfaces();
-        if (task.kind === 'upgrade') refreshAttentionSurfaces();
+        refreshAttentionSurfaces();
         applyReceipt(task.id, receipt, result);
-        if (task.kind === 'upgrade') startTaskFollowUp(task.id, receipt);
+        startTaskFollowUp(task.id, receipt);
         notifyReceipt(receipt, task.id);
       } catch (error) {
         if (error instanceof ApiError && error.kind === 'trust') {

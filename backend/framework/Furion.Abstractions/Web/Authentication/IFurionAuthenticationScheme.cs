@@ -23,6 +23,14 @@ public interface IFurionAuthenticationScheme
     bool SupportsChallenge { get; }
 
     /// <summary>
+    /// 是否支持首次初始化
+    /// </summary>
+    /// <remarks>
+    /// 控制台按这个标记决定是否探测该方式的初始化状态。
+    /// </remarks>
+    bool SupportsSetup => false;
+
+    /// <summary>
     /// 令牌签发插件标识
     /// </summary>
     /// <remarks>

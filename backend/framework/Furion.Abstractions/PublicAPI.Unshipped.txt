@@ -1324,9 +1324,10 @@ Furion.Web.Authentication.FurionAuthenticationProvider
 Furion.Web.Authentication.FurionAuthenticationProvider.<Clone>$() -> Furion.Web.Authentication.FurionAuthenticationProvider!
 Furion.Web.Authentication.FurionAuthenticationProvider.DisplayName.get -> string!
 Furion.Web.Authentication.FurionAuthenticationProvider.Equals(Furion.Web.Authentication.FurionAuthenticationProvider? other) -> bool
-Furion.Web.Authentication.FurionAuthenticationProvider.FurionAuthenticationProvider(string! pluginId, string! displayName, bool supportsChallenge) -> void
+Furion.Web.Authentication.FurionAuthenticationProvider.FurionAuthenticationProvider(string! pluginId, string! displayName, bool supportsChallenge, bool supportsSetup = false) -> void
 Furion.Web.Authentication.FurionAuthenticationProvider.PluginId.get -> string!
 Furion.Web.Authentication.FurionAuthenticationProvider.SupportsChallenge.get -> bool
+Furion.Web.Authentication.FurionAuthenticationProvider.SupportsSetup.get -> bool
 Furion.Web.Authentication.FurionClaimsPrincipalExtensions
 Furion.Web.Authentication.FurionCurrentUserResponse
 Furion.Web.Authentication.FurionCurrentUserResponse.<Clone>$() -> Furion.Web.Authentication.FurionCurrentUserResponse!
@@ -1384,6 +1385,7 @@ Furion.Web.Authentication.IFurionAuthenticationScheme.BuildChallengeUrlAsync(Fur
 Furion.Web.Authentication.IFurionAuthenticationScheme.HandleCallbackAsync(Furion.Web.Authentication.FurionAuthenticationContext! context, string! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Furion.Web.Authentication.FurionLoginResult?>!
 Furion.Web.Authentication.IFurionAuthenticationScheme.LoginRequestType.get -> System.Type?
 Furion.Web.Authentication.IFurionAuthenticationScheme.SupportsChallenge.get -> bool
+Furion.Web.Authentication.IFurionAuthenticationScheme.SupportsSetup.get -> bool
 Furion.Web.Authentication.IFurionAuthenticationScheme.TokenAuthorityPluginId.get -> string?
 Furion.Web.Authentication.IFurionAuthenticationScheme<TLoginRequest>
 Furion.Web.Authentication.IFurionAuthenticationScheme<TLoginRequest>.AuthenticateAsync(Furion.Web.Authentication.FurionAuthenticationContext! context, TLoginRequest! credentials, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Furion.Web.Authentication.FurionLoginResult?>!

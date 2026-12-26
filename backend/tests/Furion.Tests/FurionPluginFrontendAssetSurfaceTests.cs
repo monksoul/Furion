@@ -95,8 +95,8 @@ public sealed class FurionPluginFrontendAssetSurfaceTests
     /// <param name="path">相对路径</param>
     /// <param name="expected">期望是否为前端路由</param>
     [Test]
-    [Arguments("zh-CN/packages/furion-sandbox/6.0.0-preview.32", true)]
-    [Arguments("zh-CN/packages/furion-sandbox/6.0.0-preview.32/", true)]
+    [Arguments("zh-CN/packages/furion-sandbox/6.0.0-preview.33", true)]
+    [Arguments("zh-CN/packages/furion-sandbox/6.0.0-preview.33/", true)]
     [Arguments("console/settings", true)]
     [Arguments("locale-redirect.js.br", false)]
     [Arguments("locale-redirect.js.gz", false)]

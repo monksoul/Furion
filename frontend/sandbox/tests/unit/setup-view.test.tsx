@@ -17,7 +17,12 @@ vi.mock('@/components/account/navigation', () => ({
 }));
 
 const mockedReplace = vi.mocked(replaceLocation);
-const PROVIDER = { pluginId: 'acme-identity', displayName: 'Acme Identity', supportsChallenge: false };
+const PROVIDER = {
+  pluginId: 'acme-identity',
+  displayName: 'Acme Identity',
+  supportsChallenge: false,
+  supportsSetup: true,
+};
 const STATUS_DONE = { initialized: true, setupRequired: false, setupAvailable: false };
 const STATUS_READY = { initialized: false, setupRequired: true, setupAvailable: true };
 const STATUS_NO_TOKEN = { initialized: false, setupRequired: true, setupAvailable: false };

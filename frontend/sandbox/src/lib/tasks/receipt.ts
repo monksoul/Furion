@@ -152,6 +152,14 @@ export function buildPackageReceipt(kind: 'install' | 'upgrade', evidence: Opera
         detail: failedDetail,
       });
     }
+    const pending = restartOf(evidence, ['contract', 'upgrade', 'unload', 'disable']);
+    if (pending !== null) {
+      return receipt('pending-restart', 'task.receipt.installPendingRestart', {
+        nextStepKey: 'task.receipt.restartHost',
+        reason: pending.reason,
+        targetVersion: pending.version,
+      });
+    }
     if (state === 'enabled') {
       return receipt('completed', 'task.receipt.installed');
     }

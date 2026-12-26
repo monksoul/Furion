@@ -36,7 +36,11 @@ export function SetupView({ locale }: SetupViewProps) {
   const base = useAdminBase(locale);
   const params = useQueryParams();
   const providers = useAuthProviders();
-  const status = useFirstSetupStatus(providers.data?.map((provider) => provider.pluginId) ?? null);
+  const setupProviderIds = useMemo(
+    () => providers.data?.filter((provider) => provider.supportsSetup).map((provider) => provider.pluginId) ?? null,
+    [providers.data],
+  );
+  const status = useFirstSetupStatus(setupProviderIds);
   const loginHref = useMemo(() => setupLoginHref(base, locale, params.get('returnTo')), [base, locale, params]);
   const overviewHref = useMemo(() => consoleHref(base, locale, 'overview'), [base, locale]);
   let content: ReactNode;

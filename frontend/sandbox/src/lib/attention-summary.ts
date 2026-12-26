@@ -177,7 +177,8 @@ export function isLedgerAttentionClear(ledgers: AttentionLedgers): boolean {
     ledgers.restarts.length === 0 &&
     ledgers.cleanup.length === 0 &&
     ledgers.deadLetters.length === 0 &&
-    ledgers.residue.length > 0 &&
-    ledgers.residue.every((entry) => entry.status === 'clean' && !entry.staleBackup)
+    ledgers.residue.every(
+      (entry) => !entry.staleBackup && (entry.status === 'clean' || entry.status === 'no-load-context'),
+    )
   );
 }

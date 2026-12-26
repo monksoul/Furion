@@ -275,3 +275,37 @@ test('运行时配置读取并写入非敏感键（写后还原）', async ({ pa
     })
     .toBe('Information');
 });
+
+test('装配、看门狗、管理审计与插件配置文档读到真实宿主数据', async ({ page, request, session }) => {
+  await openConsole(page, session, 'zh-CN/runtime/?view=composition');
+  await expect(page.getByRole('heading', { name: /^模块装配/ })).toBeVisible();
+  await expect(page.getByRole('table')).toBeVisible();
+
+  await page.goto('zh-CN/observe/?view=watchdog', { waitUntil: 'domcontentloaded' });
+  await waitForConsoleReady(page);
+  await expect(page.getByText('超时记录', { exact: true })).toBeVisible();
+  await expect(page.getByText('执行中守卫', { exact: true })).toBeVisible();
+
+  await page.goto('zh-CN/access/?view=audits', { waitUntil: 'domcontentloaded' });
+  await waitForConsoleReady(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('访问');
+  await expect(page.getByRole('radio', { name: '审计' })).toBeChecked();
+  await expect(page.getByRole('heading', { name: '没有审计记录' }).or(page.getByRole('table'))).toBeVisible();
+
+  const configResponse = await request.get(apiBase + '/plugins/furion-sandbox/configuration', {
+    headers: { Authorization: 'Bearer ' + session.accessToken },
+  });
+  expect(configResponse.status()).toBe(200);
+  const config = (await configResponse.json()) as { json?: unknown };
+  expect(typeof config.json).toBe('string');
+
+  await page.goto('zh-CN/plugins/', { waitUntil: 'domcontentloaded' });
+  await waitForConsoleReady(page);
+  await page.getByRole('button', { name: '更多操作：Furion Sandbox' }).click();
+  await page.getByRole('menuitem', { name: '配置' }).click();
+  const dialog = openedDialog(page);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('插件配置', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('JSON 配置', { exact: true })).toBeVisible();
+  await dismissOverlays(page);
+});

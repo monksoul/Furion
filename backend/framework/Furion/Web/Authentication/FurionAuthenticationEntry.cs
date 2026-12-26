@@ -177,7 +177,7 @@ internal static class FurionAuthenticationEntry
             return;
         }
 
-        registry.Set(pluginId, displayName, scheme!.SupportsChallenge, scheme.LoginRequestType);
+        registry.Set(pluginId, displayName, scheme!.SupportsChallenge, scheme!.SupportsSetup, scheme.LoginRequestType);
     }
 
     /// <summary>
@@ -279,7 +279,7 @@ internal static class FurionAuthenticationEntry
         {
             foreach (var entry in registry.Snapshot())
             {
-                providers.Add(new FurionAuthenticationProvider(entry.PluginId, entry.DisplayName, entry.SupportsChallenge));
+                providers.Add(new FurionAuthenticationProvider(entry.PluginId, entry.DisplayName, entry.SupportsChallenge, entry.SupportsSetup));
             }
         }
 

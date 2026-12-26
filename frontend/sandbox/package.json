@@ -1,6 +1,6 @@
 {
   "name": "furion-sandbox-console",
-  "version": "6.0.0-preview.32",
+  "version": "6.0.0-preview.33",
   "private": true,
   "packageManager": "pnpm@11.22.0",
   "engines": {
@@ -28,10 +28,10 @@
     "verify:all": "pnpm verify"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.34",
-    "@astryxdesign/theme-neutral": "0.7.34",
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
     "@furion/plugin-sdk": "workspace:*",
-    "@hookform/resolvers": "7.0.27",
+    "@hookform/resolvers": "7.0.29",
     "@stylexjs/stylex": "0.19.2",
     "lucide-react": "1.96.0",
     "next": "16.5.3",
@@ -45,8 +45,8 @@
     "zustand": "5.1.1"
   },
   "devDependencies": {
-    "@astryxdesign/build": "0.7.34",
-    "@astryxdesign/cli": "0.7.34",
+    "@astryxdesign/build": "0.7.36",
+    "@astryxdesign/cli": "0.7.36",
     "@axe-core/playwright": "4.14.1",
     "@babel/core": "8.1.9",
     "@eslint/js": "10.0.1",

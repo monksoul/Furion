@@ -40,6 +40,8 @@ export const AuthProviderSchema = z
     pluginId: z.string(),
     displayName: z.string(),
     supportsChallenge: z.boolean(),
+    /** 是否支持首次初始化 */
+    supportsSetup: z.boolean().default(false),
   })
   .loose();
 export type AuthProvider = z.infer<typeof AuthProviderSchema>;

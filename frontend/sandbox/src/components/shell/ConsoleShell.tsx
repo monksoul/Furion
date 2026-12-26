@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { AppShell } from '@astryxdesign/core/AppShell';
@@ -61,7 +61,11 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
   const location = useLocation();
   const loginUrl = consoleHref(base, locale, 'login');
   const providers = useAuthProviders();
-  const setupStatus = useFirstSetupStatus(providers.data?.map((provider) => provider.pluginId) ?? null, {
+  const setupProviderIds = useMemo(
+    () => providers.data?.filter((provider) => provider.supportsSetup).map((provider) => provider.pluginId) ?? null,
+    [providers.data],
+  );
+  const setupStatus = useFirstSetupStatus(setupProviderIds, {
     enabled: status === 'anonymous',
   });
   const paletteOpen = useUi((state) => state.paletteOpen);

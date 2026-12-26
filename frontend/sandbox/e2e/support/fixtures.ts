@@ -49,7 +49,7 @@ const hostMonitorFixture = {
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
   },
   applicationInfo: {
-    version: '6.0.0-preview.32+build.1',
+    version: '6.0.0-preview.33+build.1',
     processPath: '/srv/furion/host',
     baseDirectory: '/srv/furion/',
     startedAtUtc: '2026-01-01T00:00:00Z',
@@ -112,7 +112,10 @@ const hostMonitorFixture = {
 
 const api: Array<[string, unknown]> = [
   ['/host/monitor', hostMonitorFixture],
-  ['/auth/providers', [{ pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false }]],
+  [
+    '/auth/providers',
+    [{ pluginId: 'furion-identity', displayName: 'Furion Identity', supportsChallenge: false, supportsSetup: true }],
+  ],
   ['/furion-identity/setup/status', { initialized: true, setupRequired: false, setupAvailable: false }],
   [
     '/auth/furion-identity/refresh',
@@ -258,7 +261,7 @@ const api: Array<[string, unknown]> = [
       ],
     },
   ],
-  ['/plugins/pending-restarts', [{ pluginId: 'demo', version: '1.0.0', reason: 'upgrade' }]],
+  ['/plugins/pending-restarts', [{ pluginId: 'staged-plugin', version: '1.0.0', reason: 'upgrade' }]],
   ['/plugins/pending-cleanup', []],
   ['/plugins/cleanup-dead-letters', [{ pluginId: 'ghost-plugin', attempts: 3 }]],
   [
@@ -537,7 +540,7 @@ export async function mockConsole(page: Page, options: MockConsoleOptions = {}):
           body: JSON.stringify({
             pluginId: 'demo',
             reason: 'reservedPrefix',
-            code: 'plugin.identity_reserved_prefix',
+            code: 'plugin.id_reserved',
             message: 'The plugin uses a reserved identity.',
           }),
         });

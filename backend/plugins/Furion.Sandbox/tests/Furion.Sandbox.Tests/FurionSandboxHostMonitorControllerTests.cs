@@ -93,7 +93,7 @@ public sealed class FurionSandboxHostMonitorControllerTests
         return new FurionSandboxHostMonitorRow(
             new FurionSandboxHostSystemInfoRow("Linux", "X64", "host-1", true, "Production", "11.0.0", ".NET 11.0.0", "linux-x64", 277620.5, "6.8.0-generic", timeZone),
             new FurionSandboxHostApplicationInfoRow(
-                "6.0.0-preview.32",
+                "6.0.0-preview.33",
                 "/srv/host",
                 "/srv/",
                 timestamp,

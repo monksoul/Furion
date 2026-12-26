@@ -18,14 +18,16 @@ public sealed record FurionAuthenticationProvider
     /// <param name="pluginId">认证方式插件标识</param>
     /// <param name="displayName">显示名</param>
     /// <param name="supportsChallenge">是否支持跳转式认证</param>
+    /// <param name="supportsSetup">是否支持首次初始化，默认假</param>
     /// <exception cref="ArgumentException">插件标识或显示名为空或只含空白时抛出</exception>
-    public FurionAuthenticationProvider(string pluginId, string displayName, bool supportsChallenge)
+    public FurionAuthenticationProvider(string pluginId, string displayName, bool supportsChallenge, bool supportsSetup = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         PluginId = pluginId;
         DisplayName = displayName;
         SupportsChallenge = supportsChallenge;
+        SupportsSetup = supportsSetup;
     }
 
     /// <summary>
@@ -42,4 +44,9 @@ public sealed record FurionAuthenticationProvider
     /// 是否支持跳转式认证
     /// </summary>
     public bool SupportsChallenge { get; }
+
+    /// <summary>
+    /// 是否支持首次初始化
+    /// </summary>
+    public bool SupportsSetup { get; }
 }

@@ -8,10 +8,10 @@ allowBuilds:
   '@swc/core': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@astryxdesign/build@0.7.34'
-  - '@astryxdesign/cli@0.7.34'
-  - '@astryxdesign/core@0.7.34'
-  - '@astryxdesign/theme-neutral@0.7.34'
-  - '@hookform/resolvers@7.0.27'
+  - '@astryxdesign/core@0.7.36'
+  - '@astryxdesign/theme-neutral@0.7.36'
   - next-intl@4.17.5
+  - '@astryxdesign/build@0.7.36'
+  - '@astryxdesign/cli@0.7.36'
+  - '@hookform/resolvers@7.0.29'
 minimumReleaseAgeExcludePrune: true

@@ -162,7 +162,8 @@ describe('错误码前缀归一化', () => {
     expect(errorCodeMessageKey('plugin.dependency.blocked_by')).toBe('errors.dependencyBlocked.message');
     expect(errorCodeMessageKey('configuration.protected_key')).toBe('errors.configProtectedKey.message');
     expect(errorCodeNextStepKey('configuration.unavailable')).toBe('errors.configUnavailable.next');
-    expect(errorCodeMessageKey('authentication.forbidden')).toBeNull();
+    expect(errorCodeMessageKey('authentication.forbidden')).toBe('errors.forbidden.message');
+    expect(errorCodeMessageKey('authentication.unknown_code')).toBeNull();
   });
 
   it('插件域码按首段之后的短码命中映射', () => {

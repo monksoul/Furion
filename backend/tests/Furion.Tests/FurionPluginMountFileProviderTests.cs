@@ -354,8 +354,8 @@ public sealed class FurionPluginMountFileProviderTests
         await Assert.That(page.Exists).IsTrue();
         await Assert.That(page.Name).IsEqualTo("index.html");
         await Assert.That(provider.GetFileInfo("demo/menu/child").Exists).IsTrue();
-        await Assert.That(provider.GetFileInfo("demo/zh-CN/packages/furion-sandbox/6.0.0-preview.32").Name).IsEqualTo("index.html");
-        await Assert.That(provider.GetFileInfo("demo/zh-CN/packages/furion-sandbox/6.0.0-preview.32/").Name).IsEqualTo("index.html");
+        await Assert.That(provider.GetFileInfo("demo/zh-CN/packages/furion-sandbox/6.0.0-preview.33").Name).IsEqualTo("index.html");
+        await Assert.That(provider.GetFileInfo("demo/zh-CN/packages/furion-sandbox/6.0.0-preview.33/").Name).IsEqualTo("index.html");
         await Assert.That(provider.GetFileInfo("demo/app.js").Exists).IsFalse();
         await Assert.That(provider.GetFileInfo("demo/app.js.br").Exists).IsFalse();
         await Assert.That(provider.GetFileInfo("demo/app.js.gz").Exists).IsFalse();

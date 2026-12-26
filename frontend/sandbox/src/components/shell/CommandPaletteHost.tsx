@@ -11,7 +11,7 @@ import { consoleHref } from '@/lib/api/base';
 import type { AppLocale } from '@/lib/constants';
 import { goToQueryUrl, useQueryParams } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
-import { usePlugins } from '@/lib/api/hooks';
+import { usePendingRestarts, usePlugins } from '@/lib/api/hooks';
 import { switchLocale } from '@/lib/locale-switch';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
@@ -71,6 +71,7 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   );
 
   const plugins = usePlugins(permissions.pluginsView);
+  const { data: restarts } = usePendingRestarts(permissions.pluginsView);
 
   useEffect(() => {
     setRecent(readRecentCommands());
@@ -104,9 +105,10 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
         permissions,
         plugins: plugins.data?.items ?? [],
         selectedId,
+        pendingRestarts: restarts ?? [],
         actions,
       }),
-    [actions, nav, permissions, plugins.data?.items, runtimeT, selectedId, t],
+    [actions, nav, permissions, plugins.data?.items, restarts, runtimeT, selectedId, t],
   );
 
   const commandById = useMemo(() => new Map(commands.map((command) => [command.id, command])), [commands]);

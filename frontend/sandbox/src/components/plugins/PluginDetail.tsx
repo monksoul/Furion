@@ -8,7 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Grid } from '@astryxdesign/core/Grid';
 import { VStack } from '@astryxdesign/core/VStack';
-import { usePluginDetail, usePlugins } from '@/lib/api/hooks';
+import { usePendingRestarts, usePluginDetail, usePlugins } from '@/lib/api/hooks';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
 import { goToQueryUrl } from '@/lib/query';
@@ -81,6 +81,8 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   const canConfigure = capabilities?.settingsView === true && readsHostConfiguration(plugin?.deployment.shape);
   const canTrustSystem = capabilities?.pluginsTrust === true || capabilities?.pluginsManage === true;
   const busy = tasks.some((task) => task.targetId === pluginId && isActiveStatus(task.status));
+  const { data: restarts } = usePendingRestarts();
+  const pendingRestart = (restarts ?? []).some((entry) => entry.pluginId === pluginId);
   const matrix: PluginActionMatrix | null =
     plugin === undefined
       ? null
@@ -91,6 +93,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
           capabilities,
           isBusy: busy,
           dependents: plugin.dependents ?? [],
+          pendingRestart,
         });
 
   useEffect(() => {

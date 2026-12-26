@@ -4,7 +4,8 @@ import type { Capabilities } from '@/lib/api/schemas';
 export type PluginActionKind = 'enable' | 'disable' | 'reload' | 'upgrade' | 'uninstall';
 
 /** 动作不可用的 `reason` 取值 */
-export type PluginActionReason = 'permission' | 'developer' | 'system-trust' | 'busy' | 'state' | 'dependents';
+export type PluginActionReason =
+  'permission' | 'developer' | 'system-trust' | 'busy' | 'state' | 'dependents' | 'pending-restart';
 
 /** 动作在界面上的显示方式 */
 export type PluginActionStatus = 'available' | 'disabled' | 'hidden';
@@ -31,6 +32,8 @@ export interface PluginActionContext {
   isBusy?: boolean;
   /** 依赖当前插件的插件标识 */
   dependents?: readonly string[];
+  /** 当前插件是否登记了待重启 */
+  pendingRestart?: boolean;
 }
 
 /** 判定需要的权限子集 */
@@ -78,6 +81,7 @@ const REASON_KEYS: Record<PluginActionReason, string> = {
   busy: 'pluginActionReasonBusy',
   state: 'pluginActionReasonState',
   dependents: 'pluginActionReasonDependents',
+  'pending-restart': 'pluginActionReasonPendingRestart',
 };
 
 /** 插件是否处于已安装状态 */
@@ -106,6 +110,9 @@ function resolveOne(
       ? allowed.includes(context.state)
       : isInstalledState(context.state) || context.state === 'unknown';
   if (!stateAllowed) return { status: 'disabled', reason: 'state' };
+  if (context.pendingRestart === true && (action === 'enable' || action === 'reload')) {
+    return { status: 'disabled', reason: 'pending-restart' };
+  }
   if (action === 'reload' && (context.dependents?.length ?? 0) > 0) {
     return { status: 'disabled', reason: 'dependents' };
   }

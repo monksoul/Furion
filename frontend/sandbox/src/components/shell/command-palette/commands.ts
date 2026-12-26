@@ -2,7 +2,7 @@ import { Blocks, Info, LayoutDashboard, ServerCog } from 'lucide-react';
 import type { SearchableItem } from '@astryxdesign/core/Typeahead';
 import { capitalize } from '@/lib/format';
 import { PLUGIN_ACTIONS, resolvePluginActions } from '@/lib/plugin-actions';
-import type { PluginRow } from '@/lib/api/schemas';
+import type { PendingRestart, PluginRow } from '@/lib/api/schemas';
 
 /** 命令条目附加数据 */
 export interface CommandData {
@@ -80,6 +80,8 @@ export interface CommandBuildInput {
   plugins: PluginRow[];
   /** 当前选中的插件标识 */
   selectedId: string | null;
+  /** 待重启台账 */
+  pendingRestarts?: readonly PendingRestart[];
   /** 本地动作 */
   actions: CommandActions;
 }
@@ -92,6 +94,7 @@ export function buildCommands({
   permissions,
   plugins,
   selectedId,
+  pendingRestarts = [],
   actions,
 }: CommandBuildInput): PaletteCommand[] {
   const navigateGroup = t('navigate');
@@ -225,6 +228,7 @@ export function buildCommands({
           pluginsManage: permissions.pluginsManage ?? false,
         },
         dependents: selectedPlugin.dependents,
+        pendingRestart: pendingRestarts.some((entry) => entry.pluginId === selectedId),
       });
       const pluginActions = PLUGIN_ACTIONS.filter((action) => matrix[action].status === 'available');
       for (const action of pluginActions) {

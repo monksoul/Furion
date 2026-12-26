@@ -195,9 +195,7 @@ export function PluginRuntimeStrip({ pluginId, state, locale }: PluginRuntimeStr
                 label={attentionT('pendingCleanup')}
                 statusLabel={attentionT('pendingCleanup')}
                 tone="neutral"
-                nextStep={
-                  t('runtimeNextCleanup') + (overlays.canRestart ? '' : ' ' + attentionT('restartPermissionMissing'))
-                }
+                nextStep={t('runtimeNextCleanup')}
               />
             ) : null}
             {residueEntry !== null && residueView !== null ? (

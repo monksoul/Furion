@@ -12,7 +12,7 @@ namespace Furion.Sandbox.Security;
 /// 管理操作审计的落盘存储
 /// </summary>
 /// <remarks>
-/// 记录以 JSON 行追加到 <c>management-audit/management-audit.jsonl</c>。
+/// 记录以 JSON 行追加到数据目录下的 <c>management-audit.jsonl</c>，文件权限收紧到仅当前账号访问。
 /// 文件超过上限时只保留最近 2000 条。
 /// 读取按新到旧，损坏行跳过，插件数据目录删除不影响审计。
 /// </remarks>
@@ -74,6 +74,11 @@ public sealed class FurionSandboxAuditStore
     private readonly ILogger<FurionSandboxAuditStore>? _logger;
 
     /// <summary>
+    /// 审计文件权限是否已收紧
+    /// </summary>
+    private bool _restricted;
+
+    /// <summary>
     /// 初始化审计存储
     /// </summary>
     /// <param name="dataPath">审计文件所在目录</param>
@@ -106,6 +111,7 @@ public sealed class FurionSandboxAuditStore
                     _ = Directory.CreateDirectory(directory);
                 }
 
+                EnsureRestrictedFile();
                 File.AppendAllText(_path, JsonSerializer.Serialize(entry, s_jsonOptions) + Environment.NewLine, Encoding.UTF8);
                 if (new FileInfo(_path).Length > MaxFileBytes)
                 {
@@ -114,12 +120,37 @@ public sealed class FurionSandboxAuditStore
 
                 return true;
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
                 _logger?.LogError(exception, "The sandbox management audit could not be written to {AuditPath}; the operation result must be treated as not audited.", _path);
                 return false;
             }
         }
+    }
+
+    /// <summary>
+    /// 保证审计文件存在且权限只允许当前账号
+    /// </summary>
+    /// <remarks>
+    /// 先建空文件再收紧权限，记录内容不会落在宽权限下。
+    /// 权限只在首次写入时收紧一次。
+    /// </remarks>
+    private void EnsureRestrictedFile()
+    {
+        if (_restricted)
+        {
+            return;
+        }
+
+        if (!File.Exists(_path))
+        {
+            using (File.Create(_path))
+            {
+            }
+        }
+
+        FurionSandboxOwnerOnlyAcl.Apply(_path);
+        _restricted = true;
     }
 
     /// <summary>
@@ -176,9 +207,15 @@ public sealed class FurionSandboxAuditStore
         entries = [];
         lock (_sync)
         {
+            if (Directory.Exists(_path))
+            {
+                _logger?.LogError("The sandbox management audit path {AuditPath} is a directory, not a file.", _path);
+                return false;
+            }
+
             if (!File.Exists(_path))
             {
-                return !Directory.Exists(_path);
+                return true;
             }
 
             string[] lines;
@@ -223,6 +260,7 @@ public sealed class FurionSandboxAuditStore
     /// </summary>
     /// <remarks>
     /// 先写临时文件再替换原文件，写入中途失败不会留下半截审计。
+    /// 临时文件先收紧权限再写内容。
     /// </remarks>
     private void Trim()
     {
@@ -231,6 +269,11 @@ public sealed class FurionSandboxAuditStore
             .TakeLast(RetainedEntries)
             .ToArray();
         var temporary = _path + ".tmp";
+        using (File.Create(temporary))
+        {
+        }
+
+        FurionSandboxOwnerOnlyAcl.Apply(temporary);
         File.WriteAllLines(temporary, lines, Encoding.UTF8);
         File.Move(temporary, _path, overwrite: true);
     }

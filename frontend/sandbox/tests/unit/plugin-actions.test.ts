@@ -137,6 +137,19 @@ describe('插件动作可用性矩阵', () => {
     expect(matrix.uninstall).toEqual({ status: 'available', reason: null });
     expect(matrix.upgrade).toEqual({ status: 'available', reason: null });
   });
+
+  it('待重启时禁用启用与重载，其余动作仍按后端状态判定', () => {
+    const running = resolvePluginActions(context({ state: 'enabled', pendingRestart: true }));
+    expect(running.reload).toEqual({ status: 'disabled', reason: 'pending-restart' });
+    expect(running.enable).toEqual({ status: 'disabled', reason: 'state' });
+    expect(running.disable).toEqual({ status: 'available', reason: null });
+    expect(running.upgrade).toEqual({ status: 'available', reason: null });
+    expect(running.uninstall).toEqual({ status: 'available', reason: null });
+
+    const stopped = resolvePluginActions(context({ state: 'disabled', pendingRestart: true }));
+    expect(stopped.enable).toEqual({ status: 'disabled', reason: 'pending-restart' });
+    expect(stopped.reload).toEqual({ status: 'disabled', reason: 'state' });
+  });
 });
 
 describe('插件动作辅助函数', () => {
@@ -163,5 +176,6 @@ describe('插件动作辅助函数', () => {
     expect(pluginActionReasonKey('system-trust')).toBe('pluginActionReasonSystemTrust');
     expect(pluginActionReasonKey('state')).toBe('pluginActionReasonState');
     expect(pluginActionReasonKey('dependents')).toBe('pluginActionReasonDependents');
+    expect(pluginActionReasonKey('pending-restart')).toBe('pluginActionReasonPendingRestart');
   });
 });

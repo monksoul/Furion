@@ -142,6 +142,9 @@ internal sealed class FurionIdentityAuthenticationScheme : IFurionAuthentication
     public bool SupportsChallenge => false;
 
     /// <inheritdoc />
+    public bool SupportsSetup => true;
+
+    /// <inheritdoc />
     public string? TokenAuthorityPluginId => null;
 
     /// <inheritdoc />

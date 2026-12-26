@@ -43,7 +43,11 @@ export function LoginView({ locale }: LoginViewProps) {
   const flash = useLoginFlash();
   const returnTo = useMemo(() => safeReturnTo(params.get('returnTo'), base, locale), [base, locale, params]);
   const providers = useAuthProviders();
-  const setupStatus = useFirstSetupStatus(providers.data?.map((provider) => provider.pluginId) ?? null, {
+  const setupProviderIds = useMemo(
+    () => providers.data?.filter((provider) => provider.supportsSetup).map((provider) => provider.pluginId) ?? null,
+    [providers.data],
+  );
+  const setupStatus = useFirstSetupStatus(setupProviderIds, {
     enabled: accountStatus !== 'authenticated',
   });
 

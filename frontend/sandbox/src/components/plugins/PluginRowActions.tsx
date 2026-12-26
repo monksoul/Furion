@@ -13,6 +13,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
 import { readsHostConfiguration } from '@/lib/api/schemas';
+import { usePendingRestarts } from '@/lib/api/hooks';
 import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { isActiveStatus, useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
@@ -63,6 +64,8 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
   const isBusy = useTasks((state) =>
     state.tasks.some((task) => task.targetId === plugin.pluginId && isActiveStatus(task.status)),
   );
+  const { data: restarts } = usePendingRestarts();
+  const pendingRestart = (restarts ?? []).some((entry) => entry.pluginId === plugin.pluginId);
   const matrix = resolvePluginActions({
     state: plugin.state,
     source: plugin.source,
@@ -70,6 +73,7 @@ export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuPro
     capabilities: capabilities ?? null,
     isBusy,
     dependents: plugin.dependents,
+    pendingRestart,
   });
 
   const items: DropdownMenuOption[] = [

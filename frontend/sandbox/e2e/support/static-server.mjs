@@ -4,7 +4,26 @@ import path from 'node:path';
 
 const root = path.resolve(process.argv[2] ?? 'out');
 const prefix = (process.argv[3] ?? '/furion').replace(/\/$/, '');
+const baseHref = prefix + '/';
 const port = Number(process.argv[4] ?? 4319);
+
+function injectBase(html) {
+  if (/<base\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.test(html)) {
+    return html.replace(/<base\b(?:[^>"']|"[^"]*"|'[^']*')*>/i, (tag) => {
+      const href = /\s+href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>]+))/i.exec(tag);
+      const value = href ? (href[1] ?? href[2] ?? href[3]).trim() : '';
+      if (value !== '' && value !== '/' && value !== './') return tag;
+      if (href) return tag.replace(/\s+href\s*=\s*(?:"[^"]*"|'[^']*'|[^\s/>]+)/i, ` href="${baseHref}"`);
+      return tag.replace(/\s*\/?>$/, ` href="${baseHref}">`);
+    });
+  }
+  return html.replace(/<head\b[^>]*>/i, (head) => `${head}<base href="${baseHref}">`);
+}
+
+function sendHtml(file, status, response) {
+  response.writeHead(status, { 'Content-Type': contentTypes.get('.html') });
+  response.end(injectBase(fs.readFileSync(file, 'utf8')));
+}
 
 const contentTypes = new Map(
   Object.entries({
@@ -64,22 +83,25 @@ const server = http.createServer((request, response) => {
       response.writeHead(404).end('no console index');
       return;
     }
-    response.writeHead(200, { 'Content-Type': contentTypes.get('.html') });
-    fs.createReadStream(index).pipe(response);
+    sendHtml(index, 200, response);
     return;
   }
   const file = resolveFile(url.pathname);
   if (file === null || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     const notFoundFile = path.join(root, '404.html');
     if (fs.existsSync(notFoundFile) && !path.extname(url.pathname)) {
-      response.writeHead(404, { 'Content-Type': contentTypes.get('.html') });
-      fs.createReadStream(notFoundFile).pipe(response);
+      sendHtml(notFoundFile, 404, response);
       return;
     }
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('not found');
     return;
   }
-  const type = contentTypes.get(path.extname(file).toLowerCase()) ?? 'application/octet-stream';
+  const ext = path.extname(file).toLowerCase();
+  if (ext === '.html') {
+    sendHtml(file, 200, response);
+    return;
+  }
+  const type = contentTypes.get(ext) ?? 'application/octet-stream';
   response.writeHead(200, { 'Content-Type': type });
   fs.createReadStream(file).pipe(response);
 });

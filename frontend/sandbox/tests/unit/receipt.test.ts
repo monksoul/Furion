@@ -79,6 +79,20 @@ describe('安装回执', () => {
     expect(buildPackageReceipt('install', evidence({ row: enabledRow })).outcome).toBe('completed');
   });
 
+  it('已启用但登记待重启时不误报完成', () => {
+    const receipt = buildPackageReceipt(
+      'install',
+      evidence({
+        row: enabledRow,
+        pendingRestarts: [{ pluginId: 'demo', version: '2.0.0', reason: 'unload' }],
+      }),
+    );
+    expect(receipt.outcome).toBe('pending-restart');
+    expect(receipt.messageKey).toBe('task.receipt.installPendingRestart');
+    expect(receipt.nextStepKey).toBe('task.receipt.restartHost');
+    expect(receipt.reason).toBe('unload');
+  });
+
   it('已安装未启用时给出启用下一步', () => {
     const receipt = buildPackageReceipt('install', evidence({ row: { ...enabledRow, state: 'installed' } }));
     expect(receipt.outcome).toBe('completed');

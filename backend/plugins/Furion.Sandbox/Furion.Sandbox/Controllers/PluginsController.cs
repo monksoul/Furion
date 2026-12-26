@@ -531,7 +531,10 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
                     entry.Value.Status.ToString().ToLowerInvariant(),
                     entry.Value.Description,
                     entry.Value.Duration.TotalMilliseconds,
-                    entry.Value.Tags.Contains(FurionPluginHealthReport.KernelTag)))
+                    entry.Value.Tags.Contains(FurionPluginHealthReport.KernelTag))
+                {
+                    Skipped = entry.Value.Data?.TryGetValue("skipped", out var skipped) == true && skipped is true
+                })
                 .ToArray()));
     }
 

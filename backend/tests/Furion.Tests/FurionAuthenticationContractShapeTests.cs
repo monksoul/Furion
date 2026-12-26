@@ -103,7 +103,7 @@ public sealed class FurionAuthenticationContractShapeTests
         ]);
         await Assert.That(PublicPropertyNames(typeof(FurionAuthenticationProvider))).IsEquivalentTo(
         [
-            "PluginId", "DisplayName", "SupportsChallenge"
+            "PluginId", "DisplayName", "SupportsChallenge", "SupportsSetup"
         ]);
 
         foreach (var type in new[] { typeof(FurionTokenPair), typeof(FurionLoginResult), typeof(FurionLoginResponse), typeof(FurionCurrentUserResponse), typeof(FurionAuthenticationProvider) })
