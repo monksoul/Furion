@@ -1398,8 +1398,8 @@ Furion.Web.Authentication.IFurionTokenRevoker.RevokeManyAsync(System.Collections
 Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute
 Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute.DisableTimeout.get -> bool
 Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute.FurionPluginInvocationMetadataAttribute() -> void
-Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute.Timeout.get -> System.TimeSpan?
-Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute.Timeout.init -> void
+Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute.TimeoutSeconds.get -> int
+Furion.Web.Pipeline.FurionPluginInvocationMetadataAttribute.TimeoutSeconds.init -> void
 Furion.Web.PluginCall.FurionPluginCallException
 Furion.Web.PluginCall.FurionPluginCallException.HttpStatusCode.get -> int?
 Furion.Web.PluginCall.FurionPluginCallException.TargetPluginId.get -> string?

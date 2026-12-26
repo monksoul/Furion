@@ -579,9 +579,10 @@ internal sealed partial class FurionPluginRegistry
     /// </summary>
     /// <param name="record">待激活插件记录</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="verifyIntegrity">是否比对安装目录文件哈希，默认真</param>
     /// <returns>激活后的插件记录</returns>
-    private Task<FurionPluginRecord> ActivateRecordAsync(FurionPluginRecord record, CancellationToken cancellationToken)
-        => _activation.ActivateAsync(record, cancellationToken);
+    private Task<FurionPluginRecord> ActivateRecordAsync(FurionPluginRecord record, CancellationToken cancellationToken, bool verifyIntegrity = true)
+        => _activation.ActivateAsync(record, cancellationToken, verifyIntegrity);
 
     /// <summary>
     /// 停用插件并清理事件订阅

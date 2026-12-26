@@ -217,7 +217,7 @@ internal static partial class FurionPluginWatchdog
     /// 限时执行插件 HTTP 处理
     /// </summary>
     /// <remarks>
-    /// 未开始响应先写 504，已开始响应按写出间隔判定，连续无写出才断开。
+    /// 未开始响应先写 504，响应按写出间隔、请求体按读取间隔判定，连续无活动才断开。
     /// 处理器在首个 await 前卡住超限会被隔离，后续请求返回 504。
     /// 放弃的处理只记录观测并计数，超时后恢复请求中止令牌。
     /// </remarks>
@@ -227,12 +227,13 @@ internal static partial class FurionPluginWatchdog
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="timeProvider">时钟，控制超时与耗时测量</param>
+    /// <param name="maximumTimeout">含上传在内的总等待上限，默认空表示取限时的十倍</param>
     /// <returns>限时内完成返回真，超时或隔离返回假</returns>
     /// <exception cref="ArgumentNullException">必填参数为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-    /// <exception cref="ArgumentOutOfRangeException">限时非正数时抛出</exception>
+    /// <exception cref="ArgumentOutOfRangeException">限时非正数或总等待上限非正数时抛出</exception>
     public static async Task<bool> GuardHttpRequestAsync(HttpContext httpContext, Func<Task> invoke, TimeSpan timeout,
-        string pluginId, ILogger logger, TimeProvider timeProvider)
+        string pluginId, ILogger logger, TimeProvider timeProvider, TimeSpan? maximumTimeout = null)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
         ArgumentNullException.ThrowIfNull(invoke);
@@ -240,6 +241,8 @@ internal static partial class FurionPluginWatchdog
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(timeout, TimeSpan.Zero);
+        var totalWait = maximumTimeout ?? FurionPluginInvocationTimeouts.Scale(timeout, FurionPluginInvocationTimeouts.Multiplier);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(totalWait, TimeSpan.Zero);
 
         if (!FurionInvocationTimeoutQuarantine.IsQuarantined(pluginId)
             && FurionInvocationStallMonitor.TryGetStall(pluginId, timeout, timeProvider, out var stalledFor))
@@ -260,7 +263,7 @@ internal static partial class FurionPluginWatchdog
         var started = timeProvider.GetTimestamp();
         var now = timeProvider.GetUtcNow();
         var guardToken = await FurionWatchdogObservation.GuardAsync(new FurionWatchdogGuardRecord(pluginId,
-            FurionDefaults.WatchdogInvocationPhase, InvocationGuardScope, now, now + timeout));
+            FurionDefaults.WatchdogInvocationPhase, InvocationGuardScope, now, now + totalWait));
         var originalAborted = httpContext.RequestAborted;
         var timeoutSource = originalAborted.CanBeCanceled
             ? CancellationTokenSource.CreateLinkedTokenSource(originalAborted)
@@ -270,6 +273,14 @@ internal static partial class FurionPluginWatchdog
         var originalBody = httpContext.Response.Body;
         var activity = new FurionResponseActivityStream(originalBody, timeProvider);
         httpContext.Response.Body = activity;
+        var originalRequestBody = httpContext.Request.Body;
+        FurionRequestActivityStream? requestActivity = null;
+        if (originalRequestBody is not null)
+        {
+            requestActivity = new FurionRequestActivityStream(originalRequestBody, timeProvider);
+            httpContext.Request.Body = requestActivity;
+        }
+
         var handedOff = false;
         try
         {
@@ -277,7 +288,9 @@ internal static partial class FurionPluginWatchdog
             var handlerState = new HttpHandlerStart(invoke, pluginId, timeProvider, handledStarted);
             var handlerTask = Task.Run(handlerState.Start, CancellationToken.None);
 
-            if (handlerTask.IsCompleted || await WaitWithinTimeoutAsync(handlerTask, timeout, timeProvider))
+            if (handlerTask.IsCompleted
+                || await WaitWhileUploadingAsync(handlerTask, timeout, totalWait, timeProvider, requestActivity, started)
+                    .ConfigureAwait(false))
             {
                 await handlerTask;
                 FurionInvocationTimeoutQuarantine.Reset(pluginId);
@@ -290,7 +303,7 @@ internal static partial class FurionPluginWatchdog
             {
                 while (!handlerTask.IsCompleted)
                 {
-                    var idle = timeProvider.GetElapsedTime(activity.LastWriteTimestamp);
+                    var idle = timeProvider.GetElapsedTime(activity.LastActivityTimestamp);
                     if (idle >= timeout)
                     {
                         break;
@@ -374,6 +387,7 @@ internal static partial class FurionPluginWatchdog
             if (!handedOff)
             {
                 RestoreResponseBody(httpContext, activity, originalBody);
+                RestoreRequestBody(httpContext, requestActivity, originalRequestBody);
                 if (httpContext.RequestAborted == linkedToken)
                 {
                     httpContext.RequestAborted = originalAborted;
@@ -383,6 +397,54 @@ internal static partial class FurionPluginWatchdog
             }
 
             FurionWatchdogObservation.CompleteGuard(guardToken);
+        }
+    }
+
+    /// <summary>
+    /// 限时等待处理结束，客户端仍在上传请求体时继续等待
+    /// </summary>
+    /// <remarks>
+    /// 连续一个限时没有读取请求体即判定超时。
+    /// 总等待达到上限即判定超时。
+    /// </remarks>
+    /// <param name="task">被限时的任务</param>
+    /// <param name="timeout">单次限时</param>
+    /// <param name="totalWait">总等待上限</param>
+    /// <param name="timeProvider">时钟</param>
+    /// <param name="requestActivity">请求体活动记录流，为空时按单次限时判定</param>
+    /// <param name="started">计时起点</param>
+    /// <returns>限时内完成返回真</returns>
+    private static async Task<bool> WaitWhileUploadingAsync(Task task, TimeSpan timeout, TimeSpan totalWait,
+        TimeProvider timeProvider, FurionRequestActivityStream? requestActivity, long started)
+    {
+        while (await WaitWithinTimeoutAsync(task, timeout, timeProvider).ConfigureAwait(false) == false)
+        {
+            if (requestActivity is null
+                || timeProvider.GetElapsedTime(requestActivity.LastActivityTimestamp) >= timeout
+                || timeProvider.GetElapsedTime(started) >= totalWait)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// 还原被活动记录流包裹的请求体
+    /// </summary>
+    /// <remarks>
+    /// 当前请求体仍是本次包装流时还原原流。
+    /// 已被后续中间件替换时保持替换后的流。
+    /// </remarks>
+    /// <param name="httpContext">HTTP 上下文</param>
+    /// <param name="activity">活动记录流，为空时不做处理</param>
+    /// <param name="originalBody">原始请求体</param>
+    private static void RestoreRequestBody(HttpContext httpContext, Stream? activity, Stream? originalBody)
+    {
+        if (activity is not null && ReferenceEquals(httpContext.Request.Body, activity))
+        {
+            httpContext.Request.Body = originalBody!;
         }
     }
 

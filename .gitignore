@@ -49,6 +49,7 @@ test-results-*.txt
 
 backend/plugins/Furion.Sandbox/Furion.Sandbox/wwwroot/
 backend/plugins/Furion.Marketplace/Furion.Marketplace/wwwroot/
+backend/plugins/Furion.Website/Furion.Website/wwwroot/
 
 frontend/astryx-cache.md
 

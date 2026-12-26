@@ -7,6 +7,7 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
+using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ActionConstraints;
@@ -68,6 +69,11 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     private readonly FurionControllerAuthorizationPolicyCollector _authorizationPolicyChecks;
 
     /// <summary>
+    /// 插件单次调用限时的上限
+    /// </summary>
+    private readonly TimeSpan _maxInvocationTimeout;
+
+    /// <summary>
     /// 初始化插件控制器约定
     /// </summary>
     /// <param name="options">控制器约定选项</param>
@@ -93,6 +99,9 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
         _requirePluginAuthorization = brainOptions?.Security.RequirePluginAuthorization ?? false;
         _authorizationPolicyProvider = authorizationPolicyProvider;
         _authorizationPolicyChecks = authorizationPolicyChecks ?? new FurionControllerAuthorizationPolicyCollector();
+        _maxInvocationTimeout = FurionPluginInvocationTimeouts.Scale(
+            brainOptions?.PluginCall.InvocationTimeout ?? FurionDefaults.PluginInvocationTimeout,
+            FurionPluginInvocationTimeouts.Multiplier);
     }
 
     /// <summary>
@@ -107,6 +116,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     /// <exception cref="ArgumentNullException">上下文为空时抛出</exception>
     /// <exception cref="FurionControllerRouteException">同程序集内两个控制器落到同一路由模板时抛出</exception>
     /// <exception cref="FurionPluginRoutePrefixException">路由模板已手写插件公开前缀时抛出</exception>
+    /// <exception cref="FurionPluginEndpointTimeoutException">插件控制器声明的调用限时非正或超过上限时抛出</exception>
     public void OnProvidersExecuting(ApplicationModelProviderContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -133,6 +143,7 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
             if (isPlugin)
             {
                 EnforcePluginRoutePrefix(controller, pluginId!);
+                ValidateInvocationMetadata(controller);
                 if (marker is null)
                 {
                     InjectPluginVerbConstraints(controller);
@@ -144,6 +155,27 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     /// <inheritdoc />
     public void OnProvidersExecuted(ApplicationModelProviderContext context)
     {
+    }
+
+    /// <summary>
+    /// 校验插件控制器声明的调用限时
+    /// </summary>
+    /// <remarks>
+    /// 控制器与动作各最多声明一处。
+    /// </remarks>
+    /// <param name="controller">插件控制器模型</param>
+    /// <exception cref="FurionPluginEndpointTimeoutException">限时非正或超过上限时抛出</exception>
+    private void ValidateInvocationMetadata(ControllerModel controller)
+    {
+        FurionPluginInvocationMetadataValidator.Validate(
+            controller.Attributes.OfType<FurionPluginInvocationMetadataAttribute>().FirstOrDefault(),
+            _maxInvocationTimeout);
+        foreach (var action in controller.Actions)
+        {
+            FurionPluginInvocationMetadataValidator.Validate(
+                action.Attributes.OfType<FurionPluginInvocationMetadataAttribute>().FirstOrDefault(),
+                _maxInvocationTimeout);
+        }
     }
 
     /// <inheritdoc />

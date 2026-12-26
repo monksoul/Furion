@@ -66,7 +66,7 @@ internal sealed partial class FurionPluginRegistry
 
         FurionPluginHostVersion.EnsureCompatible(manifest.Id, manifest.TargetFurionVersion);
 
-        FurionPluginInstallationSupport.ValidateLocalizationOverlays(zip, manifest);
+        await FurionPluginInstallationSupport.ValidateLocalizationOverlaysAsync(zip, manifest, cancellationToken).ConfigureAwait(false);
         FurionPluginPackageReader.ValidateContentFiles(zip, manifest);
 
         var authorTrusted = _trust.IsConfigTrustedAuthor(manifest);
@@ -324,7 +324,7 @@ internal sealed partial class FurionPluginRegistry
 
                 if (!upgradeDeferred)
                 {
-                    record = await ActivateRecordAsync(record, cancellationToken);
+                    record = await ActivateRecordAsync(record, cancellationToken, verifyIntegrity: false);
                     if (existingRecord is not null && record.State is FurionPluginState.Failed)
                     {
                         throw FurionPluginOperationException.ActivationFailed(manifest.Id, FurionDefaults.WatchdogStartupPhase, entry ?? "entry assembly", new InvalidOperationException(record.Failure ?? "Activation ended in the quarantined failed state without a recorded reason."));

@@ -7,6 +7,7 @@ using Furion.Plugins.Registry;
 using Furion.Plugins.Runtime;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
+using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -818,6 +819,68 @@ public sealed class FurionControllerConventionTests
         convention.Apply(CreateModel(controller));
 
         await Assert.That(action.Selectors).IsEmpty();
+    }
+
+    /// <summary>
+    /// 验证插件控制器动作声明超限调用限时被拒绝
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_PluginActionTimeoutAboveUpperBound_IsRejected()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider("acme"));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute());
+        CreateAction(controller, nameof(FurionControllerFixture.GetEcho), new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = int.MaxValue });
+
+        var exception = (await Assert.That(() => convention.OnProvidersExecuting(CreateContext(controller)))
+            .ThrowsExactly<FurionPluginEndpointTimeoutException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginEndpointInvalidRequestCode);
+    }
+
+    /// <summary>
+    /// 验证插件控制器动作声明负数调用限时被拒绝
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_PluginActionNegativeTimeout_IsRejected()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider("acme"));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute());
+        CreateAction(controller, nameof(FurionControllerFixture.GetEcho), new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = -1 });
+
+        var exception = (await Assert.That(() => convention.OnProvidersExecuting(CreateContext(controller)))
+            .ThrowsExactly<FurionPluginEndpointTimeoutException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginEndpointInvalidRequestCode);
+    }
+
+    /// <summary>
+    /// 验证上限内的插件控制器动作调用限时照常通过
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_PluginActionTimeoutWithinUpperBound_Passes()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider("acme"));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute());
+        CreateAction(controller, nameof(FurionControllerFixture.GetEcho), new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = 60 });
+
+        convention.OnProvidersExecuting(CreateContext(controller));
+
+        await Assert.That(controller.Actions).HasSingleItem();
+    }
+
+    /// <summary>
+    /// 验证宿主控制器动作声明调用限时不参与校验
+    /// </summary>
+    [Test]
+    public async Task OnProvidersExecuting_HostActionTimeout_IsNotValidated()
+    {
+        var convention = CreateConvention(new FurionOptions(), new FakeControllerPluginProvider(null));
+        var controller = CreateController(typeof(FurionControllerFixture), new FurionControllerAttribute());
+        CreateAction(controller, nameof(FurionControllerFixture.GetEcho), new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = int.MaxValue });
+
+        convention.OnProvidersExecuting(CreateContext(controller));
+
+        await Assert.That(controller.Actions).HasSingleItem();
     }
 
     /// <summary>

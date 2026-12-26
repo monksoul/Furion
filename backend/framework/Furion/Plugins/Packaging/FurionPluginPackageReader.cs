@@ -186,34 +186,6 @@ internal static class FurionPluginPackageReader
         ReadUInt32(buffer, offset) | ((ulong)ReadUInt32(buffer, offset + 4) << 32);
 
     /// <summary>
-    /// 按上限读取归档条目的 UTF-8 文本
-    /// </summary>
-    /// <remarks>
-    /// 按真实解压字节封顶，压缩炸弹不会整体读入内存。
-    /// </remarks>
-    /// <param name="entry">归档条目</param>
-    /// <param name="maxBytes">解压字节上限</param>
-    /// <returns>条目文本</returns>
-    /// <exception cref="ArgumentNullException">归档条目为空时抛出</exception>
-    /// <exception cref="ArgumentOutOfRangeException">解压字节上限为负数时抛出</exception>
-    /// <exception cref="FurionPluginPackageException">条目超过字节上限时抛出</exception>
-    internal static string ReadEntryText(ZipArchiveEntry entry, long maxBytes)
-    {
-        ArgumentNullException.ThrowIfNull(entry);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
-        if (entry.Length > maxBytes)
-        {
-            throw FurionPluginPackageException.InvalidPackage(
-                $"The package entry '{entry.FullName}' exceeds the {maxBytes} byte limit.");
-        }
-
-        using var memory = CopyEntryToMemory(entry, maxBytes);
-        memory.Position = 0;
-        using var reader = new StreamReader(memory, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return reader.ReadToEnd();
-    }
-
-    /// <summary>
     /// 按上限异步读取条目的 UTF-8 文本
     /// </summary>
     /// <remarks>
@@ -241,47 +213,6 @@ internal static class FurionPluginPackageReader
         memory.Position = 0;
         using var reader = new StreamReader(memory, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// 复制条目到内存，按解压字节封顶
-    /// </summary>
-    /// <param name="entry">归档条目</param>
-    /// <param name="maxBytes">字节上限</param>
-    /// <returns>内存缓冲</returns>
-    /// <exception cref="FurionPluginPackageException">真实解压字节超过上限时抛出</exception>
-    private static MemoryStream CopyEntryToMemory(ZipArchiveEntry entry, long maxBytes)
-    {
-        using var source = entry.Open();
-        var memory = new MemoryStream();
-        var buffer = ArrayPool<byte>.Shared.Rent(8192);
-        try
-        {
-            long total = 0;
-            int read;
-            while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
-            {
-                total += read;
-                if (total > maxBytes)
-                {
-                    throw FurionPluginPackageException.InvalidPackage(
-                        $"The package entry '{entry.FullName}' expands beyond the {maxBytes} byte limit.");
-                }
-
-                memory.Write(buffer, 0, read);
-            }
-
-            return memory;
-        }
-        catch
-        {
-            memory.Dispose();
-            throw;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
     }
 
     /// <summary>

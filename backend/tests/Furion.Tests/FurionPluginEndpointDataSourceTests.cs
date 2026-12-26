@@ -144,13 +144,13 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
-    /// 验证插件声明的非正调用限时被登记期拒绝
+    /// 验证插件声明的负数调用限时被登记期拒绝
     /// </summary>
-    /// <param name="timeout">声明的限时</param>
+    /// <param name="timeoutSeconds">声明的限时秒数</param>
     [Test]
-    [Arguments(0)]
     [Arguments(-1)]
-    public async Task Timeout_ZeroOrNegative_EndpointRegistrationRejected(int timeout)
+    [Arguments(-100)]
+    public async Task TimeoutSeconds_Negative_EndpointRegistrationRejected(int timeoutSeconds)
     {
         using var source = new FurionPluginEndpointDataSource(options: Options.Create(new FurionOptions()));
 
@@ -159,7 +159,7 @@ public sealed class FurionPluginEndpointDataSourceTests
                 "GET",
                 FurionPluginMountSlot.Plugin,
                 "acme",
-                new FurionPluginInvocationMetadataAttribute { Timeout = TimeSpan.FromMilliseconds(timeout) })))
+                new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = timeoutSeconds })))
             .ThrowsExactly<FurionPluginEndpointTimeoutException>())!;
 
         await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginEndpointInvalidRequestCode);
@@ -167,10 +167,23 @@ public sealed class FurionPluginEndpointDataSourceTests
     }
 
     /// <summary>
+    /// 验证限时秒数为零时按未声明登记
+    /// </summary>
+    [Test]
+    public async Task TimeoutSeconds_Zero_IsRegisteredAsUndeclared()
+    {
+        using var source = new FurionPluginEndpointDataSource(options: Options.Create(new FurionOptions()));
+
+        source.Add(Endpoint("/timed", "GET", FurionPluginMountSlot.Plugin, "acme", new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = 0 }));
+
+        await Assert.That(source.Endpoints).HasSingleItem();
+    }
+
+    /// <summary>
     /// 验证超过上限的调用限时被登记期拒绝
     /// </summary>
     [Test]
-    public async Task Timeout_MaxValue_EndpointRegistrationRejected()
+    public async Task TimeoutSeconds_MaxValue_EndpointRegistrationRejected()
     {
         using var source = new FurionPluginEndpointDataSource(options: Options.Create(new FurionOptions()));
 
@@ -179,7 +192,7 @@ public sealed class FurionPluginEndpointDataSourceTests
                 "GET",
                 FurionPluginMountSlot.Plugin,
                 "acme",
-                new FurionPluginInvocationMetadataAttribute { Timeout = TimeSpan.MaxValue })))
+                new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = int.MaxValue })))
             .ThrowsExactly<FurionPluginEndpointTimeoutException>())!;
 
         await Assert.That(exception.Code).IsEqualTo(FurionDefaults.PluginEndpointInvalidRequestCode);
@@ -208,18 +221,18 @@ public sealed class FurionPluginEndpointDataSourceTests
     /// 验证上限内的单次限时放宽照常登记
     /// </summary>
     [Test]
-    public async Task Timeout_WithinUpperBound_IsAcceptedWithoutNativePolicy()
+    public async Task TimeoutSeconds_WithinUpperBound_IsAcceptedWithoutNativePolicy()
     {
         var options = new FurionOptions();
         using var source = new FurionPluginEndpointDataSource(options: Options.Create(options));
-        var declared = options.PluginCall.InvocationTimeout * 2;
+        var declared = (int)options.PluginCall.InvocationTimeout.TotalSeconds * 2;
 
-        source.Add(Endpoint("/timed", "GET", FurionPluginMountSlot.Plugin, "acme", new FurionPluginInvocationMetadataAttribute { Timeout = declared }));
+        source.Add(Endpoint("/timed", "GET", FurionPluginMountSlot.Plugin, "acme", new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = declared }));
 
         var endpoint = (await Assert.That(source.Endpoints).HasSingleItem())!;
         await Assert.That(endpoint.Metadata.GetMetadata<RequestTimeoutPolicy>()).IsNull();
         await Assert.That(endpoint.Metadata.GetMetadata<DisableRequestTimeoutAttribute>()).IsNotNull();
-        await Assert.That(endpoint.Metadata.GetMetadata<FurionPluginInvocationMetadataAttribute>()!.Timeout).IsEqualTo(declared);
+        await Assert.That(endpoint.Metadata.GetMetadata<FurionPluginInvocationMetadataAttribute>()!.TimeoutSeconds).IsEqualTo(declared);
     }
 
     /// <summary>

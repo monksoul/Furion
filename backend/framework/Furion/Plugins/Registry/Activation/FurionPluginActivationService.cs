@@ -12,7 +12,7 @@ namespace Furion.Plugins.Registry;
 /// 插件激活与失败隔离
 /// </summary>
 /// <remarks>
-/// 激活前校验包完整性，插件声明许可时一并校验。
+/// 激活前校验包完整性，声明许可时一并校验，安装当次落盘的副本不重算磁盘哈希。
 /// 激活失败不抛出，返回失败状态的记录。
 /// 取消异常不隔离，直接向调用方传播。
 /// </remarks>
@@ -55,9 +55,10 @@ internal sealed class FurionPluginActivationService
     /// </summary>
     /// <param name="record">待激活插件记录</param>
     /// <param name="cancellationToken">取消令牌</param>
+    /// <param name="verifyIntegrity">是否比对安装目录文件哈希，默认真</param>
     /// <returns>激活后的插件记录，失败时状态为 <see cref="FurionPluginState.Failed" /></returns>
     /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
-    public async Task<FurionPluginRecord> ActivateAsync(FurionPluginRecord record, CancellationToken cancellationToken)
+    public async Task<FurionPluginRecord> ActivateAsync(FurionPluginRecord record, CancellationToken cancellationToken, bool verifyIntegrity = true)
     {
         try
         {
@@ -74,7 +75,7 @@ internal sealed class FurionPluginActivationService
 
                 _logger.LogInformation("Plugin {PluginId} has no integrity table and host policy does not require one; verification skipped.", record.PluginId);
             }
-            else if (!FurionPackageIntegrity.Verify(record.InstallPath, record.Entry, integrityTable, out var mismatch))
+            else if (verifyIntegrity && !FurionPackageIntegrity.Verify(record.InstallPath, record.Entry, integrityTable, out var mismatch))
             {
                 if (_context.Options.PluginHost.RequirePackageIntegrity)
                 {

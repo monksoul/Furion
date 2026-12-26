@@ -38,13 +38,13 @@ public sealed class FurionPluginInvocationGuardTests
     public async Task InvokeAsync_RepeatedTimeouts_QuarantinesAndStopsSpawning(CancellationToken cancellationToken)
     {
         const string pluginId = "spinning-plugin";
-        var options = new FurionOptions { PluginCall = new FurionPluginCallOptions { InvocationTimeout = TimeSpan.FromMilliseconds(50) } };
+        var options = new FurionOptions { PluginCall = new FurionPluginCallOptions { InvocationTimeout = TimeSpan.FromMilliseconds(20) } };
         var invocations = 0;
         var middleware = new FurionPluginInvocationGuardMiddleware(
             async _ =>
             {
                 Interlocked.Increment(ref invocations);
-                await Task.Delay(TimeSpan.FromMilliseconds(60), CancellationToken.None);
+                await Task.Delay(TimeSpan.FromMilliseconds(200), CancellationToken.None);
             },
             options,
             NullLoggerFactory.Instance);
@@ -82,7 +82,7 @@ public sealed class FurionPluginInvocationGuardTests
     }
 
     /// <summary>
-    /// 创建带短限时插件端点的守卫上下文
+    /// 创建插件端点的守卫上下文
     /// </summary>
     /// <param name="services">请求服务</param>
     /// <param name="pluginId">插件标识</param>
@@ -90,7 +90,7 @@ public sealed class FurionPluginInvocationGuardTests
     private static DefaultHttpContext CreateGuardContext(IServiceProvider services, string pluginId)
     {
         var context = new DefaultHttpContext { RequestServices = services };
-        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { Timeout = TimeSpan.FromMilliseconds(5) }, pluginId));
+        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute(), pluginId));
         context.Response.Body = new MemoryStream();
         return context;
     }
@@ -110,7 +110,7 @@ public sealed class FurionPluginInvocationGuardTests
                 for (var index = 0; index < 6; index++)
                 {
                     await context.Response.Body.WriteAsync("x"u8.ToArray(), cancellationToken);
-                    await Task.Delay(15, cancellationToken);
+                    await Task.Delay(300, cancellationToken);
                 }
 
                 completion.TrySetResult();
@@ -122,10 +122,10 @@ public sealed class FurionPluginInvocationGuardTests
         var context = new DefaultHttpContext { RequestServices = services };
         context.Features.Set<IHttpResponseFeature>(new StartedResponseFeature());
         context.Response.Body = body;
-        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { Timeout = TimeSpan.FromMilliseconds(30) }));
+        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = 1 }));
 
         await middleware.InvokeAsync(context);
-        await completion.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        await completion.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
         await Assert.That(body.Length).IsEqualTo(6);
     }
 
@@ -198,7 +198,7 @@ public sealed class FurionPluginInvocationGuardTests
             NullLoggerFactory.Instance);
         using var services = new ServiceCollection().AddSingleton(TimeProvider.System).BuildServiceProvider();
         var context = new DefaultHttpContext { RequestServices = services };
-        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { Timeout = TimeSpan.FromMilliseconds(30) }));
+        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = 1 }));
 
         await middleware.InvokeAsync(context);
 
@@ -220,7 +220,7 @@ public sealed class FurionPluginInvocationGuardTests
         using var services = new ServiceCollection().AddSingleton(TimeProvider.System).BuildServiceProvider();
         var context = new DefaultHttpContext { RequestServices = services };
         context.Request.Headers.Accept = "text/event-stream";
-        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { Timeout = TimeSpan.FromMilliseconds(30) }));
+        context.SetEndpoint(CreateEndpoint(new FurionPluginInvocationMetadataAttribute { TimeoutSeconds = 1 }));
 
         await middleware.InvokeAsync(context);
 

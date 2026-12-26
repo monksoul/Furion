@@ -223,31 +223,58 @@ internal static class FurionPackageIntegrity
     internal static bool Verify(string installPath, string? entryFile, IReadOnlyDictionary<string, string> table,
         out string? mismatch)
     {
-        if (!CheckFile(installPath, FurionDefaults.ManifestFileName, table, out mismatch))
+        var lookup = BuildLookup(table);
+        if (!CheckFile(installPath, FurionDefaults.ManifestFileName, lookup, out mismatch))
         {
             return false;
         }
 
-        if (entryFile is not null && !CheckFile(installPath, entryFile, table, out mismatch))
+        if (entryFile is not null && !CheckFile(installPath, entryFile, lookup, out mismatch))
         {
             return false;
         }
 
-        foreach (var registered in table.Keys)
+        var registered = table.Keys
+            .Where(key => !string.Equals(key, FurionDefaults.ManifestFileName, StringComparison.OrdinalIgnoreCase)
+                          && !string.Equals(key, entryFile, StringComparison.Ordinal))
+            .ToArray();
+        var mismatches = new string?[registered.Length];
+        var errors = new ExceptionDispatchInfo?[registered.Length];
+        Parallel.For(0, registered.Length, s_verificationParallelism, index =>
         {
-            if (string.Equals(registered, FurionDefaults.ManifestFileName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(registered, entryFile, StringComparison.Ordinal))
+            var key = registered[index];
+            try
             {
-                continue;
+                if (CheckFile(installPath, key, lookup, out var fileMismatch))
+                {
+                    mismatches[index] = null;
+                }
+                else
+                {
+                    mismatches[index] = fileMismatch ?? key;
+                }
+            }
+            catch (Exception exception)
+            {
+                errors[index] = ExceptionDispatchInfo.Capture(exception);
+            }
+        });
+
+        for (var index = 0; index < registered.Length; index++)
+        {
+            if (errors[index] is { } error)
+            {
+                error.Throw();
             }
 
-            if (!CheckFile(installPath, registered, table, out mismatch))
+            if (mismatches[index] is { } failed)
             {
+                mismatch = failed;
                 return false;
             }
         }
 
-        var extra = FindExtraLoadableFile(installPath, table);
+        var extra = FindExtraLoadableFile(installPath, lookup);
         if (extra is not null)
         {
             mismatch = extra;
@@ -257,6 +284,33 @@ internal static class FurionPackageIntegrity
         mismatch = null;
         return true;
     }
+
+    /// <summary>
+    /// 按平台路径口径建哈希表索引
+    /// </summary>
+    /// <param name="table">哈希表</param>
+    /// <returns>按键查找的哈希表</returns>
+    private static Dictionary<string, string> BuildLookup(IReadOnlyDictionary<string, string> table)
+    {
+        var lookup = new Dictionary<string, string>(table.Count, PathComparer);
+        foreach (var pair in table)
+        {
+            lookup[pair.Key] = pair.Value;
+        }
+
+        return lookup;
+    }
+
+    /// <summary>
+    /// 校验文件哈希的并发上限
+    /// </summary>
+    /// <remarks>
+    /// 随处理器核数变化，最小 4，最大 32。
+    /// </remarks>
+    private static readonly ParallelOptions s_verificationParallelism = new()
+    {
+        MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount * 2, 4, 32)
+    };
 
     /// <summary>
     /// 会影响装载面的文件后缀
@@ -274,14 +328,14 @@ internal static class FurionPackageIntegrity
     ];
 
     /// <summary>
-    /// 路径比较口径
+    /// 路径比较器
     /// </summary>
     /// <remarks>
     /// Windows 不区分大小写，其他平台区分。
     /// </remarks>
-    private static StringComparison PathComparison => OperatingSystem.IsWindows()
-        ? StringComparison.OrdinalIgnoreCase
-        : StringComparison.Ordinal;
+    private static StringComparer PathComparer => OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
 
     /// <summary>
     /// 查找未登记的可装载文件
@@ -291,9 +345,9 @@ internal static class FurionPackageIntegrity
     /// 安装目录不存在时按没有新增处理。
     /// </remarks>
     /// <param name="installPath">插件安装目录</param>
-    /// <param name="table">哈希表</param>
+    /// <param name="lookup">哈希表索引</param>
     /// <returns>首个未登记可装载文件路径，没有时为空</returns>
-    private static string? FindExtraLoadableFile(string installPath, IReadOnlyDictionary<string, string> table)
+    private static string? FindExtraLoadableFile(string installPath, IReadOnlyDictionary<string, string> lookup)
     {
         var fullRoot = Path.GetFullPath(installPath);
         if (!Directory.Exists(fullRoot))
@@ -309,9 +363,7 @@ internal static class FurionPackageIntegrity
             }
 
             var relative = Path.GetRelativePath(fullRoot, file).Replace('\\', '/');
-            var registered = table.ContainsKey(relative)
-                || table.Keys.Any(key => string.Equals(key, relative, PathComparison));
-            if (!registered)
+            if (!lookup.ContainsKey(relative))
             {
                 return relative;
             }
@@ -325,25 +377,17 @@ internal static class FurionPackageIntegrity
     /// </summary>
     /// <param name="installPath">插件安装目录</param>
     /// <param name="relativePath">相对安装目录的路径，包内用正斜杠</param>
-    /// <param name="table">哈希表</param>
+    /// <param name="lookup">哈希表索引</param>
     /// <param name="mismatch">不匹配时回填这个相对路径</param>
     /// <returns>匹配时为真</returns>
-    private static bool CheckFile(string installPath, string relativePath, IReadOnlyDictionary<string, string> table,
+    private static bool CheckFile(string installPath, string relativePath, IReadOnlyDictionary<string, string> lookup,
         out string? mismatch)
     {
         var normalized = relativePath.Replace('\\', '/');
-        if (!table.TryGetValue(normalized, out var expected))
+        if (!lookup.TryGetValue(normalized, out var expected))
         {
-            var actualKey =
-                table.Keys.FirstOrDefault(key => string.Equals(key, normalized, PathComparison));
-            if (actualKey is null)
-            {
-                mismatch = normalized;
-                return false;
-            }
-
-            normalized = actualKey;
-            expected = table[actualKey];
+            mismatch = normalized;
+            return false;
         }
 
         if (!FurionPluginPaths.IsSafeRelativePath(normalized))

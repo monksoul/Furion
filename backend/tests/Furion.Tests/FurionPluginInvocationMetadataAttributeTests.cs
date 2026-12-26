@@ -33,10 +33,23 @@ public sealed class FurionPluginInvocationMetadataAttributeTests
     /// 验证插件可写入调用限时
     /// </summary>
     [Test]
-    public async Task Timeout_IsSettableByPlugin()
+    public async Task TimeoutSeconds_IsSettableByPlugin()
     {
-        var property = typeof(FurionPluginInvocationMetadataAttribute).GetProperty(nameof(FurionPluginInvocationMetadataAttribute.Timeout));
+        var property = typeof(FurionPluginInvocationMetadataAttribute).GetProperty(nameof(FurionPluginInvocationMetadataAttribute.TimeoutSeconds));
 
         await Assert.That(property?.SetMethod?.IsPublic).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证限时秒数可作特性命名参数
+    /// </summary>
+    [Test]
+    public async Task TimeoutSeconds_IsValidAttributeArgument()
+    {
+        var property = typeof(FurionPluginInvocationMetadataAttribute).GetProperty(nameof(FurionPluginInvocationMetadataAttribute.TimeoutSeconds));
+        var usage = typeof(FurionPluginInvocationMetadataAttribute).GetCustomAttribute<AttributeUsageAttribute>();
+
+        await Assert.That(property?.PropertyType).IsEqualTo(typeof(int));
+        await Assert.That(usage?.ValidOn).IsEqualTo(AttributeTargets.Class | AttributeTargets.Method);
     }
 }

@@ -84,7 +84,7 @@ internal sealed class FurionPluginInvocationGuardMiddleware
             return;
         }
 
-        var declared = invocation?.Timeout;
+        var declared = FurionPluginInvocationMetadataReader.ReadTimeout(invocation);
         var timeout = declared is { } candidate && candidate > TimeSpan.Zero && candidate <= _maxTimeout
             ? candidate
             : _timeout;

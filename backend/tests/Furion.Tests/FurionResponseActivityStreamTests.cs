@@ -23,13 +23,13 @@ public sealed class FurionResponseActivityStreamTests
     {
         var timeProvider = new FakeTimeProvider();
         var stream = new FurionResponseActivityStream(new MemoryStream(), timeProvider);
-        var initial = stream.LastWriteTimestamp;
+        var initial = stream.LastActivityTimestamp;
         timeProvider.Advance(TimeSpan.FromSeconds(1));
 
         await stream.WriteAsync(new byte[] { 1 }, CancellationToken.None);
 
-        await Assert.That(stream.LastWriteTimestamp).IsNotEqualTo(initial);
-        await Assert.That(stream.LastWriteTimestamp).IsEqualTo(timeProvider.GetTimestamp());
+        await Assert.That(stream.LastActivityTimestamp).IsNotEqualTo(initial);
+        await Assert.That(stream.LastActivityTimestamp).IsEqualTo(timeProvider.GetTimestamp());
     }
 
     /// <summary>
@@ -40,13 +40,13 @@ public sealed class FurionResponseActivityStreamTests
     {
         var timeProvider = new FakeTimeProvider();
         var stream = new FurionResponseActivityStream(new MemoryStream(), timeProvider);
-        var initial = stream.LastWriteTimestamp;
+        var initial = stream.LastActivityTimestamp;
         timeProvider.Advance(TimeSpan.FromSeconds(1));
 
         await stream.FlushAsync(CancellationToken.None);
 
-        await Assert.That(stream.LastWriteTimestamp).IsNotEqualTo(initial);
-        await Assert.That(stream.LastWriteTimestamp).IsEqualTo(timeProvider.GetTimestamp());
+        await Assert.That(stream.LastActivityTimestamp).IsNotEqualTo(initial);
+        await Assert.That(stream.LastActivityTimestamp).IsEqualTo(timeProvider.GetTimestamp());
     }
 
     /// <summary>
@@ -57,14 +57,14 @@ public sealed class FurionResponseActivityStreamTests
     {
         var timeProvider = new FakeTimeProvider();
         var stream = new FurionResponseActivityStream(new CancelingStream(throwSynchronously: false), timeProvider);
-        var initial = stream.LastWriteTimestamp;
+        var initial = stream.LastActivityTimestamp;
         timeProvider.Advance(TimeSpan.FromMinutes(1));
         using var source = new CancellationTokenSource();
         await source.CancelAsync();
 
         await stream.WriteAsync(new byte[] { 1 }, source.Token);
 
-        await Assert.That(stream.LastWriteTimestamp).IsEqualTo(initial);
+        await Assert.That(stream.LastActivityTimestamp).IsEqualTo(initial);
     }
 
     /// <summary>
@@ -75,14 +75,14 @@ public sealed class FurionResponseActivityStreamTests
     {
         var timeProvider = new FakeTimeProvider();
         var stream = new FurionResponseActivityStream(new CancelingStream(throwSynchronously: true), timeProvider);
-        var initial = stream.LastWriteTimestamp;
+        var initial = stream.LastActivityTimestamp;
         timeProvider.Advance(TimeSpan.FromMinutes(1));
         using var source = new CancellationTokenSource();
         await source.CancelAsync();
 
         await stream.WriteAsync(new byte[] { 1 }, source.Token);
 
-        await Assert.That(stream.LastWriteTimestamp).IsEqualTo(initial);
+        await Assert.That(stream.LastActivityTimestamp).IsEqualTo(initial);
     }
 
     /// <summary>
@@ -106,14 +106,14 @@ public sealed class FurionResponseActivityStreamTests
     {
         var timeProvider = new FakeTimeProvider();
         var stream = new FurionResponseActivityStream(new CancelingStream(throwSynchronously: false), timeProvider);
-        var initial = stream.LastWriteTimestamp;
+        var initial = stream.LastActivityTimestamp;
         timeProvider.Advance(TimeSpan.FromMinutes(1));
         using var source = new CancellationTokenSource();
         await source.CancelAsync();
 
         await stream.FlushAsync(source.Token);
 
-        await Assert.That(stream.LastWriteTimestamp).IsEqualTo(initial);
+        await Assert.That(stream.LastActivityTimestamp).IsEqualTo(initial);
     }
 
     /// <summary>
@@ -124,14 +124,14 @@ public sealed class FurionResponseActivityStreamTests
     {
         var timeProvider = new FakeTimeProvider();
         var stream = new FurionResponseActivityStream(new CancelingStream(throwSynchronously: true), timeProvider);
-        var initial = stream.LastWriteTimestamp;
+        var initial = stream.LastActivityTimestamp;
         timeProvider.Advance(TimeSpan.FromMinutes(1));
         using var source = new CancellationTokenSource();
         await source.CancelAsync();
 
         await stream.FlushAsync(source.Token);
 
-        await Assert.That(stream.LastWriteTimestamp).IsEqualTo(initial);
+        await Assert.That(stream.LastActivityTimestamp).IsEqualTo(initial);
     }
 
     /// <summary>

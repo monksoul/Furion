@@ -19,8 +19,11 @@ internal static class FurionPluginInstallationSupport
     /// </remarks>
     /// <param name="archive">包 zip</param>
     /// <param name="manifest">基清单</param>
+    /// <param name="cancellationToken">取消令牌</param>
     /// <exception cref="FurionPluginPackageException">覆盖文件非法时抛出</exception>
-    public static void ValidateLocalizationOverlays(ZipArchive archive, FurionPluginManifest manifest)
+    /// <exception cref="OperationCanceledException">取消令牌触发时抛出</exception>
+    public static async Task ValidateLocalizationOverlaysAsync(ZipArchive archive, FurionPluginManifest manifest,
+        CancellationToken cancellationToken)
     {
         foreach (var entry in archive.Entries)
         {
@@ -30,7 +33,8 @@ internal static class FurionPluginInstallationSupport
                 continue;
             }
 
-            FurionManifestLocalizationParser.ParseLocalization(FurionPluginPackageReader.ReadEntryText(entry, FurionPluginPackageReader.MaxManifestEntryBytes), culture, manifest);
+            var text = await FurionPluginPackageReader.ReadEntryTextAsync(entry, FurionPluginPackageReader.MaxManifestEntryBytes, cancellationToken).ConfigureAwait(false);
+            FurionManifestLocalizationParser.ParseLocalization(text, culture, manifest);
         }
     }
 

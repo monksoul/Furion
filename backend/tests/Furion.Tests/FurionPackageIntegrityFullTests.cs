@@ -115,6 +115,82 @@ public sealed class FurionPackageIntegrityFullTests
     }
 
     /// <summary>
+    /// 验证多个文件同时被篡改时给出表内首个
+    /// </summary>
+    [Test]
+    public async Task Verify_MultipleTamperedFiles_ReportsFirstRegistered()
+    {
+        using var context = new FullIntegrityContext();
+        var installPath = context.CreateInstall(
+            "furion-plugin.json", "{}",
+            "demo.dll", "entry",
+            "lib/net11.0/A.dll", "a",
+            "lib/net11.0/B.dll", "b");
+        var table = new SortedDictionary<string, string>(
+            TableOf(installPath, "furion-plugin.json", "demo.dll", "lib/net11.0/A.dll", "lib/net11.0/B.dll"),
+            StringComparer.Ordinal);
+
+        File.WriteAllText(Path.Combine(installPath, "lib", "net11.0", "A.dll"), "tampered");
+        File.WriteAllText(Path.Combine(installPath, "lib", "net11.0", "B.dll"), "tampered");
+
+        var ok = FurionPackageIntegrity.Verify(installPath, "demo.dll", table, out var mismatch);
+
+        await Assert.That(ok).IsFalse();
+        await Assert.That(mismatch).IsEqualTo("lib/net11.0/A.dll");
+    }
+
+    /// <summary>
+    /// 验证大量文件里单个被篡改时给出该文件
+    /// </summary>
+    [Test]
+    public async Task Verify_ManyFilesWithSingleTampered_ReportsThatFile()
+    {
+        using var context = new FullIntegrityContext();
+        var installPath = context.CreateInstall("furion-plugin.json", "{}", "demo.dll", "entry");
+        var assets = Path.Combine(installPath, "assets");
+        Directory.CreateDirectory(assets);
+        var names = new List<string> { "furion-plugin.json", "demo.dll" };
+        for (var index = 0; index < 64; index++)
+        {
+            var name = $"assets/file{index:D3}.txt";
+            File.WriteAllText(Path.Combine(assets, $"file{index:D3}.txt"), name);
+            names.Add(name);
+        }
+
+        var table = TableOf(installPath, [.. names]);
+        File.WriteAllText(Path.Combine(assets, "file042.txt"), "tampered");
+
+        var ok = FurionPackageIntegrity.Verify(installPath, "demo.dll", table, out var mismatch);
+
+        await Assert.That(ok).IsFalse();
+        await Assert.That(mismatch).IsEqualTo("assets/file042.txt");
+    }
+
+    /// <summary>
+    /// 验证大量文件全部匹配时校验通过
+    /// </summary>
+    [Test]
+    public async Task Verify_ManyFilesAllMatch_Passes()
+    {
+        using var context = new FullIntegrityContext();
+        var installPath = context.CreateInstall("furion-plugin.json", "{}", "demo.dll", "entry");
+        var assets = Path.Combine(installPath, "assets");
+        Directory.CreateDirectory(assets);
+        var names = new List<string> { "furion-plugin.json", "demo.dll" };
+        for (var index = 0; index < 64; index++)
+        {
+            var name = $"assets/file{index:D3}.txt";
+            File.WriteAllText(Path.Combine(assets, $"file{index:D3}.txt"), name);
+            names.Add(name);
+        }
+
+        var ok = FurionPackageIntegrity.Verify(installPath, "demo.dll", TableOf(installPath, [.. names]), out var mismatch);
+
+        await Assert.That(ok).IsTrue();
+        await Assert.That(mismatch).IsNull();
+    }
+
+    /// <summary>
     /// 按磁盘文件计算哈希表
     /// </summary>
     /// <param name="installPath">安装目录</param>

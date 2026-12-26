@@ -201,7 +201,6 @@ internal sealed class FurionPluginEndpointDataSource(
     /// 校验插件端点的调用限时元数据
     /// </summary>
     /// <remarks>
-    /// 插件只能在上限内放宽限时。
     /// 只有框架识别的流式与长连接端点允许关闭限时。
     /// </remarks>
     /// <param name="endpoint">待登记端点</param>
@@ -217,20 +216,7 @@ internal sealed class FurionPluginEndpointDataSource(
                 "Plugin endpoints cannot disable the invocation timeout; only framework-recognized streaming or long-running endpoints may opt out.");
         }
 
-        if (invocation.Timeout is not { } timeout)
-        {
-            return;
-        }
-
-        if (timeout <= TimeSpan.Zero)
-        {
-            throw new FurionPluginEndpointTimeoutException($"The plugin invocation timeout must be positive; got {timeout}.");
-        }
-
-        if (timeout > MaxInvocationTimeout)
-        {
-            throw new FurionPluginEndpointTimeoutException($"The plugin invocation timeout {timeout} exceeds the maximum allowed {MaxInvocationTimeout}.");
-        }
+        FurionPluginInvocationMetadataValidator.Validate(invocation, MaxInvocationTimeout);
     }
 
     /// <summary>
