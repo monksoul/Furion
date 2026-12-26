@@ -183,6 +183,33 @@ describe('运行工作区资源视图', () => {
     expect(screen.getByText('16 线程')).toBeInTheDocument();
     expect(requested.length).toBeGreaterThanOrEqual(1);
   });
+
+  it('有回收权限时点击按钮发起一次强制回收', async () => {
+    signIn();
+    const requested = stubApi([
+      {
+        path: '/host/memory/collect',
+        body: { beforeBytes: 2048, afterBytes: 1024, freedBytes: 1024, durationMilliseconds: 12.5 },
+      },
+      ...monitorRoutes(),
+    ]);
+    renderConsole(<HostMonitorView locale="zh-CN" />);
+
+    const button = await screen.findByRole('button', { name: zhCN.hostMonitor.collectGarbage });
+    await userEvent.click(button);
+
+    await waitFor(() => expect(requested.some((url) => url.endsWith('/host/memory/collect'))).toBe(true));
+  });
+
+  it('缺少回收权限时不显示回收按钮', async () => {
+    signIn({ hostCollectGarbage: false });
+    const requested = stubApi(monitorRoutes());
+    renderConsole(<HostMonitorView locale="zh-CN" />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.applicationTitle })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.hostMonitor.collectGarbage })).toBeNull();
+    expect(requested.some((url) => url.includes('/host/memory/collect'))).toBe(false);
+  });
 });
 
 describe('资源视图在应用中打开', () => {

@@ -1,7 +1,8 @@
-import { Blocks, Info, LayoutDashboard, ServerCog } from 'lucide-react';
+import { AppWindow, Blocks, Info, LayoutDashboard, LayoutGrid, ServerCog } from 'lucide-react';
 import type { SearchableItem } from '@astryxdesign/core/Typeahead';
 import { capitalize } from '@/lib/format';
 import { PLUGIN_ACTIONS, resolvePluginActions } from '@/lib/plugin-actions';
+import type { PluginApp } from '@/lib/apps';
 import type { PendingRestart, PluginRow } from '@/lib/api/schemas';
 
 /** 命令条目附加数据 */
@@ -9,7 +10,7 @@ export interface CommandData {
   /** 分组名 */
   group: string;
   /** 图标类型 */
-  icon: 'navigate' | 'inspect' | 'act' | 'help';
+  icon: 'navigate' | 'view' | 'app' | 'plugin' | 'act' | 'help';
   /** 副标题 */
   description?: string;
   /** 搜索关键词 */
@@ -46,12 +47,18 @@ export interface CommandPermissions {
   pluginsManage?: boolean;
   /** 查看配置 */
   settingsView: boolean;
+  /** 查看健康 */
+  healthView: boolean;
   /** 重启宿主 */
   hostRestart: boolean;
   /** 查看宿主资源 */
   hostView?: boolean;
   /** 查看观测 */
   observabilityView: boolean;
+  /** 查看访问管理面 */
+  accessView: boolean;
+  /** 查看管理审计 */
+  auditsView: boolean;
 }
 
 /** 命令对应的本地动作 */
@@ -64,6 +71,10 @@ export interface CommandActions {
   refreshAll: () => void;
   /** 打开快捷键帮助 */
   openShortcuts: () => void;
+  /** 打开待处理抽屉 */
+  openAttention: () => void;
+  /** 打开任务托盘 */
+  openTaskTray: () => void;
 }
 
 /** 命令构建输入 */
@@ -78,6 +89,8 @@ export interface CommandBuildInput {
   permissions: CommandPermissions;
   /** 当前插件列表 */
   plugins: PluginRow[];
+  /** 可打开的应用列表 */
+  apps?: readonly PluginApp[];
   /** 当前选中的插件标识 */
   selectedId: string | null;
   /** 待重启台账 */
@@ -93,124 +106,185 @@ export function buildCommands({
   runtimeT,
   permissions,
   plugins,
+  apps = [],
   selectedId,
   pendingRestarts = [],
   actions,
 }: CommandBuildInput): PaletteCommand[] {
   const navigateGroup = t('navigate');
-  const inspectGroup = t('inspect');
+  const viewGroup = t('view');
+  const appGroup = t('app');
+  const pluginGroup = t('plugin');
   const actGroup = t('act');
   const helpGroup = nav('help');
-  const list: PaletteCommand[] = [
-    {
-      id: 'go-overview',
-      label: t('goOverview'),
-      auxiliaryData: {
-        group: navigateGroup,
-        icon: 'navigate',
-        keywords: ['overview', nav('overview')],
-        run: () => actions.go('overview'),
-      },
-    },
-    {
-      id: 'go-account',
-      label: t('goAccount'),
-      auxiliaryData: {
-        group: navigateGroup,
-        icon: 'navigate',
-        keywords: ['account', nav('account')],
-        run: () => actions.go('account'),
-      },
-    },
-    {
-      id: 'go-about',
-      label: t('goAbout'),
-      auxiliaryData: {
-        group: navigateGroup,
-        icon: 'navigate',
-        keywords: ['about', nav('about')],
-        run: () => actions.go('about'),
-      },
-    },
-  ];
+  const canRuntime = permissions.settingsView || permissions.hostRestart || permissions.hostView === true;
+  const list: PaletteCommand[] = [];
 
+  const add = (
+    id: string,
+    label: string,
+    group: string,
+    icon: CommandData['icon'],
+    keywords: string[],
+    run: () => void,
+    description?: string,
+  ): void => {
+    list.push({
+      id,
+      label,
+      auxiliaryData:
+        description === undefined ? { group, icon, keywords, run } : { group, icon, keywords, run, description },
+    });
+  };
+
+  add('go-overview', t('goOverview'), navigateGroup, 'navigate', ['overview', nav('overview')], () =>
+    actions.go('overview'),
+  );
   if (permissions.pluginsView) {
-    list.push({
-      id: 'go-plugins',
-      label: t('goPlugins'),
-      auxiliaryData: {
-        group: navigateGroup,
-        icon: 'navigate',
-        keywords: ['plugins', nav('plugins')],
-        run: () => actions.go('plugins'),
-      },
-    });
+    add('go-plugins', t('goPlugins'), navigateGroup, 'navigate', ['plugins', nav('plugins')], () =>
+      actions.go('plugins'),
+    );
   }
-  if (permissions.settingsView || permissions.hostRestart || permissions.hostView === true) {
-    list.push({
-      id: 'go-runtime',
-      label: t('goRuntime'),
-      auxiliaryData: {
-        group: navigateGroup,
-        icon: 'navigate',
-        keywords: ['runtime', nav('runtime')],
-        run: () => actions.go('runtime'),
-      },
-    });
+  if (canRuntime) {
+    add('go-runtime', t('goRuntime'), navigateGroup, 'navigate', ['runtime', nav('runtime')], () =>
+      actions.go('runtime'),
+    );
   }
   if (permissions.observabilityView) {
-    list.push({
-      id: 'go-observe',
-      label: t('goObserve'),
-      auxiliaryData: {
-        group: navigateGroup,
-        icon: 'navigate',
-        keywords: ['observe', nav('observe')],
-        run: () => actions.go('observe'),
-      },
-    });
+    add('go-observe', t('goObserve'), navigateGroup, 'navigate', ['observe', nav('observe')], () =>
+      actions.go('observe'),
+    );
+  }
+  if (permissions.pluginsView) {
+    add('go-apps', t('goApps'), navigateGroup, 'navigate', ['apps', nav('apps')], () => actions.go('apps'));
+  }
+  if (permissions.accessView) {
+    add('go-access', t('goAccess'), navigateGroup, 'navigate', ['access', nav('access')], () => actions.go('access'));
+  }
+  add('go-account', t('goAccount'), navigateGroup, 'navigate', ['account', nav('account')], () =>
+    actions.go('account'),
+  );
+  add('go-about', t('goAbout'), navigateGroup, 'navigate', ['about', nav('about')], () => actions.go('about'));
+
+  if (permissions.pluginsView) {
+    add(
+      'view-plugins-attention',
+      t('viewPluginsAttention'),
+      viewGroup,
+      'view',
+      ['attention', 'pending', 'residue'],
+      () => actions.go('plugins?view=attention'),
+    );
+    add(
+      'view-plugins-trusted-authors',
+      t('viewPluginsTrustedAuthors'),
+      viewGroup,
+      'view',
+      ['trusted', 'authors', 'trust'],
+      () => actions.go('plugins?view=trusted-authors'),
+    );
+  }
+  if (canRuntime) {
+    add('view-runtime-host', t('viewRuntimeHost'), viewGroup, 'view', ['runtime', 'host'], () =>
+      actions.go('runtime?view=host'),
+    );
+    if (permissions.hostView === true) {
+      add('view-runtime-monitor', t('viewRuntimeMonitor'), viewGroup, 'view', ['runtime', 'monitor', 'resource'], () =>
+        actions.go('runtime?view=monitor'),
+      );
+      add(
+        'view-runtime-composition',
+        t('viewRuntimeComposition'),
+        viewGroup,
+        'view',
+        ['runtime', 'composition', 'modules'],
+        () => actions.go('runtime?view=composition'),
+      );
+    }
+    if (permissions.settingsView) {
+      add('view-runtime-config', t('viewRuntimeConfig'), viewGroup, 'view', ['runtime', 'config', 'settings'], () =>
+        actions.go('runtime?view=config'),
+      );
+    }
+  }
+  if (permissions.observabilityView) {
+    add('view-observe-events', t('viewObserveEvents'), viewGroup, 'view', ['observe', 'events'], () =>
+      actions.go('observe?view=events'),
+    );
+    add('view-observe-logs', t('viewObserveLogs'), viewGroup, 'view', ['observe', 'logs'], () =>
+      actions.go('observe?view=logs'),
+    );
+    add('view-observe-discovery', t('viewObserveDiscovery'), viewGroup, 'view', ['observe', 'discovery'], () =>
+      actions.go('observe?view=discovery'),
+    );
+    add('view-observe-metrics', t('viewObserveMetrics'), viewGroup, 'view', ['observe', 'metrics'], () =>
+      actions.go('observe?view=metrics'),
+    );
+    add('view-observe-watchdog', t('viewObserveWatchdog'), viewGroup, 'view', ['observe', 'watchdog'], () =>
+      actions.go('observe?view=watchdog'),
+    );
+  }
+  if (permissions.accessView) {
+    add('view-access-users', t('viewAccessUsers'), viewGroup, 'view', ['access', 'users'], () =>
+      actions.go('access?view=users'),
+    );
+    add('view-access-roles', t('viewAccessRoles'), viewGroup, 'view', ['access', 'roles'], () =>
+      actions.go('access?view=roles'),
+    );
+  }
+  if (permissions.auditsView) {
+    add('view-access-audits', t('viewAccessAudits'), viewGroup, 'view', ['access', 'audits', 'audit'], () =>
+      actions.go('access?view=audits'),
+    );
+  }
+
+  if (permissions.pluginsView) {
+    for (const app of apps) {
+      add(
+        'app:' + app.pluginId,
+        app.name,
+        appGroup,
+        'app',
+        [app.pluginId, app.version],
+        () => actions.go('apps?app=' + encodeURIComponent(app.pluginId)),
+        app.pluginId + ' · ' + app.version,
+      );
+    }
   }
 
   if (permissions.pluginsView) {
     for (const plugin of plugins) {
-      list.push({
-        id: 'plugin:' + plugin.pluginId,
-        label: plugin.name,
-        auxiliaryData: {
-          group: inspectGroup,
-          icon: 'inspect',
-          description: plugin.pluginId + ' · ' + plugin.version,
-          keywords: [plugin.pluginId, plugin.version],
-          run: () => actions.go('plugins?view=detail&id=' + encodeURIComponent(plugin.pluginId)),
-        },
-      });
+      add(
+        'plugin:' + plugin.pluginId,
+        plugin.name,
+        pluginGroup,
+        'plugin',
+        [plugin.pluginId, plugin.version],
+        () => actions.go('plugins?view=detail&id=' + encodeURIComponent(plugin.pluginId)),
+        plugin.pluginId + ' · ' + plugin.version,
+      );
     }
   }
 
   if (permissions.pluginsInstall) {
-    list.push({
-      id: 'install-plugin',
-      label: t('installPlugin'),
-      auxiliaryData: {
-        group: actGroup,
-        icon: 'act',
-        keywords: ['install', 'fpkg'],
-        run: () => actions.go('plugins?view=install'),
-      },
-    });
+    add('install-plugin', t('installPlugin'), actGroup, 'act', ['install', 'fpkg'], () =>
+      actions.go('plugins?view=install'),
+    );
   }
   if (permissions.hostRestart) {
-    list.push({
-      id: 'restart-host',
-      label: runtimeT('restart'),
-      auxiliaryData: {
-        group: actGroup,
-        icon: 'act',
-        keywords: ['restart', 'host'],
-        run: () => actions.go('runtime?view=host&action=restart'),
-      },
-    });
+    add('restart-host', runtimeT('restart'), actGroup, 'act', ['restart', 'host'], () =>
+      actions.go('runtime?view=host&action=restart'),
+    );
   }
+  if (permissions.pluginsView || permissions.healthView) {
+    add('open-attention', t('openAttention'), actGroup, 'act', ['attention', 'pending'], actions.openAttention);
+  }
+  if (permissions.pluginsView || permissions.hostRestart) {
+    add('open-tasks', t('openTasks'), actGroup, 'act', ['tasks', 'tray'], actions.openTaskTray);
+  }
+  add('switch-language', t('switchLanguage'), actGroup, 'act', ['language', 'locale'], actions.switchLanguage);
+  add('refresh-data', t('refreshData'), actGroup, 'act', ['refresh', 'reload'], actions.refreshAll);
+
   if (permissions.pluginsView) {
     const selectedPlugin = plugins.find((plugin) => plugin.pluginId === selectedId);
     if (selectedId !== null && selectedPlugin?.source === 'installed') {
@@ -232,46 +306,25 @@ export function buildCommands({
       });
       const pluginActions = PLUGIN_ACTIONS.filter((action) => matrix[action].status === 'available');
       for (const action of pluginActions) {
-        list.push({
-          id: 'plugin-action:' + action + ':' + selectedId,
-          label: t('pluginAction' + capitalize(action)),
-          auxiliaryData: {
-            group: actGroup,
-            icon: 'act',
-            description: selectedId,
-            keywords: [selectedId, action],
-            run: () =>
-              actions.go(
-                action === 'upgrade'
-                  ? 'plugins?view=upgrade&id=' + encodeURIComponent(selectedId)
-                  : 'plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action,
-              ),
-          },
-        });
+        add(
+          'plugin-action:' + action + ':' + selectedId,
+          t('pluginAction' + capitalize(action)),
+          actGroup,
+          'act',
+          [selectedId, action],
+          () =>
+            actions.go(
+              action === 'upgrade'
+                ? 'plugins?view=upgrade&id=' + encodeURIComponent(selectedId)
+                : 'plugins?view=detail&id=' + encodeURIComponent(selectedId) + '&action=' + action,
+            ),
+          selectedId,
+        );
       }
     }
   }
 
-  list.push({
-    id: 'switch-language',
-    label: t('switchLanguage'),
-    auxiliaryData: {
-      group: actGroup,
-      icon: 'act',
-      keywords: ['language', 'locale'],
-      run: actions.switchLanguage,
-    },
-  });
-  list.push({
-    id: 'refresh-data',
-    label: t('refreshData'),
-    auxiliaryData: { group: actGroup, icon: 'act', keywords: ['refresh', 'reload'], run: actions.refreshAll },
-  });
-  list.push({
-    id: 'shortcuts',
-    label: t('shortcuts'),
-    auxiliaryData: { group: helpGroup, icon: 'help', keywords: ['keyboard', 'help'], run: actions.openShortcuts },
-  });
+  add('shortcuts', t('shortcuts'), helpGroup, 'help', ['keyboard', 'help'], actions.openShortcuts);
 
   return list;
 }
@@ -281,7 +334,11 @@ export function paletteIcon(kind: CommandData['icon']) {
   switch (kind) {
     case 'navigate':
       return LayoutDashboard;
-    case 'inspect':
+    case 'view':
+      return LayoutGrid;
+    case 'app':
+      return AppWindow;
+    case 'plugin':
       return Blocks;
     case 'act':
       return ServerCog;

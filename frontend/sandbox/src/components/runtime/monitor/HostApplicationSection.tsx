@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Cpu, HardDrive, MemoryStick } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
@@ -21,14 +22,16 @@ export interface HostApplicationSectionProps {
   applicationInfo: HostApplicationInfo;
   /** 当前语言 */
   locale: string;
+  /** 标题右侧动作 */
+  action?: ReactNode;
 }
 
 /** 应用信息区块 */
-export function HostApplicationSection({ applicationInfo, locale }: HostApplicationSectionProps) {
+export function HostApplicationSection({ applicationInfo, locale, action }: HostApplicationSectionProps) {
   const t = useTranslations('hostMonitor');
   const common = useTranslations('common');
   return (
-    <PageSection title={t('applicationTitle')} description={t('applicationDescription')}>
+    <PageSection title={t('applicationTitle')} description={t('applicationDescription')} action={action}>
       <MetadataList columns={1} label={{ position: 'start' }}>
         <MetadataListItem label={t('appVersion')}>
           <Text type="body" hasTabularNumbers>

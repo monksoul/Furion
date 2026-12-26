@@ -27,6 +27,7 @@ export const ALL_CAPABILITIES: Capabilities = {
   settingsManage: true,
   hostView: true,
   hostRestart: true,
+  hostCollectGarbage: true,
   accessView: true,
   accessManage: true,
   auditsView: true,

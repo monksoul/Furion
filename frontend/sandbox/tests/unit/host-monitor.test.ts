@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HostMonitorSchema } from '@/lib/api/schemas';
+import { GarbageCollectionResultSchema, HostMonitorSchema } from '@/lib/api/schemas';
 import { formatBytes, formatPercent, formatTrendTime, formatUptime, formatUptimeLong } from '@/lib/host-monitor';
 import { HOST_MONITOR } from '../support/host-monitor';
 
@@ -39,5 +39,27 @@ describe('宿主资源数据与格式化', () => {
         .success,
     ).toBe(false);
     expect(HostMonitorSchema.safeParse({ ...HOST_MONITOR, systemInfo: {} }).success).toBe(false);
+  });
+
+  it('校验宿主垃圾回收响应', () => {
+    expect(
+      GarbageCollectionResultSchema.safeParse({
+        beforeBytes: 2048,
+        afterBytes: 1024,
+        freedBytes: 1024,
+        durationMilliseconds: 12.5,
+      }).success,
+    ).toBe(true);
+    expect(
+      GarbageCollectionResultSchema.safeParse({ beforeBytes: 2048, afterBytes: 1024, freedBytes: 1024 }).success,
+    ).toBe(false);
+    expect(
+      GarbageCollectionResultSchema.safeParse({
+        beforeBytes: '2048',
+        afterBytes: 1024,
+        freedBytes: 1024,
+        durationMilliseconds: 12.5,
+      }).success,
+    ).toBe(false);
   });
 });

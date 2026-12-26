@@ -31,3 +31,34 @@ public sealed record FurionSandboxHostRestartResult(bool Restarted, string? Fail
     /// </summary>
     public string? Code { get; init; }
 }
+
+/// <summary>
+/// 宿主垃圾回收结果
+/// </summary>
+/// <remarks>
+/// 回收前后的托管内存字节数取自 <c>GC.GetTotalMemory</c>。
+/// </remarks>
+/// <param name="BeforeBytes">回收前托管内存字节数</param>
+/// <param name="AfterBytes">回收后托管内存字节数</param>
+public sealed record FurionSandboxGarbageCollectionRow(long BeforeBytes, long AfterBytes)
+{
+    /// <summary>
+    /// 回收掉的托管内存字节数
+    /// </summary>
+    /// <remarks>
+    /// 回收期间新分配的内存多于释放的内存时为负。
+    /// </remarks>
+    public long FreedBytes => BeforeBytes - AfterBytes;
+
+    /// <summary>
+    /// 回收耗时毫秒数
+    /// </summary>
+    public double DurationMilliseconds { get; init; }
+}
+
+/// <summary>
+/// 宿主垃圾回收被拒绝的响应
+/// </summary>
+/// <param name="Code">稳定错误码</param>
+/// <param name="Message">说明</param>
+public sealed record FurionSandboxGarbageCollectionDenial(string Code, string Message);

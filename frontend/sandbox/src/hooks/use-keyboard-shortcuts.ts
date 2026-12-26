@@ -3,8 +3,9 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { consoleHref } from '@/lib/api/base';
-import type { AppLocale, Workspace } from '@/lib/constants';
+import type { AppLocale } from '@/lib/constants';
 import { useAdminBase } from '@/lib/location';
+import { allowsNavigationShortcut, NAVIGATION_SHORTCUTS, type NavigationShortcut } from '@/lib/shortcuts';
 import { hasFocusSearchTarget, FOCUS_SEARCH_EVENT } from '@/hooks/use-focus-search';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
@@ -38,17 +39,9 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
   const chordUntil = useRef(0);
 
   useEffect(() => {
-    const navigate = (workspace: Workspace): boolean => {
-      if (workspace === 'plugins' && account?.capabilities.pluginsView !== true) return false;
-      if (
-        workspace === 'runtime' &&
-        account?.capabilities.settingsView !== true &&
-        account?.capabilities.hostRestart !== true &&
-        account?.capabilities.hostView !== true
-      )
-        return false;
-      if (workspace === 'observe' && account?.capabilities.observabilityView !== true) return false;
-      router.push(consoleHref(base, locale, workspace));
+    const navigate = (shortcut: NavigationShortcut): boolean => {
+      if (!allowsNavigationShortcut(account?.capabilities, shortcut)) return false;
+      router.push(consoleHref(base, locale, shortcut.workspace));
       return true;
     };
 
@@ -91,17 +84,9 @@ export function useKeyboardShortcuts({ locale }: ShortcutOptions): void {
 
       if (Date.now() < chordUntil.current) {
         chordUntil.current = 0;
-        const workspace =
-          key.toLowerCase() === 'o'
-            ? 'overview'
-            : key.toLowerCase() === 'p'
-              ? 'plugins'
-              : key.toLowerCase() === 'r'
-                ? 'runtime'
-                : key.toLowerCase() === 'e'
-                  ? 'observe'
-                  : null;
-        if (workspace !== null && navigate(workspace)) event.preventDefault();
+        const letter = key.toLowerCase();
+        const shortcut = NAVIGATION_SHORTCUTS.find((entry) => entry.letter === letter);
+        if (shortcut !== undefined && navigate(shortcut)) event.preventDefault();
       }
     };
 

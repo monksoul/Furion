@@ -3,16 +3,22 @@
 import { useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
+import { Recycle } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
 import { Section } from '@astryxdesign/core/Section';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Text } from '@astryxdesign/core/Text';
+import { useToast } from '@astryxdesign/core/Toast';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Grid } from '@astryxdesign/core/Grid';
-import { useHostMonitor } from '@/lib/api/hooks';
+import { useCollectGarbageMutation, useHostMonitor } from '@/lib/api/hooks';
 import { AUTO_REFRESH_MS } from '@/lib/constants';
+import { ApiError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
+import { formatBytes } from '@/lib/host-monitor';
+import { useSession } from '@/stores/session';
 import { useDocumentVisible } from '@/hooks/use-document-visible';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
@@ -42,10 +48,49 @@ export interface HostMonitorViewProps {
 export function HostMonitorView({ locale }: HostMonitorViewProps) {
   const t = useTranslations('hostMonitor');
   const common = useTranslations('common');
+  const toast = useToast();
+  const account = useSession((state) => state.account);
+  const canCollectGarbage = account?.capabilities.hostCollectGarbage === true;
+  const collect = useCollectGarbageMutation();
   const [autoRefresh, setAutoRefresh] = useState(true);
   const visible = useDocumentVisible();
   const monitor = useHostMonitor(true, autoRefresh && visible ? AUTO_REFRESH_MS : 0);
   const data = monitor.data;
+
+  const collectGarbage = async (): Promise<void> => {
+    try {
+      const result = await collect.trigger();
+      toast({
+        type: 'info',
+        uniqueID: 'host-collect-garbage',
+        body: t('collectGarbageDone', {
+          before: formatBytes(result.beforeBytes, locale),
+          after: formatBytes(result.afterBytes, locale),
+          duration: Math.round(result.durationMilliseconds),
+        }),
+      });
+      await monitor.mutate();
+    } catch (error) {
+      toast({
+        type: 'error',
+        uniqueID: 'host-collect-garbage',
+        body:
+          error instanceof ApiError && error.status === 409
+            ? t('collectGarbageBusy')
+            : t('collectGarbageFailed', { message: error instanceof Error ? error.message : '' }),
+      });
+    }
+  };
+
+  const collectAction = canCollectGarbage ? (
+    <Button
+      label={t('collectGarbage')}
+      variant="secondary"
+      size="sm"
+      icon={<Icon icon={Recycle} size="sm" />}
+      clickAction={collectGarbage}
+    />
+  ) : null;
 
   return (
     <Section variant="transparent" padding={4}>
@@ -86,7 +131,7 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
                 style={SYSTEM_GRID_STYLE}
               >
                 <HostSystemSection systemInfo={data.systemInfo} locale={locale} />
-                <HostApplicationSection applicationInfo={data.applicationInfo} locale={locale} />
+                <HostApplicationSection applicationInfo={data.applicationInfo} locale={locale} action={collectAction} />
               </Grid>
               <HostTrendChart trend={data.trend} locale={locale} />
             </VStack>

@@ -7,11 +7,13 @@ import { ApiError } from '@/lib/errors';
 import { getProvider } from '@/lib/auth/session';
 import {
   AppSettingsWriteSchema,
+  GarbageCollectionResultSchema,
   OperationResultSchema,
   PluginConfigurationWriteSchema,
   SettingsWriteSchema,
   type AppSettings,
   type AppSettingsWrite,
+  type GarbageCollectionResult,
   type OperationResult,
   type PluginConfigurationWrite,
   type SettingsWrite,
@@ -182,5 +184,25 @@ export function useUpdateProfile(): ReturnType<
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ displayName: arg.displayName, email: arg.email }),
     });
+  });
+}
+
+/** 强制回收一次宿主托管内存 */
+export function useCollectGarbageMutation(): ReturnType<
+  typeof useSWRMutation<GarbageCollectionResult, ApiError, string>
+> {
+  return useSWRMutation(apiKeys.hostMonitor, async () => {
+    const parsed = GarbageCollectionResultSchema.safeParse(
+      await apiRequest<unknown>('host/memory/collect', { method: 'POST', timeoutMs: 120_000 }),
+    );
+    if (!parsed.success) {
+      throw new ApiError({
+        status: 0,
+        code: 'console.schema_mismatch',
+        message: 'The operation response does not match the console contract.',
+        kind: 'schema',
+      });
+    }
+    return parsed.data;
   });
 }

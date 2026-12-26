@@ -7,6 +7,8 @@ import { HStack } from '@astryxdesign/core/HStack';
 import { Text } from '@astryxdesign/core/Text';
 import { Kbd } from '@astryxdesign/core/Kbd';
 import { AppDialog } from '@/components/common/AppDialog';
+import { allowsNavigationShortcut, NAVIGATION_SHORTCUTS } from '@/lib/shortcuts';
+import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 
 /** 全局快捷键条目 */
@@ -17,19 +19,15 @@ const GLOBAL_SHORTCUTS = [
   ['close', ['escape']],
 ] as const;
 
-/** 快速跳转快捷键条目 */
-const NAVIGATION_SHORTCUTS = [
-  ['overview', ['g', 'o']],
-  ['plugins', ['g', 'p']],
-  ['runtime', ['g', 'r']],
-  ['observe', ['g', 'e']],
-] as const;
-
 /** 键盘快捷键参考对话框 */
 export function ShortcutsDialog() {
   const t = useTranslations('shortcuts');
   const open = useUi((state) => state.shortcutsOpen);
   const setOpen = useUi((state) => state.setShortcutsOpen);
+  const account = useSession((state) => state.account);
+  const navigation = NAVIGATION_SHORTCUTS.filter((shortcut) =>
+    allowsNavigationShortcut(account?.capabilities, shortcut),
+  );
   return (
     <AppDialog isOpen={open} onOpenChange={setOpen} title={t('title')} subtitle={t('subtitle')} size="form">
       <VStack gap={5}>
@@ -48,8 +46,13 @@ export function ShortcutsDialog() {
             {t('navigation')}
           </Text>
           <List hasDividers edge="flush">
-            {NAVIGATION_SHORTCUTS.map(([key, keys]) => (
-              <ShortcutRow key={key} label={t(key)} keys={keys} thenLabel={t('then')} />
+            {navigation.map((shortcut) => (
+              <ShortcutRow
+                key={shortcut.key}
+                label={t(shortcut.key)}
+                keys={['g', shortcut.letter]}
+                thenLabel={t('then')}
+              />
             ))}
           </List>
           <Text type="supporting" color="secondary">

@@ -17,6 +17,7 @@ export const SANDBOX_PERMISSIONS = {
   settingsManage: 'furion-sandbox.settings.manage',
   hostView: 'furion-sandbox.host.view',
   hostRestart: 'furion-sandbox.host.restart',
+  hostCollectGarbage: 'furion-sandbox.host.collect-garbage',
   accessView: 'furion-sandbox.access.view',
   accessManage: 'furion-sandbox.access.manage',
   auditsView: 'furion-sandbox.audits.view',

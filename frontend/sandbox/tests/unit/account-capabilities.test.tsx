@@ -39,7 +39,10 @@ const EXPECTED_GROUPS: ReadonlyArray<{ name: string; labels: readonly string[] }
   { name: EXTRA_ACCOUNT.groupHealth, labels: [zhCN.account.cap_healthView] },
   { name: EXTRA_ACCOUNT.groupObservability, labels: [zhCN.account.cap_observabilityView] },
   { name: EXTRA_ACCOUNT.groupSettings, labels: [zhCN.account.cap_settingsView, zhCN.account.cap_settingsManage] },
-  { name: EXTRA_ACCOUNT.groupHost, labels: [zhCN.account.cap_hostView, zhCN.account.cap_hostRestart] },
+  {
+    name: EXTRA_ACCOUNT.groupHost,
+    labels: [zhCN.account.cap_hostView, zhCN.account.cap_hostRestart, zhCN.account.cap_hostCollectGarbage],
+  },
   {
     name: EXTRA_ACCOUNT.groupAccess,
     labels: [zhCN.account.cap_accessView, zhCN.account.cap_accessManage, zhCN.account.cap_auditsView],

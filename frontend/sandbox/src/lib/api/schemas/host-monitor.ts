@@ -162,3 +162,14 @@ export const CompositionSchema = z
   })
   .loose();
 export type Composition = z.infer<typeof CompositionSchema>;
+
+/** 宿主垃圾回收结果 */
+export const GarbageCollectionResultSchema = z
+  .object({
+    beforeBytes: z.number(),
+    afterBytes: z.number(),
+    freedBytes: z.number(),
+    durationMilliseconds: z.number(),
+  })
+  .loose();
+export type GarbageCollectionResult = z.infer<typeof GarbageCollectionResultSchema>;

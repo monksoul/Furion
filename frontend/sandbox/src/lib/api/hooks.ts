@@ -12,6 +12,7 @@ export {
   useAppSettingsMutation,
   useApproveAuthorMutation,
   useChangePassword,
+  useCollectGarbageMutation,
   useLifecycleMutation,
   usePluginConfigurationMutation,
   useRevokeAuthorMutation,

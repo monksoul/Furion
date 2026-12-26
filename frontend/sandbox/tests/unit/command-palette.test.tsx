@@ -108,4 +108,37 @@ describe('命令面板宿主', () => {
 
     await waitFor(() => expect(useUi.getState().paletteOpen).toBe(false));
   });
+
+  it('列出应用、视图与浮层入口', async () => {
+    signIn();
+    stubApi([
+      {
+        path: '/plugins',
+        body: { items: [{ ...PLUGIN_ROWS[0], state: 'enabled', publicPath: '/studio' }] },
+      },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+    ]);
+    renderPalette(<CommandPaletteHost locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.command.goApps)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.command.viewRuntimeMonitor)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.command.viewAccessAudits)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.command.openAttention)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.command.openTasks)).toBeInTheDocument();
+    expect(screen.getAllByText('Demo').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('缺少访问与审计权限时不出现对应入口', async () => {
+    signIn({ accessView: false, auditsView: false });
+    stubApi([
+      { path: '/plugins', body: PLUGIN_LIST },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+    ]);
+    renderPalette(<CommandPaletteHost locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.command.goOverview)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.command.goAccess)).toBeNull();
+    expect(screen.queryByText(zhCN.command.viewAccessUsers)).toBeNull();
+    expect(screen.queryByText(zhCN.command.viewAccessAudits)).toBeNull();
+  });
 });

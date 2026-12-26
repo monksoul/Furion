@@ -69,12 +69,13 @@ public sealed class FurionSandboxModule : IFurionModule
     }
 
     /// <summary>
-    /// 登记宿主监控服务与采样后台服务
+    /// 登记宿主监控服务、垃圾回收执行面与采样后台服务
     /// </summary>
     /// <param name="services">服务集合</param>
     internal static void AddHostMonitoring(IServiceCollection services)
     {
         services.TryAddSingleton<IFurionSandboxHostResourceProbe, FurionSandboxHostResourceProbe>();
+        services.TryAddSingleton<IFurionSandboxGarbageCollector, FurionSandboxGarbageCollector>();
         services.TryAddSingleton<FurionSandboxHostMetricsSampler>();
         services.AddHostedService(static provider => provider.GetRequiredService<FurionSandboxHostMetricsSampler>());
         services.TryAddSingleton<FurionSandboxHostSystemInspector>();

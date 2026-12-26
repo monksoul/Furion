@@ -62,6 +62,7 @@ export interface Capabilities {
   settingsManage: boolean;
   hostView: boolean;
   hostRestart: boolean;
+  hostCollectGarbage: boolean;
   accessView: boolean;
   accessManage: boolean;
   auditsView: boolean;

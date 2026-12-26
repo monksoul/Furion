@@ -5,6 +5,7 @@ import zhCN from '../../messages/zh-CN.json';
 import { AccountView } from '@/components/account/AccountView';
 import { assignLocation } from '@/components/account/navigation';
 import { applyTokens, getRefreshTokenExpiresAt } from '@/lib/auth/session';
+import { CAPABILITY_KEYS } from '@/lib/authz';
 import { formatDateTime } from '@/lib/format';
 import { useSession } from '@/stores/session';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
@@ -63,7 +64,8 @@ describe('账户页', () => {
   it('权限区给出授予数量摘要', () => {
     renderWithIntl(<AccountView locale="zh-CN" />);
 
-    expect(screen.getByText('已授予 18/18 项能力')).toBeInTheDocument();
+    const total = CAPABILITY_KEYS.length;
+    expect(screen.getByText(`已授予 ${total}/${total} 项能力`)).toBeInTheDocument();
   });
 
   it('账户没有角色时给出占位说明', () => {

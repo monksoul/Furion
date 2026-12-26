@@ -78,6 +78,11 @@ internal static class FurionSandboxPermissions
     public const string RestartHost = "host.restart";
 
     /// <summary>
+    /// 强制回收宿主托管内存
+    /// </summary>
+    public const string CollectGarbage = "host.collect-garbage";
+
+    /// <summary>
     /// 查看可观测数据
     /// </summary>
     public const string ViewObservability = "observability.view";

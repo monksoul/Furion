@@ -13,6 +13,7 @@ import { goToQueryUrl, useQueryParams } from '@/lib/query';
 import { useAdminBase } from '@/lib/location';
 import { usePendingRestarts, usePlugins } from '@/lib/api/hooks';
 import { switchLocale } from '@/lib/locale-switch';
+import { usePluginApps } from '@/hooks/use-plugin-apps';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
@@ -46,6 +47,8 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
   const open = useUi((state) => state.paletteOpen);
   const setOpen = useUi((state) => state.setPaletteOpen);
   const setShortcutsOpen = useUi((state) => state.setShortcutsOpen);
+  const setAttentionOpen = useUi((state) => state.setAttentionOpen);
+  const setTaskTrayOpen = useUi((state) => state.setTaskTrayOpen);
   const { refreshAll } = useFullRefresh();
   const params = useQueryParams();
   const selectedId = params.get('id');
@@ -63,14 +66,18 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
       pluginsTrust: account?.capabilities.pluginsTrust === true,
       pluginsManage: account?.capabilities.pluginsManage === true,
       settingsView: account?.capabilities.settingsView === true,
+      healthView: account?.capabilities.healthView === true,
       hostView: account?.capabilities.hostView === true,
       hostRestart: account?.capabilities.hostRestart === true,
       observabilityView: account?.capabilities.observabilityView === true,
+      accessView: account?.capabilities.accessView === true,
+      auditsView: account?.capabilities.auditsView === true,
     }),
     [account],
   );
 
   const plugins = usePlugins(permissions.pluginsView);
+  const { apps } = usePluginApps(permissions.pluginsView);
   const { data: restarts } = usePendingRestarts(permissions.pluginsView);
 
   useEffect(() => {
@@ -92,8 +99,10 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
       switchLanguage: () => switchLocale(locale),
       refreshAll,
       openShortcuts: () => setShortcutsOpen(true),
+      openAttention: () => setAttentionOpen(true),
+      openTaskTray: () => setTaskTrayOpen(true),
     }),
-    [go, locale, refreshAll, setShortcutsOpen],
+    [go, locale, refreshAll, setAttentionOpen, setShortcutsOpen, setTaskTrayOpen],
   );
 
   const commands = useMemo(
@@ -104,17 +113,18 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
         runtimeT,
         permissions,
         plugins: plugins.data?.items ?? [],
+        apps,
         selectedId,
         pendingRestarts: restarts ?? [],
         actions,
       }),
-    [actions, nav, permissions, plugins.data?.items, restarts, runtimeT, selectedId, t],
+    [actions, apps, nav, permissions, plugins.data?.items, restarts, runtimeT, selectedId, t],
   );
 
   const commandById = useMemo(() => new Map(commands.map((command) => [command.id, command])), [commands]);
 
   const ordered = useMemo(
-    () => orderCommands(commands, recent, [t('navigate'), t('inspect'), t('act'), nav('help')]),
+    () => orderCommands(commands, recent, [t('navigate'), t('view'), t('app'), t('plugin'), t('act'), nav('help')]),
     [commands, nav, recent, t],
   );
 
