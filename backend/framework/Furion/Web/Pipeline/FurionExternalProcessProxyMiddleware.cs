@@ -372,17 +372,63 @@ internal sealed class FurionExternalProcessProxyMiddleware(
     /// </summary>
     /// <remarks>
     /// 数据持续写入的长下载不受总时长限制，连续超过限时没有新数据才断开。
+    /// 响应体被活动记录流包装时写入流，其余直接写入响应管道。
     /// </remarks>
     /// <param name="response">子进程响应</param>
     /// <param name="context">HTTP 上下文</param>
     private async Task CopyResponseBodyAsync(HttpResponseMessage response, HttpContext context)
     {
-        var buffer = ArrayPool<byte>.Shared.Rent(81920);
+        await using var source =
+            await response.Content.ReadAsStreamAsync(context.RequestAborted).ConfigureAwait(false);
         using var bodyTimeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+        if (context.Response.Body is FurionActivityStream)
+        {
+            await CopyResponseToStreamAsync(source, context, bodyTimeout).ConfigureAwait(false);
+            return;
+        }
+
+        await CopyResponseToWriterAsync(source, context, bodyTimeout).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 把响应体写入响应管道
+    /// </summary>
+    /// <param name="source">子进程响应流</param>
+    /// <param name="context">HTTP 上下文</param>
+    /// <param name="bodyTimeout">读取空闲超时源</param>
+    private async Task CopyResponseToWriterAsync(Stream source, HttpContext context, CancellationTokenSource bodyTimeout)
+    {
+        var writer = context.Response.BodyWriter;
+        while (true)
+        {
+            bodyTimeout.CancelAfter(_forwardTimeout);
+            var memory = writer.GetMemory(81920);
+            var read = await source.ReadAsync(memory, bodyTimeout.Token).ConfigureAwait(false);
+            if (read == 0)
+            {
+                return;
+            }
+
+            writer.Advance(read);
+            var flush = await writer.FlushAsync(context.RequestAborted).ConfigureAwait(false);
+            if (flush.IsCompleted)
+            {
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 把响应体写入响应流
+    /// </summary>
+    /// <param name="source">子进程响应流</param>
+    /// <param name="context">HTTP 上下文</param>
+    /// <param name="bodyTimeout">读取空闲超时源</param>
+    private async Task CopyResponseToStreamAsync(Stream source, HttpContext context, CancellationTokenSource bodyTimeout)
+    {
+        var buffer = ArrayPool<byte>.Shared.Rent(81920);
         try
         {
-            await using var source =
-                await response.Content.ReadAsStreamAsync(context.RequestAborted).ConfigureAwait(false);
             while (true)
             {
                 bodyTimeout.CancelAfter(_forwardTimeout);

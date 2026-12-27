@@ -21,6 +21,7 @@ var hangHook = args.Contains("--hang-hook");
 var earlyStatus = args.Contains("--early-status");
 var slowRoot = args.Contains("--slow-root");
 var streamRoot = args.Contains("--stream-root");
+var utf8Output = args.Contains("--utf8-output");
 var exitAfterIndex = Array.IndexOf(args, "--exit-after");
 var exitAfterMilliseconds = exitAfterIndex >= 0 && exitAfterIndex + 1 < args.Length && int.TryParse(args[exitAfterIndex + 1], out var parsed) ? parsed : 0;
 
@@ -77,6 +78,16 @@ app.MapGet("/", async () =>
     return Results.Text($"demo:{Environment.GetEnvironmentVariable("FURION_PLUGIN_ID") ?? "?"}:{Environment.GetEnvironmentVariable("MAIN_PORT") ?? "?"}:{Environment.GetEnvironmentVariable("MY_PORT") ?? "?"}");
 });
 app.MapGet("/file", () => Results.Bytes("file-body"u8.ToArray(), "application/octet-stream"));
+app.MapGet("/large", () =>
+{
+    var payload = new byte[256 * 1024];
+    for (var index = 0; index < payload.Length; index++)
+    {
+        payload[index] = (byte)(index % 251);
+    }
+
+    return Results.Bytes(payload, "application/octet-stream");
+});
 app.MapGet("/redirect", () => Results.Redirect(Environment.GetEnvironmentVariable("REDIRECT_TARGET") ?? "https://example.invalid/steal"));
 app.MapGet("/stall", () => Results.Stream(async stream =>
 {
@@ -138,6 +149,24 @@ app.MapPost("/furion-shutdown", async () =>
     });
     return Results.Accepted();
 });
+
+if (utf8Output)
+{
+    var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    using var stdout = Console.OpenStandardOutput();
+    var lines = new[]
+    {
+        new string('汉', 5000) + "😀尾页",
+        new string('汉', 20000)
+    };
+    foreach (var line in lines)
+    {
+        var bytes = encoding.GetBytes(line + "\n");
+        stdout.Write(bytes, 0, bytes.Length);
+    }
+
+    stdout.Flush();
+}
 
 if (hugeLine)
 {

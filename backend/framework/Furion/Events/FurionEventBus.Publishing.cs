@@ -40,12 +40,25 @@ internal sealed partial class FurionEventBus
             return;
         }
 
+        FurionEventSubscription? single = null;
         List<FurionEventSubscription>? matched = null;
         foreach (var subscription in typed)
         {
             if (Matches(subscription, targetPluginId, tenantId))
             {
-                (matched ??= []).Add(subscription);
+                if (matched is not null)
+                {
+                    matched.Add(subscription);
+                }
+                else if (single is not null)
+                {
+                    matched = [single, subscription];
+                    single = null;
+                }
+                else
+                {
+                    single = subscription;
+                }
             }
         }
 
@@ -53,11 +66,23 @@ internal sealed partial class FurionEventBus
         {
             if (Matches(subscription, targetPluginId, tenantId))
             {
-                (matched ??= []).Add(subscription);
+                if (matched is not null)
+                {
+                    matched.Add(subscription);
+                }
+                else if (single is not null)
+                {
+                    matched = [single, subscription];
+                    single = null;
+                }
+                else
+                {
+                    single = subscription;
+                }
             }
         }
 
-        var matchCount = matched?.Count ?? 0;
+        var matchCount = matched?.Count ?? (single is not null ? 1 : 0);
 
         if (matchCount == 0 && payload is not IFurionObservableEvent)
         {
@@ -68,9 +93,20 @@ internal sealed partial class FurionEventBus
 
         if (concurrent)
         {
+            if (matched is null)
+            {
+                if (single is not null)
+                {
+                    await InvokeSafelyAsync(single, payload, propagateSubscriberCancellation, publisherPluginId,
+                        orderingPartitionKey, orderingChain, cancellationToken);
+                }
+
+                return;
+            }
+
             var limit = Math.Max(1, _options.MaxConcurrentHandlers);
-            var deliveries = new List<Task>(Math.Min(matchCount, limit));
-            foreach (var subscription in matched ?? [])
+            var deliveries = new List<Task>(Math.Min(matched.Count, limit));
+            foreach (var subscription in matched)
             {
                 deliveries.Add(InvokeSafelyAsync(subscription, payload, propagateSubscriberCancellation, publisherPluginId, orderingPartitionKey, orderingChain, cancellationToken));
                 if (deliveries.Count >= limit)
@@ -88,7 +124,18 @@ internal sealed partial class FurionEventBus
             return;
         }
 
-        foreach (var subscription in matched ?? [])
+        if (matched is null)
+        {
+            if (single is not null)
+            {
+                await InvokeSafelyAsync(single, payload, propagateSubscriberCancellation, publisherPluginId,
+                    orderingPartitionKey, orderingChain, cancellationToken);
+            }
+
+            return;
+        }
+
+        foreach (var subscription in matched)
         {
             await InvokeSafelyAsync(subscription, payload, propagateSubscriberCancellation, publisherPluginId, orderingPartitionKey, orderingChain, cancellationToken);
         }

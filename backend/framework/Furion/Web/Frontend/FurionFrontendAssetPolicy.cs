@@ -26,6 +26,12 @@ internal static class FurionFrontendAssetPolicy
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 拒绝外发后缀集合的字符跨度查找视图
+    /// </summary>
+    private static readonly FrozenSet<string>.AlternateLookup<ReadOnlySpan<char>> s_deniedAssetExtensionsLookup =
+        s_deniedAssetExtensions.GetAlternateLookup<ReadOnlySpan<char>>();
+
+    /// <summary>
     /// 去掉预压缩后缀，取回逻辑资源路径
     /// </summary>
     /// <remarks>
@@ -39,6 +45,16 @@ internal static class FurionFrontendAssetPolicy
             : assetPath;
 
     /// <summary>
+    /// 去掉预压缩后缀，取回逻辑资源路径
+    /// </summary>
+    /// <param name="assetPath">请求命中的资源路径</param>
+    /// <returns>逻辑资源路径</returns>
+    public static ReadOnlySpan<char> StripPrecompressedSuffix(ReadOnlySpan<char> assetPath) =>
+        assetPath.EndsWith(".br", StringComparison.OrdinalIgnoreCase) || assetPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
+            ? assetPath[..^3]
+            : assetPath;
+
+    /// <summary>
     /// 判断资源是否属于拒绝外发的文件
     /// </summary>
     /// <remarks>
@@ -47,19 +63,26 @@ internal static class FurionFrontendAssetPolicy
     /// </remarks>
     /// <param name="assetPath">逻辑资源路径</param>
     /// <returns>不外发时返回真</returns>
-    public static bool IsDeniedAsset(string assetPath)
+    public static bool IsDeniedAsset(string assetPath) => IsDeniedAsset(assetPath.AsSpan());
+
+    /// <summary>
+    /// 判断资源是否属于拒绝外发的文件
+    /// </summary>
+    /// <param name="assetPath">逻辑资源路径</param>
+    /// <returns>不外发时返回真</returns>
+    public static bool IsDeniedAsset(ReadOnlySpan<char> assetPath)
     {
         var fileName = Path.GetFileName(assetPath);
         if (fileName.StartsWith(".env", StringComparison.OrdinalIgnoreCase)
             || fileName.StartsWith("appsettings", StringComparison.OrdinalIgnoreCase)
             || fileName.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase)
-            || fileName.StartsWith('.'))
+            || (!fileName.IsEmpty && fileName[0] == '.'))
         {
             return true;
         }
 
         var extension = Path.GetExtension(fileName);
-        return extension.Length > 0 && s_deniedAssetExtensions.Contains(extension);
+        return !extension.IsEmpty && s_deniedAssetExtensionsLookup.Contains(extension);
     }
 
     /// <summary>
@@ -67,7 +90,14 @@ internal static class FurionFrontendAssetPolicy
     /// </summary>
     /// <param name="relativePath">相对路径，可带前导斜杠</param>
     /// <returns>不外发时返回真</returns>
-    public static bool IsDeniedAssetPath(string relativePath) =>
+    public static bool IsDeniedAssetPath(string relativePath) => IsDeniedAssetPath(relativePath.AsSpan());
+
+    /// <summary>
+    /// 按请求形态的相对路径判定是否不外发
+    /// </summary>
+    /// <param name="relativePath">相对路径，可带前导斜杠</param>
+    /// <returns>不外发时返回真</returns>
+    public static bool IsDeniedAssetPath(ReadOnlySpan<char> relativePath) =>
         IsDeniedAsset(StripPrecompressedSuffix(relativePath.TrimStart('/')));
 
     /// <summary>
@@ -75,7 +105,14 @@ internal static class FurionFrontendAssetPolicy
     /// </summary>
     /// <param name="relativePath">相对路径</param>
     /// <returns>路径安全且不在拒绝外发名单时为真</returns>
-    public static bool IsServableAssetPath(string relativePath) =>
+    public static bool IsServableAssetPath(string relativePath) => IsServableAssetPath(relativePath.AsSpan());
+
+    /// <summary>
+    /// 判断资源路径是否可对外提供
+    /// </summary>
+    /// <param name="relativePath">相对路径</param>
+    /// <returns>路径安全且不在拒绝外发名单时为真</returns>
+    public static bool IsServableAssetPath(ReadOnlySpan<char> relativePath) =>
         FurionPluginPaths.IsSafeAssetPath(relativePath) && !IsDeniedAssetPath(relativePath);
 
     /// <summary>
@@ -83,7 +120,14 @@ internal static class FurionFrontendAssetPolicy
     /// </summary>
     /// <param name="path">资源路径</param>
     /// <returns>是 HTML 时为真</returns>
-    public static bool IsHtmlPath(string path) =>
+    public static bool IsHtmlPath(string path) => IsHtmlPath(path.AsSpan());
+
+    /// <summary>
+    /// 判断路径是否为 HTML
+    /// </summary>
+    /// <param name="path">资源路径</param>
+    /// <returns>是 HTML 时为真</returns>
+    public static bool IsHtmlPath(ReadOnlySpan<char> path) =>
         path.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
 

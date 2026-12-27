@@ -50,8 +50,8 @@ internal static class FurionPluginCallProtocol
     /// <returns>签名头取值</returns>
     internal static string Sign(byte[] key, string payload)
     {
-        using var hmac = new HMACSHA256(key);
-        return FurionDefaults.PluginCallSignaturePrefix + Convert.ToHexStringLower(hmac.ComputeHash(Encoding.UTF8.GetBytes(payload)));
+        var hash = HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(payload));
+        return FurionDefaults.PluginCallSignaturePrefix + Convert.ToHexStringLower(hash);
     }
 
     /// <summary>
@@ -110,7 +110,7 @@ internal static class FurionPluginCallProtocol
     /// <returns>小写十六进制随机串</returns>
     internal static string CreateNonce()
     {
-        var buffer = new byte[FurionDefaults.PluginCallNonceBytes];
+        Span<byte> buffer = stackalloc byte[FurionDefaults.PluginCallNonceBytes];
         RandomNumberGenerator.Fill(buffer);
         return Convert.ToHexStringLower(buffer);
     }

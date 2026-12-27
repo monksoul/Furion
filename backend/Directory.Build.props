@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <LangVersion>15</LangVersion>
+    <Features>$(Features);runtime-async=on</Features>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
@@ -14,7 +15,7 @@
     <NuGetAudit Condition="'$(NuGetAudit)' == ''">true</NuGetAudit>
     <NeutralLanguage>zh-CN</NeutralLanguage>
     <SatelliteResourceLanguages>zh-Hans;zh-CN;en</SatelliteResourceLanguages>
-    <Version>6.0.0-preview.34</Version>
+    <Version>6.0.0-preview.35</Version>
     <AssemblyVersion>6.0.0.0</AssemblyVersion>
     <FileVersion>6.0.0.0</FileVersion>
     <Company>百签科技（广东）有限公司</Company>

@@ -250,6 +250,11 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
         private readonly string _category;
 
         /// <summary>
+        /// 分类是否命中采集白名单
+        /// </summary>
+        private readonly bool _categoryEnabled;
+
+        /// <summary>
         /// 初始化日志记录器
         /// </summary>
         /// <param name="provider">日志提供者</param>
@@ -258,6 +263,7 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
         {
             _provider = provider;
             _category = category;
+            _categoryEnabled = provider.MatchesCategory(category);
         }
 
         /// <inheritdoc />
@@ -285,17 +291,13 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
         }
 
         /// <inheritdoc />
-        public bool IsEnabled(LogLevel logLevel) => logLevel != LogLevel.None;
+        public bool IsEnabled(LogLevel logLevel) =>
+            logLevel != LogLevel.None && logLevel >= _provider._minimumLevel && _categoryEnabled;
 
         /// <inheritdoc />
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (logLevel == LogLevel.None)
-            {
-                return;
-            }
-
-            if (logLevel < _provider._minimumLevel || !_provider.MatchesCategory(_category))
+            if (!IsEnabled(logLevel))
             {
                 return;
             }
@@ -310,11 +312,14 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
             var category = string.IsNullOrWhiteSpace(_category) ? "(unknown category)" : _category;
             var pluginId = FurionAmbientPluginContext.GetPluginId() ?? ResolvePluginIdFromCategory(category);
             var properties = CaptureProperties(state, out var secretValues);
-            foreach (var secretValue in secretValues)
+            if (secretValues is not null)
             {
-                if (!string.IsNullOrEmpty(secretValue))
+                foreach (var secretValue in secretValues)
                 {
-                    message = message.Replace(secretValue, "***", StringComparison.Ordinal);
+                    if (!string.IsNullOrEmpty(secretValue))
+                    {
+                        message = message.Replace(secretValue, "***", StringComparison.Ordinal);
+                    }
                 }
             }
 
@@ -333,24 +338,28 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
         /// 汇总作用域与状态里的结构化属性，敏感键值打码
         /// </summary>
         /// <param name="state">日志状态</param>
-        /// <param name="secretValues">收集到的敏感原文，供调用方从消息里抹除</param>
+        /// <param name="secretValues">收集到的敏感原文，供调用方从消息里抹除，没有敏感值时为空</param>
         /// <returns>结构化属性，没有属性时为空</returns>
-        private IReadOnlyDictionary<string, string?>? CaptureProperties<TState>(TState state, out List<string> secretValues)
+        private IReadOnlyDictionary<string, string?>? CaptureProperties<TState>(TState state, out List<string>? secretValues)
         {
-            secretValues = [];
+            secretValues = null;
             Dictionary<string, string?>? properties = null;
-            var frames = new List<ScopeFrame>();
-            for (var frame = _provider._scope.Value; frame is not null; frame = frame.Parent)
+            var frame = _provider._scope.Value;
+            if (frame is not null)
             {
-                frames.Add(frame);
-            }
-
-            for (var index = frames.Count - 1; index >= 0; index--)
-            {
-                foreach (var pair in frames[index].Properties)
+                var frames = new List<ScopeFrame>();
+                for (; frame is not null; frame = frame.Parent)
                 {
-                    properties ??= new Dictionary<string, string?>(StringComparer.Ordinal);
-                    AddProperty(properties, pair.Key, pair.Value, secretValues);
+                    frames.Add(frame);
+                }
+
+                for (var index = frames.Count - 1; index >= 0; index--)
+                {
+                    foreach (var pair in frames[index].Properties)
+                    {
+                        properties ??= new Dictionary<string, string?>(StringComparer.Ordinal);
+                        AddProperty(properties, pair.Key, pair.Value, ref secretValues);
+                    }
                 }
             }
 
@@ -364,7 +373,7 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
                     }
 
                     properties ??= new Dictionary<string, string?>(StringComparer.Ordinal);
-                    AddProperty(properties, pair.Key, pair.Value?.ToString(), secretValues);
+                    AddProperty(properties, pair.Key, pair.Value?.ToString(), ref secretValues);
                 }
             }
 
@@ -378,14 +387,14 @@ internal sealed class FurionBufferLoggerProvider : ILoggerProvider
         /// <param name="key">键</param>
         /// <param name="value">值</param>
         /// <param name="secretValues">收集到的敏感原文</param>
-        private static void AddProperty(Dictionary<string, string?> properties, string key, string? value, List<string> secretValues)
+        private static void AddProperty(Dictionary<string, string?> properties, string key, string? value, ref List<string>? secretValues)
         {
             var name = key.Trim('{', '}');
             if (FurionSecretKeyMatcher.IsSecret(name))
             {
                 if (!string.IsNullOrEmpty(value))
                 {
-                    secretValues.Add(value);
+                    (secretValues ??= []).Add(value);
                 }
 
                 properties[name] = "***";

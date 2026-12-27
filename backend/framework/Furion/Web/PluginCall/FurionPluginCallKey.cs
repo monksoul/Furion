@@ -22,9 +22,19 @@ internal sealed class FurionPluginCallKey
     private const string CallerKeyLabel = "furion-plugin-call:";
 
     /// <summary>
+    /// 派生密钥缓存上限
+    /// </summary>
+    private const int MaxCachedCallerKeys = 1024;
+
+    /// <summary>
     /// 进程主密钥
     /// </summary>
     private readonly byte[] _masterKey;
+
+    /// <summary>
+    /// 按调用方缓存的派生密钥
+    /// </summary>
+    private readonly ConcurrentDictionary<string, byte[]> _callerKeys = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 初始化插件调用密钥
@@ -64,14 +74,29 @@ internal sealed class FurionPluginCallKey
     {
         ArgumentNullException.ThrowIfNull(signature);
         var expected = Sign(callerPluginId, payload);
-        return CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expected), Encoding.UTF8.GetBytes(signature));
+        return CryptographicOperations.FixedTimeEquals(
+            MemoryMarshal.AsBytes(expected.AsSpan()),
+            MemoryMarshal.AsBytes(signature.AsSpan()));
     }
 
     /// <summary>
     /// 派生指定调用方的签名密钥
     /// </summary>
+    /// <remarks>
+    /// 缓存达到上限后不再写入，缓存外的调用方每次重新派生。
+    /// </remarks>
     /// <param name="callerPluginId">调用方插件标识</param>
     /// <returns>32 字节签名密钥</returns>
-    private byte[] DeriveCallerKey(string callerPluginId) =>
-        HMACSHA256.HashData(_masterKey, Encoding.UTF8.GetBytes(CallerKeyLabel + callerPluginId));
+    private byte[] DeriveCallerKey(string callerPluginId)
+    {
+        if (_callerKeys.TryGetValue(callerPluginId, out var cached))
+        {
+            return cached;
+        }
+
+        var derived = HMACSHA256.HashData(_masterKey, Encoding.UTF8.GetBytes(CallerKeyLabel + callerPluginId));
+        return _callerKeys.Count < MaxCachedCallerKeys
+            ? _callerKeys.GetOrAdd(callerPluginId, derived)
+            : derived;
+    }
 }

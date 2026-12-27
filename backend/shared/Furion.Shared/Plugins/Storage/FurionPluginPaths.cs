@@ -26,39 +26,49 @@ internal static class FurionPluginPaths
     /// </remarks>
     /// <param name="path">待校验路径</param>
     /// <returns>安全时返回真，其余返回假</returns>
-    internal static bool IsSafeRelativePath(string path)
+    internal static bool IsSafeRelativePath(string path) => IsSafeRelativePath(path.AsSpan());
+
+    /// <summary>
+    /// 判断是否为安全的相对路径
+    /// </summary>
+    /// <param name="path">待校验路径</param>
+    /// <returns>安全时返回真，其余返回假</returns>
+    internal static bool IsSafeRelativePath(ReadOnlySpan<char> path)
     {
-        if (string.IsNullOrWhiteSpace(path))
+        if (path.IsEmpty || path.IsWhiteSpace() || Path.IsPathRooted(path) || path[0] is '/' or '\\')
         {
             return false;
         }
 
-        if (Path.IsPathRooted(path) || path.StartsWith('/') || path.StartsWith('\\'))
+        var body = path.TrimEnd(['/', '\\']);
+        if (body.IsEmpty)
         {
             return false;
         }
 
-        var body = path.TrimEnd('/', '\\');
-        if (body.Length == 0)
+        while (true)
         {
-            return false;
-        }
-
-        foreach (var segment in body.Split(['/', '\\'], StringSplitOptions.None))
-        {
-            if (segment is "." or ".." or ""
-                || segment.Contains(':')
-                || segment.AsSpan().IndexOfAny(s_invalidEntryNameChars) >= 0
-                || segment.EndsWith('.')
-                || segment.EndsWith(' ')
-                || segment.Any(static character => character is < ' ' or '\u007F')
+            var separator = body.IndexOfAny('/', '\\');
+            var segment = separator < 0 ? body : body[..separator];
+            if (segment.IsEmpty
+                || segment.Equals(".", StringComparison.Ordinal)
+                || segment.Equals("..", StringComparison.Ordinal)
+                || segment.IndexOf(':') >= 0
+                || segment.IndexOfAny(s_invalidEntryNameChars) >= 0
+                || segment[^1] is '.' or ' '
+                || HasControlChar(segment)
                 || FurionReservedDeviceNames.IsReservedEntryName(segment))
             {
                 return false;
             }
-        }
 
-        return true;
+            if (separator < 0)
+            {
+                return true;
+            }
+
+            body = body[(separator + 1)..];
+        }
     }
 
     /// <summary>
@@ -94,19 +104,37 @@ internal static class FurionPluginPaths
     /// </remarks>
     /// <param name="path">HTTP 相对路径</param>
     /// <returns>安全时返回真，其余返回假</returns>
-    internal static bool IsSafeUrlPath(string path)
+    internal static bool IsSafeUrlPath(string path) => IsSafeUrlPath(path.AsSpan());
+
+    /// <summary>
+    /// 判断是否为安全的 HTTP 相对路径
+    /// </summary>
+    /// <param name="path">HTTP 相对路径</param>
+    /// <returns>安全时返回真，其余返回假</returns>
+    internal static bool IsSafeUrlPath(ReadOnlySpan<char> path)
     {
-        if (string.IsNullOrWhiteSpace(path) || Path.IsPathRooted(path) || path.StartsWith('/') || path.StartsWith('\\'))
+        if (path.IsEmpty || path.IsWhiteSpace() || Path.IsPathRooted(path) || path[0] is '/' or '\\')
         {
             return false;
         }
 
-        foreach (var segment in path.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries))
+        while (!path.IsEmpty)
         {
-            if (segment is "." or ".." || segment.Contains(':'))
+            var separator = path.IndexOfAny('/', '\\');
+            var segment = separator < 0 ? path : path[..separator];
+            if (segment.Equals(".", StringComparison.Ordinal)
+                || segment.Equals("..", StringComparison.Ordinal)
+                || segment.IndexOf(':') >= 0)
             {
                 return false;
             }
+
+            if (separator < 0)
+            {
+                break;
+            }
+
+            path = path[(separator + 1)..];
         }
 
         return true;
@@ -116,11 +144,18 @@ internal static class FurionPluginPaths
     /// 判断是否为安全的静态资源相对路径
     /// </summary>
     /// <remarks>
-    /// 判断规则与 <see cref="IsSafeRelativePath"/> 相同，空路径按目录请求放行。
+    /// 判断规则与 <see cref="IsSafeRelativePath(ReadOnlySpan{char})"/> 相同，空路径按目录请求放行。
     /// </remarks>
     /// <param name="relativePath">目录请求时为空的相对路径</param>
     /// <returns>空路径或安全路径返回真</returns>
-    internal static bool IsSafeAssetPath(string relativePath) =>
+    internal static bool IsSafeAssetPath(string relativePath) => IsSafeAssetPath(relativePath.AsSpan());
+
+    /// <summary>
+    /// 判断是否为安全的静态资源相对路径
+    /// </summary>
+    /// <param name="relativePath">目录请求时为空的相对路径</param>
+    /// <returns>空路径或安全路径返回真</returns>
+    internal static bool IsSafeAssetPath(ReadOnlySpan<char> relativePath) =>
         relativePath.Length == 0 || IsSafeRelativePath(relativePath);
 
     /// <summary>
@@ -234,32 +269,53 @@ internal static class FurionPluginPaths
             return false;
         }
 
-        var body = entryName.TrimEnd('/', '\\');
-        if (body.Length == 0 || body.Contains("//", StringComparison.Ordinal) ||
-            body.Contains(@"\\", StringComparison.Ordinal))
+        var body = entryName.AsSpan().TrimEnd(['/', '\\']);
+        if (body.IsEmpty)
         {
             return false;
         }
 
-        foreach (var segment in body.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries))
+        while (!body.IsEmpty)
         {
-            if (segment is "." or ".." || segment.EndsWith('.') || segment.EndsWith(' '))
+            var separator = body.IndexOfAny('/', '\\');
+            var segment = separator < 0 ? body : body[..separator];
+            if (segment.IsEmpty
+                || segment.Equals(".", StringComparison.Ordinal)
+                || segment.Equals("..", StringComparison.Ordinal)
+                || segment[^1] is '.' or ' '
+                || segment.IndexOfAny(s_invalidEntryNameChars) >= 0
+                || HasControlChar(segment)
+                || FurionReservedDeviceNames.IsReservedEntryName(segment))
             {
                 return false;
             }
 
-            if (segment.AsSpan().IndexOfAny(s_invalidEntryNameChars) >= 0 ||
-                segment.Any(static character => character is < ' ' or '\u007F'))
+            if (separator < 0)
             {
-                return false;
+                break;
             }
 
-            if (FurionReservedDeviceNames.IsReservedEntryName(segment))
-            {
-                return false;
-            }
+            body = body[(separator + 1)..];
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// 判断文本是否含控制字符
+    /// </summary>
+    /// <param name="text">待判断文本</param>
+    /// <returns>含小于空格或删除符字符时返回真</returns>
+    private static bool HasControlChar(ReadOnlySpan<char> text)
+    {
+        foreach (var character in text)
+        {
+            if (character < ' ' || character == '\u007F')
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

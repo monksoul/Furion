@@ -4,6 +4,7 @@
 
 using Furion.Plugins.ExternalProcess;
 using Furion.Plugins.Manifest;
+using System.IO.Pipelines;
 using System.Threading.Channels;
 
 namespace Furion.Plugins.Runtime.ExternalProcess;
@@ -237,6 +238,16 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
     private const int MaxOutputLineChars = 16 * 1024;
 
     /// <summary>
+    /// 单行输出缓存字节上限，65536
+    /// </summary>
+    private const int MaxOutputLineBytes = MaxOutputLineChars * 4;
+
+    /// <summary>
+    /// 输出流管道读取选项
+    /// </summary>
+    private static readonly StreamPipeReaderOptions s_outputPipeReaderOptions = new(leaveOpen: true);
+
+    /// <summary>
     /// 输出接管取消源
     /// </summary>
     private CancellationTokenSource? _outputPumpCancellation;
@@ -253,8 +264,8 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
         _outputPumpCancellation = new CancellationTokenSource();
         var cancellationToken = _outputPumpCancellation.Token;
         _ = Task.WhenAll(
-            PumpOutputAsync(Process.StandardOutput, stdoutCapture, outputBytesLimit, isError: false, cancellationToken),
-            PumpOutputAsync(Process.StandardError, stderrCapture, outputBytesLimit, isError: true, cancellationToken));
+            PumpOutputAsync(Process.StandardOutput.BaseStream, stdoutCapture, outputBytesLimit, isError: false, cancellationToken),
+            PumpOutputAsync(Process.StandardError.BaseStream, stderrCapture, outputBytesLimit, isError: true, cancellationToken));
     }
 
     /// <summary>
@@ -263,56 +274,54 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
     /// <remarks>
     /// 单行超过 16384 字符的部分丢弃，内存不随超长行增长。
     /// </remarks>
-    /// <param name="reader">子进程输出流读取器</param>
+    /// <param name="stream">子进程输出流</param>
     /// <param name="capture">这个输出流的计数状态</param>
     /// <param name="limit">单流字节上限</param>
     /// <param name="isError">是否来自标准错误流</param>
     /// <param name="cancellationToken">取消令牌</param>
-    private async Task PumpOutputAsync(StreamReader reader, OutputCapture capture, int limit, bool isError, CancellationToken cancellationToken)
+    private async Task PumpOutputAsync(Stream stream, OutputCapture capture, int limit, bool isError, CancellationToken cancellationToken)
     {
-        var buffer = new char[4096];
-        var line = new StringBuilder();
+        var reader = PipeReader.Create(stream, s_outputPipeReaderOptions);
+        var lineBuffer = ArrayPool<byte>.Shared.Rent(MaxOutputLineBytes);
+        var lineLength = 0;
         var lineTruncated = false;
         try
         {
             while (true)
             {
-                var read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
-                if (read == 0)
+                var result = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+                if (result.IsCanceled)
+                {
+                    return;
+                }
+
+                var remaining = result.Buffer;
+                while (true)
+                {
+                    var newline = remaining.PositionOf((byte)'\n');
+                    if (newline is null)
+                    {
+                        AppendLineSegment(remaining, lineBuffer, ref lineLength, ref lineTruncated);
+                        break;
+                    }
+
+                    AppendLineSegment(remaining.Slice(remaining.Start, newline.Value), lineBuffer, ref lineLength, ref lineTruncated);
+                    ForwardLine(lineBuffer, lineLength, stripCarriageReturn: true, lineTruncated, capture, limit, isError);
+                    lineLength = 0;
+                    lineTruncated = false;
+                    remaining = remaining.Slice(remaining.GetPosition(1, newline.Value));
+                }
+
+                reader.AdvanceTo(result.Buffer.End, result.Buffer.End);
+                if (result.IsCompleted)
                 {
                     break;
                 }
-
-                for (var index = 0; index < read; index++)
-                {
-                    var character = buffer[index];
-                    if (character == '\n')
-                    {
-                        Forward(line.Length > 0 && line[^1] == '\r' ? line.ToString(0, line.Length - 1) : line.ToString(), capture, limit, isError);
-                        line.Clear();
-                        if (lineTruncated)
-                        {
-                            logger.LogWarning("External plugin {PluginId} emitted an output line longer than {Limit} characters; the rest of the line was discarded.", PluginId, MaxOutputLineChars);
-                            lineTruncated = false;
-                        }
-
-                        continue;
-                    }
-
-                    if (line.Length < MaxOutputLineChars)
-                    {
-                        line.Append(character);
-                    }
-                    else
-                    {
-                        lineTruncated = true;
-                    }
-                }
             }
 
-            if (line.Length > 0)
+            if (lineLength > 0)
             {
-                Forward(line.ToString(), capture, limit, isError);
+                ForwardLine(lineBuffer, lineLength, stripCarriageReturn: false, lineTruncated, capture, limit, isError);
             }
         }
         catch (OperationCanceledException)
@@ -321,6 +330,73 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
         catch (Exception exception) when (exception is IOException or ObjectDisposedException or InvalidOperationException)
         {
             logger.LogDebug(exception, "Reading the output stream of external plugin {PluginId} stopped before the process exited.", PluginId);
+        }
+        finally
+        {
+            reader.Complete();
+            ArrayPool<byte>.Shared.Return(lineBuffer);
+        }
+    }
+
+    /// <summary>
+    /// 把一段输出追加到当前行缓存
+    /// </summary>
+    /// <param name="source">待追加的字节段</param>
+    /// <param name="buffer">行缓存</param>
+    /// <param name="length">当前行长</param>
+    /// <param name="truncated">当前行是否已截断</param>
+    private static void AppendLineSegment(ReadOnlySequence<byte> source, byte[] buffer, ref int length, ref bool truncated)
+    {
+        foreach (var memory in source)
+        {
+            var span = memory.Span;
+            var remaining = MaxOutputLineBytes - length;
+            if (remaining == 0)
+            {
+                truncated = true;
+                return;
+            }
+
+            var take = Math.Min(span.Length, remaining);
+            span[..take].CopyTo(buffer.AsSpan(length));
+            length += take;
+            if (take < span.Length)
+            {
+                truncated = true;
+                return;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 解码并转发一行输出
+    /// </summary>
+    /// <param name="buffer">行缓存</param>
+    /// <param name="length">行长</param>
+    /// <param name="stripCarriageReturn">是否去掉行尾回车</param>
+    /// <param name="truncated">本行是否已截断</param>
+    /// <param name="capture">这个输出流的计数状态</param>
+    /// <param name="limit">单流字节上限</param>
+    /// <param name="isError">是否来自标准错误流</param>
+    private void ForwardLine(byte[] buffer, int length, bool stripCarriageReturn, bool truncated,
+        OutputCapture capture, int limit, bool isError)
+    {
+        if (stripCarriageReturn && length > 0 && buffer[length - 1] == (byte)'\r')
+        {
+            length--;
+        }
+
+        var line = length == 0 ? string.Empty : Encoding.UTF8.GetString(buffer, 0, length);
+        if (line.Length > MaxOutputLineChars)
+        {
+            line = line[..MaxOutputLineChars];
+            truncated = true;
+        }
+
+        Forward(line, Encoding.UTF8.GetByteCount(line), capture, limit, isError);
+        if (truncated)
+        {
+            logger.LogWarning("External plugin {PluginId} emitted an output line longer than {Limit} characters; the rest of the line was discarded.", PluginId, MaxOutputLineChars);
         }
     }
 
@@ -644,17 +720,13 @@ internal sealed class FurionExternalProcessEntry(string pluginId, Process proces
     /// 转发一行输出到宿主日志
     /// </summary>
     /// <param name="line">输出行</param>
+    /// <param name="byteCount">输出行的 UTF-8 字节数</param>
     /// <param name="capture">这个输出流的计数状态</param>
     /// <param name="limit">单流字节上限</param>
     /// <param name="isError">是否来自标准错误流</param>
-    private void Forward(string? line, OutputCapture capture, int limit, bool isError)
+    private void Forward(string line, int byteCount, OutputCapture capture, int limit, bool isError)
     {
-        if (line is null)
-        {
-            return;
-        }
-
-        if (!capture.TryAdd(Encoding.UTF8.GetByteCount(line), limit))
+        if (!capture.TryAdd(byteCount, limit))
         {
             if (capture.MarkTruncated())
             {

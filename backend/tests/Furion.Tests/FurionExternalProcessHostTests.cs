@@ -10,6 +10,7 @@ using Furion.Plugins.Runtime.ExternalProcess;
 using static Furion.TestSupport.TestWait;
 using Furion.Web.Pipeline;
 using Microsoft.AspNetCore.TestHost;
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -457,6 +458,32 @@ public sealed class FurionExternalProcessHostTests
     }
 
     /// <summary>
+    /// 验证多字节输出跨段解码完整且超长行按字符截断
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Activate_MultibyteOutput_CrossesSegmentsAndTruncatesLongLine(CancellationToken cancellationToken)
+    {
+        var factory = new RecordingLoggerFactory();
+        var host = CreateHost(factory);
+        var record = Record("utf8-output", Process(initialDelay: 0, outputBytesLimit: 4 * 1024 * 1024, args: ["--utf8-output"]));
+        await host.ActivateAsync(record, cancellationToken);
+        try
+        {
+            var intact = new string('汉', 5000) + "😀尾页";
+            var truncated = new string('汉', 16 * 1024);
+            await WaitUntilAsync(() => factory.Messages.Contains(truncated), TimeSpan.FromSeconds(15), cancellationToken);
+            await Assert.That(factory.Messages).Contains(intact);
+            await Assert.That(factory.Messages).Contains(truncated);
+            await Assert.That(factory.Warnings).Contains(static warning => warning.Contains("longer than", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await host.DeactivateAsync(record, cancellationToken);
+        }
+    }
+
+    /// <summary>
     /// 验证响应体长时间无新数据时反代按空闲上限断开
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
@@ -510,6 +537,25 @@ public sealed class FurionExternalProcessHostTests
             builder.Services.AddSingleton(host);
             builder.WebHost.UseTestServer();
             var app = builder.Build();
+            app.Use(async (context, next) =>
+            {
+                if (!context.Request.Headers.ContainsKey("X-Activity-Stream"))
+                {
+                    await next(context);
+                    return;
+                }
+
+                var original = context.Response.Body;
+                context.Response.Body = new FurionResponseActivityStream(original, TimeProvider.System);
+                try
+                {
+                    await next(context);
+                }
+                finally
+                {
+                    context.Response.Body = original;
+                }
+            });
             app.UseMiddleware<FurionExternalProcessProxyMiddleware>();
             await app.StartBoundedAsync(cancellationToken: cancellationToken);
             using var client = app.GetTestClient();
@@ -524,6 +570,26 @@ public sealed class FurionExternalProcessHostTests
                 await Assert.That(file.StatusCode).IsEqualTo(HttpStatusCode.OK);
                 var fileBytes = await file.Content.ReadAsByteArrayAsync(cancellationToken);
                 await Assert.That(file.Content.Headers.ContentLength).IsEqualTo(fileBytes.Length);
+
+                var largePayload = new byte[256 * 1024];
+                for (var index = 0; index < largePayload.Length; index++)
+                {
+                    largePayload[index] = (byte)(index % 251);
+                }
+
+                using var large = await client.GetAsync("/furion/proxy/large", cancellationToken);
+                await Assert.That(large.StatusCode).IsEqualTo(HttpStatusCode.OK);
+                var largeBytes = await large.Content.ReadAsByteArrayAsync(cancellationToken);
+                await Assert.That(large.Content.Headers.ContentLength).IsEqualTo(largeBytes.Length);
+                await Assert.That(largeBytes.SequenceEqual(largePayload)).IsTrue();
+
+                using var wrappedRequest = new HttpRequestMessage(HttpMethod.Get, "/furion/proxy/large");
+                wrappedRequest.Headers.Add("X-Activity-Stream", "1");
+                using var wrappedLarge = await client.SendAsync(wrappedRequest, cancellationToken);
+                await Assert.That(wrappedLarge.StatusCode).IsEqualTo(HttpStatusCode.OK);
+                var wrappedBytes = await wrappedLarge.Content.ReadAsByteArrayAsync(cancellationToken);
+                await Assert.That(wrappedLarge.Content.Headers.ContentLength).IsEqualTo(wrappedBytes.Length);
+                await Assert.That(wrappedBytes.SequenceEqual(largePayload)).IsTrue();
 
                 using var bare = await client.GetAsync("/furion/proxy?q=1", cancellationToken);
                 await Assert.That(bare.StatusCode).IsEqualTo(HttpStatusCode.OK);
@@ -2174,6 +2240,11 @@ public sealed class FurionExternalProcessHostTests
     private sealed class RecordingLoggerFactory : ILoggerFactory
     {
         /// <summary>
+        /// 已记录日志消息
+        /// </summary>
+        public ConcurrentQueue<string> Messages { get; } = new();
+
+        /// <summary>
         /// 已记录告警
         /// </summary>
         public List<string> Warnings { get; } = [];
@@ -2209,9 +2280,11 @@ public sealed class FurionExternalProcessHostTests
             /// <inheritdoc />
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             {
+                var message = formatter(state, exception);
+                owner.Messages.Enqueue(message);
                 if (logLevel == LogLevel.Warning)
                 {
-                    owner.Warnings.Add(formatter(state, exception));
+                    owner.Warnings.Add(message);
                 }
             }
         }

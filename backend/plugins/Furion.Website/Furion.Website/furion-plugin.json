@@ -2,7 +2,7 @@
   "$schema": "https://furion.net/schemas/furion-plugin.schema.json",
   "id": "furion-website",
   "name": "Furion Website",
-  "version": "6.0.0-preview.34",
+  "version": "6.0.0-preview.35",
   "description": "Furion 官网与文档站，静态导出后以纯前端插件发布。",
   "author": "百小僧",
   "company": "百签科技（广东）有限公司",

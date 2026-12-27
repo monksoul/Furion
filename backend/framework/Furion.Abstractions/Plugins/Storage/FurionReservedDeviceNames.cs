@@ -37,6 +37,12 @@ internal static class FurionReservedDeviceNames
         !string.IsNullOrEmpty(name) && s_names.Contains(name);
 
     /// <summary>
+    /// 保留设备名集合的字符跨度查找视图
+    /// </summary>
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> s_nameLookup =
+        s_names.GetAlternateLookup<ReadOnlySpan<char>>();
+
+    /// <summary>
     /// 判断路径段或归档条目段是否为保留设备名
     /// </summary>
     /// <remarks>
@@ -44,8 +50,23 @@ internal static class FurionReservedDeviceNames
     /// </remarks>
     /// <param name="segment">路径段或归档条目段</param>
     /// <returns>命中保留设备名返回真</returns>
-    internal static bool IsReservedEntryName(string segment) =>
-        !string.IsNullOrEmpty(segment) && s_names.Contains(segment.Split('.')[0]);
+    internal static bool IsReservedEntryName(string segment) => IsReservedEntryName(segment.AsSpan());
+
+    /// <summary>
+    /// 判断路径段或归档条目段是否为保留设备名
+    /// </summary>
+    /// <param name="segment">路径段或归档条目段</param>
+    /// <returns>命中保留设备名返回真</returns>
+    internal static bool IsReservedEntryName(ReadOnlySpan<char> segment)
+    {
+        if (segment.IsEmpty)
+        {
+            return false;
+        }
+
+        var dot = segment.IndexOf('.');
+        return s_nameLookup.Contains(dot >= 0 ? segment[..dot] : segment);
+    }
 
     /// <summary>
     /// 判断名称是否为保留设备名或端口设备名

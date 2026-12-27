@@ -4,7 +4,6 @@
 
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
-using Furion.Plugins.Storage;
 using Microsoft.Net.Http.Headers;
 
 namespace Furion.Web.Frontend;
@@ -86,19 +85,23 @@ internal static class FurionFrontendCachePolicy
             return registry.FindActiveAdminMount();
         }
 
-        var prefix = routePrefix.TrimEnd('/');
-        if (!path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase))
+        var prefix = routePrefix.AsSpan().TrimEnd('/');
+        var pathSpan = path.AsSpan();
+        if (!pathSpan.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            || pathSpan.Length <= prefix.Length
+            || pathSpan[prefix.Length] != '/')
         {
             return null;
         }
 
-        var relative = path[(prefix.Length + 1)..].Trim('/');
-        if (relative.Length == 0)
+        var relative = pathSpan[(prefix.Length + 1)..].Trim('/');
+        if (relative.IsEmpty)
         {
             return registry.FindActiveAdminMount();
         }
 
-        var firstSegment = FurionPluginPaths.FirstSegment(relative);
+        var slash = relative.IndexOf('/');
+        var firstSegment = (slash < 0 ? relative : relative[..slash]).ToString();
         var record = registry.FindActive(firstSegment);
         return record?.Manifest.MountAt is FurionPluginMountSlot.Plugin
             ? record

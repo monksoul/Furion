@@ -28,7 +28,7 @@ internal sealed class FurionSingleSlotRootCache
     /// <summary>
     /// 缓存物理根
     /// </summary>
-    private FurionPluginFrontendRoot? _cachedRoot;
+    private volatile FurionPluginFrontendRoot? _cachedRoot;
 
     /// <summary>
     /// 当前缓存的占位插件标识
@@ -62,6 +62,11 @@ internal sealed class FurionSingleSlotRootCache
     {
         if (record is null)
         {
+            if (_cachedPluginId is null && _cachedRoot is null)
+            {
+                return null;
+            }
+
             lock (_sync)
             {
                 Clear();
@@ -70,12 +75,19 @@ internal sealed class FurionSingleSlotRootCache
             return null;
         }
 
+        var pluginId = record.PluginId;
+        if (string.Equals(_cachedPluginId, pluginId, StringComparison.Ordinal)
+            && _cachedRoot is { IsDisposed: false } cached)
+        {
+            return cached;
+        }
+
         var frontend = record.Manifest.Frontend;
         FurionPluginFrontendRoot? root;
         FurionPluginFrontendRoot? stale;
         lock (_sync)
         {
-            if (string.Equals(_cachedPluginId, record.PluginId, StringComparison.Ordinal) && _cachedRoot is not null)
+            if (string.Equals(_cachedPluginId, pluginId, StringComparison.Ordinal) && _cachedRoot is not null)
             {
                 return _cachedRoot;
             }
@@ -92,8 +104,8 @@ internal sealed class FurionSingleSlotRootCache
             else
             {
                 stale = _cachedRoot;
-                _cachedPluginId = record.PluginId;
                 _cachedRoot = root;
+                _cachedPluginId = pluginId;
             }
         }
 
