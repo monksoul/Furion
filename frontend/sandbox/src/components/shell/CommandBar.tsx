@@ -26,6 +26,7 @@ import { useFullRefresh } from '@/components/shell/use-full-refresh';
 import { AppFrameMenu } from '@/components/shell/command-bar/AppFrameMenu';
 import { CountButton } from '@/components/shell/command-bar/CountButton';
 import { LanguageMenu } from '@/components/shell/command-bar/LanguageMenu';
+import { ResourceMenu } from '@/components/shell/command-bar/ResourceMenu';
 import { UserMenu } from '@/components/shell/command-bar/UserMenu';
 import { useWideLayout } from '@/components/shell/command-bar/use-wide-layout';
 
@@ -147,6 +148,7 @@ export function CommandBar({ locale }: CommandBarProps) {
               onClick={refresh}
             />
           ) : null}
+          <ResourceMenu locale={locale} />
           {wide ? <LanguageMenu locale={locale} /> : null}
           <CountButton
             label={attentionT('title')}

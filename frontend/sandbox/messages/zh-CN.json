@@ -591,7 +591,9 @@
     "themeDark": "深色",
     "themeSystem": "系统",
     "languageZh": "简体中文",
-    "languageEn": "English"
+    "languageEn": "English",
+    "resources": "资源",
+    "viewAllResources": "查看全部资源"
   },
   "command": {
     "title": "命令面板",
@@ -912,7 +914,8 @@
       "moreFor": "更多操作：{name}",
       "retry": "重试",
       "openInApp": "在应用中打开",
-      "configure": "配置"
+      "configure": "配置",
+      "viewManifest": "查看清单"
     },
     "installForm": {
       "fileLabel": "插件包",
@@ -1111,6 +1114,15 @@
     "endpointAccessAnonymous": "匿名",
     "endpointAccessAuthenticated": "登录后",
     "endpointAccessPermission": "需权限",
+    "manifest": {
+      "title": "插件清单",
+      "description": "只读查看插件包内的 furion-plugin.json 与多语言覆盖文件。",
+      "fileLabel": "清单文件",
+      "baseLabel": "基础清单",
+      "localizedHint": "多语言文件只包含覆盖字段，未声明的字段沿用基础清单。",
+      "emptyTitle": "没有可查看的清单文件",
+      "emptyDescription": "插件安装目录中没有找到 furion-plugin.json 或可读的多语言清单文件。"
+    },
     "configuration": {
       "title": "插件配置",
       "description": "编辑该插件的配置节，保存后整节替换一次，插件立刻读到新值。",

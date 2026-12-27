@@ -591,7 +591,9 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "languageZh": "简体中文",
-    "languageEn": "English"
+    "languageEn": "English",
+    "resources": "Resources",
+    "viewAllResources": "View all resources"
   },
   "command": {
     "title": "Command palette",
@@ -912,7 +914,8 @@
       "moreFor": "More actions for {name}",
       "retry": "Retry",
       "openInApp": "Open in app",
-      "configure": "Configure"
+      "configure": "Configure",
+      "viewManifest": "View manifest"
     },
     "installForm": {
       "fileLabel": "Package",
@@ -1111,6 +1114,15 @@
     "endpointAccessAnonymous": "Anonymous",
     "endpointAccessAuthenticated": "Signed in",
     "endpointAccessPermission": "Permission",
+    "manifest": {
+      "title": "Plugin manifest",
+      "description": "Read the furion-plugin.json and localized override files inside the plugin package.",
+      "fileLabel": "Manifest file",
+      "baseLabel": "Base manifest",
+      "localizedHint": "Localized files contain only overridden fields; fields they omit come from the base manifest.",
+      "emptyTitle": "No manifest files to show",
+      "emptyDescription": "The plugin install directory has no readable furion-plugin.json or localized manifest files."
+    },
     "configuration": {
       "title": "Plugin configuration",
       "description": "Edit the configuration section of this plugin. Saving replaces the whole section once and the plugin reads the new values immediately.",

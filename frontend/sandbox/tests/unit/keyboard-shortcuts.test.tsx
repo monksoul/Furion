@@ -11,7 +11,6 @@ import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '..
 const routerPush = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: routerPush }) }));
 
-/** 挂载快捷键钩子的探针 */
 function ShortcutProbe() {
   useKeyboardShortcuts({ locale: 'zh-CN' });
   return <span>probe</span>;

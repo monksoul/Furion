@@ -10,7 +10,7 @@ export interface NavigationShortcut {
   letter: string;
   /** 目标工作区 */
   workspace: Workspace;
-  /** 需要的权限，任一满足即可；为空表示不限制 */
+  /** 需要的权限，任一满足即可，空数组不限制 */
   capabilities: readonly Capability[];
 }
 

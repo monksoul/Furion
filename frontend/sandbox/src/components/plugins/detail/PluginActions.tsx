@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AppWindow, MoreHorizontal, Play, Settings2 } from 'lucide-react';
+import { AppWindow, Braces, MoreHorizontal, Play, Settings2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
 import { HStack } from '@astryxdesign/core/HStack';
@@ -43,6 +43,8 @@ export interface PluginActionsProps {
   onOpenApp?: (() => void) | null;
   /** 打开插件配置对话框的回调，不可用时为空 */
   onConfigure?: (() => void) | null;
+  /** 打开插件清单对话框的回调，不可用时为空 */
+  onViewManifest?: (() => void) | null;
 }
 
 /** 「更多」菜单里的动作 */
@@ -58,6 +60,7 @@ export function PluginActions({
   systemDependents = [],
   onOpenApp = null,
   onConfigure = null,
+  onViewManifest = null,
 }: PluginActionsProps) {
   const t = useTranslations('plugins');
   const base = useAdminBase(locale);
@@ -100,7 +103,7 @@ export function PluginActions({
       },
     });
   }
-  if (primary === null && moreItems.length === 0 && onOpenApp === null) return null;
+  if (primary === null && moreItems.length === 0 && onOpenApp === null && onViewManifest === null) return null;
 
   const backToList = (): void => {
     writeQuery((next) => {
@@ -137,6 +140,15 @@ export function PluginActions({
             variant="secondary"
             size="sm"
             onClick={() => onPendingChange('disable')}
+          />
+        ) : null}
+        {onViewManifest !== null ? (
+          <Button
+            label={t('actions.viewManifest')}
+            variant="secondary"
+            size="sm"
+            icon={<Icon icon={Braces} size="sm" />}
+            onClick={onViewManifest}
           />
         ) : null}
         {moreItems.length > 0 ? (

@@ -11,9 +11,10 @@ const args = process.argv.slice(2);
 const verify = args.includes('--verify');
 const targetIndex = args.indexOf('--target');
 const targetArgument = targetIndex >= 0 ? args[targetIndex + 1] : undefined;
-const target = targetIndex >= 0 && targetArgument !== undefined && !targetArgument.startsWith('--')
-  ? path.resolve(targetArgument)
-  : defaultTarget;
+const target =
+  targetIndex >= 0 && targetArgument !== undefined && !targetArgument.startsWith('--')
+    ? path.resolve(targetArgument)
+    : defaultTarget;
 const projectLabel = path.relative(repoRoot, projectRoot).replaceAll('\\', '/');
 
 function fail(message) {

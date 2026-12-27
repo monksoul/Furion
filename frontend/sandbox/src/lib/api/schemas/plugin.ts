@@ -161,6 +161,25 @@ export const PluginDetailSchema = z
   .loose();
 export type PluginDetail = z.infer<typeof PluginDetailSchema>;
 
+/** 插件清单文件 */
+export const PluginManifestDocumentSchema = z
+  .object({
+    fileName: z.string(),
+    culture: NullableText,
+    content: z.string(),
+  })
+  .loose();
+export type PluginManifestDocument = z.infer<typeof PluginManifestDocumentSchema>;
+
+/** 插件清单文件集合 */
+export const PluginManifestSchema = z
+  .object({
+    pluginId: z.string(),
+    documents: z.array(PluginManifestDocumentSchema),
+  })
+  .loose();
+export type PluginManifest = z.infer<typeof PluginManifestSchema>;
+
 /** 进程型插件运行信息 */
 export const PluginProcessSchema = z
   .object({

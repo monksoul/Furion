@@ -12,6 +12,7 @@ import {
   PendingRestartSchema,
   PluginDetailSchema,
   PluginListSchema,
+  PluginManifestSchema,
   PluginProcessSchema,
   ResidueSchema,
   TrustedAuthorListSchema,
@@ -21,6 +22,7 @@ import {
   type PendingRestart,
   type PluginDetail,
   type PluginList,
+  type PluginManifest,
   type PluginProcess,
   type Residue,
   type TrustedAuthor,
@@ -39,6 +41,12 @@ export function usePluginDetail(id: string | null): SWRResponse<PluginDetail, Ap
   return useSWR(key, (path: string) => read(PluginDetailSchema, path), {
     keepPreviousData: true,
   });
+}
+
+/** 插件清单文件 */
+export function usePluginManifest(id: string | null): SWRResponse<PluginManifest, ApiError> {
+  const key = id === null ? null : apiKeys.pluginManifest(id);
+  return useSWR(key, (path: string) => read(PluginManifestSchema, path));
 }
 
 /** 进程型插件运行信息 */

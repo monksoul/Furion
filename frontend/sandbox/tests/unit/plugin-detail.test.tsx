@@ -518,3 +518,41 @@ describe('插件详情运行状态条', () => {
     expect(screen.getByText(`${zhCN.plugins.endpointRealms}: host, self`)).toBeInTheDocument();
   });
 });
+
+describe('插件详情清单入口', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    useTasks.setState({ tasks: [] });
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+    usePreferences.setState({ windowMode: false });
+    useAppWindows.getState().closeAll();
+  });
+
+  it('点击查看清单打开只读清单对话框并展示基础清单原文', async () => {
+    stubApi([
+      {
+        path: '/plugins/demo/manifest',
+        body: {
+          pluginId: 'demo',
+          documents: [{ fileName: 'furion-plugin.json', culture: null, content: '{"id":"demo","name":"Demo"}' }],
+        },
+      },
+      ...routes(pluginDetail()),
+    ]);
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Demo' });
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.viewManifest }));
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.manifest.title })).toBeInTheDocument();
+    await waitFor(() => expect(document.body.textContent).toContain('"name": "Demo"'));
+  });
+});

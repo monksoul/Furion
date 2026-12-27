@@ -17,6 +17,8 @@ export const apiKeys = {
   pluginHealth: (id: string) => '/plugins/' + encodeURIComponent(id) + '/health',
   /** 进程型插件运行信息 */
   pluginProcess: (id: string) => '/plugins/' + encodeURIComponent(id) + '/process',
+  /** 插件清单文件 */
+  pluginManifest: (id: string) => '/plugins/' + encodeURIComponent(id) + '/manifest',
   /** 插件配置节文档 */
   pluginConfiguration: (id: string) => '/plugins/' + encodeURIComponent(id) + '/configuration',
   pendingRestarts: '/plugins/pending-restarts',

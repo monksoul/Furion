@@ -31,6 +31,7 @@ export {
   usePendingCleanup,
   usePendingRestarts,
   usePluginDetail,
+  usePluginManifest,
   usePluginProcess,
   usePlugins,
   useResidue,

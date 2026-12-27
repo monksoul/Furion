@@ -1350,8 +1350,13 @@ internal sealed class StubManifestLocalizer : IFurionManifestLocalizer
     /// </summary>
     public string? LastCulture { get; private set; }
 
+    /// <summary>
+    /// 可用的多语言覆盖清单文化名
+    /// </summary>
+    public IReadOnlyList<string> AvailableCultures { get; init; } = [];
+
     /// <inheritdoc />
-    public IReadOnlyList<string> GetAvailableCultures(string installPath) => [];
+    public IReadOnlyList<string> GetAvailableCultures(string installPath) => AvailableCultures;
 
     /// <inheritdoc />
     public FurionPluginManifest Resolve(string installPath, FurionPluginManifest baseManifest, string? culture)

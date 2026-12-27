@@ -39,6 +39,7 @@ import { PluginSignatureCard } from '@/components/plugins/detail/PluginSignature
 import { PluginHealthPanel } from '@/components/plugins/PluginHealthPanel';
 import { PluginConfigurationDialog } from '@/components/plugins/PluginConfigurationDialog';
 import { PluginDocumentsPanel } from '@/components/plugins/PluginDocumentsPanel';
+import { PluginManifestDialog } from '@/components/plugins/PluginManifestDialog';
 import type { PluginDestructiveAction } from '@/components/plugins/PluginRowActions';
 import { readsHostConfiguration, type PluginDetail as PluginDetailModel } from '@/lib/api/schemas';
 
@@ -71,6 +72,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
   const { startLifecycle } = useTaskActions();
   const [pending, setPending] = useState<PluginDestructiveAction | null>(null);
   const [configurationOpen, setConfigurationOpen] = useState(false);
+  const [manifestOpen, setManifestOpen] = useState(false);
   const handledActionRef = useRef<string | null>(null);
 
   const plugin: PluginDetailModel | undefined = detail.data;
@@ -175,6 +177,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
                     )
             }
             onConfigure={canConfigure ? () => setConfigurationOpen(true) : null}
+            onViewManifest={() => setManifestOpen(true)}
           />
         }
       />
@@ -203,6 +206,7 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
       <PluginDocumentsPanel documents={plugin.documents} />
       {canHealth ? <PluginHealthPanel pluginId={pluginId} locale={locale} isRunning={state === 'enabled'} /> : null}
       <PluginConfigurationDialog pluginId={configurationOpen ? pluginId : null} onOpenChange={setConfigurationOpen} />
+      <PluginManifestDialog pluginId={manifestOpen ? pluginId : null} onOpenChange={setManifestOpen} />
     </VStack>
   );
 }
