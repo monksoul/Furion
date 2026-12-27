@@ -16,6 +16,7 @@ if (!fs.existsSync(indexPath)) {
 
 const violations = [];
 let cspPages = 0;
+let basePages = 0;
 function addContentSecurityPolicy(fullPath, html) {
   const hashes = new Set();
   const inlineScript = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
@@ -43,6 +44,11 @@ function addContentSecurityPolicy(fullPath, html) {
   return html.replace(/<head([^>]*)>/i, '<head$1>' + meta);
 }
 
+function injectBaseTag(html) {
+  const body = html.replace(/<base\b[^>]*>/gi, '');
+  return body.replace(/<head\b[^>]*>/i, (head) => `${head}<base href="/">`);
+}
+
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const full = path.join(directory, entry.name);
@@ -66,8 +72,16 @@ function walk(directory) {
       violations.push('parent-relative _next asset reference escapes the plugin base: ' + path.relative(out, full));
     }
     const withCsp = addContentSecurityPolicy(full, html);
-    if (withCsp !== html) {
-      fs.writeFileSync(full, withCsp);
+    const withBase = injectBaseTag(withCsp);
+    const base = /<base\b[^>]*\bhref=["']\/["'][^>]*>/i.exec(withBase);
+    const firstAsset = /<(?:link|script|img)\b/i.exec(withBase);
+    if (!base || (firstAsset && base.index > firstAsset.index)) {
+      violations.push('missing or misplaced base tag: ' + path.relative(out, full));
+    } else if (withBase !== html) {
+      basePages++;
+    }
+    if (withBase !== html) {
+      fs.writeFileSync(full, withBase);
     }
   }
 }
@@ -105,5 +119,6 @@ if (violations.length > 0) {
   process.exit(1);
 }
 console.log('POSTBUILD_CSP_OK pages=' + cspPages);
+console.log('POSTBUILD_BASE_OK pages=' + basePages);
 console.log('POSTBUILD_FONTS_OK files=' + fixedFontFiles);
 console.log('POSTBUILD_OK static export is prefix-relative');
