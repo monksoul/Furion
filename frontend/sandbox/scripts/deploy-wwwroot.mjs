@@ -10,12 +10,20 @@ const defaultTarget = path.join(repoRoot, 'backend', 'plugins', 'Furion.Sandbox'
 const args = process.argv.slice(2);
 const verify = args.includes('--verify');
 const targetIndex = args.indexOf('--target');
-const target = targetIndex >= 0 ? path.resolve(args[targetIndex + 1] ?? '') : defaultTarget;
+const targetArgument = targetIndex >= 0 ? args[targetIndex + 1] : undefined;
+const target = targetIndex >= 0 && targetArgument !== undefined && !targetArgument.startsWith('--')
+  ? path.resolve(targetArgument)
+  : defaultTarget;
 const projectLabel = path.relative(repoRoot, projectRoot).replaceAll('\\', '/');
 
 function fail(message) {
   console.error('WWWROOT_DEPLOY_FAIL ' + message);
   process.exit(1);
+}
+
+if (targetIndex >= 0 && !verify) fail('--target is only supported with --verify.');
+if (targetIndex >= 0 && (targetArgument === undefined || targetArgument.startsWith('--'))) {
+  fail('--target requires a directory argument.');
 }
 
 function walk(directory, prefix = '') {

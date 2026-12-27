@@ -98,7 +98,7 @@ public sealed class FurionModuleAssemblyTests
         (typeof(FurionStartupModule), [typeof(FurionCoreServicesModule), typeof(FurionControllersSetupModule)], []),
         (typeof(FurionBundledPluginsModule), [typeof(FurionStartupModule)], []),
         (typeof(FurionStartupConfigureModule), [typeof(FurionStartupModule), typeof(FurionPluginServiceScopeModule)], []),
-        (typeof(FurionPluginFrontendModule), [typeof(FurionRoutingModule)], [typeof(FurionAuthenticationModule)])
+        (typeof(FurionPluginFrontendModule), [typeof(FurionRoutingModule), typeof(FurionRootMountModule)], [typeof(FurionAuthenticationModule)])
     ];
 
     /// <summary>
@@ -1090,6 +1090,7 @@ public sealed class FurionModuleAssemblyTests
         await Assert.That(order[typeof(FurionControllersSetupModule).FullName!] < order[typeof(FurionStartupModule).FullName!]).IsTrue();
         await Assert.That(order[typeof(FurionStartupModule).FullName!] < order[typeof(FurionBundledPluginsModule).FullName!]).IsTrue();
         await Assert.That(order[typeof(FurionRoutingModule).FullName!] < order[typeof(FurionPluginFrontendModule).FullName!]).IsTrue();
+        await Assert.That(order[typeof(FurionRootMountModule).FullName!] < order[typeof(FurionPluginFrontendModule).FullName!]).IsTrue();
         await Assert.That(order[typeof(FurionPluginFrontendModule).FullName!] < order[typeof(FurionAuthenticationModule).FullName!]).IsTrue();
         await Assert.That(order[typeof(FurionAuthenticationModule).FullName!] < order[typeof(FurionTenantModule).FullName!]).IsTrue();
         await Assert.That(order[typeof(FurionTenantModule).FullName!] < order[typeof(FurionAuthenticationGateModule).FullName!]).IsTrue();

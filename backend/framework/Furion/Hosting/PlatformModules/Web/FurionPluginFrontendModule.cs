@@ -4,8 +4,8 @@
 
 using Furion.Plugins.Registry;
 using Furion.Web.Frontend;
+using Furion.Web.Pipeline;
 using HeaderNames = Microsoft.Net.Http.Headers.HeaderNames;
-using System.Net.Http.Headers;
 
 namespace Furion.Hosting.PlatformModules;
 
@@ -17,19 +17,9 @@ namespace Furion.Hosting.PlatformModules;
 /// 未命中端点时未登录也能取用插件和管理台前端资源。
 /// 构建产物与部署配置文件一律不外发，返回 404。
 /// </remarks>
-[FurionModule(After = [typeof(FurionRoutingModule)], Before = [typeof(FurionAuthenticationModule)])]
+[FurionModule(After = [typeof(FurionRoutingModule), typeof(FurionRootMountModule)], Before = [typeof(FurionAuthenticationModule)])]
 internal sealed class FurionPluginFrontendModule : IFurionModule
 {
-    /// <summary>
-    /// 预压缩响应保留原始内容类型的上下文键
-    /// </summary>
-    internal const string OriginalContentTypeItemKey = "Furion.Frontend.PrecompressedContentType";
-
-    /// <summary>
-    /// 预压缩后缀在请求项里的键
-    /// </summary>
-    internal const string PrecompressedSuffixItemKey = "Furion.Frontend.PrecompressedSuffix";
-
     /// <inheritdoc />
     /// <remarks>
     /// 重复装配时释放事件不会重复订阅。
@@ -52,8 +42,6 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
         var app = context.App;
         var options = app.ApplicationServices.GetRequiredService<FurionOptions>();
         var routePrefix = options.RoutePrefix;
-        var routePrefixWithSlash = routePrefix + "/";
-        var frontendFileProvider = app.ApplicationServices.GetRequiredService<FurionPluginMountFileProvider>();
         var htmlFileProvider = app.ApplicationServices.GetRequiredService<FurionPluginHtmlBaseFileProvider>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
         app.UseWhen(
@@ -65,48 +53,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                     RequestPath = routePrefix,
                     FileProvider = htmlFileProvider
                 });
-                branch.Use(async (httpContext, next) =>
-                {
-                    var requestPath = httpContext.Request.Path.Value;
-                    if (requestPath is null || !requestPath.StartsWith(routePrefixWithSlash, StringComparison.OrdinalIgnoreCase))
-                    {
-                        await next(httpContext);
-                        return;
-                    }
-
-                    var assetPath = requestPath[(routePrefix.Length + 1)..];
-                    if (FurionFrontendAssetPolicy.IsDeniedAssetPath(assetPath))
-                    {
-                        httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-                        return;
-                    }
-
-                    if (!FurionFrontendAssetPolicy.HasStaticAssetExtension(assetPath))
-                    {
-                        await next(httpContext);
-                        return;
-                    }
-
-                    var suffix = ResolvePrecompressedSuffix(httpContext.Request, frontendFileProvider, assetPath);
-                    if (suffix is null)
-                    {
-                        await next(httpContext);
-                        return;
-                    }
-
-                    httpContext.Items[OriginalContentTypeItemKey] = FurionFrontendContentTypes.Resolve(assetPath);
-                    httpContext.Items[PrecompressedSuffixItemKey] = suffix;
-                    var originalPath = httpContext.Request.Path;
-                    try
-                    {
-                        httpContext.Request.Path = new PathString(requestPath + suffix);
-                        await next(httpContext);
-                    }
-                    finally
-                    {
-                        httpContext.Request.Path = originalPath;
-                    }
-                });
+                branch.UseMiddleware<FurionPluginFrontendRequestMiddleware>();
                 branch.UseStaticFiles(new StaticFileOptions
                 {
                     RequestPath = routePrefix,
@@ -119,11 +66,11 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                     OnPrepareResponse = responseContext =>
                     {
                         var response = responseContext.Context.Response;
-                        response.ContentType = responseContext.Context.Items.TryGetValue(OriginalContentTypeItemKey, out var original)
+                        response.ContentType = responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.OriginalContentTypeItemKey, out var original)
                             && original is string contentType
                             ? contentType
                             : FurionFrontendContentTypes.Resolve(responseContext.File.Name);
-                        if (responseContext.Context.Items.TryGetValue(PrecompressedSuffixItemKey, out var suffixItem)
+                        if (responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.PrecompressedSuffixItemKey, out var suffixItem)
                             && suffixItem is string suffix)
                         {
                             response.Headers.ContentEncoding = suffix == ".br" ? "br" : "gzip";
@@ -167,68 +114,5 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// 按编码偏好选预压缩文件后缀
-    /// </summary>
-    /// <remarks>
-    /// 显式 q=0 视为客户端不接受，br 与 gzip 质量相等时优先 br。
-    /// </remarks>
-    /// <param name="request">HTTP 请求</param>
-    /// <param name="fileProvider">插件前端文件提供器</param>
-    /// <param name="assetPath">去掉路由前缀的资产路径</param>
-    /// <returns>选中的后缀，没有可用预压缩文件时为空</returns>
-    private static string? ResolvePrecompressedSuffix(HttpRequest request, FurionPluginMountFileProvider fileProvider, string assetPath)
-    {
-        if (FurionFrontendAssetPolicy.IsHtmlPath(assetPath))
-        {
-            return null;
-        }
-
-        double brotliQuality = -1;
-        double gzipQuality = -1;
-        double wildcardQuality = -1;
-        foreach (var header in request.Headers.AcceptEncoding)
-        {
-            if (string.IsNullOrWhiteSpace(header))
-            {
-                continue;
-            }
-
-            foreach (var part in header.Split(','))
-            {
-                if (!StringWithQualityHeaderValue.TryParse(part.Trim(), out var value))
-                {
-                    continue;
-                }
-
-                var quality = value.Quality ?? 1d;
-                var encoding = value.Value.AsSpan().Trim();
-                if (encoding.Equals("br", StringComparison.OrdinalIgnoreCase))
-                {
-                    brotliQuality = Math.Max(brotliQuality, quality);
-                }
-                else if (encoding.Equals("gzip", StringComparison.OrdinalIgnoreCase))
-                {
-                    gzipQuality = Math.Max(gzipQuality, quality);
-                }
-                else if (encoding.Equals("*", StringComparison.Ordinal))
-                {
-                    wildcardQuality = Math.Max(wildcardQuality, quality);
-                }
-            }
-        }
-
-        var effectiveBrotli = brotliQuality >= 0 ? brotliQuality : wildcardQuality;
-        var effectiveGzip = gzipQuality >= 0 ? gzipQuality : wildcardQuality;
-        if (effectiveBrotli > 0
-            && effectiveBrotli >= effectiveGzip
-            && fileProvider.GetFileInfo(assetPath + ".br").Exists)
-        {
-            return ".br";
-        }
-
-        return effectiveGzip > 0 && fileProvider.GetFileInfo(assetPath + ".gz").Exists ? ".gz" : null;
     }
 }
