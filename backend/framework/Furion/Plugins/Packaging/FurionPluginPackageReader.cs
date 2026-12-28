@@ -436,6 +436,9 @@ internal static class FurionPluginPackageReader
     /// <summary>
     /// 安全解包归档到目标目录
     /// </summary>
+    /// <remarks>
+    /// 解包文件统一使用解包时间作为文件修改时间。
+    /// </remarks>
     /// <param name="archive">zip 归档</param>
     /// <param name="destinationDirectory">目标目录</param>
     /// <param name="maxExtractedBytes">解包总量字节上限</param>
@@ -459,6 +462,7 @@ internal static class FurionPluginPackageReader
 
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory));
         Directory.CreateDirectory(root);
+        var extractedAtUtc = DateTime.UtcNow;
 
         var seen = new HashSet<string>(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
             ? StringComparer.OrdinalIgnoreCase
@@ -528,7 +532,7 @@ internal static class FurionPluginPackageReader
             }
 
             Directory.CreateDirectory(parent);
-            written = ExtractEntry(entry, target, written, maxExtractedBytes);
+            written = ExtractEntry(entry, target, written, maxExtractedBytes, extractedAtUtc);
         }
     }
 
@@ -559,9 +563,11 @@ internal static class FurionPluginPackageReader
     /// <param name="target">目标绝对路径</param>
     /// <param name="written">已写入字节数</param>
     /// <param name="maxExtractedBytes">解包总量字节上限</param>
+    /// <param name="extractedAtUtc">解包时间，写入文件修改时间</param>
     /// <returns>累计写入字节数</returns>
     /// <exception cref="FurionPluginPackageException">真实解压字节超过上限或条目解压失败时抛出</exception>
-    private static long ExtractEntry(ZipArchiveEntry entry, string target, long written, long maxExtractedBytes)
+    private static long ExtractEntry(ZipArchiveEntry entry, string target, long written, long maxExtractedBytes,
+        DateTime extractedAtUtc)
     {
         using var source = entry.Open();
         var scratch = ArrayPool<byte>.Shared.Rent(81920);
@@ -585,7 +591,7 @@ internal static class FurionPluginPackageReader
             }
 
             completed = true;
-            File.SetLastWriteTimeUtc(target, entry.LastWriteTime.UtcDateTime);
+            File.SetLastWriteTimeUtc(target, extractedAtUtc);
             if (!OperatingSystem.IsWindows())
             {
                 var mode = (UnixFileMode)((entry.ExternalAttributes >> 16) & 0x1FF);

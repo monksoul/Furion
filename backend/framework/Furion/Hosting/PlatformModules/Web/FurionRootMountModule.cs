@@ -31,6 +31,7 @@ internal sealed class FurionRootMountModule : IFurionModule
         context.Services.TryAddSingleton(sp => new FurionRootMountFallback(
             sp.GetRequiredService<FurionRootMountFileProvider>(),
             sp.GetRequiredService<FurionOptions>()));
+        FurionFrontendStaticPipeline.AddServices(context.Services);
     }
 
     /// <inheritdoc />
@@ -53,37 +54,23 @@ internal sealed class FurionRootMountModule : IFurionModule
         fallback.Subscribe(app.ApplicationServices.GetRequiredService<FurionEventBus>());
         fallback.Synchronize();
 
-        app.UseWhen(
-            static httpContext => httpContext.GetEndpoint() is null,
-            branch =>
+        FurionFrontendStaticPipeline.UseWhenEndpointMissing(app, branch =>
+        {
+            FurionFrontendStaticPipeline.UseDefaults(branch, htmlProvider, null);
+            branch.Use(async (httpContext, next) =>
             {
-                branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = htmlProvider });
-                branch.Use(async (httpContext, next) =>
+                if (FurionFrontendAssetPolicy.IsDeniedAssetPath(httpContext.Request.Path.Value ?? string.Empty))
                 {
-                    if (FurionFrontendAssetPolicy.IsDeniedAssetPath(httpContext.Request.Path.Value ?? string.Empty))
-                    {
-                        httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-                        return;
-                    }
+                    httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
+                }
 
-                    await next(httpContext);
-                });
-                branch.UseStaticFiles(new StaticFileOptions
-                {
-                    FileProvider = htmlProvider,
-                    ContentTypeProvider = FurionFrontendContentTypes.Provider,
-                    ServeUnknownFileTypes = true,
-                    DefaultContentType = FurionFrontendContentTypes.DefaultContentType,
-                    OnPrepareResponse = responseContext =>
-                    {
-                        FurionFrontendSecurityHeaders.Apply(responseContext.Context.Response);
-                        if (FurionFrontendCachePolicy.ShouldApplyNoStore(registry.FindActiveRootMount()))
-                        {
-                            FurionFrontendCachePolicy.ApplyNoStore(responseContext.Context.Response);
-                        }
-                    }
-                });
-                branch.Use(fallback.InvokeAsync);
+                await next(httpContext);
             });
+            FurionFrontendStaticPipeline.UseStaticFiles(branch, htmlProvider, null, responseContext =>
+                FurionFrontendStaticPipeline.ApplyResponseHeaders(responseContext,
+                    FurionFrontendCachePolicy.ShouldApplyNoStore(registry.FindActiveRootMount())));
+            branch.Use(fallback.InvokeAsync);
+        });
     }
 }

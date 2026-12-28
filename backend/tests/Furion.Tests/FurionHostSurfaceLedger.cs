@@ -609,7 +609,11 @@ internal static class FurionHostSurfaceLedger
         "Microsoft.AspNetCore.Http.IHttpContextFactory",
         "Microsoft.AspNetCore.Http.IMiddlewareFactory",
         "Microsoft.AspNetCore.Http.IProblemDetailsWriter",
-        "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.Builder.ForwardedHeadersOptions]"
+        "Microsoft.AspNetCore.ResponseCompression.IResponseCompressionProvider",
+        "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.Builder.ForwardedHeadersOptions]",
+        "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions]",
+        "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions]",
+        "Microsoft.Extensions.Options.IConfigureOptions`1[Microsoft.AspNetCore.ResponseCompression.ResponseCompressionOptions]"
     ];
 
     /// <summary>

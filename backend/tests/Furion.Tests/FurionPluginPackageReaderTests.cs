@@ -220,6 +220,32 @@ public sealed class FurionPluginPackageReaderTests : IDisposable
     }
 
     /// <summary>
+    /// 验证包内固定时间不写入解包文件
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task ExtractTo_FixedArchiveTimestamp_UsesExtractionTime(CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            var entry = archive.CreateEntry("a.txt");
+            entry.LastWriteTime = new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+            writer.Write("1");
+        }
+
+        buffer.Position = 0;
+        var before = DateTime.UtcNow.AddSeconds(-2);
+        FurionPluginPackageReader.ExtractTo(buffer, _tempDirectory, TestExtractionBudget, cancellationToken);
+        var after = DateTime.UtcNow.AddSeconds(2);
+
+        var stamp = File.GetLastWriteTimeUtc(Path.Combine(_tempDirectory, "a.txt"));
+        await Assert.That(stamp >= before).IsTrue();
+        await Assert.That(stamp <= after).IsTrue();
+    }
+
+    /// <summary>
     /// 验证穿越条目被拒绝
     /// </summary>
     /// <param name="entryPath">入口路径</param>

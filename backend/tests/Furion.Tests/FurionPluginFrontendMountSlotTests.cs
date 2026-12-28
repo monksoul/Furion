@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Manifest;
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
 
@@ -174,5 +175,106 @@ public sealed class FurionPluginFrontendMountSlotTests
         using var asset = await host.Client.GetAsync("/furion/assets/admin.js", cancellationToken);
         await Assert.That(asset.StatusCode).IsEqualTo(HttpStatusCode.OK);
         await Assert.That(await asset.Content.ReadAsStringAsync(cancellationToken)).Contains("window.adminMount");
+    }
+
+    /// <summary>
+    /// 验证三个槽位的文本资源按请求编码动态压缩
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task FrontendSlots_TextAssets_AreCompressedByAcceptEncoding(CancellationToken cancellationToken)
+    {
+        await using var host = await PluginHttpTestHost.StartAsync(
+            cancellationToken,
+            options => options.PluginHost.DeveloperScanEnabled = false);
+        const string script = "window.compressionFixture = '....................';";
+        using var pluginPackage = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "zip-plugin",
+                Name = "zip-plugin",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>zip-plugin</title></head><body></body></html>"),
+            ("wwwroot/assets/app.js", script));
+        using var rootPackage = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "zip-root",
+                Name = "zip-root",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                MountAt = FurionPluginMountSlot.Root,
+                Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>zip-root</title></head><body></body></html>"),
+            ("wwwroot/assets/root.js", script));
+        using var adminPackage = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "zip-admin",
+                Name = "zip-admin",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                MountAt = FurionPluginMountSlot.Admin,
+                Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>zip-admin</title></head><body></body></html>"),
+            ("wwwroot/assets/admin.js", script));
+
+        await host.Registry.InstallAsync(pluginPackage, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+        await host.Registry.InstallAsync(rootPackage,
+            new FurionInstallOptions { ActivateAfterInstall = true, AllowUnsigned = true, OverrideReservedIdentity = true },
+            cancellationToken);
+        await host.Registry.InstallAsync(adminPackage,
+            new FurionInstallOptions { ActivateAfterInstall = true, AllowUnsigned = true, OverrideReservedIdentity = true },
+            cancellationToken);
+
+        foreach (var path in new[] { "/furion/zip-plugin/assets/app.js", "/assets/root.js", "/furion/assets/admin.js" })
+        {
+            using var plainRequest = new HttpRequestMessage(HttpMethod.Get, path);
+            using var plainResponse = await host.Client.SendAsync(plainRequest, cancellationToken);
+            await Assert.That(plainResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+            await Assert.That(plainResponse.Content.Headers.ContentEncoding).IsEmpty();
+            await Assert.That(await plainResponse.Content.ReadAsStringAsync(cancellationToken)).IsEqualTo(script);
+
+            using var brotliRequest = new HttpRequestMessage(HttpMethod.Get, path);
+            brotliRequest.Headers.TryAddWithoutValidation("Accept-Encoding", "br, gzip");
+            using var brotliResponse = await host.Client.SendAsync(brotliRequest, cancellationToken);
+            await Assert.That(brotliResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+            await Assert.That((await Assert.That(brotliResponse.Content.Headers.ContentEncoding).HasSingleItem())!).IsEqualTo("br");
+            await Assert.That(brotliResponse.Headers.Vary).Contains("Accept-Encoding");
+            await Assert.That(await DecodeAsync(brotliResponse, static stream => new BrotliStream(stream, CompressionMode.Decompress), cancellationToken)).IsEqualTo(script);
+
+            using var gzipRequest = new HttpRequestMessage(HttpMethod.Get, path);
+            gzipRequest.Headers.TryAddWithoutValidation("Accept-Encoding", "gzip");
+            using var gzipResponse = await host.Client.SendAsync(gzipRequest, cancellationToken);
+            await Assert.That(gzipResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+            await Assert.That((await Assert.That(gzipResponse.Content.Headers.ContentEncoding).HasSingleItem())!).IsEqualTo("gzip");
+            await Assert.That(await DecodeAsync(gzipResponse, static stream => new GZipStream(stream, CompressionMode.Decompress), cancellationToken)).IsEqualTo(script);
+
+            using var zstdRequest = new HttpRequestMessage(HttpMethod.Get, path);
+            zstdRequest.Headers.TryAddWithoutValidation("Accept-Encoding", "zstd");
+            using var zstdResponse = await host.Client.SendAsync(zstdRequest, cancellationToken);
+            await Assert.That(zstdResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+            await Assert.That((await Assert.That(zstdResponse.Content.Headers.ContentEncoding).HasSingleItem())!).IsEqualTo("zstd");
+        }
+    }
+
+    /// <summary>
+    /// 按指定解压流读取响应文本
+    /// </summary>
+    /// <param name="response">HTTP 响应</param>
+    /// <param name="wrap">解压流包装</param>
+    /// <param name="cancellationToken">取消令牌</param>
+    /// <returns>解压后的文本</returns>
+    private static async Task<string> DecodeAsync(HttpResponseMessage response, Func<Stream, Stream> wrap, CancellationToken cancellationToken)
+    {
+        await using var body = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using var decoded = wrap(body);
+        using var reader = new StreamReader(decoded);
+        return await reader.ReadToEndAsync(cancellationToken);
     }
 }

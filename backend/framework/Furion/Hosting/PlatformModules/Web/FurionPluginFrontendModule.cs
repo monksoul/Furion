@@ -28,6 +28,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
     {
         context.Services.TryAddSingleton<FurionAdminMountFileProvider>();
         context.Services.TryAddSingleton<FurionPluginMountFileProvider>();
+        FurionFrontendStaticPipeline.AddServices(context.Services);
         context.Services.TryAddSingleton(serviceProvider => new FurionPluginHtmlBaseFileProvider(
             serviceProvider.GetRequiredService<FurionPluginMountFileProvider>(),
             serviceProvider.GetRequiredService<IFurionPluginRegistry>(),
@@ -44,50 +45,31 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
         var routePrefix = options.RoutePrefix;
         var htmlFileProvider = app.ApplicationServices.GetRequiredService<FurionPluginHtmlBaseFileProvider>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
-        app.UseWhen(
-            static httpContext => httpContext.GetEndpoint() is null,
-            branch =>
+        FurionFrontendStaticPipeline.UseWhenEndpointMissing(app, branch =>
+        {
+            FurionFrontendStaticPipeline.UseDefaults(branch, htmlFileProvider, routePrefix);
+            branch.UseMiddleware<FurionPluginFrontendRequestMiddleware>();
+            FurionFrontendStaticPipeline.UseStaticFiles(branch, htmlFileProvider, routePrefix, responseContext =>
             {
-                branch.UseDefaultFiles(new DefaultFilesOptions
+                var response = responseContext.Context.Response;
+                response.ContentType = responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.OriginalContentTypeItemKey, out var original)
+                    && original is string contentType
+                    ? contentType
+                    : FurionFrontendContentTypes.Resolve(responseContext.File.Name);
+                if (responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.PrecompressedSuffixItemKey, out var suffixItem)
+                    && suffixItem is string suffix)
                 {
-                    RequestPath = routePrefix,
-                    FileProvider = htmlFileProvider
-                });
-                branch.UseMiddleware<FurionPluginFrontendRequestMiddleware>();
-                branch.UseStaticFiles(new StaticFileOptions
-                {
-                    RequestPath = routePrefix,
-                    FileProvider = htmlFileProvider,
-                    ContentTypeProvider = FurionFrontendContentTypes.Provider,
-
-                    ServeUnknownFileTypes = true,
-                    DefaultContentType = FurionFrontendContentTypes.DefaultContentType,
-
-                    OnPrepareResponse = responseContext =>
+                    response.Headers.ContentEncoding = suffix == ".br" ? "br" : "gzip";
+                    if (!ContainsAcceptEncoding(response.Headers.Vary))
                     {
-                        var response = responseContext.Context.Response;
-                        response.ContentType = responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.OriginalContentTypeItemKey, out var original)
-                            && original is string contentType
-                            ? contentType
-                            : FurionFrontendContentTypes.Resolve(responseContext.File.Name);
-                        if (responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.PrecompressedSuffixItemKey, out var suffixItem)
-                            && suffixItem is string suffix)
-                        {
-                            response.Headers.ContentEncoding = suffix == ".br" ? "br" : "gzip";
-                            if (!ContainsAcceptEncoding(response.Headers.Vary))
-                            {
-                                response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptEncoding);
-                            }
-                        }
-
-                        FurionFrontendSecurityHeaders.Apply(response);
-                        if (FurionFrontendCachePolicy.ShouldApplyNoStore(responseContext.Context.Request, routePrefix, registry))
-                        {
-                            FurionFrontendCachePolicy.ApplyNoStore(response);
-                        }
+                        response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptEncoding);
                     }
-                });
+                }
+
+                FurionFrontendStaticPipeline.ApplyResponseHeaders(responseContext,
+                    FurionFrontendCachePolicy.ShouldApplyNoStore(responseContext.Context.Request, routePrefix, registry));
             });
+        });
     }
 
     /// <summary>

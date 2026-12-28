@@ -23,6 +23,7 @@ internal sealed partial class FurionPacker
     /// </summary>
     /// <remarks>
     /// 所有条目写入同一个固定时间，签名时间固定时两次打包字节一致。
+    /// 该时间只属于包内元数据，安装后的文件修改时间由宿主设置。
     /// </remarks>
     private static readonly DateTimeOffset s_fixedEntryTimestamp = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
