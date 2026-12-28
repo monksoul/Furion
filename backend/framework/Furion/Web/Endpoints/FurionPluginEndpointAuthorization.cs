@@ -2,7 +2,6 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using Furion.Plugins.Identity;
 using Furion.Web.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -69,11 +68,8 @@ internal static class FurionPluginEndpointAuthorization
     /// <param name="metadata">端点元数据</param>
     /// <param name="pluginId">归属插件标识</param>
     /// <returns>完整权限码，未声明时为空</returns>
-    private static string? ResolvePermission(IList<object> metadata, string pluginId)
-    {
-        var permission = metadata.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
-        return string.IsNullOrWhiteSpace(permission) ? null : FurionPluginCodeQualifier.Qualify(pluginId, permission);
-    }
+    private static string? ResolvePermission(IList<object> metadata, string pluginId) =>
+        FurionPermissionResolver.Resolve(metadata, pluginId);
 
     /// <summary>
     /// 判断 hub 类型的方法是否声明权限

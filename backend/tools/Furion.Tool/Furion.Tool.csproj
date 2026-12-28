@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\framework\Furion.Abstractions\Plugins\Identity\FurionPluginIds.cs" Link="Shared\FurionPluginIds.cs" />
     <Compile Include="..\..\framework\Furion.Abstractions\Plugins\Storage\FurionReservedDeviceNames.cs" Link="Shared\FurionReservedDeviceNames.cs" />
   </ItemGroup>
 

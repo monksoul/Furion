@@ -237,7 +237,7 @@ internal sealed class FurionPluginPendingUpgradeApplier
             var integrityPath = FurionPackageIntegrity.GetFilePath(_options, _environment, pluginId);
             previousIntegrity = File.Exists(integrityPath) ? await File.ReadAllBytesAsync(integrityPath, cancellationToken).ConfigureAwait(false) : null;
             backupId = _storage.ApplyPendingUpgrade(pluginId);
-            appliedPendingUpgrade = backupId is not null;
+            appliedPendingUpgrade = true;
             var installPath = _storage.GetInstallPath(pluginId);
             var manifestPath = Path.Combine(installPath, FurionDefaults.ManifestFileName);
             FurionPluginManifest? manifest = null;

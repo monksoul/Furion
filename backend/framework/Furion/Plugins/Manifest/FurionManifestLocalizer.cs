@@ -272,64 +272,15 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
     /// <param name="overlay">覆盖声明</param>
     /// <returns>展示清单副本</returns>
     private static FurionPluginManifest Merge(FurionPluginManifest baseManifest, FurionManifestLocalization overlay) =>
-        new()
-        {
-            Schema = baseManifest.Schema,
-            Id = baseManifest.Id,
-            Name = overlay.Name ?? baseManifest.Name,
-            Version = baseManifest.Version,
-            TargetFurionVersion = baseManifest.TargetFurionVersion,
-            PackageSha256 = baseManifest.PackageSha256,
-            Description = overlay.Description ?? baseManifest.Description,
-            Author = baseManifest.Author,
-            Company = baseManifest.Company,
-            Contact = baseManifest.Contact,
-            License = baseManifest.License,
-            Repository = baseManifest.Repository,
-            Homepage = baseManifest.Homepage,
-            Icon = baseManifest.Icon,
-            Dependencies = baseManifest.Dependencies,
-            NuGetPackages = baseManifest.NuGetPackages,
-            Entry = baseManifest.Entry,
-            Shape = baseManifest.Shape,
-            IsSystem = baseManifest.IsSystem,
-            Endpoints =
-            [
-                .. baseManifest.Endpoints.Select(endpoint =>
-                {
-                    var overlayRoute = overlay.Endpoints.FirstOrDefault(route =>
-                        route.Method.Equals(endpoint.Method, StringComparison.OrdinalIgnoreCase) &&
-                        route.Path.Equals(endpoint.Path, StringComparison.OrdinalIgnoreCase));
-                    return new FurionPluginEndpoint
-                    {
-                        Method = endpoint.Method,
-                        Path = endpoint.Path,
-                        Description = overlayRoute?.Description ?? endpoint.Description,
-                        Permission = endpoint.Permission,
-                        Handler = endpoint.Handler,
-                        File = endpoint.File,
-                        Text = endpoint.Text,
-                        ContentType = endpoint.ContentType,
-                        Anonymous = endpoint.Anonymous,
-                        Integrity = endpoint.Integrity,
-                        InteropOnly = endpoint.InteropOnly,
-                        Tags = endpoint.Tags,
-                        InteropCallers = endpoint.InteropCallers,
-                        Realms = endpoint.Realms
-                    };
-                })
-            ],
-            Frontend = baseManifest.Frontend,
-            Home = baseManifest.Home,
-            Signature = baseManifest.Signature,
-            Licensing = baseManifest.Licensing,
-            SharedContracts = baseManifest.SharedContracts,
-            HostAssemblies = baseManifest.HostAssemblies,
-            AdministrationContracts = baseManifest.AdministrationContracts,
-            TargetFrameworks = baseManifest.TargetFrameworks,
-            MountAt = baseManifest.MountAt,
-            Process = baseManifest.Process,
-            Extensions = baseManifest.Extensions,
-            Tags = baseManifest.Tags
-        };
+        FurionPluginManifestCopy.Copy(
+            baseManifest,
+            name: overlay.Name,
+            description: overlay.Description,
+            mapEndpoint: endpoint =>
+            {
+                var overlayRoute = overlay.Endpoints.FirstOrDefault(route =>
+                    route.Method.Equals(endpoint.Method, StringComparison.OrdinalIgnoreCase) &&
+                    route.Path.Equals(endpoint.Path, StringComparison.OrdinalIgnoreCase));
+                return FurionPluginManifestCopy.CopyEndpoint(endpoint, description: overlayRoute?.Description);
+            });
 }

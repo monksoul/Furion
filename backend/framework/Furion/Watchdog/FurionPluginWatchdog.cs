@@ -120,7 +120,7 @@ internal static partial class FurionPluginWatchdog
 
         var started = timeProvider.GetTimestamp();
 
-        var linked = CreateLinkedTokenSourceOrNull(ownership, caller, out var token);
+        var linked = CreateLinkedTokenSource(ownership, caller, out var token);
         Task handlerTask;
         try
         {
@@ -132,7 +132,7 @@ internal static partial class FurionPluginWatchdog
         }
         catch (Exception)
         {
-            linked?.Dispose();
+            linked.Dispose();
             throw;
         }
 
@@ -141,9 +141,8 @@ internal static partial class FurionPluginWatchdog
             return ClassifyEventHandler(handlerTask, linked, pluginId, payload, logger, token);
         }
 
-        var timeoutSource = linked ?? new CancellationTokenSource();
-        await CancelSafelyAsync(timeoutSource, pluginId, FurionDefaults.WatchdogEventPhase, logger).ConfigureAwait(false);
-        Abandon(handlerTask, timeoutSource, timeProvider, pluginId, FurionDefaults.WatchdogEventPhase, logger,
+        await CancelSafelyAsync(linked, pluginId, FurionDefaults.WatchdogEventPhase, logger).ConfigureAwait(false);
+        Abandon(handlerTask, linked, timeProvider, pluginId, FurionDefaults.WatchdogEventPhase, logger,
             trackAbandonedInvocations: !string.Equals(pluginId, FurionDefaults.BrainId, StringComparison.Ordinal));
         await FurionWatchdogObservation.TimeoutAsync(pluginId, FurionDefaults.WatchdogEventPhase, timeout,
             timeProvider.GetElapsedTime(started), FurionWatchdogDisposition.Canceled, resourcesReleased: false);
@@ -173,13 +172,13 @@ internal static partial class FurionPluginWatchdog
     /// 归一已完成事件处理器任务的结局
     /// </summary>
     /// <param name="task">已完成的处理器任务</param>
-    /// <param name="linked">本次投递专属取消源，为空表示没有可取消令牌，收尾时释放</param>
+    /// <param name="linked">本次投递专属取消源，收尾时释放</param>
     /// <param name="pluginId">归属插件标识</param>
     /// <param name="payload">事件负载，异常日志里按类型名标识</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="token">本次投递的取消令牌</param>
     /// <returns>守卫执行结局</returns>
-    private static FurionEventHandlerOutcome ClassifyEventHandler(Task task, CancellationTokenSource? linked,
+    private static FurionEventHandlerOutcome ClassifyEventHandler(Task task, CancellationTokenSource linked,
         string pluginId, object payload, ILogger logger, CancellationToken token)
     {
         try
@@ -209,7 +208,7 @@ internal static partial class FurionPluginWatchdog
         }
         finally
         {
-            linked?.Dispose();
+            linked.Dispose();
         }
     }
 
@@ -494,26 +493,22 @@ internal static partial class FurionPluginWatchdog
     /// 按取消令牌可取消性创建链接取消源
     /// </summary>
     /// <remarks>
-    /// 任一令牌可取消就创建本次投递专属的链接源，超时只取消链接源。
-    /// 两个令牌都不可取消时不创建链接源。
+    /// 本次投递始终持有独立取消源，超时取消只作用于这份源。
+    /// 两个输入都不可取消时创建普通取消源。
     /// </remarks>
     /// <param name="first">第一个取消令牌</param>
     /// <param name="second">第二个取消令牌</param>
     /// <param name="token">实际用于处理器的取消令牌</param>
-    /// <returns>本次投递专属取消源，完全不可取消时为空</returns>
-    private static CancellationTokenSource? CreateLinkedTokenSourceOrNull(CancellationToken first, CancellationToken second, out CancellationToken token)
+    /// <returns>本次投递专属取消源</returns>
+    private static CancellationTokenSource CreateLinkedTokenSource(CancellationToken first, CancellationToken second, out CancellationToken token)
     {
-        if (!first.CanBeCanceled && !second.CanBeCanceled)
-        {
-            token = CancellationToken.None;
-            return null;
-        }
-
         var linked = first.CanBeCanceled && second.CanBeCanceled
             ? CancellationTokenSource.CreateLinkedTokenSource(first, second)
             : first.CanBeCanceled
                 ? CancellationTokenSource.CreateLinkedTokenSource(first)
-                : CancellationTokenSource.CreateLinkedTokenSource(second);
+                : second.CanBeCanceled
+                    ? CancellationTokenSource.CreateLinkedTokenSource(second)
+                    : new CancellationTokenSource();
         token = linked.Token;
         return linked;
     }

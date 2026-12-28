@@ -83,6 +83,22 @@ public sealed class FurionConfigurationKeySanitizationTests
     }
 
     /// <summary>
+    /// 验证只含空白的节路径按 invalid_key 拒绝
+    /// </summary>
+    [Test]
+    public async Task Inspect_WhitespaceSection_ThrowsInvalidKey()
+    {
+        var builder = new ConfigurationBuilder();
+        builder.AddFurionConfiguration();
+        var administration = new FurionConfigurationAdministration(builder.Build());
+
+        var exception = (await Assert.That(() => (Task)administration.InspectAsync("   "))
+            .ThrowsExactly<FurionConfigurationException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionConfigurationException.InvalidKeyCode);
+    }
+
+    /// <summary>
     /// 验证写进审计日志的键、节与操作者不含换行
     /// </summary>
     [Test]

@@ -247,7 +247,11 @@ internal static class FurionPluginNonCollectibleLoadScan
                 continue;
             }
 
-            if (relative.Length > 0 && !Path.IsPathRooted(relative) && !relative.StartsWith("..", StringComparison.Ordinal))
+            if (relative.Length > 0
+                && !Path.IsPathRooted(relative)
+                && !string.Equals(relative, "..", StringComparison.Ordinal)
+                && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                && !relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
             {
                 return true;
             }

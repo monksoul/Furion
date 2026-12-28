@@ -81,6 +81,38 @@ public sealed partial class FurionToolCliCommandTests
     }
 
     /// <summary>
+    /// 验证大脑数据目录保留名不能作为插件标识
+    /// </summary>
+    /// <param name="pluginId">保留目录名</param>
+    [Test]
+    [Arguments("management-audit")]
+    [Arguments("dp-keys")]
+    public async Task New_ReservedDataDirectoryPluginId_Rejected(string pluginId)
+    {
+        var (accepted, error) = InvokeNewParse(["Acme.Plugin", "--plugin-id", pluginId]);
+
+        await Assert.That(accepted).IsFalse()
+            .Because("reserved brain data directory names cannot become plugin ids.");
+        await Assert.That(error).Contains("plugin id");
+    }
+
+    /// <summary>
+    /// 验证大脑保留标识不能作为插件标识
+    /// </summary>
+    /// <param name="pluginId">保留标识</param>
+    [Test]
+    [Arguments("furion")]
+    [Arguments("auth")]
+    public async Task New_ReservedIdentityPluginId_Rejected(string pluginId)
+    {
+        var (accepted, error) = InvokeNewParse(["Acme.Plugin", "--plugin-id", pluginId]);
+
+        await Assert.That(accepted).IsFalse()
+            .Because("reserved brain identities cannot become plugin ids.");
+        await Assert.That(error).Contains("plugin id");
+    }
+
+    /// <summary>
     /// 验证合法项目名与插件标识被接受
     /// </summary>
     [Test]

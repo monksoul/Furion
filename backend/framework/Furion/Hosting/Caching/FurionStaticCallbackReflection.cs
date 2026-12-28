@@ -236,7 +236,7 @@ internal static class FurionStaticCallbackReflection
     /// </summary>
     /// <param name="assembly">程序集</param>
     /// <returns>框架或大脑程序集返回真</returns>
-    private static bool IsCacheHostAssembly(Assembly assembly)
+    internal static bool IsCacheHostAssembly(Assembly assembly)
     {
         var name = assembly.GetName().Name;
         return name is not null

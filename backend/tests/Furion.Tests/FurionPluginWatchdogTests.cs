@@ -650,6 +650,36 @@ public sealed class FurionPluginWatchdogTests
     }
 
     /// <summary>
+    /// 验证无外部取消令牌时超时仍取消处理器令牌
+    /// </summary>
+    /// <remarks>
+    /// 归属与调用方令牌都不可取消时，超时取消仍必须送达处理器。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RunEventHandlerAsync_Timeout_CancelsHandlerToken_WhenNoTokenCancellable(CancellationToken cancellationToken)
+    {
+        var timeProvider = new FakeTimeProvider();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var canceled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Func<CancellationToken, Task> handler = async token =>
+        {
+            using var registration = token.Register(static state => ((TaskCompletionSource)state!).TrySetResult(), canceled);
+            started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        };
+
+        var run = FurionPluginWatchdog.RunEventHandlerAsync(handler, TimeSpan.FromMilliseconds(80), "event-timeout-none-" + Guid.NewGuid().ToString("N"),
+            new object(), NullLogger.Instance, timeProvider, ownership: CancellationToken.None, caller: CancellationToken.None);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        timeProvider.Advance(TimeSpan.FromMilliseconds(81));
+
+        var outcome = await run.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        await Assert.That(outcome).IsEqualTo(FurionEventHandlerOutcome.TimedOut);
+        await canceled.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+    }
+
+    /// <summary>
     /// 验证处理器自己抛出的取消异常计为故障而不是取消
     /// </summary>
     [Test]

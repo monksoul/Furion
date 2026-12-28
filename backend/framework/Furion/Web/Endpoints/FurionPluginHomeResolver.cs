@@ -4,6 +4,7 @@
 
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
+using Furion.Plugins.Storage;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Template;
 
@@ -124,10 +125,16 @@ internal static class FurionPluginHomeResolver
             candidates.Add(body[(basePath.Length + 1)..]);
         }
 
+        var root = Path.GetFullPath(installPath);
         foreach (var candidate in candidates)
         {
             var relative = candidate.Replace('/', Path.DirectorySeparatorChar);
-            var fullPath = Path.Combine(installPath, frontend.Path.Replace('\\', '/'), relative);
+            var fullPath = Path.GetFullPath(Path.Combine(root, frontend.Path.Replace('\\', '/'), relative));
+            if (!FurionPluginPaths.IsWithin(root, fullPath))
+            {
+                continue;
+            }
+
             if (File.Exists(fullPath))
             {
                 return true;

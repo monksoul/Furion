@@ -384,10 +384,8 @@ internal sealed class FurionEventListenerCacheAnchor : IFurionCacheAnchor
     /// </summary>
     /// <param name="context">缓存失效上下文</param>
     /// <returns>日志记录器，没有日志服务时返回空</returns>
-    private static ILogger? ResolveLogger(FurionCacheEvictionContext context)
-    {
-        return context.Services.GetService<ILoggerFactory>()?.CreateLogger(FurionLogCategories.RuntimeCache);
-    }
+    private static ILogger? ResolveLogger(FurionCacheEvictionContext context) =>
+        FurionCacheAnchorReporting.ResolveLogger(context);
 
     /// <summary>
     /// 登记释放失败原因并写警告日志
@@ -395,13 +393,8 @@ internal sealed class FurionEventListenerCacheAnchor : IFurionCacheAnchor
     /// <param name="context">缓存失效上下文</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="reason">失败原因</param>
-    private static void ReportFailure(FurionCacheEvictionContext context, ILogger? logger, string reason)
-    {
-        context.ReportFailure(reason);
-        logger?.LogWarning(
-            "Runtime event listener cache eviction of plugin {PluginId} failed: {Reason}; the removed plugin assembly may stay referenced until the process restarts.",
-            context.PluginId, reason);
-    }
+    private static void ReportFailure(FurionCacheEvictionContext context, ILogger? logger, string reason) =>
+        FurionCacheAnchorReporting.ReportFailure(context, logger, "Runtime event listener", reason);
 
     /// <summary>
     /// 登记异常并写警告日志
@@ -411,14 +404,8 @@ internal sealed class FurionEventListenerCacheAnchor : IFurionCacheAnchor
     /// <param name="target">出错的对象描述</param>
     /// <param name="exception">异常</param>
     private static void ReportException(FurionCacheEvictionContext context, ILogger? logger, string target,
-        Exception exception)
-    {
-        var reason = $"{target} failed with {exception.GetType().Name}: {exception.Message}";
-        context.ReportFailure(reason);
-        logger?.LogWarning(exception,
-            "Runtime event listener cache eviction of plugin {PluginId} failed while {Target}; the removed plugin assembly may stay referenced until the process restarts.",
-            context.PluginId, target);
-    }
+        Exception exception) =>
+        FurionCacheAnchorReporting.ReportException(context, logger, "Runtime event listener", target, exception);
 
     /// <summary>
     /// 登记取不到的必需目标并写警告日志
@@ -426,11 +413,6 @@ internal sealed class FurionEventListenerCacheAnchor : IFurionCacheAnchor
     /// <param name="context">缓存失效上下文</param>
     /// <param name="logger">日志记录器</param>
     /// <param name="target">目标全名</param>
-    private static void ReportMissingTarget(FurionCacheEvictionContext context, ILogger? logger, string target)
-    {
-        context.ReportMissingTarget(target);
-        logger?.LogWarning(
-            "Runtime event listener cache eviction of plugin {PluginId} could not resolve required target {Target}; the removed plugin assembly may stay referenced until the process restarts.",
-            context.PluginId, target);
-    }
+    private static void ReportMissingTarget(FurionCacheEvictionContext context, ILogger? logger, string target) =>
+        FurionCacheAnchorReporting.ReportMissingTarget(context, logger, "Runtime event listener", target);
 }

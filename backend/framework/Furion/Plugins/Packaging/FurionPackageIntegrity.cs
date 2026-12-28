@@ -234,9 +234,10 @@ internal static class FurionPackageIntegrity
             return false;
         }
 
+        var normalizedEntry = entryFile?.Replace('\\', '/');
         var registered = table.Keys
             .Where(key => !string.Equals(key, FurionDefaults.ManifestFileName, StringComparison.OrdinalIgnoreCase)
-                          && !string.Equals(key, entryFile, StringComparison.Ordinal))
+                          && !string.Equals(key, normalizedEntry, StringComparison.Ordinal))
             .ToArray();
         var mismatches = new string?[registered.Length];
         var errors = new ExceptionDispatchInfo?[registered.Length];
@@ -292,7 +293,7 @@ internal static class FurionPackageIntegrity
     /// <returns>按键查找的哈希表</returns>
     private static Dictionary<string, string> BuildLookup(IReadOnlyDictionary<string, string> table)
     {
-        var lookup = new Dictionary<string, string>(table.Count, PathComparer);
+        var lookup = new Dictionary<string, string>(table.Count, FurionPluginPaths.PathComparer);
         foreach (var pair in table)
         {
             lookup[pair.Key] = pair.Value;
@@ -326,16 +327,6 @@ internal static class FurionPackageIntegrity
         ".runtimeconfig.json",
         ".runtimeconfig.dev.json"
     ];
-
-    /// <summary>
-    /// 路径比较器
-    /// </summary>
-    /// <remarks>
-    /// Windows 不区分大小写，其他平台区分。
-    /// </remarks>
-    private static StringComparer PathComparer => OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
 
     /// <summary>
     /// 查找未登记的可装载文件

@@ -101,7 +101,7 @@ internal sealed partial class FurionPacker
         var root = frontend.Path.Replace('\\', '/').Trim('/');
         var path = frontend.Entry.Replace('\\', '/').TrimStart('/');
         var normalized = string.IsNullOrEmpty(root) ? path : root + "/" + path;
-        if (!files.Keys.Any(name => string.Equals(name.Replace('\\', '/'), normalized, StringComparison.OrdinalIgnoreCase)))
+        if (!files.Keys.Any(name => string.Equals(name.Replace('\\', '/'), normalized, StringComparison.Ordinal)))
         {
             throw new FurionPackException(
                 $"Plugin manifest declares frontend entry '{normalized}' but the source directory does not carry it. " +
@@ -181,7 +181,7 @@ internal sealed partial class FurionPacker
             }
 
             var declared = endpoint.File.Replace('\\', '/').TrimStart('/');
-            var carried = files.Keys.Any(name => string.Equals(name.Replace('\\', '/'), declared, StringComparison.OrdinalIgnoreCase));
+            var carried = files.Keys.Any(name => string.Equals(name.Replace('\\', '/'), declared, StringComparison.Ordinal));
             if (!carried)
             {
                 throw new FurionPackException(
@@ -210,11 +210,7 @@ internal sealed partial class FurionPacker
 
         var normalized = manifest.Icon.Replace('\\', '/').TrimStart('/');
         var carried = files.Keys.Any(name =>
-        {
-            var candidate = name.Replace('\\', '/');
-            return string.Equals(candidate, normalized, StringComparison.OrdinalIgnoreCase)
-                || candidate.EndsWith("/" + normalized, StringComparison.OrdinalIgnoreCase);
-        });
+            string.Equals(name.Replace('\\', '/'), normalized, StringComparison.Ordinal));
         if (!carried)
         {
             throw new FurionPackException(

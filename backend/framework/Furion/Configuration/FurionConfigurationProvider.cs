@@ -580,7 +580,7 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     /// <returns>规范化后的节路径</returns>
     /// <exception cref="ArgumentException">节路径为空白时抛出</exception>
     /// <exception cref="FurionConfigurationException">节路径非法时抛出</exception>
-    private static string NormalizeSection(string? section)
+    internal static string NormalizeSection(string? section)
     {
         if (string.IsNullOrEmpty(section))
         {

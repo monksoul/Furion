@@ -698,20 +698,8 @@ internal sealed class FurionControllerConvention : IApplicationModelProvider, IA
     /// <param name="action">动作模型</param>
     /// <param name="pluginId">归属插件标识</param>
     /// <returns>所需完整权限标识，无声明时为空</returns>
-    private static string? ResolvePermission(ControllerModel controller, ActionModel action, string pluginId)
-    {
-        var actionPermission = action.Attributes.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
-        if (!string.IsNullOrWhiteSpace(actionPermission))
-        {
-            return FurionPluginCodeQualifier.Qualify(pluginId, actionPermission);
-        }
-
-        var controllerPermission =
-            controller.Attributes.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
-        return string.IsNullOrWhiteSpace(controllerPermission)
-            ? null
-            : FurionPluginCodeQualifier.Qualify(pluginId, controllerPermission);
-    }
+    private static string? ResolvePermission(ControllerModel controller, ActionModel action, string pluginId) =>
+        FurionPermissionResolver.Resolve(controller, action, pluginId);
 
     /// <summary>
     /// 把动作或控制器声明的接受域补进端点元数据

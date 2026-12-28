@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Identity;
 using Furion.Plugins.Storage;
 using System.Diagnostics;
 using System.Text.RegularExpressions;
@@ -562,6 +563,14 @@ internal static partial class NewCommand
     }
 
     /// <summary>
+    /// 大脑认证入口独占的路由段
+    /// </summary>
+    /// <remarks>
+    /// 不能作为插件标识。
+    /// </remarks>
+    private const string ReservedAuthRouteSegment = "auth";
+
+    /// <summary>
     /// 校验插件标识符合命名规则
     /// </summary>
     /// <remarks>
@@ -572,54 +581,17 @@ internal static partial class NewCommand
     /// <returns>合法返回真</returns>
     private static bool IsValidPluginId(string pluginId)
     {
-        if (pluginId.Length is 0 or > 128 || s_reservedPluginIds.Contains(pluginId)
-            || pluginId.StartsWith("furion-", StringComparison.Ordinal)
+        if (pluginId.StartsWith("furion-", StringComparison.Ordinal)
+            || string.Equals(pluginId, FurionDefaults.BrainId, StringComparison.Ordinal)
+            || string.Equals(pluginId, ReservedAuthRouteSegment, StringComparison.Ordinal)
+            || FurionPluginIds.IsReservedDataDirectoryName(pluginId)
             || FurionReservedDeviceNames.IsReservedPortName(pluginId))
         {
             return false;
         }
 
-        var previousHyphen = false;
-        for (var index = 0; index < pluginId.Length; index++)
-        {
-            var character = pluginId[index];
-            if (character == '-')
-            {
-                if (index == 0 || index == pluginId.Length - 1 || previousHyphen)
-                {
-                    return false;
-                }
-
-                previousHyphen = true;
-                continue;
-            }
-
-            if (!char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character))
-            {
-                return false;
-            }
-
-            previousHyphen = false;
-        }
-
-        return true;
+        return FurionPluginIds.IsValid(pluginId);
     }
-
-    /// <summary>
-    /// 不能作为插件标识的保留名
-    /// </summary>
-    /// <remarks>
-    /// 大脑标识、认证路由段与大脑数据目录下的保留目录名。
-    /// </remarks>
-    private static readonly HashSet<string> s_reservedPluginIds = new(StringComparer.Ordinal)
-    {
-        "furion",
-        "auth",
-        "records",
-        "licenses",
-        "trust",
-        "integrity"
-    };
 
     /// <summary>
     /// dotnet 命令等待上限，5 分钟

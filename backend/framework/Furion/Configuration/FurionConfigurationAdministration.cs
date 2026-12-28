@@ -118,16 +118,23 @@ internal sealed class FurionConfigurationAdministration(IConfiguration? configur
     /// </summary>
     /// <param name="section">节路径，传空表示根节</param>
     /// <returns>规范化后的节路径</returns>
+    /// <exception cref="FurionConfigurationException">节路径非法或只含空白时抛出</exception>
     private static string NormalizeSection(string? section)
     {
-        if (string.IsNullOrWhiteSpace(section))
+        if (string.IsNullOrEmpty(section))
         {
             return string.Empty;
         }
 
-        var normalized = section.Trim();
-        FurionConfigurationProvider.ValidateKey(normalized);
-        return normalized;
+        try
+        {
+            return FurionConfigurationProvider.NormalizeSection(section);
+        }
+        catch (ArgumentException)
+        {
+            throw FurionConfigurationException.InvalidKey(
+                "Configuration section '" + FurionSecurityAudit.Sanitize(section) + "' is invalid.");
+        }
     }
 
     /// <summary>

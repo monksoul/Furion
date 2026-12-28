@@ -72,6 +72,26 @@ internal static class FurionPluginPaths
     }
 
     /// <summary>
+    /// 平台路径比较器
+    /// </summary>
+    /// <remarks>
+    /// Windows 与 macOS 不区分大小写，其余平台区分。
+    /// </remarks>
+    internal static StringComparer PathComparer => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+
+    /// <summary>
+    /// 平台路径比较规则
+    /// </summary>
+    /// <remarks>
+    /// Windows 与 macOS 不区分大小写，其余平台区分。
+    /// </remarks>
+    internal static StringComparison PathComparison => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
+
+    /// <summary>
     /// 判断路径是否位于指定根目录之内
     /// </summary>
     /// <remarks>
@@ -89,9 +109,7 @@ internal static class FurionPluginPaths
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         var fullPath = Path.GetFullPath(path);
-        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
+        var comparison = PathComparison;
         return string.Equals(fullPath, fullRoot, comparison)
                || fullPath.StartsWith(fullRoot + Path.DirectorySeparatorChar, comparison);
     }

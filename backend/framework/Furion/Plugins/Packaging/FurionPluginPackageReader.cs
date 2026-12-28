@@ -464,9 +464,7 @@ internal static class FurionPluginPackageReader
         Directory.CreateDirectory(root);
         var extractedAtUtc = DateTime.UtcNow;
 
-        var seen = new HashSet<string>(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-            ? StringComparer.OrdinalIgnoreCase
-            : StringComparer.Ordinal);
+        var seen = new HashSet<string>(FurionPluginPaths.PathComparer);
         long declared = 0;
         long written = 0;
         foreach (var entry in entries)

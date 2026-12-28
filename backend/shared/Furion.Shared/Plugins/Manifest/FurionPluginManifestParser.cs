@@ -328,64 +328,14 @@ internal static partial class FurionPluginManifestParser
             return manifest;
         }
 
-        return new FurionPluginManifest
-        {
-            Schema = manifest.Schema,
-            Id = manifest.Id,
-            Name = manifest.Name,
-            Version = manifest.Version,
-            TargetFurionVersion = manifest.TargetFurionVersion,
-            PackageSha256 = manifest.PackageSha256,
-            Description = manifest.Description,
-            Author = manifest.Author,
-            Company = manifest.Company,
-            Contact = manifest.Contact,
-            License = manifest.License,
-            Repository = manifest.Repository,
-            Homepage = manifest.Homepage,
-            Icon = manifest.Icon,
-            Dependencies = manifest.Dependencies,
-            NuGetPackages = manifest.NuGetPackages,
-            Entry = manifest.Entry,
-            Shape = manifest.Shape,
-            IsSystem = manifest.IsSystem,
-            Endpoints = manifest.Endpoints.Count == 0
-                ? manifest.Endpoints
-                : [
-                    .. manifest.Endpoints.Select(endpoint => new FurionPluginEndpoint
-                    {
-                        Method = endpoint.Method,
-                        Path = endpoint.Path,
-                        Description = endpoint.Description,
-                        Permission =
-                            string.IsNullOrEmpty(endpoint.Permission)
-                                ? endpoint.Permission
-                                : FurionPluginCodeQualifier.Qualify(manifest.Id, endpoint.Permission),
-                        Handler = endpoint.Handler,
-                        File = endpoint.File,
-                        Text = endpoint.Text,
-                        ContentType = endpoint.ContentType,
-                        Anonymous = endpoint.Anonymous,
-                        Integrity = endpoint.Integrity,
-                        InteropOnly = endpoint.InteropOnly,
-                        Tags = endpoint.Tags,
-                        InteropCallers = endpoint.InteropCallers,
-                        Realms = endpoint.Realms
-                    })
-                ],
-            Frontend = manifest.Frontend,
-            Home = manifest.Home,
-            MountAt = manifest.MountAt,
-            Signature = manifest.Signature,
-            Licensing = manifest.Licensing,
-            SharedContracts = manifest.SharedContracts,
-            HostAssemblies = hostAssemblies,
-            AdministrationContracts = manifest.AdministrationContracts,
-            TargetFrameworks = manifest.TargetFrameworks,
-            Process = manifest.Process,
-            Extensions = manifest.Extensions,
-            Tags = manifest.Tags
-        };
+        return FurionPluginManifestCopy.Copy(
+            manifest,
+            hostAssemblies: hostAssemblies,
+            mapEndpoint: endpoint => FurionPluginManifestCopy.CopyEndpoint(
+                endpoint,
+                permission: string.IsNullOrEmpty(endpoint.Permission)
+                    ? endpoint.Permission
+                    : FurionPluginCodeQualifier.Qualify(manifest.Id, endpoint.Permission)));
     }
 
     /// <summary>

@@ -456,6 +456,40 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
+    /// 验证清单引用的端点文件大小写不一致时打包拒绝
+    /// </summary>
+    /// <remarks>
+    /// 包内条目按大小写敏感比较，文件名必须与清单声明完全一致。
+    /// </remarks>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PackAsync_EndpointFileCaseMismatch_Rejected(CancellationToken cancellationToken)
+    {
+        var stage = NewDirectory("stage-case-file");
+        await File.WriteAllTextAsync(Path.Combine(stage, "furion-plugin.json"), """
+        {
+          "id": "pack-case-file",
+          "name": "pack-case-file",
+          "version": "1.0.0",
+          "entry": "DemoPlugin.dll",
+          "endpoints": [
+            { "method": "GET", "path": "/logo.png", "file": "Logo.png", "anonymous": true }
+          ]
+        }
+        """, cancellationToken);
+        File.Copy(RealEntryDllPath, Path.Combine(stage, EntryName), overwrite: true);
+        await File.WriteAllTextAsync(Path.Combine(stage, "logo.png"), "logo", cancellationToken);
+
+        var exception = (await Assert.That(async () => await new FurionPacker().PackAsync(new FurionPackOptions
+        {
+            SourceDirectory = stage,
+            OutputPath = NewOutputPath()
+        }, cancellationToken)).ThrowsExactly<FurionPackException>())!;
+
+        await Assert.That(exception.Code).IsEqualTo(FurionPackCodes.PackageEndpointFileMissing);
+    }
+
+    /// <summary>
     /// 验证清单声明的图标在暂存目录缺失时打包拒绝
     /// </summary>
     /// <remarks>

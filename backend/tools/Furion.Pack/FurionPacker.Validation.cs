@@ -27,10 +27,7 @@ internal sealed partial class FurionPacker
     /// <exception cref="FurionPackException">产物指向清单或已有非包文件时抛出</exception>
     private static void EnsureOutputKeepsSource(string manifestPath, string outputFull)
     {
-        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        if (string.Equals(outputFull, Path.GetFullPath(manifestPath), comparison))
+        if (string.Equals(outputFull, Path.GetFullPath(manifestPath), FurionPluginPaths.PathComparison))
         {
             throw new FurionPackException(
                 "The output path points at the plugin manifest '" + FurionDefaults.ManifestFileName +
@@ -218,12 +215,7 @@ internal sealed partial class FurionPacker
         {
             cancellationToken.ThrowIfCancellationRequested();
             var full = Path.GetFullPath(fullPath);
-            if (string.Equals(
-                    full,
-                    outputFull,
-                    OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-                        ? StringComparison.OrdinalIgnoreCase
-                        : StringComparison.Ordinal))
+            if (string.Equals(full, outputFull, FurionPluginPaths.PathComparison))
             {
                 continue;
             }

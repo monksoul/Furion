@@ -164,7 +164,7 @@ internal sealed partial class FurionMvcCacheAnchor
     private static string GetFrameworkAssemblySignature(Assembly[] assemblies)
     {
         var names = assemblies
-            .Where(static assembly => !assembly.IsCollectible && !assembly.IsDynamic && IsCacheHostAssembly(assembly))
+            .Where(static assembly => !assembly.IsCollectible && !assembly.IsDynamic && FurionStaticCallbackReflection.IsCacheHostAssembly(assembly))
             .Select(static assembly => assembly.GetName())
             .Select(static name => name.Name + ":" + name.Version)
             .OrderBy(static name => name, StringComparer.Ordinal);
@@ -214,7 +214,7 @@ internal sealed partial class FurionMvcCacheAnchor
             var discoveryTruncated = false;
             var effectiveDeadline = deadline ?? Stopwatch.GetTimestamp() + s_staticDiscoveryBudgetTicks;
             var scanOrder = assemblies
-                .Where(static assembly => !assembly.IsCollectible && !assembly.IsDynamic && IsCacheHostAssembly(assembly))
+                .Where(static assembly => !assembly.IsCollectible && !assembly.IsDynamic && FurionStaticCallbackReflection.IsCacheHostAssembly(assembly))
                 .OrderBy(static assembly => assembly.GetName().Name!.StartsWith("Furion", StringComparison.Ordinal) ? 0 : 1)
                 .ThenBy(static assembly => assembly.GetName().Name, StringComparer.Ordinal)
                 .ToArray();
@@ -285,20 +285,6 @@ internal sealed partial class FurionMvcCacheAnchor
 
             return discovered;
         }
-    }
-
-    /// <summary>
-    /// 判断程序集是否可能持有进程级静态缓存
-    /// </summary>
-    /// <param name="assembly">程序集</param>
-    /// <returns>框架或大脑程序集返回真</returns>
-    private static bool IsCacheHostAssembly(Assembly assembly)
-    {
-        var name = assembly.GetName().Name;
-        return name is not null
-            && (name.StartsWith("System.", StringComparison.Ordinal)
-                || name.StartsWith("Microsoft.", StringComparison.Ordinal)
-                || name.StartsWith("Furion", StringComparison.Ordinal));
     }
 
     /// <summary>

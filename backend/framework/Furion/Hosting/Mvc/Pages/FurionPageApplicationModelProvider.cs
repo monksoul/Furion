@@ -2,7 +2,6 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
-using Furion.Plugins.Identity;
 using Furion.Plugins.Manifest;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
@@ -171,9 +170,6 @@ internal sealed class FurionPageApplicationModelProvider : IPageApplicationModel
     /// <param name="attributes">页面类型特性</param>
     /// <param name="pluginId">归属插件标识</param>
     /// <returns>所需完整权限标识，无声明时为空</returns>
-    private static string? ResolvePermission(IReadOnlyList<object> attributes, string pluginId)
-    {
-        var permission = attributes.OfType<FurionPermissionAttribute>().FirstOrDefault()?.Permission;
-        return string.IsNullOrWhiteSpace(permission) ? null : FurionPluginCodeQualifier.Qualify(pluginId, permission);
-    }
+    private static string? ResolvePermission(IReadOnlyList<object> attributes, string pluginId) =>
+        FurionPermissionResolver.Resolve(attributes, pluginId);
 }

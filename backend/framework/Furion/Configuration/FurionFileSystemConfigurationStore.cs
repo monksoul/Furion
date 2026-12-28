@@ -402,19 +402,26 @@ internal class FurionFileSystemConfigurationStore : IFurionConfigurationStore, I
 
         TryDeleteTemporary(_path + ".tmp");
         var expiry = _timeProvider.GetUtcNow().UtcDateTime - _staleTemporaryAge;
-        foreach (var temporary in Directory.EnumerateFiles(directory, FileName + ".*.tmp"))
+        try
         {
-            try
+            foreach (var temporary in Directory.EnumerateFiles(directory, FileName + ".*.tmp"))
             {
-                if (File.GetLastWriteTimeUtc(temporary) < expiry)
+                try
                 {
-                    File.Delete(temporary);
+                    if (File.GetLastWriteTimeUtc(temporary) < expiry)
+                    {
+                        File.Delete(temporary);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+                {
+                    _logger.LogWarning(ex, "Stale temporary file {Temporary} could not be removed.", temporary);
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                _logger.LogWarning(ex, "Stale temporary file {Temporary} could not be removed.", temporary);
-            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            _logger.LogWarning(ex, "Stale temporary files under {Directory} could not be enumerated.", directory);
         }
     }
 
