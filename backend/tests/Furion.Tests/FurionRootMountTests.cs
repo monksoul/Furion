@@ -115,6 +115,37 @@ public sealed class FurionRootMountTests
     }
 
     /// <summary>
+    /// 验证根槽深链回退按声明改写根绝对地址
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Fallback_RewritePaths_AppendsRequestPathBase(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site", rewritePaths: ["/guide/"]));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        Directory.CreateDirectory(frontendDirectory);
+        await File.WriteAllTextAsync(Path.Combine(frontendDirectory, "index.html"),
+            "<html><head><title>site</title></head><body><a href=\"/guide/guide\">guide</a></body></html>", cancellationToken);
+
+        var provider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: testContext.Options);
+        var fallback = new FurionRootMountFallback(provider, testContext.Options);
+        fallback.Synchronize();
+        var context = new DefaultHttpContext
+        {
+            Request = { Method = HttpMethods.Get, Path = "/deep/link", PathBase = "/market" },
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Headers.Accept = "text/html";
+
+        await fallback.InvokeAsync(context, _ => throw new InvalidOperationException("The fallback must serve the entry page."));
+
+        var html = Encoding.UTF8.GetString(((MemoryStream)context.Response.Body).ToArray());
+        await Assert.That(html).Contains("<base href=\"/market/\">");
+        await Assert.That(html).Contains("href=\"/market/guide/guide\"");
+    }
+
+    /// <summary>
     /// 验证根前端目录枚举不暴露平台保留路径
     /// </summary>
     /// <remarks>
@@ -298,17 +329,25 @@ public sealed class FurionRootMountTests
     /// <param name="id">插件标识</param>
     /// <param name="shape">插件形态，默认前端</param>
     /// <param name="cachePolicy">缓存策略，默认空</param>
+    /// <param name="rewritePaths">根路径改写声明，默认空</param>
     /// <returns>根前端清单</returns>
-    private static FurionPluginManifest RootManifest(string id, FurionPluginShape shape = FurionPluginShape.Frontend, string? cachePolicy = null) => new()
-    {
-        Id = id,
-        Name = id,
-        Version = "1.0.0",
-        Shape = shape,
-        Entry = shape is FurionPluginShape.InProcess ? id + ".dll" : null,
-        Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", CachePolicy = cachePolicy },
-        MountAt = FurionPluginMountSlot.Root
-    };
+    private static FurionPluginManifest RootManifest(string id, FurionPluginShape shape = FurionPluginShape.Frontend,
+        string? cachePolicy = null, IReadOnlyList<string>? rewritePaths = null) => new()
+        {
+            Id = id,
+            Name = id,
+            Version = "1.0.0",
+            Shape = shape,
+            Entry = shape is FurionPluginShape.InProcess ? id + ".dll" : null,
+            Frontend = new FurionPluginFrontend
+            {
+                Path = "wwwroot",
+                Entry = "index.html",
+                CachePolicy = cachePolicy,
+                RewritePaths = rewritePaths ?? []
+            },
+            MountAt = FurionPluginMountSlot.Root
+        };
 
     /// <summary>
     /// 验证根前端字段 JSON 往返保留

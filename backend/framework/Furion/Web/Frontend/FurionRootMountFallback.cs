@@ -171,7 +171,9 @@ internal sealed class FurionRootMountFallback
         Interlocked.Increment(ref _injectionCount);
         var baseHref = FurionHtmlBaseInjector.BuildBaseHref(normalizedPathBase, string.Empty);
         var routePrefix = FurionHtmlBaseInjector.BuildRoutePrefix(normalizedPathBase, _routePrefix);
-        if (!FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, out var bytes))
+        var targetPrefix = baseHref.Length > 1 ? baseHref.TrimEnd('/') : string.Empty;
+        var rewritePaths = _fileProvider.FindActiveRecord()?.Manifest.Frontend?.RewritePaths;
+        if (!FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, targetPrefix, routePrefix, rewritePaths, out var bytes))
         {
             return null;
         }

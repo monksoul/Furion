@@ -505,11 +505,11 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
-    /// 验证清单前端长期缓存路径打包后保留
+    /// 验证清单前端长期缓存与改写路径打包后保留
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task PackAsync_FrontendImmutablePaths_PreservedInManifest(CancellationToken cancellationToken)
+    public async Task PackAsync_FrontendPathLists_PreservedInManifest(CancellationToken cancellationToken)
     {
         var stage = NewDirectory("stage-frontend-immutable");
         await File.WriteAllTextAsync(Path.Combine(stage, "furion-plugin.json"), $$"""
@@ -518,7 +518,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
           "name": "pack-frontend-immutable",
           "version": "1.0.0",
           "entry": "{{EntryName}}",
-          "frontend": { "path": "wwwroot", "entry": "index.html", "immutablePaths": ["_next/static/"] }
+          "frontend": { "path": "wwwroot", "entry": "index.html", "immutablePaths": ["_next/static/"], "rewritePaths": ["/_next/"] }
         }
         """, cancellationToken);
         Directory.CreateDirectory(Path.Combine(stage, "wwwroot"));
@@ -535,6 +535,7 @@ public sealed class FurionPackerEndToEndTests : IDisposable
         using var stream = File.OpenRead(output);
         var manifest = FurionPluginPackageReader.ReadManifest(stream);
         await Assert.That(manifest.Frontend!.ImmutablePaths).IsEquivalentTo(["_next/static/"]);
+        await Assert.That(manifest.Frontend.RewritePaths).IsEquivalentTo(["/_next/"]);
     }
 
     /// <summary>

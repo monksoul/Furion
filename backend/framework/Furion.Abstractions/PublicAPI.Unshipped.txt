@@ -892,6 +892,8 @@ Furion.Plugins.Manifest.FurionPluginFrontend.ImmutablePaths.get -> System.Collec
 Furion.Plugins.Manifest.FurionPluginFrontend.ImmutablePaths.init -> void
 Furion.Plugins.Manifest.FurionPluginFrontend.Path.get -> string!
 Furion.Plugins.Manifest.FurionPluginFrontend.Path.init -> void
+Furion.Plugins.Manifest.FurionPluginFrontend.RewritePaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Plugins.Manifest.FurionPluginFrontend.RewritePaths.init -> void
 Furion.Plugins.Manifest.FurionPluginLicensing
 Furion.Plugins.Manifest.FurionPluginLicensing.FurionPluginLicensing() -> void
 Furion.Plugins.Manifest.FurionPluginLicensing.Required.get -> bool

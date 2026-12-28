@@ -1151,6 +1151,100 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
+    /// 验证前端根路径改写声明可被解析
+    /// </summary>
+    [Test]
+    public async Task Parse_FrontendRewritePaths_AcceptsList()
+    {
+        var manifest = FurionPluginManifestParser.Parse("""
+            { "id": "demo", "name": "demo", "version": "1.0.0", "entry": "demo.dll", "frontend": { "path": "wwwroot", "entry": "index.html", "rewritePaths": ["/_next/", "/docs"] } }
+            """);
+
+        await Assert.That(manifest.Frontend!.RewritePaths).IsEquivalentTo(["/_next/", "/docs"]);
+    }
+
+    /// <summary>
+    /// 验证前端根路径改写非法项被拒绝
+    /// </summary>
+    /// <param name="rewritePath">非法根路径声明</param>
+    [Test]
+    [Arguments("")]
+    [Arguments("docs/")]
+    [Arguments("//cdn/")]
+    [Arguments("/docs/../x")]
+    [Arguments("/docs\\x")]
+    [Arguments("/docs?x=1")]
+    [Arguments("/docs#x")]
+    [Arguments("/docs//x")]
+    [Arguments("/docs x")]
+    [Arguments("/./x")]
+    public async Task Validate_FrontendRewritePathsInvalidEntry_CollectsError(string rewritePath)
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "demo",
+            Version = "1.0.0",
+            Shape = FurionPluginShape.Frontend,
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", RewritePaths = [rewritePath] }
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("rewritePaths", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证前端根路径改写忽略大小写与尾斜杠不得重复
+    /// </summary>
+    [Test]
+    public async Task Validate_FrontendRewritePathsDuplicate_CollectsError()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "demo",
+            Version = "1.0.0",
+            Shape = FurionPluginShape.Frontend,
+            Frontend = new FurionPluginFrontend
+            {
+                Path = "wwwroot",
+                Entry = "index.html",
+                RewritePaths = ["/Docs/", "/docs"]
+            }
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("Duplicate frontend rewrite path", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证前端根路径改写声明数量超过上限被拒绝
+    /// </summary>
+    [Test]
+    public async Task Validate_FrontendRewritePathsTooMany_CollectsError()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "demo",
+            Version = "1.0.0",
+            Shape = FurionPluginShape.Frontend,
+            Frontend = new FurionPluginFrontend
+            {
+                Path = "wwwroot",
+                Entry = "index.html",
+                RewritePaths = [.. Enumerable.Range(0, 65).Select(static index => $"/path-{index}/")]
+            }
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("at most 64", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// 验证端点接受域清单合法声明被接受并保留
     /// </summary>
     [Test]

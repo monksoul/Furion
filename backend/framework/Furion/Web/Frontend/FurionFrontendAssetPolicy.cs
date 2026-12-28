@@ -132,6 +132,21 @@ internal static class FurionFrontendAssetPolicy
         || path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 判断路径是否为样式表
+    /// </summary>
+    /// <param name="path">资源路径</param>
+    /// <returns>是样式表时为真</returns>
+    public static bool IsCssPath(string path) => IsCssPath(path.AsSpan());
+
+    /// <summary>
+    /// 判断路径是否为样式表
+    /// </summary>
+    /// <param name="path">资源路径</param>
+    /// <returns>是样式表时为真</returns>
+    public static bool IsCssPath(ReadOnlySpan<char> path) =>
+        path.EndsWith(".css", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// 判断路径末段是否为已知静态资源扩展名
     /// </summary>
     /// <param name="path">资源路径</param>

@@ -447,6 +447,7 @@ internal static partial class FurionPluginManifestParser
         if (manifest.Frontend is { } frontendFields)
         {
             AddIfNull(errors, frontendFields.ImmutablePaths, "frontend.immutablePaths");
+            AddIfNull(errors, frontendFields.RewritePaths, "frontend.rewritePaths");
         }
 
         if (manifest.Endpoints is not null)
@@ -494,6 +495,7 @@ internal static partial class FurionPluginManifestParser
         if (manifest.Frontend is { } frontendItems)
         {
             AddIfNullItem(errors, frontendItems.ImmutablePaths, "frontend.immutablePaths");
+            AddIfNullItem(errors, frontendItems.RewritePaths, "frontend.rewritePaths");
         }
 
         return errors;

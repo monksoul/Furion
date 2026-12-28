@@ -41,14 +41,22 @@ internal sealed class FurionRootMountModule : IFurionModule
     public void ConfigureApp(FurionModuleAppContext context)
     {
         var app = context.App;
-        var routePrefix = app.ApplicationServices.GetRequiredService<FurionOptions>().RoutePrefix;
+        var options = app.ApplicationServices.GetRequiredService<FurionOptions>();
+        var routePrefix = options.RoutePrefix;
         var rootProvider = app.ApplicationServices.GetRequiredService<FurionRootMountFileProvider>();
         var fallback = app.ApplicationServices.GetRequiredService<FurionRootMountFallback>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
         var htmlProvider = new FurionPluginHtmlBaseFileProvider(
             rootProvider,
             registry,
-            app.ApplicationServices.GetRequiredService<FurionOptions>(),
+            options,
+            app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
+            app.ApplicationServices.GetRequiredService<FurionEventBus>(),
+            slot: FurionPluginMountSlot.Root);
+        var fileProvider = new FurionFrontendAssetRewriteFileProvider(
+            htmlProvider,
+            registry,
+            options,
             app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
             app.ApplicationServices.GetRequiredService<FurionEventBus>(),
             slot: FurionPluginMountSlot.Root);
@@ -57,7 +65,7 @@ internal sealed class FurionRootMountModule : IFurionModule
 
         FurionFrontendStaticPipeline.UseWhenEndpointMissing(app, branch =>
         {
-            FurionFrontendStaticPipeline.UseDefaults(branch, htmlProvider, null);
+            FurionFrontendStaticPipeline.UseDefaults(branch, fileProvider, null);
             branch.Use(async (httpContext, next) =>
             {
                 if (FurionFrontendAssetPolicy.IsDeniedAssetPath(httpContext.Request.Path.Value ?? string.Empty))
@@ -68,7 +76,7 @@ internal sealed class FurionRootMountModule : IFurionModule
 
                 await next(httpContext);
             });
-            FurionFrontendStaticPipeline.UseStaticFiles(branch, htmlProvider, null, responseContext =>
+            FurionFrontendStaticPipeline.UseStaticFiles(branch, fileProvider, null, responseContext =>
                 FurionFrontendStaticPipeline.ApplyResponseHeaders(responseContext,
                     registry.FindActiveRootMount(), routePrefix, null));
             branch.Use(fallback.InvokeAsync);

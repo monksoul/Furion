@@ -81,4 +81,15 @@ public sealed class FurionPluginFrontend
     /// </remarks>
     [JsonPropertyName("immutablePaths")]
     public IReadOnlyList<string> ImmutablePaths { get; init; } = [];
+
+    /// <summary>
+    /// 需要补挂载前缀的根绝对路径
+    /// </summary>
+    /// <remarks>
+    /// 每项以 / 开头，匹配该路径及其子路径，末尾 / 可省略。
+    /// 命中后给 HTML 属性、样式与 CSS 文件中的根绝对地址补挂载前缀。
+    /// 已带挂载前缀或平台路由前缀的地址保持原样。
+    /// </remarks>
+    [JsonPropertyName("rewritePaths")]
+    public IReadOnlyList<string> RewritePaths { get; init; } = [];
 }

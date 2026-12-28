@@ -121,7 +121,8 @@ public sealed class FurionPluginManifestCopyTests
             Entry = "index.html",
             BasePath = "ui",
             CachePolicy = FurionPluginFrontend.NoStoreCachePolicy,
-            ImmutablePaths = ["_next/static/"]
+            ImmutablePaths = ["_next/static/"],
+            RewritePaths = ["/_next/", "/guide/"]
         },
         Home = "/monitor",
         MountAt = FurionPluginMountSlot.Root,

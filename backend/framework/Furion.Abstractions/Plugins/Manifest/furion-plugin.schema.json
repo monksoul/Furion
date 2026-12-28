@@ -448,6 +448,13 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 },
           "description": "允许长期缓存的资源路径清单，相对前端资源目录；末尾带 / 表示目录前缀，其余按单个文件精确匹配；只声明内容变化时 URL 同步变化的资源，忽略大小写不得重复"
+        },
+        "rewritePaths": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "需要补当前挂载前缀的站内根绝对路径清单，如 /_next/、/assets/、/docs/；每项以 / 开头，匹配该路径及其子路径，末尾 / 可省略；作用于 HTML 属性、style 块与 CSS 文件中的根绝对地址，忽略大小写不得重复"
         }
       }
     },

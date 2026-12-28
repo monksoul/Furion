@@ -45,11 +45,17 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
         var routePrefix = options.RoutePrefix;
         var htmlFileProvider = app.ApplicationServices.GetRequiredService<FurionPluginHtmlBaseFileProvider>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
+        var fileProvider = new FurionFrontendAssetRewriteFileProvider(
+            htmlFileProvider,
+            registry,
+            options,
+            app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
+            app.ApplicationServices.GetRequiredService<FurionEventBus>());
         FurionFrontendStaticPipeline.UseWhenEndpointMissing(app, branch =>
         {
-            FurionFrontendStaticPipeline.UseDefaults(branch, htmlFileProvider, routePrefix);
+            FurionFrontendStaticPipeline.UseDefaults(branch, fileProvider, routePrefix);
             branch.UseMiddleware<FurionPluginFrontendRequestMiddleware>();
-            FurionFrontendStaticPipeline.UseStaticFiles(branch, htmlFileProvider, routePrefix, responseContext =>
+            FurionFrontendStaticPipeline.UseStaticFiles(branch, fileProvider, routePrefix, responseContext =>
             {
                 var context = responseContext.Context;
                 var response = context.Response;

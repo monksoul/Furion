@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Registry;
 using Furion.Web.Frontend;
 using System.Net.Http.Headers;
 
@@ -47,21 +48,30 @@ internal sealed class FurionPluginFrontendRequestMiddleware
     private readonly string _routePrefixWithSlash;
 
     /// <summary>
+    /// 插件注册中心
+    /// </summary>
+    private readonly IFurionPluginRegistry _registry;
+
+    /// <summary>
     /// 初始化插件前端请求中间件
     /// </summary>
     /// <param name="next">后续请求委托</param>
     /// <param name="fileProvider">插件前端文件提供器</param>
     /// <param name="options">大脑配置</param>
+    /// <param name="registry">插件注册中心</param>
     /// <exception cref="ArgumentNullException">任一依赖为空时抛出</exception>
-    public FurionPluginFrontendRequestMiddleware(RequestDelegate next, FurionPluginMountFileProvider fileProvider, FurionOptions options)
+    public FurionPluginFrontendRequestMiddleware(RequestDelegate next, FurionPluginMountFileProvider fileProvider,
+        FurionOptions options, IFurionPluginRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(next);
         ArgumentNullException.ThrowIfNull(fileProvider);
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(registry);
         _next = next;
         _fileProvider = fileProvider;
         _routePrefix = options.RoutePrefix;
         _routePrefixWithSlash = _routePrefix + "/";
+        _registry = registry;
     }
 
     /// <summary>
@@ -118,6 +128,7 @@ internal sealed class FurionPluginFrontendRequestMiddleware
     /// </summary>
     /// <remarks>
     /// 显式 q=0 视为客户端不接受，br 与 gzip 质量相等时优先 br。
+    /// 声明根路径改写的插件前端 CSS 不选预压缩副本。
     /// </remarks>
     /// <param name="request">HTTP 请求</param>
     /// <param name="assetPath">去掉路由前缀的资产路径</param>
@@ -125,6 +136,12 @@ internal sealed class FurionPluginFrontendRequestMiddleware
     private string? ResolvePrecompressedSuffix(HttpRequest request, string assetPath)
     {
         if (FurionFrontendAssetPolicy.IsHtmlPath(assetPath))
+        {
+            return null;
+        }
+
+        if (FurionFrontendAssetPolicy.IsCssPath(assetPath)
+            && FurionFrontendCachePolicy.ResolveRecord(request, _routePrefix, _registry)?.Manifest.Frontend?.RewritePaths is { Count: > 0 })
         {
             return null;
         }

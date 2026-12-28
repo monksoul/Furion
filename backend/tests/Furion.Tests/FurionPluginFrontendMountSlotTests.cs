@@ -435,6 +435,62 @@ public sealed class FurionPluginFrontendMountSlotTests
     }
 
     /// <summary>
+    /// 验证声明根路径改写的插件前端改写 HTML 与 CSS 并跳过预压缩 CSS
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task RewritePaths_PluginSlot_RewritesHtmlAndCssAndSkipsPrecompressedCss(CancellationToken cancellationToken)
+    {
+        await using var host = await PluginHttpTestHost.StartAsync(cancellationToken);
+        using var package = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "rewrite-site",
+                Name = "rewrite-site",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                Frontend = new FurionPluginFrontend
+                {
+                    Path = "wwwroot",
+                    Entry = "index.html",
+                    BasePath = "ui",
+                    RewritePaths = ["/_next/", "/docs/", "/assets/"]
+                }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>rewrite-site</title><link rel=\"stylesheet\" href=\"/assets/app.css\"></head><body><script src=\"/_next/static/app.js\"></script><a href=\"/docs/guide\">guide</a><script>var keep = \"/_next/static/app.js\";</script></body></html>"),
+            ("wwwroot/_next/static/app.js", "window.rewritten = true;"),
+            ("wwwroot/assets/app.css", ".hero { background: url(/assets/bg.png); }"),
+            ("wwwroot/assets/bg.png", "png"),
+            ("wwwroot/assets/app.css.br", "stale-precompressed"));
+
+        await host.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+
+        using var entry = await host.Client.GetAsync("/furion/rewrite-site/ui/", cancellationToken);
+        await Assert.That(entry.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        var html = await entry.Content.ReadAsStringAsync(cancellationToken);
+        await Assert.That(html).Contains("src=\"/furion/rewrite-site/ui/_next/static/app.js\"");
+        await Assert.That(html).Contains("href=\"/furion/rewrite-site/ui/assets/app.css\"");
+        await Assert.That(html).Contains("href=\"/furion/rewrite-site/ui/docs/guide\"");
+        await Assert.That(html).Contains("var keep = \"/_next/static/app.js\";");
+
+        using var script = await host.Client.GetAsync("/furion/rewrite-site/ui/_next/static/app.js", cancellationToken);
+        await Assert.That(script.StatusCode).IsEqualTo(HttpStatusCode.OK);
+
+        using var css = await host.Client.GetAsync("/furion/rewrite-site/ui/assets/app.css", cancellationToken);
+        await Assert.That(css.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(await css.Content.ReadAsStringAsync(cancellationToken)).Contains("url(/furion/rewrite-site/ui/assets/bg.png)");
+
+        using var compressedRequest = new HttpRequestMessage(HttpMethod.Get, "/furion/rewrite-site/ui/assets/app.css");
+        compressedRequest.Headers.TryAddWithoutValidation("Accept-Encoding", "br");
+        using var compressedResponse = await host.Client.SendAsync(compressedRequest, cancellationToken);
+        await Assert.That(compressedResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await Assert.That(compressedResponse.Content.Headers.ContentEncoding).HasSingleItem())!).IsEqualTo("br");
+        var compressedCss = await DecodeAsync(compressedResponse, static stream => new BrotliStream(stream, CompressionMode.Decompress), cancellationToken);
+        await Assert.That(compressedCss).Contains("url(/furion/rewrite-site/ui/assets/bg.png)");
+        await Assert.That(compressedCss).DoesNotContain("stale-precompressed");
+    }
+
+    /// <summary>
     /// 读取响应的缓存头原文
     /// </summary>
     /// <param name="response">HTTP 响应</param>
