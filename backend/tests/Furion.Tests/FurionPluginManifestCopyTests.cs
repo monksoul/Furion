@@ -120,7 +120,8 @@ public sealed class FurionPluginManifestCopyTests
             Path = "wwwroot",
             Entry = "index.html",
             BasePath = "ui",
-            CachePolicy = FurionPluginFrontend.NoStoreCachePolicy
+            CachePolicy = FurionPluginFrontend.NoStoreCachePolicy,
+            ImmutablePaths = ["_next/static/"]
         },
         Home = "/monitor",
         MountAt = FurionPluginMountSlot.Root,

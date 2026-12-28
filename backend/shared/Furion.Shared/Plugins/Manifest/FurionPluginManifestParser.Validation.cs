@@ -18,6 +18,11 @@ namespace Furion.Plugins.Manifest;
 internal static partial class FurionPluginManifestParser
 {
     /// <summary>
+    /// 前端长期缓存路径声明上限
+    /// </summary>
+    private const int MaxFrontendImmutablePaths = 64;
+
+    /// <summary>
     /// 校验插件清单字段
     /// </summary>
     /// <remarks>
@@ -595,6 +600,31 @@ internal static partial class FurionPluginManifestParser
                 && manifest.Frontend.CachePolicy is not (FurionPluginFrontend.DefaultCachePolicy or FurionPluginFrontend.NoStoreCachePolicy))
             {
                 errors.Add("Frontend 'cachePolicy' must be either 'default' or 'no-store'.");
+            }
+
+            if (manifest.Frontend.ImmutablePaths.Count > MaxFrontendImmutablePaths)
+            {
+                errors.Add(
+                    $"Frontend 'immutablePaths' has {manifest.Frontend.ImmutablePaths.Count} entries, at most {MaxFrontendImmutablePaths} are allowed.");
+            }
+
+            var immutablePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var immutablePath in manifest.Frontend.ImmutablePaths)
+            {
+                if (string.IsNullOrWhiteSpace(immutablePath)
+                    || immutablePath.Contains('\\')
+                    || immutablePath.Contains('#')
+                    || !FurionPluginPaths.IsSafeRelativePath(immutablePath))
+                {
+                    errors.Add(
+                        "Frontend 'immutablePaths' entries must be relative paths without leading slashes, backslashes, or '..' segments.");
+                    continue;
+                }
+
+                if (!immutablePaths.Add(immutablePath))
+                {
+                    errors.Add($"Duplicate frontend immutable path '{immutablePath}'.");
+                }
             }
         }
 

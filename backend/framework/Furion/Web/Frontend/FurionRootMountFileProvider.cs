@@ -180,6 +180,12 @@ internal sealed class FurionRootMountFileProvider : IFileProvider
     }
 
     /// <summary>
+    /// 读取当前活跃根前端插件记录
+    /// </summary>
+    /// <returns>活跃根前端记录，无活跃根前端时为空</returns>
+    internal FurionPluginRecord? FindActiveRecord() => _registry.FindActiveRootMount();
+
+    /// <summary>
     /// 读取当前活跃根前端的入口文件
     /// </summary>
     /// <returns>入口文件信息，无活跃根前端或入口缺失时为未找到</returns>

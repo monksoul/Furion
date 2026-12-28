@@ -51,15 +51,18 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
             branch.UseMiddleware<FurionPluginFrontendRequestMiddleware>();
             FurionFrontendStaticPipeline.UseStaticFiles(branch, htmlFileProvider, routePrefix, responseContext =>
             {
-                var response = responseContext.Context.Response;
-                response.ContentType = responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.OriginalContentTypeItemKey, out var original)
+                var context = responseContext.Context;
+                var response = context.Response;
+                response.ContentType = context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.OriginalContentTypeItemKey, out var original)
                     && original is string contentType
                     ? contentType
                     : FurionFrontendContentTypes.Resolve(responseContext.File.Name);
-                if (responseContext.Context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.PrecompressedSuffixItemKey, out var suffixItem)
-                    && suffixItem is string suffix)
+                string? suffix = null;
+                if (context.Items.TryGetValue(FurionPluginFrontendRequestMiddleware.PrecompressedSuffixItemKey, out var suffixItem)
+                    && suffixItem is string selectedSuffix)
                 {
-                    response.Headers.ContentEncoding = suffix == ".br" ? "br" : "gzip";
+                    suffix = selectedSuffix;
+                    response.Headers.ContentEncoding = selectedSuffix == ".br" ? "br" : "gzip";
                     if (!ContainsAcceptEncoding(response.Headers.Vary))
                     {
                         response.Headers.Append(HeaderNames.Vary, HeaderNames.AcceptEncoding);
@@ -67,7 +70,7 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
                 }
 
                 FurionFrontendStaticPipeline.ApplyResponseHeaders(responseContext,
-                    FurionFrontendCachePolicy.ShouldApplyNoStore(responseContext.Context.Request, routePrefix, registry));
+                    FurionFrontendCachePolicy.ResolveRecord(context.Request, routePrefix, registry), routePrefix, suffix);
             });
         });
     }

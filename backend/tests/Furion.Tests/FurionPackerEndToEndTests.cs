@@ -505,6 +505,39 @@ public sealed class FurionPackerEndToEndTests : IDisposable
     }
 
     /// <summary>
+    /// 验证清单前端长期缓存路径打包后保留
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task PackAsync_FrontendImmutablePaths_PreservedInManifest(CancellationToken cancellationToken)
+    {
+        var stage = NewDirectory("stage-frontend-immutable");
+        await File.WriteAllTextAsync(Path.Combine(stage, "furion-plugin.json"), $$"""
+        {
+          "id": "pack-frontend-immutable",
+          "name": "pack-frontend-immutable",
+          "version": "1.0.0",
+          "entry": "{{EntryName}}",
+          "frontend": { "path": "wwwroot", "entry": "index.html", "immutablePaths": ["_next/static/"] }
+        }
+        """, cancellationToken);
+        Directory.CreateDirectory(Path.Combine(stage, "wwwroot"));
+        await File.WriteAllTextAsync(Path.Combine(stage, "wwwroot", "index.html"), "<html></html>", cancellationToken);
+        File.Copy(RealEntryDllPath, Path.Combine(stage, EntryName), overwrite: true);
+
+        var output = NewOutputPath();
+        await new FurionPacker().PackAsync(new FurionPackOptions
+        {
+            SourceDirectory = stage,
+            OutputPath = output
+        }, cancellationToken);
+
+        using var stream = File.OpenRead(output);
+        var manifest = FurionPluginPackageReader.ReadManifest(stream);
+        await Assert.That(manifest.Frontend!.ImmutablePaths).IsEquivalentTo(["_next/static/"]);
+    }
+
+    /// <summary>
     /// 验证进程型插件的包内启动命令缺失时打包期拒绝
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

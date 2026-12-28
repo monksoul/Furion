@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Registry;
 using Microsoft.AspNetCore.ResponseCompression;
 
 namespace Furion.Web.Frontend;
@@ -110,17 +111,17 @@ internal static class FurionFrontendStaticPipeline
     }
 
     /// <summary>
-    /// 写入安全头与禁止缓存头
+    /// 写入安全头与缓存头
     /// </summary>
     /// <param name="responseContext">静态文件响应上下文</param>
-    /// <param name="noStore">是否禁止缓存</param>
-    public static void ApplyResponseHeaders(StaticFileResponseContext responseContext, bool noStore)
+    /// <param name="record">归属插件记录，空表示无归属</param>
+    /// <param name="routePrefix">统一路由前缀</param>
+    /// <param name="precompressedSuffix">预压缩后缀，空表示未命中预压缩副本</param>
+    public static void ApplyResponseHeaders(StaticFileResponseContext responseContext, FurionPluginRecord? record,
+        string routePrefix, string? precompressedSuffix)
     {
-        var response = responseContext.Context.Response;
-        FurionFrontendSecurityHeaders.Apply(response);
-        if (noStore)
-        {
-            FurionFrontendCachePolicy.ApplyNoStore(response);
-        }
+        var context = responseContext.Context;
+        FurionFrontendSecurityHeaders.Apply(context.Response);
+        FurionFrontendCachePolicy.ApplyStatic(context.Request, context.Response, record, routePrefix, precompressedSuffix);
     }
 }

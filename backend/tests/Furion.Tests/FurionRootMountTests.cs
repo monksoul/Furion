@@ -58,6 +58,63 @@ public sealed class FurionRootMountTests
     }
 
     /// <summary>
+    /// 验证根槽深链回退默认写不缓存页面响应头
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Fallback_DefaultCachePolicy_WritesNoCacheHeader(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site"));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        Directory.CreateDirectory(frontendDirectory);
+        await File.WriteAllTextAsync(Path.Combine(frontendDirectory, "index.html"), "<html>site</html>", cancellationToken);
+
+        var provider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: testContext.Options);
+        var fallback = new FurionRootMountFallback(provider, testContext.Options);
+        fallback.Synchronize();
+        var context = new DefaultHttpContext
+        {
+            Request = { Method = HttpMethods.Get, Path = "/deep/link" },
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Headers.Accept = "text/html";
+
+        await fallback.InvokeAsync(context, _ => throw new InvalidOperationException("The fallback must serve the entry page."));
+
+        await Assert.That(context.Response.Headers.CacheControl.ToString()).IsEqualTo("no-cache");
+    }
+
+    /// <summary>
+    /// 验证根槽声明禁止缓存时深链回退写禁止缓存响应头
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Fallback_NoStoreManifest_WritesNoStoreHeaders(CancellationToken cancellationToken)
+    {
+        using var testContext = new RegistryTestContext();
+        await testContext.InstallAsync(RootManifest("site", cachePolicy: FurionPluginFrontend.NoStoreCachePolicy));
+        var frontendDirectory = Path.Combine(testContext.Storage.GetInstallPath("site"), "wwwroot");
+        Directory.CreateDirectory(frontendDirectory);
+        await File.WriteAllTextAsync(Path.Combine(frontendDirectory, "index.html"), "<html>site</html>", cancellationToken);
+
+        var provider = new FurionRootMountFileProvider(testContext.Registry, testContext.Bus, options: testContext.Options);
+        var fallback = new FurionRootMountFallback(provider, testContext.Options);
+        fallback.Synchronize();
+        var context = new DefaultHttpContext
+        {
+            Request = { Method = HttpMethods.Get, Path = "/deep/link" },
+            Response = { Body = new MemoryStream() }
+        };
+        context.Request.Headers.Accept = "text/html";
+
+        await fallback.InvokeAsync(context, _ => throw new InvalidOperationException("The fallback must serve the entry page."));
+
+        await Assert.That(context.Response.Headers.CacheControl.ToString()).Contains("no-store");
+        await Assert.That(context.Response.Headers.Pragma.ToString()).IsEqualTo("no-cache");
+    }
+
+    /// <summary>
     /// 验证根前端目录枚举不暴露平台保留路径
     /// </summary>
     /// <remarks>
@@ -240,15 +297,16 @@ public sealed class FurionRootMountTests
     /// </summary>
     /// <param name="id">插件标识</param>
     /// <param name="shape">插件形态，默认前端</param>
+    /// <param name="cachePolicy">缓存策略，默认空</param>
     /// <returns>根前端清单</returns>
-    private static FurionPluginManifest RootManifest(string id, FurionPluginShape shape = FurionPluginShape.Frontend) => new()
+    private static FurionPluginManifest RootManifest(string id, FurionPluginShape shape = FurionPluginShape.Frontend, string? cachePolicy = null) => new()
     {
         Id = id,
         Name = id,
         Version = "1.0.0",
         Shape = shape,
         Entry = shape is FurionPluginShape.InProcess ? id + ".dll" : null,
-        Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" },
+        Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", CachePolicy = cachePolicy },
         MountAt = FurionPluginMountSlot.Root
     };
 

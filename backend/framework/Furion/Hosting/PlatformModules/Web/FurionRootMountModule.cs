@@ -41,6 +41,7 @@ internal sealed class FurionRootMountModule : IFurionModule
     public void ConfigureApp(FurionModuleAppContext context)
     {
         var app = context.App;
+        var routePrefix = app.ApplicationServices.GetRequiredService<FurionOptions>().RoutePrefix;
         var rootProvider = app.ApplicationServices.GetRequiredService<FurionRootMountFileProvider>();
         var fallback = app.ApplicationServices.GetRequiredService<FurionRootMountFallback>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
@@ -69,7 +70,7 @@ internal sealed class FurionRootMountModule : IFurionModule
             });
             FurionFrontendStaticPipeline.UseStaticFiles(branch, htmlProvider, null, responseContext =>
                 FurionFrontendStaticPipeline.ApplyResponseHeaders(responseContext,
-                    FurionFrontendCachePolicy.ShouldApplyNoStore(registry.FindActiveRootMount())));
+                    registry.FindActiveRootMount(), routePrefix, null));
             branch.Use(fallback.InvokeAsync);
         });
     }

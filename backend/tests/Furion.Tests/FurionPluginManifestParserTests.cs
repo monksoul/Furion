@@ -1062,6 +1062,95 @@ public sealed class FurionPluginManifestParserTests
     }
 
     /// <summary>
+    /// 验证前端长期缓存路径声明可被解析
+    /// </summary>
+    [Test]
+    public async Task Parse_FrontendImmutablePaths_AcceptsList()
+    {
+        var manifest = FurionPluginManifestParser.Parse("""
+            { "id": "demo", "name": "demo", "version": "1.0.0", "entry": "demo.dll", "frontend": { "path": "wwwroot", "entry": "index.html", "immutablePaths": ["_next/static/", "app.css"] } }
+            """);
+
+        await Assert.That(manifest.Frontend!.ImmutablePaths).IsEquivalentTo(["_next/static/", "app.css"]);
+    }
+
+    /// <summary>
+    /// 验证前端长期缓存路径非法项被拒绝
+    /// </summary>
+    /// <param name="immutablePath">非法路径声明</param>
+    [Test]
+    [Arguments("../secret")]
+    [Arguments("/_next/static/")]
+    [Arguments("_next\\static\\")]
+    [Arguments("_next/static#hash")]
+    [Arguments("")]
+    public async Task Validate_FrontendImmutablePathsInvalidEntry_CollectsError(string immutablePath)
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "demo",
+            Version = "1.0.0",
+            Shape = FurionPluginShape.Frontend,
+            Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html", ImmutablePaths = [immutablePath] }
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("immutablePaths", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证前端长期缓存路径忽略大小写不得重复
+    /// </summary>
+    [Test]
+    public async Task Validate_FrontendImmutablePathsDuplicate_CollectsError()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "demo",
+            Version = "1.0.0",
+            Shape = FurionPluginShape.Frontend,
+            Frontend = new FurionPluginFrontend
+            {
+                Path = "wwwroot",
+                Entry = "index.html",
+                ImmutablePaths = ["_next/static/", "_NEXT/static/"]
+            }
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("Duplicate frontend immutable path", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 验证前端长期缓存路径声明数量超过上限被拒绝
+    /// </summary>
+    [Test]
+    public async Task Validate_FrontendImmutablePathsTooMany_CollectsError()
+    {
+        var manifest = new FurionPluginManifest
+        {
+            Id = "demo",
+            Name = "demo",
+            Version = "1.0.0",
+            Shape = FurionPluginShape.Frontend,
+            Frontend = new FurionPluginFrontend
+            {
+                Path = "wwwroot",
+                Entry = "index.html",
+                ImmutablePaths = [.. Enumerable.Range(0, 65).Select(static index => $"assets/chunk-{index}.js")]
+            }
+        };
+
+        var errors = FurionPluginManifestParser.Validate(manifest);
+
+        await Assert.That(errors).Contains(error => error.Contains("at most 64", StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// 验证端点接受域清单合法声明被接受并保留
     /// </summary>
     [Test]

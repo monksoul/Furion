@@ -888,6 +888,8 @@ const Furion.Plugins.Manifest.FurionPluginFrontend.NoStoreCachePolicy = "no-stor
 Furion.Plugins.Manifest.FurionPluginFrontend.Entry.get -> string!
 Furion.Plugins.Manifest.FurionPluginFrontend.Entry.init -> void
 Furion.Plugins.Manifest.FurionPluginFrontend.FurionPluginFrontend() -> void
+Furion.Plugins.Manifest.FurionPluginFrontend.ImmutablePaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Plugins.Manifest.FurionPluginFrontend.ImmutablePaths.init -> void
 Furion.Plugins.Manifest.FurionPluginFrontend.Path.get -> string!
 Furion.Plugins.Manifest.FurionPluginFrontend.Path.init -> void
 Furion.Plugins.Manifest.FurionPluginLicensing

@@ -19,7 +19,7 @@ public sealed class FurionPluginFrontend
     /// 默认缓存策略
     /// </summary>
     /// <remarks>
-    /// 交给浏览器按静态文件默认规则缓存。
+    /// 入口 HTML 每次向服务器确认，其余按静态文件默认规则缓存。
     /// </remarks>
     public const string DefaultCachePolicy = "default";
 
@@ -65,9 +65,20 @@ public sealed class FurionPluginFrontend
     /// </summary>
     /// <remarks>
     /// 取 <c>default</c> 或 <c>no-store</c>，省略等同 <c>default</c>。
-    /// <c>no-store</c> 表示入口与全部静态资源都不缓存，插件升级后刷新立即生效。
-    /// 只影响本插件的前端静态文件。
+    /// <c>default</c> 下入口 HTML 带 <c>no-cache</c>，命中 <c>immutablePaths</c> 的资源带长期缓存。
+    /// <c>no-store</c> 表示入口与全部静态资源都不缓存，只影响本插件前端。
     /// </remarks>
     [JsonPropertyName("cachePolicy")]
     public string? CachePolicy { get; init; }
+
+    /// <summary>
+    /// 可长期缓存的资源路径
+    /// </summary>
+    /// <remarks>
+    /// 相对前端资源目录，末尾带 / 表示目录前缀，其余按单个文件精确匹配。
+    /// 只声明内容变化时 URL 同步变化的资源。
+    /// 查询串不参与匹配。
+    /// </remarks>
+    [JsonPropertyName("immutablePaths")]
+    public IReadOnlyList<string> ImmutablePaths { get; init; } = [];
 }

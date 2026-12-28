@@ -131,6 +131,7 @@ internal sealed class FurionRootMountFallback
         }
 
         FurionFrontendSecurityHeaders.Apply(context.Response);
+        FurionFrontendCachePolicy.ApplyFallbackHtml(context.Response, _fileProvider.FindActiveRecord());
         context.Response.ContentType = FurionFrontendContentTypes.HtmlContentType;
         var bytes = GetInjectedContent(entry, context.Request.PathBase.Value);
         if (bytes is not null)

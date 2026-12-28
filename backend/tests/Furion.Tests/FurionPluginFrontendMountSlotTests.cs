@@ -264,6 +264,185 @@ public sealed class FurionPluginFrontendMountSlotTests
     }
 
     /// <summary>
+    /// 验证默认缓存策略按声明写入 HTML 与长期缓存响应头
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task DefaultCachePolicy_PluginSlot_WritesNoCacheAndImmutableHeaders(CancellationToken cancellationToken)
+    {
+        await using var host = await PluginHttpTestHost.StartAsync(cancellationToken);
+        using var package = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "cache-site",
+                Name = "cache-site",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                Frontend = new FurionPluginFrontend
+                {
+                    Path = "wwwroot",
+                    Entry = "index.html",
+                    BasePath = "ui",
+                    ImmutablePaths = ["_next/static/", "app.css"]
+                }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>cache-site</title></head><body></body></html>"),
+            ("wwwroot/_next/static/chunk.js", "window.chunk = true;"),
+            ("wwwroot/app.css", "body { color: red; }"),
+            ("wwwroot/app.css.br", "fake-brotli"),
+            ("wwwroot/other.js", "window.other = true;"));
+
+        await host.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+
+        using var entry = await host.Client.GetAsync("/furion/cache-site/ui/", cancellationToken);
+        await Assert.That(entry.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(entry)).IsEqualTo("no-cache");
+
+        using var routeFallback = await host.Client.GetAsync("/furion/cache-site/ui/docs/guide/", cancellationToken);
+        await Assert.That(routeFallback.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(routeFallback)).IsEqualTo("no-cache");
+
+        using var directoryAsset = await host.Client.GetAsync("/furion/cache-site/ui/_next/static/chunk.js", cancellationToken);
+        await Assert.That(directoryAsset.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(directoryAsset)).IsEqualTo("public, max-age=31536000, immutable");
+
+        using var exactAsset = await host.Client.GetAsync("/furion/cache-site/ui/app.css?v=20261228", cancellationToken);
+        await Assert.That(exactAsset.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(exactAsset)).IsEqualTo("public, max-age=31536000, immutable");
+
+        using var compressedRequest = new HttpRequestMessage(HttpMethod.Get, "/furion/cache-site/ui/app.css");
+        compressedRequest.Headers.TryAddWithoutValidation("Accept-Encoding", "br");
+        using var compressedResponse = await host.Client.SendAsync(compressedRequest, cancellationToken);
+        await Assert.That(compressedResponse.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That((await Assert.That(compressedResponse.Content.Headers.ContentEncoding).HasSingleItem())!).IsEqualTo("br");
+        await Assert.That(CacheControlOf(compressedResponse)).IsEqualTo("public, max-age=31536000, immutable");
+
+        using var plainAsset = await host.Client.GetAsync("/furion/cache-site/ui/other.js", cancellationToken);
+        await Assert.That(plainAsset.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(plainAsset)).IsEqualTo(string.Empty);
+    }
+
+    /// <summary>
+    /// 验证根槽与管理槽按默认策略写入缓存头
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task DefaultCachePolicy_RootAndAdminSlots_WriteNoCacheAndImmutableHeaders(CancellationToken cancellationToken)
+    {
+        await using var host = await PluginHttpTestHost.StartAsync(
+            cancellationToken,
+            options => options.PluginHost.DeveloperScanEnabled = false);
+        using var rootPackage = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "cache-root",
+                Name = "cache-root",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                MountAt = FurionPluginMountSlot.Root,
+                Frontend = new FurionPluginFrontend
+                {
+                    Path = "wwwroot",
+                    Entry = "index.html",
+                    ImmutablePaths = ["_next/static/"]
+                }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>cache-root</title></head><body></body></html>"),
+            ("wwwroot/_next/static/root.js", "window.rootImmutable = true;"),
+            ("wwwroot/assets/root.js", "window.rootPlain = true;"));
+        using var adminPackage = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "cache-admin",
+                Name = "cache-admin",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                MountAt = FurionPluginMountSlot.Admin,
+                Frontend = new FurionPluginFrontend { Path = "wwwroot", Entry = "index.html" }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>cache-admin</title></head><body></body></html>"),
+            ("wwwroot/assets/admin.js", "window.adminPlain = true;"));
+
+        await host.Registry.InstallAsync(rootPackage,
+            new FurionInstallOptions { ActivateAfterInstall = true, AllowUnsigned = true, OverrideReservedIdentity = true },
+            cancellationToken);
+        await host.Registry.InstallAsync(adminPackage,
+            new FurionInstallOptions { ActivateAfterInstall = true, AllowUnsigned = true, OverrideReservedIdentity = true },
+            cancellationToken);
+
+        using var rootEntry = await host.Client.GetAsync("/", cancellationToken);
+        await Assert.That(rootEntry.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(rootEntry)).IsEqualTo("no-cache");
+
+        using var deepLinkRequest = new HttpRequestMessage(HttpMethod.Get, "/deep/page");
+        deepLinkRequest.Headers.TryAddWithoutValidation("Accept", "text/html");
+        using var deepLink = await host.Client.SendAsync(deepLinkRequest, cancellationToken);
+        await Assert.That(deepLink.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(deepLink)).IsEqualTo("no-cache");
+
+        using var rootImmutable = await host.Client.GetAsync("/_next/static/root.js", cancellationToken);
+        await Assert.That(rootImmutable.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(rootImmutable)).IsEqualTo("public, max-age=31536000, immutable");
+
+        using var rootPlain = await host.Client.GetAsync("/assets/root.js", cancellationToken);
+        await Assert.That(rootPlain.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(rootPlain)).IsEqualTo(string.Empty);
+
+        using var adminEntry = await host.Client.GetAsync("/furion/", cancellationToken);
+        await Assert.That(adminEntry.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(adminEntry)).IsEqualTo("no-cache");
+
+        using var adminPlain = await host.Client.GetAsync("/furion/assets/admin.js", cancellationToken);
+        await Assert.That(adminPlain.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(CacheControlOf(adminPlain)).IsEqualTo(string.Empty);
+    }
+
+    /// <summary>
+    /// 验证禁止缓存策略优先于长期缓存声明
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task NoStoreCachePolicy_PluginSlot_OverridesImmutablePaths(CancellationToken cancellationToken)
+    {
+        await using var host = await PluginHttpTestHost.StartAsync(cancellationToken);
+        using var package = TestHelpers.Package(
+            ("furion-plugin.json", JsonSerializer.Serialize(new FurionPluginManifest
+            {
+                Id = "no-store-site",
+                Name = "no-store-site",
+                Version = "1.0.0",
+                Shape = FurionPluginShape.Frontend,
+                Frontend = new FurionPluginFrontend
+                {
+                    Path = "wwwroot",
+                    Entry = "index.html",
+                    CachePolicy = FurionPluginFrontend.NoStoreCachePolicy,
+                    ImmutablePaths = ["_next/static/"]
+                }
+            })),
+            ("wwwroot/index.html", "<!DOCTYPE html><html><head><title>no-store-site</title></head><body></body></html>"),
+            ("wwwroot/_next/static/chunk.js", "window.chunk = true;"));
+
+        await host.Registry.InstallAsync(package, new FurionInstallOptions { ActivateAfterInstall = true }, cancellationToken);
+
+        using var entry = await host.Client.GetAsync("/furion/no-store-site/", cancellationToken);
+        await Assert.That(entry.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(entry.Headers.CacheControl?.NoStore).IsTrue();
+
+        using var chunk = await host.Client.GetAsync("/furion/no-store-site/_next/static/chunk.js", cancellationToken);
+        await Assert.That(chunk.StatusCode).IsEqualTo(HttpStatusCode.OK);
+        await Assert.That(chunk.Headers.CacheControl?.NoStore).IsTrue();
+    }
+
+    /// <summary>
+    /// 读取响应的缓存头原文
+    /// </summary>
+    /// <param name="response">HTTP 响应</param>
+    /// <returns>缓存头值，缺失时为空字符串</returns>
+    private static string CacheControlOf(HttpResponseMessage response)
+        => response.Headers.TryGetValues("Cache-Control", out var values) ? string.Join(", ", values) : string.Empty;
+
+    /// <summary>
     /// 按指定解压流读取响应文本
     /// </summary>
     /// <param name="response">HTTP 响应</param>

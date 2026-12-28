@@ -444,6 +444,11 @@ internal static partial class FurionPluginManifestParser
             AddIfNull(errors, processFields.Events, "process.events");
         }
 
+        if (manifest.Frontend is { } frontendFields)
+        {
+            AddIfNull(errors, frontendFields.ImmutablePaths, "frontend.immutablePaths");
+        }
+
         if (manifest.Endpoints is not null)
         {
             for (var index = 0; index < manifest.Endpoints.Count; index++)
@@ -484,6 +489,11 @@ internal static partial class FurionPluginManifestParser
                     }
                 }
             }
+        }
+
+        if (manifest.Frontend is { } frontendItems)
+        {
+            AddIfNullItem(errors, frontendItems.ImmutablePaths, "frontend.immutablePaths");
         }
 
         return errors;

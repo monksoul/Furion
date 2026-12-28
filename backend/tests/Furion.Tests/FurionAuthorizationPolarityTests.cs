@@ -459,11 +459,11 @@ public sealed class FurionAuthorizationPolarityTests
     }
 
     /// <summary>
-    /// 验证管理台前端未声明 <c>no-store</c> 时保持默认缓存
+    /// 验证管理台前端未声明 <c>no-store</c> 时入口按默认策略不缓存页面
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
-    public async Task AdminMountFrontend_WithoutNoStoreDeclaration_KeepsDefaultCacheBehavior(CancellationToken cancellationToken)
+    public async Task AdminMountFrontend_WithoutNoStoreDeclaration_UsesDefaultHtmlCacheHeader(CancellationToken cancellationToken)
     {
         var directory = TestHelpers.CreateTempDirectory();
         WebApplication? app = null;
@@ -497,7 +497,8 @@ public sealed class FurionAuthorizationPolarityTests
 
             using var root = await client.GetAsync(baseUrl + "/furion/", cancellationToken);
             await Assert.That(root.StatusCode).IsEqualTo(HttpStatusCode.OK);
-            await Assert.That(root.Headers.CacheControl).IsNull();
+            await Assert.That(root.Headers.CacheControl?.NoCache).IsTrue();
+            await Assert.That(root.Headers.CacheControl?.NoStore ?? false).IsFalse();
         }
         finally
         {
