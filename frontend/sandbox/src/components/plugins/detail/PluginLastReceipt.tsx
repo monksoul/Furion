@@ -9,9 +9,7 @@ import { useAttentionOverlays } from '@/hooks/use-attention-overlays';
 import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
 import { OperationReceiptView } from '@/components/common/OperationReceiptView';
-
-/** 控制台自身的管理槽插件 ID */
-const SANDBOX_PLUGIN_ID = 'furion-sandbox';
+import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
 
 /** 最近一次操作回执属性 */
 export interface PluginLastReceiptProps {

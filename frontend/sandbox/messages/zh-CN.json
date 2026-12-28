@@ -142,6 +142,10 @@
       "message": "宿主重启未完成，旧实例可能已停机。",
       "next": "检查宿主进程和端口状态，必要时手动重启。"
     },
+    "gcInProgress": {
+      "message": "已有托管内存回收在进行中，本次未重复触发。",
+      "next": "等待当前回收结束后再试。"
+    },
     "developerSource": {
       "message": "开发模式插件不支持运行时安装、卸载、启用或禁用。请从 DeveloperPaths 或 FURION_DEVELOPER_PLUGINS 移除后重启宿主。",
       "next": "开发时修改源码并重启宿主。需要验证生命周期时，安装 .fpkg。"
@@ -1790,7 +1794,7 @@
     "collectGarbage": "回收内存",
     "collectGarbageDone": "托管内存 {before} → {after}，耗时 {duration} 毫秒",
     "collectGarbageBusy": "已有回收在进行中，请稍后再试",
-    "collectGarbageFailed": "回收失败：{message}",
+    "collectGarbageFailed": "托管内存回收未完成，请稍后重试。",
     "appVersion": "应用版本",
     "processPath": "应用程序路径",
     "baseDirectory": "应用基目录",

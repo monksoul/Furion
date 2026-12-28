@@ -184,6 +184,9 @@ describe('错误码前缀归一化', () => {
     );
     expect(errorCodeMessageKey('furion-identity.tenant.forbidden')).toBe('errors.tenantForbidden.message');
     expect(errorCodeMessageKey('host.restart_handover_committed')).toBe('errors.restartHandoverCommitted.message');
+    expect(errorCodeMessageKey('host.garbage_collection_in_progress')).toBe('errors.gcInProgress.message');
+    expect(errorCodeNextStepKey('host.garbage_collection_in_progress')).toBe('errors.gcInProgress.next');
+    expect(bareErrorCode('host.garbage_collection_in_progress')).toBe('host.garbage_collection_in_progress');
     expect(errorCodeMessageKey('plugin.reserved_identity_overridden')).toBe(
       'errors.reservedIdentityOverridden.message',
     );

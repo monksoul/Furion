@@ -15,12 +15,13 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { Grid } from '@astryxdesign/core/Grid';
 import { useCollectGarbageMutation, useHostMonitor } from '@/lib/api/hooks';
 import { AUTO_REFRESH_MS } from '@/lib/constants';
-import { ApiError } from '@/lib/errors';
+import { ApiError, errorMessageKey, errorNextStepKey } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
 import { formatBytes } from '@/lib/host-monitor';
 import { useSession } from '@/stores/session';
 import { useDocumentVisible } from '@/hooks/use-document-visible';
 import { AsyncSection } from '@/components/common/AsyncSection';
+import { Diagnostics } from '@/components/common/Diagnostics';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { HostApplicationSection } from './monitor/HostApplicationSection';
 import { HostHardwareSection } from './monitor/HostHardwareSection';
@@ -47,6 +48,7 @@ export interface HostMonitorViewProps {
 /** 宿主资源视图 */
 export function HostMonitorView({ locale }: HostMonitorViewProps) {
   const t = useTranslations('hostMonitor');
+  const rootT = useTranslations();
   const common = useTranslations('common');
   const toast = useToast();
   const account = useSession((state) => state.account);
@@ -71,14 +73,21 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
       });
       await monitor.mutate();
     } catch (error) {
-      toast({
-        type: 'error',
-        uniqueID: 'host-collect-garbage',
-        body:
-          error instanceof ApiError && error.status === 409
-            ? t('collectGarbageBusy')
-            : t('collectGarbageFailed', { message: error instanceof Error ? error.message : '' }),
-      });
+      const message =
+        error instanceof ApiError && error.status === 409 ? (
+          t('collectGarbageBusy')
+        ) : error instanceof ApiError ? (
+          <VStack gap={0.5}>
+            <Text type="body" weight="semibold">
+              {rootT(errorMessageKey(error))}
+            </Text>
+            <Text type="supporting">{rootT(errorNextStepKey(error))}</Text>
+            <Diagnostics error={error} />
+          </VStack>
+        ) : (
+          t('collectGarbageFailed')
+        );
+      toast({ type: 'error', uniqueID: 'host-collect-garbage', body: message });
     }
   };
 

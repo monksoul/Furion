@@ -142,6 +142,10 @@
       "message": "The managed restart did not finish; the old instance may already be stopped.",
       "next": "Check the host process and port, then restart manually if needed."
     },
+    "gcInProgress": {
+      "message": "A managed memory collection is already running; this request was not queued.",
+      "next": "Wait for the current collection to finish, then try again."
+    },
     "developerSource": {
       "message": "Developer-mode plugins cannot be installed, uninstalled, enabled, or disabled at runtime. Remove them from DeveloperPaths or FURION_DEVELOPER_PLUGINS, then restart the host.",
       "next": "Change the source and restart the host. Install a .fpkg when you need to verify the lifecycle."
@@ -1790,7 +1794,7 @@
     "collectGarbage": "Collect memory",
     "collectGarbageDone": "Managed memory {before} → {after} in {duration} ms",
     "collectGarbageBusy": "A garbage collection is already running; try again later",
-    "collectGarbageFailed": "Collection failed: {message}",
+    "collectGarbageFailed": "Managed memory collection did not finish; try again later.",
     "appVersion": "Application version",
     "processPath": "Application path",
     "baseDirectory": "Application base directory",

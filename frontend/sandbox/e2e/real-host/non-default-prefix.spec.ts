@@ -13,7 +13,7 @@ import {
 const SKIP_REASON =
   '当前宿主前缀为 ' +
   prefix +
-  '；非默认前缀专项需要以 FURION_PREFIX=/admin FURION_HOST_PORT=5121 启动宿主（node scripts/real-host-start.mjs 会用隔离临时数据目录），再用同一组环境变量运行 Playwright';
+  '；非默认前缀专项需要以 FURION_PREFIX=ops FURION_HOST_PORT=5121 启动宿主（node scripts/real-host-start.mjs 会用隔离临时数据目录），再用同一组环境变量运行 Playwright。示例宿主自带根前端插件，/admin 与其根槽端点 admin/settings 冲突，故专项使用 /ops。';
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -70,15 +70,18 @@ test.describe('非默认 RoutePrefix 专项', () => {
     expect(payload.apiPrefix).toBe(prefix);
   });
 
-  test('旧前缀与宿主根不再提供控制台，未知路由 404', async ({ request, session }) => {
+  test('旧前缀与宿主根不再提供控制台外壳，未知路由 404', async ({ request, session }) => {
     const movedPaths = [
       hostUrl + '/zh-CN/login/',
       hostUrl + '/',
-      hostUrl + (prefix === '/admin' ? '/furion' : '/admin') + '/zh-CN/login/',
+      hostUrl + (prefix === '/ops' ? '/furion' : '/ops') + '/zh-CN/login/',
     ];
     for (const path of movedPaths) {
       const response = await request.get(path);
-      expect(response.status(), path + ' 不应再提供控制台').toBe(404);
+      if (response.status() === 404) continue;
+      expect(response.status(), path + ' 应返回 404 或根前端页面').toBe(200);
+      const html = await response.text();
+      expect(html, path + ' 不应再提供控制台外壳').not.toContain('Furion Sandbox · 微内核插件控制台');
     }
 
     expect((await request.get(apiBase + '/')).status()).toBe(200);

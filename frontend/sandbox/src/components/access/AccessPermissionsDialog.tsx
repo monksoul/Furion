@@ -99,12 +99,12 @@ export function AccessPermissionsDialog({
   const groups = useMemo(() => groupByPlugin(entries), [entries]);
   const grantedKey = granted.join('\n');
   const catalogKey = catalogCodes.join('\n');
+  const grantedSnapshot = useMemo(() => (grantedKey.length === 0 ? [] : grantedKey.split('\n')), [grantedKey]);
+  const catalogSnapshot = useMemo(() => new Set(catalogKey.length === 0 ? [] : catalogKey.split('\n')), [catalogKey]);
 
   useEffect(() => {
-    setDraft(granted.filter((code) => catalogCodes.includes(code)));
-    // grantedKey 与 catalogKey 决定草稿初值，数组引用每次渲染都变
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grantedKey, catalogKey, isOpen]);
+    setDraft(grantedSnapshot.filter((code) => catalogSnapshot.has(code)));
+  }, [grantedSnapshot, catalogSnapshot, isOpen]);
 
   const locked = isProtected || isSaving;
   const selectable = (codes: readonly string[]): string[] => codes.filter((code) => !covered.includes(code));

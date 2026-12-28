@@ -68,7 +68,7 @@ describe('运行工作区资源视图', () => {
     expect(screen.getByText('6.8.0-45-generic')).toBeInTheDocument();
     expect(screen.getByText(zhCN.hostMonitor.systemUptime)).toBeInTheDocument();
     expect(screen.getByText('3天 5小时')).toBeInTheDocument();
-    expect(screen.getByText('6.0.0-preview.37')).toBeInTheDocument();
+    expect(screen.getByText('6.0.0-preview.38')).toBeInTheDocument();
     expect(screen.getByText('/srv/furion/host')).toBeInTheDocument();
     expect(screen.getByText('192.168.1.5')).toBeInTheDocument();
     expect(screen.getByText('http://0.0.0.0:5120')).toBeInTheDocument();
@@ -199,6 +199,24 @@ describe('运行工作区资源视图', () => {
     await userEvent.click(button);
 
     await waitFor(() => expect(requested.some((url) => url.endsWith('/host/memory/collect'))).toBe(true));
+  });
+
+  it('回收进行中时按稳定码给出本地化提示，不展示后端英文原文', async () => {
+    signIn();
+    stubApi([
+      {
+        path: '/host/memory/collect',
+        status: 409,
+        body: { code: 'host.garbage_collection_in_progress', message: 'A garbage collection is already running.' },
+      },
+      ...monitorRoutes(),
+    ]);
+    renderConsole(<HostMonitorView locale="zh-CN" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.hostMonitor.collectGarbage }));
+
+    expect(await screen.findByText(zhCN.hostMonitor.collectGarbageBusy)).toBeInTheDocument();
+    expect(screen.queryByText('A garbage collection is already running.')).toBeNull();
   });
 
   it('缺少回收权限时不显示回收按钮', async () => {

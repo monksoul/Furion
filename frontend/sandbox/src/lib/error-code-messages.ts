@@ -5,6 +5,7 @@ const PLATFORM_CODE_DOMAINS: readonly string[] = [
   'plugin',
   'authentication',
   'configuration',
+  'host',
   'route',
   'endpoint',
   'request',
@@ -236,6 +237,10 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
     next: 'errors.restartHandoverCommitted.next',
   },
   'host.restart_failed': { message: 'errors.restartFailed.message', next: 'errors.restartFailed.next' },
+  'host.garbage_collection_in_progress': {
+    message: 'errors.gcInProgress.message',
+    next: 'errors.gcInProgress.next',
+  },
   'plugin.reserved_identity_overridden': {
     message: 'errors.reservedIdentityOverridden.message',
     next: 'errors.reservedIdentityOverridden.next',
