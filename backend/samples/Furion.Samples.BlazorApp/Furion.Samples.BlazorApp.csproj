@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <UseRuntimeAsync>false</UseRuntimeAsync>
+    <Features>$(Features);runtime-async=off</Features>
   </PropertyGroup>
 
   <ItemGroup>
