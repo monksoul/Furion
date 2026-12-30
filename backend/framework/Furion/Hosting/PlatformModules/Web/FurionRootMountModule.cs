@@ -30,7 +30,8 @@ internal sealed class FurionRootMountModule : IFurionModule
             sp.GetRequiredService<FurionOptions>()));
         context.Services.TryAddSingleton(sp => new FurionRootMountFallback(
             sp.GetRequiredService<FurionRootMountFileProvider>(),
-            sp.GetRequiredService<FurionOptions>()));
+            sp.GetRequiredService<FurionOptions>(),
+            sp.GetRequiredService<FurionFrontendScriptCatalog>()));
         FurionFrontendStaticPipeline.AddServices(context.Services);
     }
 
@@ -46,20 +47,23 @@ internal sealed class FurionRootMountModule : IFurionModule
         var rootProvider = app.ApplicationServices.GetRequiredService<FurionRootMountFileProvider>();
         var fallback = app.ApplicationServices.GetRequiredService<FurionRootMountFallback>();
         var registry = app.ApplicationServices.GetRequiredService<IFurionPluginRegistry>();
+        var scripts = app.ApplicationServices.GetRequiredService<FurionFrontendScriptCatalog>();
         var htmlProvider = new FurionPluginHtmlBaseFileProvider(
             rootProvider,
             registry,
             options,
             app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
             app.ApplicationServices.GetRequiredService<FurionEventBus>(),
-            slot: FurionPluginMountSlot.Root);
+            slot: FurionPluginMountSlot.Root,
+            scriptCatalog: scripts);
         var fileProvider = new FurionFrontendAssetRewriteFileProvider(
             htmlProvider,
             registry,
             options,
             app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
             app.ApplicationServices.GetRequiredService<FurionEventBus>(),
-            slot: FurionPluginMountSlot.Root);
+            slot: FurionPluginMountSlot.Root,
+            scriptCatalog: scripts);
         fallback.Subscribe(app.ApplicationServices.GetRequiredService<FurionEventBus>());
         fallback.Synchronize();
 

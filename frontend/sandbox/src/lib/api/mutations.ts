@@ -7,12 +7,15 @@ import { ApiError } from '@/lib/errors';
 import { getProvider } from '@/lib/auth/session';
 import {
   AppSettingsWriteSchema,
+  FrontendScriptsWriteSchema,
   GarbageCollectionResultSchema,
   OperationResultSchema,
   PluginConfigurationWriteSchema,
   SettingsWriteSchema,
   type AppSettings,
   type AppSettingsWrite,
+  type FrontendScriptItem,
+  type FrontendScriptsWrite,
   type GarbageCollectionResult,
   type OperationResult,
   type PluginConfigurationWrite,
@@ -116,6 +119,30 @@ export function useAppSettingsMutation(): ReturnType<
         status: 0,
         code: 'console.schema_mismatch',
         message: 'The application settings response does not match the console contract.',
+        kind: 'schema',
+      });
+    }
+    return parsed.data;
+  });
+}
+
+/** 保存前端脚本注入配置 */
+export function useFrontendScriptsMutation(): ReturnType<
+  typeof useSWRMutation<FrontendScriptsWrite, ApiError, string, { items: FrontendScriptItem[] }>
+> {
+  return useSWRMutation(apiKeys.frontendScripts, async (_key, { arg }: { arg: { items: FrontendScriptItem[] } }) => {
+    const parsed = FrontendScriptsWriteSchema.safeParse(
+      await apiRequest<unknown>('frontend/scripts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: arg.items }),
+      }),
+    );
+    if (!parsed.success) {
+      throw new ApiError({
+        status: 0,
+        code: 'console.schema_mismatch',
+        message: 'The frontend scripts response does not match the console contract.',
         kind: 'schema',
       });
     }

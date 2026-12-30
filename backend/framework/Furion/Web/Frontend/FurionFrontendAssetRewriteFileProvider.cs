@@ -6,6 +6,7 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Storage;
 using Furion.Web.Endpoints;
+using System.Globalization;
 
 namespace Furion.Web.Frontend;
 
@@ -15,15 +16,10 @@ namespace Furion.Web.Frontend;
 /// <remarks>
 /// 按清单 <c>frontend.rewritePaths</c> 给根绝对地址补当前挂载前缀。
 /// 未声明改写路径或挂载前缀是宿主根时原样返回。
-/// 改写结果按插件、文件与挂载前缀缓存，插件释放时驱逐。
+/// 改写结果按插件、文件、挂载前缀与脚本版本缓存，插件释放时驱逐。
 /// </remarks>
 internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
 {
-    /// <summary>
-    /// 缓存条数上限
-    /// </summary>
-    private const int MaxCachedEntries = 512;
-
     /// <summary>
     /// 改写结果缓存的默认总字节预算
     /// </summary>
@@ -60,29 +56,14 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
     private readonly FurionPluginMountSlot _slot;
 
     /// <summary>
+    /// 前端脚本注入目录，空表示不参与脚本版本
+    /// </summary>
+    private readonly FurionFrontendScriptCatalog? _scripts;
+
+    /// <summary>
     /// 改写结果缓存
     /// </summary>
-    private readonly Dictionary<string, LinkedListNode<CachedContent>> _cache = new(StringComparer.Ordinal);
-
-    /// <summary>
-    /// 改写结果缓存的最近使用顺序
-    /// </summary>
-    private readonly LinkedList<CachedContent> _cacheLru = new();
-
-    /// <summary>
-    /// 缓存同步锁
-    /// </summary>
-    private readonly Lock _cacheSync = new();
-
-    /// <summary>
-    /// 缓存条目当前占用的字节数
-    /// </summary>
-    private long _cachedBytes;
-
-    /// <summary>
-    /// 改写结果缓存的总字节预算
-    /// </summary>
-    private readonly long _maxCachedBytes;
+    private readonly FurionFrontendContentCache _cache;
 
     /// <summary>
     /// 初始化根路径改写提供器
@@ -94,11 +75,13 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
     /// <param name="eventBus">事件总线，空表示不订阅插件释放事件</param>
     /// <param name="maxCachedBytes">改写结果缓存的总字节预算，默认 32 MB</param>
     /// <param name="slot">归属槽位，默认插件槽</param>
+    /// <param name="scriptCatalog">前端脚本注入目录，默认空时不参与脚本版本</param>
     /// <exception cref="ArgumentNullException">任一必填依赖为空时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">字节预算不是正数时抛出</exception>
     public FurionFrontendAssetRewriteFileProvider(IFileProvider inner, IFurionPluginRegistry registry, FurionOptions options,
         IHttpContextAccessor httpContextAccessor, IFurionEventBus? eventBus = null,
-        long maxCachedBytes = DefaultMaxCachedBytes, FurionPluginMountSlot slot = FurionPluginMountSlot.Plugin)
+        long maxCachedBytes = DefaultMaxCachedBytes, FurionPluginMountSlot slot = FurionPluginMountSlot.Plugin,
+        FurionFrontendScriptCatalog? scriptCatalog = null)
     {
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(registry);
@@ -109,8 +92,9 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
         _registry = registry;
         _options = options;
         _httpContextAccessor = httpContextAccessor;
-        _maxCachedBytes = maxCachedBytes;
+        _cache = new FurionFrontendContentCache(maxCachedBytes);
         _slot = slot;
+        _scripts = scriptCatalog;
         if (eventBus is not null)
         {
             FurionPluginReleasePath.Subscribe(eventBus, (pluginId, _) =>
@@ -124,30 +108,12 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
     /// <summary>
     /// 当前缓存的改写结果条数
     /// </summary>
-    internal int CachedEntryCount
-    {
-        get
-        {
-            lock (_cacheSync)
-            {
-                return _cache.Count;
-            }
-        }
-    }
+    internal int CachedEntryCount => _cache.Count;
 
     /// <summary>
     /// 当前缓存的改写结果总字节数
     /// </summary>
-    internal long CachedBytes
-    {
-        get
-        {
-            lock (_cacheSync)
-            {
-                return _cachedBytes;
-            }
-        }
-    }
+    internal long CachedBytes => _cache.Bytes;
 
     /// <inheritdoc />
     public IDirectoryContents GetDirectoryContents(string subpath) => _inner.GetDirectoryContents(subpath);
@@ -198,8 +164,9 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
         }
 
         var routeBasePrefix = FurionHtmlBaseInjector.BuildRoutePrefix(pathBase, _options.RoutePrefix);
-        var cacheKey = record.PluginId + "/" + subpath + "|" + baseHref + "|" + routeBasePrefix + "|" + string.Join("\n", rewritePaths);
-        if (TryGetCached(cacheKey, inner.LastModified, inner.Length, out var cached))
+        var scriptVersion = _scripts?.Version ?? 0;
+        var cacheKey = record.PluginId + "/" + subpath + "|" + baseHref + "|" + routeBasePrefix + "|" + scriptVersion.ToString(CultureInfo.InvariantCulture) + "|" + string.Join("\n", rewritePaths);
+        if (_cache.TryGet(cacheKey, inner.LastModified, inner.Length, out var cached))
         {
             return new RewrittenFileInfo(inner, cached!);
         }
@@ -219,7 +186,7 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
                 ? FurionFrontendPathRewriter.RewriteHtml(text, targetPrefix, routeBasePrefix, rewritePaths)
                 : FurionFrontendPathRewriter.RewriteCss(text, targetPrefix, routeBasePrefix, rewritePaths);
             var content = ReferenceEquals(rewritten, text) ? memory.ToArray() : Encoding.UTF8.GetBytes(rewritten);
-            SetCached(cacheKey, inner.LastModified, inner.Length, content);
+            _cache.Set(cacheKey, inner.LastModified, inner.Length, content);
             return new RewrittenFileInfo(inner, content);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -234,89 +201,7 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
     /// <param name="pluginId">归属插件标识</param>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-    private void EvictPlugin(string pluginId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
-        lock (_cacheSync)
-        {
-            var node = _cacheLru.First;
-            while (node is not null)
-            {
-                var next = node.Next;
-                if (string.Equals(FurionPluginPaths.FirstSegment(node.Value.Key), pluginId, StringComparison.Ordinal))
-                {
-                    _cache.Remove(node.Value.Key);
-                    _cacheLru.Remove(node);
-                    _cachedBytes -= node.Value.Content.Length;
-                }
-
-                node = next;
-            }
-        }
-    }
-
-    /// <summary>
-    /// 读取缓存条目并按最近使用顺序提升
-    /// </summary>
-    /// <param name="cacheKey">缓存键</param>
-    /// <param name="lastModified">源文件最后修改时间</param>
-    /// <param name="length">源文件长度</param>
-    /// <param name="content">命中时的改写结果</param>
-    /// <returns>命中且源文件未变化时返回真</returns>
-    private bool TryGetCached(string cacheKey, DateTimeOffset lastModified, long length, out byte[]? content)
-    {
-        lock (_cacheSync)
-        {
-            if (!_cache.TryGetValue(cacheKey, out var node)
-                || node.Value.LastModified != lastModified
-                || node.Value.Length != length)
-            {
-                content = null;
-                return false;
-            }
-
-            _cacheLru.Remove(node);
-            _cacheLru.AddFirst(node);
-            content = node.Value.Content;
-            return true;
-        }
-    }
-
-    /// <summary>
-    /// 写入缓存条目
-    /// </summary>
-    /// <param name="cacheKey">缓存键</param>
-    /// <param name="lastModified">源文件最后修改时间</param>
-    /// <param name="length">源文件长度</param>
-    /// <param name="content">改写结果</param>
-    private void SetCached(string cacheKey, DateTimeOffset lastModified, long length, byte[] content)
-    {
-        lock (_cacheSync)
-        {
-            if (_cache.Remove(cacheKey, out var existing))
-            {
-                _cacheLru.Remove(existing);
-                _cachedBytes -= existing.Value.Content.Length;
-            }
-
-            if (content.Length > _maxCachedBytes)
-            {
-                return;
-            }
-
-            while ((_cachedBytes + content.Length > _maxCachedBytes || _cache.Count >= MaxCachedEntries)
-                   && _cacheLru.Last is { } tail)
-            {
-                _cache.Remove(tail.Value.Key);
-                _cacheLru.RemoveLast();
-                _cachedBytes -= tail.Value.Content.Length;
-            }
-
-            var node = _cacheLru.AddFirst(new CachedContent(cacheKey, lastModified, length, content));
-            _cache[cacheKey] = node;
-            _cachedBytes += content.Length;
-        }
-    }
+    private void EvictPlugin(string pluginId) => _cache.EvictPlugin(pluginId);
 
     /// <summary>
     /// 查找归属槽位的活跃插件记录
@@ -334,15 +219,6 @@ internal sealed class FurionFrontendAssetRewriteFileProvider : IFileProvider
         var record = pluginId.Length == 0 ? null : _registry.FindActive(pluginId);
         return record ?? _registry.FindActiveAdminMount();
     }
-
-    /// <summary>
-    /// 一条改写结果缓存
-    /// </summary>
-    /// <param name="Key">缓存键</param>
-    /// <param name="LastModified">源文件最后修改时间</param>
-    /// <param name="Length">源文件长度</param>
-    /// <param name="Content">改写后的字节</param>
-    private sealed record CachedContent(string Key, DateTimeOffset LastModified, long Length, byte[] Content);
 
     /// <summary>
     /// 改写后的文件信息

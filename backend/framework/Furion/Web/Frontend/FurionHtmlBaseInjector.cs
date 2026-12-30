@@ -186,6 +186,27 @@ internal static partial class FurionHtmlBaseInjector
     /// <returns>生成了不同内容时返回真</returns>
     internal static bool TryInject(IFileInfo file, string baseHref, string? routePrefix,
         string? targetPrefix, string? routeBasePrefix, IReadOnlyList<string>? rewritePaths, out byte[] content)
+        => TryInject(file, baseHref, routePrefix, targetPrefix, routeBasePrefix, rewritePaths, null, out content);
+
+    /// <summary>
+    /// 读取 HTML 文件并生成注入与改写后的字节
+    /// </summary>
+    /// <remarks>
+    /// 空文件、超大文件、无变化与读取错误都返回假。
+    /// 声明脚本时同时把脚本片段插入 head 或 body。
+    /// </remarks>
+    /// <param name="file">HTML 文件信息</param>
+    /// <param name="baseHref">规范基地址</param>
+    /// <param name="routePrefix">根槽路由前缀，非根槽为空</param>
+    /// <param name="targetPrefix">当前挂载前缀，空表示不改写</param>
+    /// <param name="routeBasePrefix">平台站内前缀，空表示不跳过站内地址</param>
+    /// <param name="rewritePaths">根路径改写声明，空表示不改写</param>
+    /// <param name="scripts">要注入的脚本清单，空表示不注入</param>
+    /// <param name="content">处理后的字节，失败时为空数组</param>
+    /// <returns>生成了不同内容时返回真</returns>
+    internal static bool TryInject(IFileInfo file, string baseHref, string? routePrefix,
+        string? targetPrefix, string? routeBasePrefix, IReadOnlyList<string>? rewritePaths,
+        IReadOnlyList<FurionFrontendScript>? scripts, out byte[] content)
     {
         content = [];
         if (!file.Exists || file.Length is <= 0 or > MaxHtmlBytes)
@@ -208,6 +229,11 @@ internal static partial class FurionHtmlBaseInjector
             if (rewritePaths is { Count: > 0 } && !string.IsNullOrEmpty(targetPrefix))
             {
                 injected = FurionFrontendPathRewriter.RewriteHtml(injected, targetPrefix, routeBasePrefix ?? string.Empty, rewritePaths);
+            }
+
+            if (scripts is { Count: > 0 })
+            {
+                injected = FurionHtmlScriptInjector.Inject(injected, scripts);
             }
 
             if (ReferenceEquals(injected, html))

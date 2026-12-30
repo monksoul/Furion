@@ -41,13 +41,15 @@ describe('插件应用地址', () => {
 });
 
 describe('运行中插件应用', () => {
-  it('只保留已启用、非系统且有公开地址的插件', () => {
+  it('只保留已启用、可打开且有公开地址的插件', () => {
     const apps = pluginApps([
       row(),
       row({ pluginId: 'disabled', state: 'disabled' }),
       row({ pluginId: 'unaddressed', publicPath: null }),
       row({ pluginId: 'installed', state: 'installed' }),
-      row({ pluginId: 'system', system: true }),
+      row({ pluginId: 'system-without-frontend', system: true }),
+      row({ pluginId: 'furion-sandbox', system: true, slot: 'admin' }),
+      row({ pluginId: 'furion-identity', system: true }),
     ]);
 
     expect(apps).toHaveLength(1);
@@ -59,6 +61,54 @@ describe('运行中插件应用', () => {
       installedAtUtc: null,
       url: '/furion/demo/',
     });
+  });
+
+  it('系统插件声明前端或位于根槽时可作为应用', () => {
+    const apps = pluginApps(
+      [
+        row({ pluginId: 'system-frontend', name: 'System Frontend', system: true, publicPath: null }),
+        row({ pluginId: 'root-app', name: 'Root App', system: true, slot: 'root', publicPath: '/' }),
+      ],
+      [
+        {
+          pluginId: 'system-frontend',
+          version: '1.0.0',
+          name: 'System Frontend',
+          description: null,
+          assetsBase: '/furion/system-frontend/',
+          frontend: { path: 'wwwroot', entry: 'index.html', icon: null, basePath: null, cachePolicy: null },
+        },
+      ],
+      '/furion',
+    );
+
+    expect(apps.map((app) => [app.pluginId, app.url])).toEqual([
+      ['root-app', '/'],
+      ['system-frontend', '/furion/system-frontend/'],
+    ]);
+  });
+
+  it('根槽插件作为应用打开时使用宿主根地址', () => {
+    const apps = pluginApps([
+      row({
+        pluginId: 'furion-marketplace',
+        name: 'Furion Marketplace',
+        slot: 'root',
+        system: true,
+        publicPath: '/',
+      }),
+    ]);
+
+    expect(apps).toEqual([
+      {
+        pluginId: 'furion-marketplace',
+        name: 'Furion Marketplace',
+        version: '1.0.0',
+        iconUrl: null,
+        installedAtUtc: null,
+        url: '/',
+      },
+    ]);
   });
 
   it('按安装或升级时间从新到旧排列', () => {
@@ -145,11 +195,10 @@ describe('运行中插件应用', () => {
   it('没有可打开应用时返回空数组', () => {
     expect(pluginApps([])).toEqual([]);
     expect(pluginApps([row({ publicPath: null }), row({ state: 'disabled' })])).toEqual([]);
-    expect(pluginApps([row({ system: true })])).toEqual([]);
     expect(pluginApps([row({ publicPath: '/' })])).toEqual([]);
   });
 
-  it('排除系统插件 furion-identity 与 furion-sandbox', () => {
+  it('排除内置插件 furion-identity 与 furion-sandbox', () => {
     const apps = pluginApps([
       row({ pluginId: 'furion-identity', system: true }),
       row({ pluginId: 'furion-sandbox', system: true }),

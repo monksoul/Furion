@@ -329,6 +329,34 @@ public static partial class FurionDefaults
     public const string PluginsConfigurationSectionPrefix = "Furion:Plugins:";
 
     /// <summary>
+    /// 前端脚本注入配置节
+    /// </summary>
+    /// <remarks>
+    /// 配置节内每个子项是一条脚本注入项，写到运行时配置后立即生效。
+    /// </remarks>
+    public const string FrontendScriptsConfigurationSection = "Furion:Frontend:Scripts";
+
+    /// <summary>
+    /// 前端脚本注入项最大条数
+    /// </summary>
+    internal static readonly int MaxFrontendScripts = 32;
+
+    /// <summary>
+    /// 单条前端脚本标题最大字符数
+    /// </summary>
+    internal static readonly int MaxFrontendScriptTitleLength = 128;
+
+    /// <summary>
+    /// 单条前端脚本内容最大字符数
+    /// </summary>
+    internal static readonly int MaxFrontendScriptContentLength = 16 * 1024;
+
+    /// <summary>
+    /// 前端脚本内容合计最大字符数
+    /// </summary>
+    internal static readonly int MaxFrontendScriptsTotalLength = 64 * 1024;
+
+    /// <summary>
     /// 日志消息最大字符数
     /// </summary>
     /// <remarks>
@@ -350,7 +378,7 @@ public static partial class FurionDefaults
     /// <remarks>
     /// 配置键全路径长度上限，超限按非法键拒绝，错误码 <c>configuration.invalid_key</c>。
     /// </remarks>
-    public static readonly int MaxConfigurationKeyLength = 512;
+    internal static readonly int MaxConfigurationKeyLength = 512;
 
     /// <summary>
     /// 插件配置 JSON 文档最大字符数
@@ -366,7 +394,7 @@ public static partial class FurionDefaults
     /// <remarks>
     /// 对象与数组合计的嵌套层数上限，超限按非法请求拒绝，错误码 <c>configuration.invalid_request</c>。
     /// </remarks>
-    public static readonly int MaxPluginConfigurationDepth = 32;
+    internal static readonly int MaxPluginConfigurationDepth = 32;
 
     /// <summary>
     /// 插件启动限时默认值
@@ -398,7 +426,7 @@ public static partial class FurionDefaults
     /// <remarks>
     /// 对应 <see cref="FurionPluginCallOptions.InvocationTimeout" />，未配置时按本值。
     /// </remarks>
-    public static readonly TimeSpan PluginInvocationTimeout = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan PluginInvocationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// 等待同插件生命周期闸门的额外余量

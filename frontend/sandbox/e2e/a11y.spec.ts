@@ -29,6 +29,7 @@ const consoleViews = [
   'zh-CN/apps/',
   'zh-CN/runtime/',
   'zh-CN/runtime/?view=config',
+  'zh-CN/runtime/?view=scripts',
   'zh-CN/observe/',
   'zh-CN/observe/?view=logs',
   'zh-CN/observe/?view=discovery',

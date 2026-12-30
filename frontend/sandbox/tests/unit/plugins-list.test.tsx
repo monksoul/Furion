@@ -157,6 +157,16 @@ describe('插件列表', () => {
     expect(onSelect).toHaveBeenCalledWith('demo');
   });
 
+  it('动作菜单不含清单与配置项', async () => {
+    stubDesktop();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    const menu = await openRowMenu('Demo');
+    expect(within(menu).queryByRole('menuitem', { name: zhCN.plugins.actions.manifest })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole('menuitem', { name: zhCN.plugins.actions.configure })).not.toBeInTheDocument();
+  });
+
   it('地址筛选生效并显示结果数量', async () => {
     queryState.params = new URLSearchParams('state=failed');
     stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);

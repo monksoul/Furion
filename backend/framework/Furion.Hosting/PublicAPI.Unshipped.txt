@@ -451,3 +451,7 @@ override Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.GetHashCode() -> in
 override Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.ToString() -> string!
 static Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.operator !=(Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? left, Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? right) -> bool
 static Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot.operator ==(Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? left, Furion.Plugins.Runtime.FurionProcessRuntimeSnapshot? right) -> bool
+Furion.Web.Frontend.IFurionFrontendScriptAdministration
+Furion.Web.Frontend.IFurionFrontendScriptAdministration.IsAvailable.get -> bool
+Furion.Web.Frontend.IFurionFrontendScriptAdministration.ReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Web.Frontend.FurionFrontendScript!>!>!
+Furion.Web.Frontend.IFurionFrontendScriptAdministration.ReplaceAsync(System.Collections.Generic.IReadOnlyList<Furion.Web.Frontend.FurionFrontendScript!>! scripts, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

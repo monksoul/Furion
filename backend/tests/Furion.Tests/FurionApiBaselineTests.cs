@@ -41,7 +41,14 @@ public sealed class FurionApiBaselineTests
             nameof(FurionDefaults.WatchdogQueryResultLimit),
             nameof(FurionDefaults.DiscoveryGlobalRecordLimit),
             nameof(FurionDefaults.DiscoveryPerPluginRecordLimit),
-            nameof(FurionDefaults.DiscoveryQueryResultLimit)
+            nameof(FurionDefaults.DiscoveryQueryResultLimit),
+            nameof(FurionDefaults.MaxConfigurationKeyLength),
+            nameof(FurionDefaults.MaxPluginConfigurationDepth),
+            nameof(FurionDefaults.PluginInvocationTimeout),
+            nameof(FurionDefaults.MaxFrontendScripts),
+            nameof(FurionDefaults.MaxFrontendScriptTitleLength),
+            nameof(FurionDefaults.MaxFrontendScriptContentLength),
+            nameof(FurionDefaults.MaxFrontendScriptsTotalLength)
         ];
 
         foreach (var name in implementationDetails)
@@ -60,10 +67,9 @@ public sealed class FurionApiBaselineTests
             nameof(FurionDefaults.PluginCallSignatureHeader),
             nameof(FurionDefaults.PermissionClaimType),
             nameof(FurionDefaults.TenantClaimType),
-            nameof(FurionDefaults.PluginInvocationTimeout),
             nameof(FurionDefaults.EventHandlerTimeout),
             nameof(FurionDefaults.MaxSignedBodyBytes),
-            nameof(FurionDefaults.MaxConfigurationKeyLength),
+            nameof(FurionDefaults.MaxPluginConfigurationDocumentLength),
             nameof(FurionDefaults.RestartWaitVariable),
             nameof(FurionDefaults.SecretConfigurationKeyMarkers)
         ];

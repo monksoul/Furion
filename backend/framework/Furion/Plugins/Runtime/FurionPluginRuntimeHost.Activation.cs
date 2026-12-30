@@ -12,6 +12,7 @@ using Furion.Plugins.Registry;
 using Furion.Web.Administration;
 using Furion.Web.Authentication;
 using Furion.Web.Endpoints;
+using Furion.Web.Frontend;
 using Furion.Web.Pipeline;
 using Furion.Web.SignalR;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -197,6 +198,7 @@ internal sealed partial class FurionPluginRuntimeHost
                 _ =>
                 {
                     CollectStartupNotices(pluginId, ownContainer, runtimeLogger);
+                    CollectFrontendScripts(pluginId, ownContainer, runtimeLogger);
                     return Task.CompletedTask;
                 },
                 RemainingBudget(), pluginId, FurionDefaults.WatchdogActivationPhase, runtimeLogger, _timeProvider,
@@ -233,6 +235,7 @@ internal sealed partial class FurionPluginRuntimeHost
 
             try
             {
+                SafelyRetire(() => _services.GetService<FurionFrontendScriptCatalog>()?.Remove(pluginId), rollbackLogger, pluginId, "remove frontend script contributions");
                 SafelyRetire(() => _services.GetService<FurionPluginAdministrationBoundary>()?.Remove(pluginId), rollbackLogger, pluginId, "remove administration contract declarations");
                 if (_hostedBridges.TryRemove(pluginId, out var startedBridge))
                 {
@@ -485,6 +488,53 @@ internal sealed partial class FurionPluginRuntimeHost
         catch (Exception error)
         {
             runtimeLogger.LogWarning(error, "Collecting startup notices from plugin {PluginId} failed; the startup banner omits them.", pluginId);
+        }
+    }
+
+    /// <summary>
+    /// 拉取插件提供的前端脚本
+    /// </summary>
+    /// <remarks>
+    /// 单个提供者或整体拉取失败只记警告，不影响插件激活结果。
+    /// </remarks>
+    /// <param name="pluginId">插件标识</param>
+    /// <param name="pluginServices">插件自己的服务视图</param>
+    /// <param name="runtimeLogger">插件日志</param>
+    private void CollectFrontendScripts(string pluginId, IServiceProvider pluginServices, ILogger runtimeLogger)
+    {
+        try
+        {
+            var catalog = _services.GetService<FurionFrontendScriptCatalog>();
+            if (catalog is null)
+            {
+                return;
+            }
+
+            var scripts = new List<FurionFrontendScript>();
+            foreach (var provider in pluginServices.GetServices<IFurionFrontendScriptProvider>())
+            {
+                try
+                {
+                    if (provider.GetScripts() is { } provided)
+                    {
+                        scripts.AddRange(provided);
+                    }
+                }
+                catch (Exception error)
+                {
+                    runtimeLogger.LogWarning(
+                        error,
+                        "Collecting frontend scripts from provider {ProviderType} of plugin {PluginId} failed; its scripts are skipped.",
+                        provider.GetType().FullName ?? provider.GetType().Name,
+                        pluginId);
+                }
+            }
+
+            catalog.Collect(pluginId, scripts);
+        }
+        catch (Exception error)
+        {
+            runtimeLogger.LogWarning(error, "Collecting frontend scripts from plugin {PluginId} failed; its scripts are skipped.", pluginId);
         }
     }
 

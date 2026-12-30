@@ -193,15 +193,12 @@ const Furion.FurionDefaults.HostRestartHandoverCommittedCode = "host.restart_han
 const Furion.FurionDefaults.HostRestartInProgressCode = "host.restart_in_progress" -> string!
 const Furion.FurionDefaults.LoggingConfigurationSectionName = "Logging" -> string!
 const Furion.FurionDefaults.ManifestFileName = "furion-plugin.json" -> string!
-static readonly Furion.FurionDefaults.MaxConfigurationKeyLength -> int
 static readonly Furion.FurionDefaults.MaxManifestAdministrationContracts -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionEntries -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionsTotalBytes -> int
 static readonly Furion.FurionDefaults.MaxManifestExtensionValueBytes -> int
 static readonly Furion.FurionDefaults.MaxManifestTagLength -> int
 static readonly Furion.FurionDefaults.MaxManifestTags -> int
-static readonly Furion.FurionDefaults.MaxPluginConfigurationDepth -> int
-static readonly Furion.FurionDefaults.MaxPluginConfigurationDocumentLength -> int
 static readonly Furion.FurionDefaults.MaxSignedBodyBytes -> long
 const Furion.FurionDefaults.OfficialIdPrefix = "furion-" -> string!
 const Furion.FurionDefaults.PendingRestartReasonContract = "contract" -> string!
@@ -1591,8 +1588,8 @@ static Furion.Web.Responses.FurionResourceDenial.operator !=(Furion.Web.Response
 static Furion.Web.Responses.FurionResourceDenial.operator ==(Furion.Web.Responses.FurionResourceDenial? left, Furion.Web.Responses.FurionResourceDenial? right) -> bool
 static readonly Furion.FurionDefaults.EventHandlerTimeout -> System.TimeSpan
 static readonly Furion.FurionDefaults.ManifestLocalizationPrefix -> string!
-static readonly Furion.FurionDefaults.PluginInvocationTimeout -> System.TimeSpan
 static readonly Furion.FurionDefaults.SecretConfigurationKeyMarkers -> System.Collections.Frozen.FrozenSet<string!>!
+static readonly Furion.FurionDefaults.MaxPluginConfigurationDocumentLength -> int
 virtual Furion.Plugins.Registry.Events.FurionPluginEvent.Outcome.get -> string?
 virtual Furion.Plugins.Registry.Events.FurionPluginEvent.Stage.get -> string?
 virtual Furion.Plugins.Registry.Events.FurionPluginEvent.TargetPluginId.get -> string?
@@ -1810,3 +1807,28 @@ Furion.Web.Authentication.FurionRealmAttribute.FurionRealmAttribute(params strin
 Furion.Web.Authentication.FurionRealmAttribute.Realms.get -> System.Collections.Generic.IReadOnlyList<string!>!
 Furion.Web.Authentication.FurionRealmEndpointExtensions
 static Furion.Web.Authentication.FurionRealmEndpointExtensions.RequireFurionRealm(this Microsoft.AspNetCore.Builder.IEndpointConventionBuilder! builder, params string![]! realms) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+const Furion.FurionDefaults.FrontendScriptsConfigurationSection = "Furion:Frontend:Scripts" -> string!
+Furion.Web.Frontend.FurionFrontendScriptPlacement
+Furion.Web.Frontend.FurionFrontendScriptPlacement.Unknown = 0 -> Furion.Web.Frontend.FurionFrontendScriptPlacement
+Furion.Web.Frontend.FurionFrontendScriptPlacement.Head = 1 -> Furion.Web.Frontend.FurionFrontendScriptPlacement
+Furion.Web.Frontend.FurionFrontendScriptPlacement.Body = 2 -> Furion.Web.Frontend.FurionFrontendScriptPlacement
+Furion.Web.Frontend.FurionFrontendScript
+Furion.Web.Frontend.FurionFrontendScript.Content.get -> string!
+Furion.Web.Frontend.FurionFrontendScript.Content.init -> void
+Furion.Web.Frontend.FurionFrontendScript.Placement.get -> Furion.Web.Frontend.FurionFrontendScriptPlacement
+Furion.Web.Frontend.FurionFrontendScript.Placement.init -> void
+Furion.Web.Frontend.FurionFrontendScript.TargetPluginId.get -> string?
+Furion.Web.Frontend.FurionFrontendScript.TargetPluginId.init -> void
+Furion.Web.Frontend.FurionFrontendScript.Title.get -> string?
+Furion.Web.Frontend.FurionFrontendScript.Title.init -> void
+Furion.Web.Frontend.FurionFrontendScript.<Clone>$() -> Furion.Web.Frontend.FurionFrontendScript!
+Furion.Web.Frontend.FurionFrontendScript.Deconstruct(out string! Content, out Furion.Web.Frontend.FurionFrontendScriptPlacement Placement, out string? TargetPluginId, out string? Title) -> void
+Furion.Web.Frontend.FurionFrontendScript.Equals(Furion.Web.Frontend.FurionFrontendScript? other) -> bool
+override Furion.Web.Frontend.FurionFrontendScript.Equals(object? obj) -> bool
+Furion.Web.Frontend.FurionFrontendScript.FurionFrontendScript(string! Content, Furion.Web.Frontend.FurionFrontendScriptPlacement Placement = Furion.Web.Frontend.FurionFrontendScriptPlacement.Head, string? TargetPluginId = null, string? Title = null) -> void
+override Furion.Web.Frontend.FurionFrontendScript.GetHashCode() -> int
+override Furion.Web.Frontend.FurionFrontendScript.ToString() -> string!
+static Furion.Web.Frontend.FurionFrontendScript.operator !=(Furion.Web.Frontend.FurionFrontendScript? left, Furion.Web.Frontend.FurionFrontendScript? right) -> bool
+static Furion.Web.Frontend.FurionFrontendScript.operator ==(Furion.Web.Frontend.FurionFrontendScript? left, Furion.Web.Frontend.FurionFrontendScript? right) -> bool
+Furion.Web.Frontend.IFurionFrontendScriptProvider
+Furion.Web.Frontend.IFurionFrontendScriptProvider.GetScripts() -> System.Collections.Generic.IReadOnlyList<Furion.Web.Frontend.FurionFrontendScript!>!

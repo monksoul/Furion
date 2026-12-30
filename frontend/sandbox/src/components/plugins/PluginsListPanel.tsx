@@ -20,7 +20,6 @@ import {
   type PluginDestructiveAction,
   type PluginRowAction,
 } from '@/components/plugins/PluginRowActions';
-import { PluginConfigurationDialog } from '@/components/plugins/PluginConfigurationDialog';
 import { PluginsToolbar } from '@/components/plugins/list/PluginsToolbar';
 import { PluginsTable } from '@/components/plugins/list/PluginsTable';
 import { PluginsMobileList } from '@/components/plugins/list/PluginsMobileList';
@@ -58,7 +57,6 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
   const showTable = wide && !isPanel;
   const { startLifecycle } = useTaskActions();
   const [pending, setPending] = useState<PendingRowAction | null>(null);
-  const [configuringId, setConfiguringId] = useState<string | null>(null);
 
   const filtered = useMemo(
     () => filterPlugins(plugins.data?.items ?? [], filtersApi.filters),
@@ -85,10 +83,6 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
   const handleRowAction = (plugin: PluginRow, action: PluginRowAction): void => {
     if (action === 'view') {
       onSelect(plugin.pluginId);
-      return;
-    }
-    if (action === 'configure') {
-      setConfiguringId(plugin.pluginId);
       return;
     }
     if (action === 'enable') {
@@ -141,13 +135,6 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
         )}
         action={pending?.action ?? null}
         onClose={() => setPending(null)}
-      />
-
-      <PluginConfigurationDialog
-        pluginId={configuringId}
-        onOpenChange={(open) => {
-          if (!open) setConfiguringId(null);
-        }}
       />
     </VStack>
   );

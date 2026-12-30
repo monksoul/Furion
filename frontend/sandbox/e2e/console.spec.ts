@@ -38,6 +38,7 @@ const workspacePages = [
   'apps',
   'runtime',
   'runtime?view=config',
+  'runtime?view=scripts',
   'observe',
   'observe?eventType=Demo.Event',
   'observe?view=logs',

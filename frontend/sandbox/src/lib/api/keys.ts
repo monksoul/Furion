@@ -43,6 +43,8 @@ export const apiKeys = {
   settings: '/settings',
   /** 应用工作区设置 */
   appSettings: '/apps/settings',
+  /** 前端脚本注入配置 */
+  frontendScripts: '/frontend/scripts',
   /** 按节读取配置 */
   settingsFor: (section: string | null) => withQuery('/settings', { section }),
   /** 访问管理面状态 */

@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Web.Frontend;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -71,6 +72,7 @@ internal sealed class FurionConfigurationModule : IFurionModule
         if (configuration?.GetFurionConfiguration() is { } provider && app.ApplicationServices.GetService<IFurionConfigurationStore>() is { } store)
         {
             _ = app.ApplicationServices.GetRequiredService<FurionConfigurationReleaser>();
+            _ = app.ApplicationServices.GetRequiredService<FurionFrontendScriptReleaser>();
             var logger = app.ApplicationServices.GetService<ILogger<FurionConfigurationModule>>() ?? NullLogger<FurionConfigurationModule>.Instance;
             provider.UseLogger(logger);
             Restore(provider, store, logger);

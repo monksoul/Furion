@@ -72,15 +72,22 @@ export function PluginActions({
     system: plugin.deployment.system,
   };
   const moreItems: DropdownMenuOption[] = [];
+  if (onViewManifest !== null) {
+    moreItems.push({
+      label: t('actions.manifest'),
+      icon: <Icon icon={Braces} size="sm" />,
+      onClick: onViewManifest,
+    });
+  }
   if (onConfigure !== null) {
     moreItems.push({
       label: t('actions.configure'),
       icon: <Icon icon={Settings2} size="sm" />,
       onClick: onConfigure,
     });
-    if (MORE_ACTIONS.some((action) => matrix[action].status !== 'hidden')) {
-      moreItems.push({ type: 'divider' });
-    }
+  }
+  if (moreItems.length > 0 && MORE_ACTIONS.some((action) => matrix[action].status !== 'hidden')) {
+    moreItems.push({ type: 'divider' });
   }
   for (const action of MORE_ACTIONS) {
     const state = matrix[action];
@@ -103,7 +110,7 @@ export function PluginActions({
       },
     });
   }
-  if (primary === null && moreItems.length === 0 && onOpenApp === null && onViewManifest === null) return null;
+  if (primary === null && moreItems.length === 0 && onOpenApp === null) return null;
 
   const backToList = (): void => {
     writeQuery((next) => {
@@ -140,15 +147,6 @@ export function PluginActions({
             variant="secondary"
             size="sm"
             onClick={() => onPendingChange('disable')}
-          />
-        ) : null}
-        {onViewManifest !== null ? (
-          <Button
-            label={t('actions.viewManifest')}
-            variant="secondary"
-            size="sm"
-            icon={<Icon icon={Braces} size="sm" />}
-            onClick={onViewManifest}
           />
         ) : null}
         {moreItems.length > 0 ? (

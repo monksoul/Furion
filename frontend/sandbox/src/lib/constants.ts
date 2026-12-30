@@ -57,6 +57,18 @@ export const MAX_PASSWORD_LENGTH = 128;
 /** 插件配置文档最大字符数 */
 export const MAX_PLUGIN_CONFIGURATION_LENGTH = 64 * 1024;
 
+/** 前端脚本注入项最大条数 */
+export const MAX_FRONTEND_SCRIPTS = 32;
+
+/** 单条前端脚本标题最大字符数 */
+export const MAX_FRONTEND_SCRIPT_TITLE_LENGTH = 128;
+
+/** 单条前端脚本内容最大字符数 */
+export const MAX_FRONTEND_SCRIPT_CONTENT_LENGTH = 16 * 1024;
+
+/** 前端脚本内容合计最大字符数 */
+export const MAX_FRONTEND_SCRIPTS_TOTAL_LENGTH = 64 * 1024;
+
 /** 产品文档地址 */
 export const DOCS_URL = 'https://furion.net';
 

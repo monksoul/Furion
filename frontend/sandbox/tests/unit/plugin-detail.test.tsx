@@ -254,6 +254,40 @@ describe('插件详情动作显隐', () => {
     expect(screen.queryByRole('button', { name: zhCN.plugins.actions.openInApp })).not.toBeInTheDocument();
   });
 
+  it('根槽系统插件 furion-marketplace 可在应用中打开', async () => {
+    const pluginId = 'furion-marketplace';
+    const detail = pluginDetail({ pluginId, name: 'Furion Marketplace', system: true });
+    stubApi([
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '6.0.0', plugins: [] } },
+      { path: `/plugins/${pluginId}/health`, body: { ...HEALTH, pluginId } },
+      { path: `/plugins/${pluginId}`, body: detail },
+      ...EMPTY_LEDGERS,
+      {
+        path: '/plugins',
+        body: {
+          items: [
+            {
+              pluginId,
+              name: 'Furion Marketplace',
+              version: '1.0.0',
+              state: 'enabled',
+              source: 'installed',
+              slot: 'root',
+              shape: 'inProcess',
+              system: true,
+              iconUrl: null,
+              publicPath: '/',
+            },
+          ],
+        },
+      },
+    ]);
+    renderDetail({ pluginId });
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.plugins.actions.openInApp }));
+    expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/apps/?app=furion-marketplace');
+  });
+
   it('开发模式插件不提供启停主操作，菜单项显示为禁用并说明来源限制', async () => {
     stubApi(routes(pluginDetail({ source: 'developer' })));
     renderDetail();
@@ -536,7 +570,7 @@ describe('插件详情清单入口', () => {
     useAppWindows.getState().closeAll();
   });
 
-  it('点击查看清单打开只读清单对话框并展示基础清单原文', async () => {
+  it('在更多操作菜单点击清单打开只读清单对话框并展示基础清单原文', async () => {
     stubApi([
       {
         path: '/plugins/demo/manifest',
@@ -550,7 +584,12 @@ describe('插件详情清单入口', () => {
     renderDetail();
 
     await screen.findByRole('heading', { name: 'Demo' });
-    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.viewManifest }));
+    const menu = await openMoreMenu();
+    expect(within(menu).queryByRole('button', { name: zhCN.plugins.actions.manifest })).not.toBeInTheDocument();
+    const menuItems = within(menu).getAllByRole('menuitem');
+    expect(menuItems[0]?.textContent).toContain(zhCN.plugins.actions.manifest);
+    expect(menuItems[1]?.textContent).toContain(zhCN.plugins.actions.configure);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.manifest }));
 
     expect(await screen.findByRole('heading', { name: zhCN.plugins.manifest.title })).toBeInTheDocument();
     await waitFor(() => expect(document.body.textContent).toContain('"name": "Demo"'));

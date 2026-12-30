@@ -1,16 +1,23 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { ArrowUpCircle } from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
 import { Code } from '@astryxdesign/core/Code';
+import { Icon } from '@astryxdesign/core/Icon';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Banner } from '@astryxdesign/core/Banner';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { PageSection } from '@/components/common/PageSection';
+import { consoleHref } from '@/lib/api/base';
 import { useBootstrap } from '@/lib/api/hooks';
+import { SANDBOX_PLUGIN_ID } from '@/lib/constants';
 import { formatVersion } from '@/lib/format';
+import { useAdminBase } from '@/lib/location';
+import { goToQueryUrl } from '@/lib/query';
 import { SANDBOX_VERSION } from '@/lib/version';
 import { useSession } from '@/stores/session';
 
@@ -21,12 +28,26 @@ const EMPTY_TEXT = '—';
 export function AboutVersionsSection() {
   const t = useTranslations('about');
   const runtimeT = useTranslations('runtime');
+  const locale = useLocale();
+  const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
   const canPlugins = account?.capabilities.pluginsView === true;
+  const canUpgrade = account?.capabilities.pluginsUpgrade === true;
   const bootstrap = useBootstrap({ enabled: canPlugins });
+  const upgradeAction = canUpgrade ? (
+    <Button
+      label={t('upgradeOnline')}
+      variant="secondary"
+      size="sm"
+      icon={<Icon icon={ArrowUpCircle} size="sm" />}
+      onClick={() =>
+        goToQueryUrl(consoleHref(base, locale, 'plugins?view=upgrade&id=' + encodeURIComponent(SANDBOX_PLUGIN_ID)))
+      }
+    />
+  ) : undefined;
 
   return (
-    <PageSection title={t('versions')} description={t('versionsDescription')}>
+    <PageSection title={t('versions')} description={t('versionsDescription')} action={upgradeAction}>
       <VStack gap={4}>
         <AsyncSection
           isLoading={canPlugins && bootstrap.isLoading}

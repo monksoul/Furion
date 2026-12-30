@@ -9,6 +9,7 @@ import zhCN from '../../messages/zh-CN.json';
 import { AboutView } from '@/components/about/AboutView';
 import { DOCS_URL, MARKETPLACE_URL } from '@/lib/constants';
 import { formatVersion } from '@/lib/format';
+import { setQueryNavigator } from '@/lib/query';
 import { SANDBOX_VERSION } from '@/lib/version';
 import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
@@ -36,6 +37,7 @@ describe('关于页版本信息', () => {
   });
 
   afterEach(() => {
+    setQueryNavigator(null);
     vi.unstubAllGlobals();
     resetConsoleSession();
   });
@@ -114,5 +116,25 @@ describe('关于页版本信息', () => {
     expect(screen.getByText(formatVersion(SANDBOX_VERSION))).toBeInTheDocument();
     expect(screen.getByText(zhCN.about.licenseValue)).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: zhCN.about.docs }).length).toBeGreaterThan(0);
+  });
+
+  it('点击在线升级导航到当前插件升级页', async () => {
+    const navigate = vi.fn();
+    setQueryNavigator(navigate);
+    const requested = stubApi([{ path: '/frontend', body: BOOTSTRAP }]);
+    renderAbout(<AboutView />);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.about.upgradeOnline }));
+
+    expect(navigate).toHaveBeenCalledWith('/zh-CN/plugins/?view=upgrade&id=furion-sandbox');
+    expect(requested.some((url) => url.includes('/frontend'))).toBe(true);
+  });
+
+  it('缺少 plugins.upgrade 时不显示在线升级按钮', () => {
+    signIn({ pluginsUpgrade: false });
+    stubApi([{ path: '/frontend', body: BOOTSTRAP }]);
+    renderAbout(<AboutView />);
+
+    expect(screen.queryByRole('button', { name: zhCN.about.upgradeOnline })).toBeNull();
   });
 });

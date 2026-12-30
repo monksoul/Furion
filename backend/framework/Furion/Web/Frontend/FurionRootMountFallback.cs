@@ -28,6 +28,11 @@ internal sealed class FurionRootMountFallback
     private readonly string _routePrefix;
 
     /// <summary>
+    /// 前端脚本注入目录，空表示不注入脚本
+    /// </summary>
+    private readonly FurionFrontendScriptCatalog? _scripts;
+
+    /// <summary>
     /// 当前是否有根前端入口页，1 表示有
     /// </summary>
     private int _hasEntry;
@@ -47,12 +52,15 @@ internal sealed class FurionRootMountFallback
     /// </summary>
     /// <param name="fileProvider">根前端文件提供器</param>
     /// <param name="options">大脑配置，空时使用默认前缀</param>
+    /// <param name="scripts">前端脚本注入目录，默认空时不注入脚本</param>
     /// <exception cref="ArgumentNullException">文件提供器为空时抛出</exception>
-    public FurionRootMountFallback(FurionRootMountFileProvider fileProvider, FurionOptions? options = null)
+    public FurionRootMountFallback(FurionRootMountFileProvider fileProvider, FurionOptions? options = null,
+        FurionFrontendScriptCatalog? scripts = null)
     {
         ArgumentNullException.ThrowIfNull(fileProvider);
         _fileProvider = fileProvider;
         _routePrefix = options?.RoutePrefix ?? FurionDefaults.RoutePrefix;
+        _scripts = scripts;
     }
 
     /// <summary>
@@ -158,27 +166,36 @@ internal sealed class FurionRootMountFallback
     {
         var source = entry.PhysicalPath ?? entry.Name;
         var normalizedPathBase = pathBase ?? string.Empty;
+        var record = _fileProvider.FindActiveRecord();
+        var scriptVersion = _scripts?.Version ?? 0L;
         var cached = Volatile.Read(ref _cachedEntry);
         if (cached is not null
             && string.Equals(cached.Source, source, StringComparison.Ordinal)
             && cached.LastModified == entry.LastModified
             && cached.Length == entry.Length
-            && string.Equals(cached.PathBase, normalizedPathBase, StringComparison.Ordinal))
+            && string.Equals(cached.PathBase, normalizedPathBase, StringComparison.Ordinal)
+            && cached.ScriptsVersion == scriptVersion)
         {
             return cached.Content;
+        }
+
+        IReadOnlyList<FurionFrontendScript>? scripts = null;
+        if (_scripts is not null)
+        {
+            scripts = _scripts.GetScripts(record?.PluginId, out scriptVersion);
         }
 
         Interlocked.Increment(ref _injectionCount);
         var baseHref = FurionHtmlBaseInjector.BuildBaseHref(normalizedPathBase, string.Empty);
         var routePrefix = FurionHtmlBaseInjector.BuildRoutePrefix(normalizedPathBase, _routePrefix);
         var targetPrefix = baseHref.Length > 1 ? baseHref.TrimEnd('/') : string.Empty;
-        var rewritePaths = _fileProvider.FindActiveRecord()?.Manifest.Frontend?.RewritePaths;
-        if (!FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, targetPrefix, routePrefix, rewritePaths, out var bytes))
+        var rewritePaths = record?.Manifest.Frontend?.RewritePaths;
+        if (!FurionHtmlBaseInjector.TryInject(entry, baseHref, routePrefix, targetPrefix, routePrefix, rewritePaths, scripts, out var bytes))
         {
             return null;
         }
 
-        Volatile.Write(ref _cachedEntry, new CachedEntry(source, entry.LastModified, entry.Length, normalizedPathBase, bytes));
+        Volatile.Write(ref _cachedEntry, new CachedEntry(source, entry.LastModified, entry.Length, normalizedPathBase, scriptVersion, bytes));
         return bytes;
     }
 
@@ -189,6 +206,7 @@ internal sealed class FurionRootMountFallback
     /// <param name="LastModified">入口文件最后修改时间</param>
     /// <param name="Length">入口文件长度</param>
     /// <param name="PathBase">宿主请求路径基址</param>
+    /// <param name="ScriptsVersion">脚本快照版本号</param>
     /// <param name="Content">注入后的字节</param>
-    private sealed record CachedEntry(string Source, DateTimeOffset LastModified, long Length, string PathBase, byte[] Content);
+    private sealed record CachedEntry(string Source, DateTimeOffset LastModified, long Length, string PathBase, long ScriptsVersion, byte[] Content);
 }

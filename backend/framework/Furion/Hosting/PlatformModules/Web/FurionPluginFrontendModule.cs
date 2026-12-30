@@ -34,7 +34,8 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
             serviceProvider.GetRequiredService<IFurionPluginRegistry>(),
             serviceProvider.GetRequiredService<FurionOptions>(),
             serviceProvider.GetRequiredService<IHttpContextAccessor>(),
-            serviceProvider.GetRequiredService<FurionEventBus>()));
+            serviceProvider.GetRequiredService<FurionEventBus>(),
+            scriptCatalog: serviceProvider.GetRequiredService<FurionFrontendScriptCatalog>()));
     }
 
     /// <inheritdoc />
@@ -50,7 +51,8 @@ internal sealed class FurionPluginFrontendModule : IFurionModule
             registry,
             options,
             app.ApplicationServices.GetRequiredService<IHttpContextAccessor>(),
-            app.ApplicationServices.GetRequiredService<FurionEventBus>());
+            app.ApplicationServices.GetRequiredService<FurionEventBus>(),
+            scriptCatalog: app.ApplicationServices.GetRequiredService<FurionFrontendScriptCatalog>());
         FurionFrontendStaticPipeline.UseWhenEndpointMissing(app, branch =>
         {
             FurionFrontendStaticPipeline.UseDefaults(branch, fileProvider, routePrefix);

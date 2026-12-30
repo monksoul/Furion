@@ -75,6 +75,7 @@ describe('运行时页门控', () => {
     renderConsole(<RuntimeView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.runtime.configView)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.scriptsView)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.runtime.restart })).toBeNull();
     expect(screen.queryByText(zhCN.runtime.restartCardTitle)).toBeNull();
   });
@@ -107,6 +108,40 @@ describe('运行时页门控', () => {
     expect(screen.getByText(zhCN.runtime.configViewForbidden)).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.configViewForbiddenDescription)).toBeInTheDocument();
     expect(requested.some((url) => url.includes('/settings'))).toBe(false);
+  });
+
+  it('只有 host.restart 时 view=scripts 落回宿主视图并提示缺少脚本注入权限', async () => {
+    signIn({ settingsView: false, hostRestart: true });
+    queryState.params = new URLSearchParams('view=scripts');
+    const requested = stubApi([
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH },
+    ]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('button', { name: zhCN.runtime.restart })).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.runtime.scriptsView)).not.toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.scriptsViewForbidden)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.scriptsViewForbiddenDescription)).toBeInTheDocument();
+    expect(requested.some((url) => url.includes('/frontend/scripts'))).toBe(false);
+  });
+
+  it('脚本注入视图在页头提供添加脚本按钮并打开对话框', async () => {
+    signIn({ settingsView: true });
+    queryState.params = new URLSearchParams('view=scripts');
+    stubApi([
+      { path: '/frontend/scripts', body: { items: [], storage: 'file' } },
+      { path: '/frontend', body: BOOTSTRAP },
+      { path: '/health', body: HEALTH },
+      { path: '/plugins', body: { items: [] } },
+    ]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    const add = await screen.findByRole('button', { name: zhCN.runtime.scripts.add });
+    expect(screen.getByText(zhCN.runtime.scripts.subtitle)).toBeInTheDocument();
+    await userEvent.click(add);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(await screen.findByLabelText(zhCN.runtime.scripts.contentLabel)).toBeInTheDocument();
   });
 });
 

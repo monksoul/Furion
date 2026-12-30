@@ -14,6 +14,7 @@ using Furion.Plugins.Runtime.ExternalProcess;
 using Furion.Plugins.Scanning;
 using Furion.Plugins.Storage;
 using Furion.Web.Endpoints;
+using Furion.Web.Frontend;
 using Furion.Web.Pipeline;
 using Microsoft.Extensions.Options;
 
@@ -153,6 +154,9 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.TryAddSingleton<IFurionConfigurationWriter>(static serviceProvider => new FurionConfigurationWriter(serviceProvider.GetService<IConfiguration>(), FurionDefaults.BrainId, string.Empty));
         services.TryAddSingleton<IFurionConfigurationAdministration>(static serviceProvider => new FurionConfigurationAdministration(serviceProvider.GetService<IConfiguration>(), serviceProvider.GetService<ILogger<FurionConfigurationAdministration>>()));
         services.TryAddSingleton<IFurionPluginConfigurationAdministration>(static serviceProvider => new FurionPluginConfigurationAdministration(serviceProvider.GetService<IConfiguration>(), serviceProvider.GetService<ILogger<FurionPluginConfigurationAdministration>>()));
+        services.TryAddSingleton(static serviceProvider => new FurionFrontendScriptCatalog(serviceProvider.GetService<IConfiguration>(), serviceProvider.GetService<FurionEventBus>(), serviceProvider, serviceProvider.GetService<ILogger<FurionFrontendScriptCatalog>>()));
+        services.TryAddSingleton<IFurionFrontendScriptAdministration>(static serviceProvider => new FurionFrontendScriptAdministration(serviceProvider.GetService<IConfiguration>(), serviceProvider.GetService<ILogger<FurionFrontendScriptAdministration>>()));
+        services.TryAddSingleton<FurionFrontendScriptReleaser>();
     }
 
     /// <inheritdoc />

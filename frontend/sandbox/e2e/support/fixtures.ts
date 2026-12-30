@@ -49,7 +49,7 @@ const hostMonitorFixture = {
     timeZone: { id: 'Asia/Shanghai', displayName: 'China Standard Time', utcOffset: '+08:00' },
   },
   applicationInfo: {
-    version: '6.0.0-preview.38+build.1',
+    version: '6.0.0-preview.39+build.1',
     processPath: '/srv/furion/host',
     baseDirectory: '/srv/furion/',
     startedAtUtc: '2026-01-01T00:00:00Z',
@@ -417,6 +417,20 @@ const api: Array<[string, unknown]> = [
           deadlineUtc: '2026-01-02T03:04:07Z',
         },
       ],
+    },
+  ],
+  [
+    '/frontend/scripts',
+    {
+      items: [
+        {
+          title: '站点统计',
+          targetPluginId: null,
+          placement: 'head',
+          content: '<script>window.__demo = 1</script>',
+        },
+      ],
+      storage: 'file',
     },
   ],
   [

@@ -6,6 +6,7 @@ using Furion.Plugins.Manifest;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Storage;
 using Furion.Web.Endpoints;
+using System.Globalization;
 
 namespace Furion.Web.Frontend;
 
@@ -14,7 +15,7 @@ namespace Furion.Web.Frontend;
 /// </summary>
 /// <remarks>
 /// 插件前端无需写死运行时挂载前缀。
-/// 入口 HTML 插入或归一化 base 标签，非 HTML 文件原样返回。
+/// 入口 HTML 插入或归一化 base 标签并注入脚本片段，非 HTML 文件原样返回。
 /// 根槽额外注入路由前缀 meta。
 /// </remarks>
 internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
@@ -42,27 +43,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <summary>
     /// 已注入 base 的 HTML 字节缓存
     /// </summary>
-    private readonly Dictionary<string, LinkedListNode<CachedHtml>> _htmlCache = new(StringComparer.Ordinal);
-
-    /// <summary>
-    /// 注入结果缓存的最近使用顺序
-    /// </summary>
-    private readonly LinkedList<CachedHtml> _htmlCacheLru = new();
-
-    /// <summary>
-    /// 缓存同步锁
-    /// </summary>
-    private readonly Lock _cacheSync = new();
-
-    /// <summary>
-    /// 缓存条目当前占用的字节数
-    /// </summary>
-    private long _cachedHtmlBytes;
-
-    /// <summary>
-    /// 缓存条数上限
-    /// </summary>
-    private const int MaxCachedHtmlEntries = 512;
+    private readonly FurionFrontendContentCache _htmlCache;
 
     /// <summary>
     /// 注入结果缓存的默认总字节预算
@@ -70,14 +51,14 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     private const long DefaultMaxCachedHtmlBytes = 32L * 1024 * 1024;
 
     /// <summary>
-    /// 注入结果缓存的总字节预算
-    /// </summary>
-    private readonly long _maxCachedHtmlBytes;
-
-    /// <summary>
     /// 归属槽位
     /// </summary>
     private readonly FurionPluginMountSlot _slot;
+
+    /// <summary>
+    /// 前端脚本注入目录，空表示不注入脚本
+    /// </summary>
+    private readonly FurionFrontendScriptCatalog? _scripts;
 
     /// <summary>
     /// 初始化 HTML 基地址注入提供器
@@ -89,11 +70,13 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <param name="eventBus">事件总线，空表示不订阅插件释放事件</param>
     /// <param name="maxCachedHtmlBytes">注入结果缓存的总字节预算，默认 32 MB</param>
     /// <param name="slot">归属槽位，默认插件槽</param>
+    /// <param name="scriptCatalog">前端脚本注入目录，默认空时不注入脚本</param>
     /// <exception cref="ArgumentNullException">任一必填依赖为空时抛出</exception>
     /// <exception cref="ArgumentOutOfRangeException">字节预算不是正数时抛出</exception>
     public FurionPluginHtmlBaseFileProvider(IFileProvider inner, IFurionPluginRegistry registry, FurionOptions options,
         IHttpContextAccessor httpContextAccessor, IFurionEventBus? eventBus = null,
-        long maxCachedHtmlBytes = DefaultMaxCachedHtmlBytes, FurionPluginMountSlot slot = FurionPluginMountSlot.Plugin)
+        long maxCachedHtmlBytes = DefaultMaxCachedHtmlBytes, FurionPluginMountSlot slot = FurionPluginMountSlot.Plugin,
+        FurionFrontendScriptCatalog? scriptCatalog = null)
     {
         ArgumentNullException.ThrowIfNull(inner);
         ArgumentNullException.ThrowIfNull(registry);
@@ -104,8 +87,9 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
         _registry = registry;
         _options = options;
         _httpContextAccessor = httpContextAccessor;
-        _maxCachedHtmlBytes = maxCachedHtmlBytes;
+        _htmlCache = new FurionFrontendContentCache(maxCachedHtmlBytes);
         _slot = slot;
+        _scripts = scriptCatalog;
         if (eventBus is not null)
         {
             FurionPluginReleasePath.Subscribe(eventBus, (pluginId, _) =>
@@ -119,30 +103,12 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <summary>
     /// 当前缓存的注入结果总字节数
     /// </summary>
-    internal long CachedHtmlBytes
-    {
-        get
-        {
-            lock (_cacheSync)
-            {
-                return _cachedHtmlBytes;
-            }
-        }
-    }
+    internal long CachedHtmlBytes => _htmlCache.Bytes;
 
     /// <summary>
     /// 当前缓存的注入结果条数
     /// </summary>
-    internal int CachedHtmlEntryCount
-    {
-        get
-        {
-            lock (_cacheSync)
-            {
-                return _htmlCache.Count;
-            }
-        }
-    }
+    internal int CachedHtmlEntryCount => _htmlCache.Count;
 
     /// <summary>
     /// 驱逐归属插件的注入结果缓存
@@ -150,26 +116,7 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <param name="pluginId">归属插件标识</param>
     /// <exception cref="ArgumentNullException">插件标识为空时抛出</exception>
     /// <exception cref="ArgumentException">插件标识为空或只含空白时抛出</exception>
-    private void EvictPlugin(string pluginId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(pluginId);
-        lock (_cacheSync)
-        {
-            var node = _htmlCacheLru.First;
-            while (node is not null)
-            {
-                var next = node.Next;
-                if (string.Equals(FurionPluginPaths.FirstSegment(node.Value.Key), pluginId, StringComparison.Ordinal))
-                {
-                    _htmlCache.Remove(node.Value.Key);
-                    _htmlCacheLru.Remove(node);
-                    _cachedHtmlBytes -= node.Value.Content.Length;
-                }
-
-                node = next;
-            }
-        }
-    }
+    private void EvictPlugin(string pluginId) => _htmlCache.EvictPlugin(pluginId);
 
     /// <summary>
     /// 读取缓存条目并按最近使用顺序提升
@@ -179,24 +126,8 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <param name="length">源文件长度</param>
     /// <param name="content">命中时的注入结果</param>
     /// <returns>命中且源文件未变化时返回真</returns>
-    private bool TryGetCached(string cacheKey, DateTimeOffset lastModified, long length, out byte[]? content)
-    {
-        lock (_cacheSync)
-        {
-            if (!_htmlCache.TryGetValue(cacheKey, out var node)
-                || node.Value.LastModified != lastModified
-                || node.Value.Length != length)
-            {
-                content = null;
-                return false;
-            }
-
-            _htmlCacheLru.Remove(node);
-            _htmlCacheLru.AddFirst(node);
-            content = node.Value.Content;
-            return true;
-        }
-    }
+    private bool TryGetCached(string cacheKey, DateTimeOffset lastModified, long length, out byte[]? content) =>
+        _htmlCache.TryGet(cacheKey, lastModified, length, out content);
 
     /// <summary>
     /// 写入缓存条目
@@ -205,34 +136,8 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     /// <param name="lastModified">源文件最后修改时间</param>
     /// <param name="length">源文件长度</param>
     /// <param name="content">注入结果</param>
-    private void SetCached(string cacheKey, DateTimeOffset lastModified, long length, byte[] content)
-    {
-        lock (_cacheSync)
-        {
-            if (_htmlCache.Remove(cacheKey, out var existing))
-            {
-                _htmlCacheLru.Remove(existing);
-                _cachedHtmlBytes -= existing.Value.Content.Length;
-            }
-
-            if (content.Length > _maxCachedHtmlBytes)
-            {
-                return;
-            }
-
-            while ((_cachedHtmlBytes + content.Length > _maxCachedHtmlBytes || _htmlCache.Count >= MaxCachedHtmlEntries)
-                   && _htmlCacheLru.Last is { } tail)
-            {
-                _htmlCache.Remove(tail.Value.Key);
-                _htmlCacheLru.RemoveLast();
-                _cachedHtmlBytes -= tail.Value.Content.Length;
-            }
-
-            var node = _htmlCacheLru.AddFirst(new CachedHtml(cacheKey, lastModified, length, content));
-            _htmlCache[cacheKey] = node;
-            _cachedHtmlBytes += content.Length;
-        }
-    }
+    private void SetCached(string cacheKey, DateTimeOffset lastModified, long length, byte[] content) =>
+        _htmlCache.Set(cacheKey, lastModified, length, content);
 
     /// <inheritdoc />
     public IDirectoryContents GetDirectoryContents(string subpath) => _inner.GetDirectoryContents(subpath);
@@ -275,13 +180,25 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
             ? FurionHtmlBaseInjector.BuildRoutePrefix(
                 _httpContextAccessor.HttpContext?.Request.PathBase.Value, _options.RoutePrefix)
             : null;
-        var cacheKey = record.PluginId + "/" + (file.PhysicalPath ?? file.Name) + "|" + baseHref + "|" + routePrefix;
+        var scriptVersion = _scripts?.Version ?? 0L;
+        var cacheKey = BuildCacheKey(record.PluginId, file, baseHref, routePrefix, scriptVersion);
         if (TryGetCached(cacheKey, file.LastModified, file.Length, out var cachedContent))
         {
             return new FurionHtmlFileInfo(file, cachedContent!);
         }
 
-        if (!FurionHtmlBaseInjector.TryInject(file, baseHref, routePrefix, out var content))
+        IReadOnlyList<FurionFrontendScript>? scripts = null;
+        if (_scripts is not null)
+        {
+            scripts = _scripts.GetScripts(record.PluginId, out scriptVersion);
+            cacheKey = BuildCacheKey(record.PluginId, file, baseHref, routePrefix, scriptVersion);
+            if (TryGetCached(cacheKey, file.LastModified, file.Length, out cachedContent))
+            {
+                return new FurionHtmlFileInfo(file, cachedContent!);
+            }
+        }
+
+        if (!FurionHtmlBaseInjector.TryInject(file, baseHref, routePrefix, null, null, null, scripts, out var content))
         {
             return file;
         }
@@ -311,6 +228,19 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
     }
 
     /// <summary>
+    /// 拼出注入结果缓存键
+    /// </summary>
+    /// <param name="pluginId">归属插件标识</param>
+    /// <param name="file">源文件信息</param>
+    /// <param name="baseHref">规范基地址</param>
+    /// <param name="routePrefix">根槽路由前缀，非根槽为空</param>
+    /// <param name="scriptVersion">脚本快照版本号</param>
+    /// <returns>缓存键</returns>
+    private static string BuildCacheKey(string pluginId, IFileInfo file, string baseHref, string? routePrefix, long scriptVersion) =>
+        pluginId + "/" + (file.PhysicalPath ?? file.Name) + "|" + baseHref + "|" + routePrefix + "|"
+        + scriptVersion.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
     /// 拼出插件前端基地址
     /// </summary>
     /// <remarks>
@@ -324,15 +254,6 @@ internal sealed class FurionPluginHtmlBaseFileProvider : IFileProvider
         var prefixBody = record.Manifest.GetFrontendPrefixBody(_options.RoutePrefix);
         return FurionHtmlBaseInjector.BuildBaseHref(pathBase, prefixBody);
     }
-
-    /// <summary>
-    /// 一条 HTML 注入结果缓存
-    /// </summary>
-    /// <param name="Key">缓存键</param>
-    /// <param name="LastModified">源文件最后修改时间</param>
-    /// <param name="Length">源文件长度</param>
-    /// <param name="Content">注入后的字节</param>
-    private sealed record CachedHtml(string Key, DateTimeOffset LastModified, long Length, byte[] Content);
 
     /// <summary>
     /// 注入后的 HTML 文件信息

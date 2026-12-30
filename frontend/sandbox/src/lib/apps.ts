@@ -65,12 +65,18 @@ export function pluginApps(
   const seen = new Set<string>();
 
   for (const item of items) {
-    if (item.state !== 'enabled' || item.system) continue;
+    if (item.state !== 'enabled') continue;
     const frontend = frontendById.get(item.pluginId);
-    const publicPath = pluginAppUrl(item.publicPath);
-    let url: string | null = publicPath === null ? null : normalizeAppUrl(publicPath);
-    if (url === null) url = normalizeAppUrl(frontend?.assetsBase);
-    if (url === null && item.slot === 'plugin' && apiPrefix !== null) url = pluginSlotUrl(apiPrefix, item.pluginId);
+    if (item.system && item.slot !== 'root' && frontend === undefined) continue;
+    let url: string | null;
+    if (item.slot === 'root') {
+      url = '/';
+    } else {
+      const publicPath = pluginAppUrl(item.publicPath);
+      url = publicPath === null ? null : normalizeAppUrl(publicPath);
+      if (url === null) url = normalizeAppUrl(frontend?.assetsBase);
+      if (url === null && item.slot === 'plugin' && apiPrefix !== null) url = pluginSlotUrl(apiPrefix, item.pluginId);
+    }
     if (url === null) continue;
     seen.add(item.pluginId);
     apps.push({
@@ -86,7 +92,6 @@ export function pluginApps(
   for (const frontend of frontends) {
     if (seen.has(frontend.pluginId)) continue;
     const row = items.find((item) => item.pluginId === frontend.pluginId);
-    if (row?.system === true) continue;
     const url = normalizeAppUrl(frontend.assetsBase);
     if (url === null) continue;
     seen.add(frontend.pluginId);

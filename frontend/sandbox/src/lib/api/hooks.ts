@@ -11,6 +11,7 @@ export {
 export {
   useAppSettingsMutation,
   useApproveAuthorMutation,
+  useFrontendScriptsMutation,
   useChangePassword,
   useCollectGarbageMutation,
   useLifecycleMutation,
@@ -39,6 +40,7 @@ export {
 } from './queries/plugins';
 export { fetchSessionAccount } from './queries/session';
 export { useAppSettings } from './queries/app-settings';
+export { useFrontendScripts } from './queries/frontend-scripts';
 export { useAccessMutation, type AccessMutationInput } from '@/lib/api/mutations-access';
 export {
   useAccessPermissions,
