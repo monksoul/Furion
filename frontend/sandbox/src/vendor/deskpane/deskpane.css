@@ -182,6 +182,11 @@
   color: var(--dp-window-icon-color, var(--dp-window-btn-color, #555555));
   line-height: 1;
 }
+.dp-title-icon.dp-title-icon-image {
+  width: 20px;
+  height: 20px;
+  margin-right: var(--spacing-0-5, 2px);
+}
 .dp-title-icon img {
   display: block;
   width: 100%;

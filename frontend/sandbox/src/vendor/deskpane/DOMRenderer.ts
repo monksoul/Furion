@@ -53,12 +53,14 @@ function createDefaultTitleIcon(): SVGSVGElement {
 /** 渲染視窗標題圖示：圖片地址、emoji/文字或預設圖示 */
 export function renderTitleIcon(container: HTMLElement, icon: string | undefined): void {
   container.replaceChildren();
+  container.classList.remove('dp-title-icon-image');
   if (icon !== undefined && icon.length > 0) {
     if (isImageSource(icon)) {
       const img = document.createElement('img');
       img.src = icon;
       img.alt = '';
       img.draggable = false;
+      container.classList.add('dp-title-icon-image');
       container.appendChild(img);
       return;
     }

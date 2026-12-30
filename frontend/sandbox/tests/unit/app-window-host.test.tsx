@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { AppWindowHost } from '@/components/apps/AppWindowHost';
+import { renderTitleIcon } from '@/vendor/deskpane/DOMRenderer';
 import type { PluginApp } from '@/lib/apps';
 import {
   OBSERVE_LOGS_WINDOW_ID,
@@ -504,6 +505,18 @@ describe('应用视窗宿主', () => {
     const icon = document.querySelector('.dp-window .dp-title-icon');
     expect(icon).not.toBeNull();
     expect(icon?.querySelector('svg, img')).not.toBeNull();
+  });
+
+  it('标题栏图片图标与默认图标使用不同的尺寸样式类', () => {
+    const icon = document.createElement('span');
+
+    renderTitleIcon(icon, 'blob:custom-icon');
+    expect(icon.classList.contains('dp-title-icon-image')).toBe(true);
+    expect(icon.querySelector('img')).not.toBeNull();
+
+    renderTitleIcon(icon, undefined);
+    expect(icon.classList.contains('dp-title-icon-image')).toBe(false);
+    expect(icon.querySelector('svg')).not.toBeNull();
   });
 
   it('窗口标题栏提供与顶栏一致的更多操作菜单', async () => {
