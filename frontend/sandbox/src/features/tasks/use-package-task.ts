@@ -8,6 +8,8 @@ import { runFeedPackage } from '@/lib/api/feed-package';
 import { refreshAttentionSurfaces, refreshPluginSurfaces } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
 import { buildPackageReceipt } from '@/lib/tasks/receipt';
+import { usePreferences } from '@/stores/preferences';
+import { useSession } from '@/stores/session';
 import { useTasks, isActiveStatus, type TaskFeedTarget, type TaskOptions, type TaskRecord } from '@/stores/tasks';
 import { openTaskTray } from '@/stores/ui';
 import { registerTaskController, releaseTaskController } from './controllers';
@@ -45,6 +47,22 @@ export interface PackageTaskActions {
   retryTrust: (taskId: string) => void;
   /** 覆盖保留身份后重试 */
   retryIdentity: (taskId: string) => void;
+}
+
+/** 读取插件源当前安装选项，缺少受信权限时关闭特权项 */
+function currentFeedOptions(): TaskOptions {
+  const account = useSession.getState().account;
+  const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
+  const preferences = usePreferences.getState();
+  return {
+    allowUnsigned: canTrust && preferences.feedAllowUnsigned,
+    confirmSystem: canTrust && preferences.feedConfirmSystem,
+  };
+}
+
+/** 插件源任务重试时应用最新安装选项，上传任务沿用创建时的选项 */
+function retryOverrides(task: TaskRecord, overrides: TaskOptions): TaskOptions {
+  return task.feed != null ? { ...currentFeedOptions(), ...overrides } : overrides;
 }
 
 /** 安装与升级任务 */
@@ -224,7 +242,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
       if (!task || isActiveStatus(task.status) || (task.file === null && task.feed == null)) return;
-      void executePackage(task, {});
+      void executePackage(task, retryOverrides(task, {}));
     },
     [executePackage],
   );
@@ -233,7 +251,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
       if (!task || task.status !== 'needs-trust' || (task.file === null && task.feed == null)) return;
-      void executePackage(task, { approve: true });
+      void executePackage(task, retryOverrides(task, { approve: true }));
     },
     [executePackage],
   );
@@ -249,7 +267,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
       ) {
         return;
       }
-      void executePackage(task, { overrideReservedIdentity: true });
+      void executePackage(task, retryOverrides(task, { overrideReservedIdentity: true }));
     },
     [executePackage],
   );

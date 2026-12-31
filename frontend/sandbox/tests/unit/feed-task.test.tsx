@@ -1,8 +1,9 @@
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePreferences } from '@/stores/preferences';
 import { useTasks } from '@/stores/tasks';
 import { useUi } from '@/stores/ui';
-import { applyTestTokens, resetConsoleSession } from '../support/render';
+import { applyTestTokens, resetConsoleSession, signIn } from '../support/render';
 import { jsonResponse } from '../support/api';
 import { ENABLED_DETAIL, ENABLED_ROW, EMPTY_LEDGERS, renderTaskActions } from './task-actions-harness';
 
@@ -48,6 +49,7 @@ describe('插件源任务', () => {
     applyTestTokens();
     useTasks.setState({ tasks: [] });
     useUi.setState({ attentionOpen: false, taskTrayOpen: false });
+    usePreferences.setState({ feedAllowUnsigned: false, feedConfirmSystem: false });
   });
 
   afterEach(() => {
@@ -55,6 +57,7 @@ describe('插件源任务', () => {
     resetConsoleSession();
     useTasks.setState({ tasks: [] });
     useUi.setState({ taskTrayOpen: false });
+    usePreferences.setState({ feedAllowUnsigned: false, feedConfirmSystem: false });
   });
 
   it('从源安装创建任务、请求源端点并回读回执', async () => {
@@ -224,5 +227,81 @@ describe('插件源任务', () => {
     await waitFor(() => expect(onlyTask().status).toBe('success'));
     const posts = requests.filter((entry) => entry.method === 'POST');
     expect(posts).toHaveLength(2);
+  });
+
+  it('失败重试时应用最新的安装选项', async () => {
+    signIn();
+    const requests = recordRequests([
+      {
+        method: 'POST',
+        path: 'plugins/sources/src-1/upgrade',
+        status: 400,
+        body: { code: 'plugin.system_protected', detail: 'The plugin is a system plugin.' },
+      },
+      { method: 'POST', path: 'plugins/sources/src-1/upgrade', body: { plugins: ['demo'], state: 'completed' } },
+      { path: 'plugins/demo', body: ENABLED_DETAIL },
+      ...EMPTY_LEDGERS,
+      { path: '/plugins', body: { items: [ENABLED_ROW] } },
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      result.current.startFeedPackage(
+        'upgrade',
+        { sourceId: 'src-1', pluginId: 'demo', version: '2.0.0', label: 'Demo', versionBefore: '1.0.0' },
+        { allowUnsigned: false, confirmSystem: false },
+      );
+    });
+    await waitFor(() => expect(onlyTask().status).toBe('error'));
+    const posts = requests.filter((entry) => entry.method === 'POST');
+    expect(posts[0]?.url).not.toContain('confirmSystem');
+
+    usePreferences.setState({ feedAllowUnsigned: true, feedConfirmSystem: true });
+    act(() => {
+      result.current.retryPackage(onlyTask().id);
+    });
+
+    await waitFor(() => expect(onlyTask().status).toBe('success'));
+    const retried = requests.filter((entry) => entry.method === 'POST')[1];
+    expect(retried?.url).toContain('allowUnsigned=true');
+    expect(retried?.url).toContain('confirmSystem=true');
+    expect(onlyTask().options.allowUnsigned).toBe(true);
+    expect(onlyTask().options.confirmSystem).toBe(true);
+  });
+
+  it('无受信权限时重试不发送特权安装选项', async () => {
+    signIn({ pluginsTrust: false, pluginsManage: false });
+    usePreferences.setState({ feedAllowUnsigned: true, feedConfirmSystem: true });
+    const requests = recordRequests([
+      {
+        method: 'POST',
+        path: 'plugins/sources/src-1/install',
+        status: 503,
+        body: { code: 'plugin.feed.unreachable', detail: 'The plugin package source is unreachable.' },
+      },
+      { method: 'POST', path: 'plugins/sources/src-1/install', body: { plugins: ['demo'], state: 'completed' } },
+      { path: 'plugins/demo', body: ENABLED_DETAIL },
+      ...EMPTY_LEDGERS,
+      { path: '/plugins', body: { items: [ENABLED_ROW] } },
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      result.current.startFeedPackage(
+        'install',
+        { sourceId: 'src-1', pluginId: 'demo', version: '1.0.0', label: 'Demo', versionBefore: null },
+        { allowUnsigned: false, confirmSystem: false },
+      );
+    });
+    await waitFor(() => expect(onlyTask().status).toBe('error'));
+
+    act(() => {
+      result.current.retryPackage(onlyTask().id);
+    });
+
+    await waitFor(() => expect(onlyTask().status).toBe('success'));
+    const retried = requests.filter((entry) => entry.method === 'POST')[1];
+    expect(retried?.url).not.toContain('allowUnsigned');
+    expect(retried?.url).not.toContain('confirmSystem');
   });
 });
