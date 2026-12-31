@@ -257,7 +257,7 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
 
                 if (field.GetValue(cachingContext) is IDictionary dictionary)
                 {
-                    removedInContext += RemoveTypeKeyedEntriesOwnedBy(dictionary, field.FieldType, loadContext, context.PluginAssembly);
+                    removedInContext += RemoveTypeKeyedEntriesOwnedBy(dictionary, loadContext, context.PluginAssembly);
                 }
             }
 
@@ -458,45 +458,13 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
             return 0;
         }
 
-        if (cacheBox.GetType().GetField("_cache", InstanceMembers)?.GetValue(cacheBox) is not IDictionary dictionary)
+        var dictionary = cacheBox.GetType().GetField("_cache", InstanceMembers)?.GetValue(cacheBox) as IDictionary;
+        if (dictionary is null || !IsConcurrentDictionary(dictionary.GetType()))
         {
             return 0;
         }
 
-        var dictionaryType = dictionary.GetType();
-        if (!dictionaryType.IsGenericType || dictionaryType.GetGenericTypeDefinition() != typeof(ConcurrentDictionary<,>))
-        {
-            return 0;
-        }
-
-        var keyType = dictionaryType.GetGenericArguments()[0];
-        var valueType = dictionaryType.GetGenericArguments()[1];
-        var tryRemove = dictionaryType.GetMethod("TryRemove", [keyType, valueType.MakeByRefType()]);
-        if (tryRemove is null)
-        {
-            return 0;
-        }
-
-        var ownedKeys = new List<object>();
-        foreach (var key in dictionary.Keys)
-        {
-            if (key is not null && KeyReferencesContext(key, loadContext))
-            {
-                ownedKeys.Add(key);
-            }
-        }
-
-        var removed = 0;
-        foreach (var key in ownedKeys)
-        {
-            var arguments = new object?[] { key, null };
-            if (tryRemove.Invoke(dictionary, arguments) is true)
-            {
-                removed++;
-            }
-        }
-
-        return removed;
+        return RemoveMatchingEntries(dictionary, key => KeyReferencesContext(key, loadContext));
     }
 
     /// <summary>

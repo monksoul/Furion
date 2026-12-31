@@ -210,7 +210,7 @@ internal sealed class FurionEventBuffer : IFurionEventBuffer
 
             if (buffer is not null)
             {
-                rented.AsSpan(0, buffer.WrittenCount).Clear();
+                rented.AsSpan().Clear();
             }
 
             ArrayPool<byte>.Shared.Return(rented, clearArray: buffer is null);

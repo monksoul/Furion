@@ -2,8 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Manifest;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Frozen;
 
 namespace Furion.Sandbox.Controllers;
 
@@ -12,27 +12,6 @@ namespace Furion.Sandbox.Controllers;
 /// </summary>
 public sealed partial class PluginsController
 {
-    /// <summary>
-    /// 图标文件字节上限，1 MiB
-    /// </summary>
-    private const long MaxIconBytes = 1024 * 1024;
-
-    /// <summary>
-    /// 图标扩展名与内容类型
-    /// </summary>
-    private static readonly FrozenDictionary<string, string> s_iconContentTypes = new Dictionary<string, string>
-    {
-        [".svg"] = "image/svg+xml",
-        [".png"] = "image/png",
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg",
-        [".gif"] = "image/gif",
-        [".webp"] = "image/webp",
-        [".avif"] = "image/avif",
-        [".ico"] = "image/x-icon",
-        [".bmp"] = "image/bmp"
-    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-
     /// <summary>
     /// 读取插件图标
     /// </summary>
@@ -69,47 +48,13 @@ public sealed partial class PluginsController
     /// 解析图标文件路径
     /// </summary>
     /// <remarks>
-    /// 只接受安装目录内的图片文件。
+    /// 只接受安装目录内存在且不超过 1 MiB 的图片文件。
     /// </remarks>
     /// <param name="installPath">插件安装目录</param>
     /// <param name="icon">清单声明的图标相对路径</param>
     /// <param name="path">图标文件完整路径</param>
     /// <param name="contentType">图标内容类型</param>
     /// <returns>解析成功返回真</returns>
-    internal static bool TryResolveIconFile(string? installPath, string? icon, out string path, out string contentType)
-    {
-        path = string.Empty;
-        contentType = string.Empty;
-        if (string.IsNullOrWhiteSpace(installPath) || string.IsNullOrWhiteSpace(icon))
-        {
-            return false;
-        }
-
-        if (icon.StartsWith('/') || icon.StartsWith('\\') || icon.Contains('\\') || icon.Contains(':')
-            || icon.Split('/').Any(static segment => segment.Length == 0 || segment is "." or ".."))
-        {
-            return false;
-        }
-
-        if (!s_iconContentTypes.TryGetValue(Path.GetExtension(icon), out var resolved))
-        {
-            return false;
-        }
-
-        var root = Path.GetFullPath(installPath);
-        var full = Path.GetFullPath(Path.Combine(root, icon));
-        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        if (!full.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, comparison)
-            || !File.Exists(full)
-            || new FileInfo(full).Length > MaxIconBytes)
-        {
-            return false;
-        }
-
-        path = full;
-        contentType = resolved;
-        return true;
-    }
+    internal static bool TryResolveIconFile(string? installPath, string? icon, out string path, out string contentType) =>
+        FurionPluginIconRules.TryResolveFile(installPath, icon, out path, out contentType);
 }

@@ -209,7 +209,7 @@ internal sealed class FurionHostRequestActivity
         var inRequest = _inRequest.Value;
         var remainingActiveRequests = inRequest ? 1 : 0;
         var entered = false;
-        TaskCompletionSource? evictionCompleted;
+        TaskCompletionSource? evictionCompleted = null;
         lock (_gate)
         {
             _evicting = true;
@@ -241,7 +241,6 @@ internal sealed class FurionHostRequestActivity
             lock (_gate)
             {
                 _evicting = false;
-                evictionCompleted = _evictionCompleted;
                 _evictionCompleted = null;
                 Monitor.PulseAll(_gate);
             }

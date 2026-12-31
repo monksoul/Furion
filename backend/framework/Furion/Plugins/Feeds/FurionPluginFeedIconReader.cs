@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Manifest;
+
 namespace Furion.Plugins.Feeds;
 
 /// <summary>
@@ -9,36 +11,14 @@ namespace Furion.Plugins.Feeds;
 /// </summary>
 /// <remarks>
 /// 只读取清单声明的图标文件。
-/// 图标最大 1 MiB，扩展名限定为常见图片格式。
+/// 图标最大 1 MiB，扩展名限常见图片格式。
 /// </remarks>
 internal static class FurionPluginFeedIconReader
 {
     /// <summary>
     /// 图标文件字节上限，1 MiB
     /// </summary>
-    internal const int MaxIconBytes = 1024 * 1024;
-
-    /// <summary>
-    /// 图标扩展名与内容类型
-    /// </summary>
-    private static readonly FrozenDictionary<string, string> s_contentTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        [".svg"] = "image/svg+xml",
-        [".png"] = "image/png",
-        [".jpg"] = "image/jpeg",
-        [".jpeg"] = "image/jpeg",
-        [".gif"] = "image/gif",
-        [".webp"] = "image/webp",
-        [".avif"] = "image/avif",
-        [".ico"] = "image/x-icon",
-        [".bmp"] = "image/bmp"
-    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// 支持的图标内容类型
-    /// </summary>
-    private static readonly FrozenSet<string> s_allowedContentTypes =
-        s_contentTypes.Values.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    internal const int MaxIconBytes = FurionPluginIconRules.MaxIconBytes;
 
     /// <summary>
     /// 从插件包读取图标
@@ -52,7 +32,7 @@ internal static class FurionPluginFeedIconReader
         string? icon,
         CancellationToken cancellationToken)
     {
-        if (!TryResolve(icon, out var path, out var contentType))
+        if (!FurionPluginIconRules.TryResolve(icon, out var path, out var contentType))
         {
             return null;
         }
@@ -78,44 +58,14 @@ internal static class FurionPluginFeedIconReader
     }
 
     /// <summary>
-    /// 校验图标相对路径
+    /// 校验图标相对路径与扩展名
     /// </summary>
     /// <param name="icon">清单声明的图标相对路径</param>
     /// <param name="path">规范化后的归档条目路径</param>
     /// <param name="contentType">图标内容类型</param>
-    /// <returns>路径合法时为真</returns>
-    internal static bool TryResolve(string? icon, out string path, out string contentType)
-    {
-        path = string.Empty;
-        contentType = string.Empty;
-        if (string.IsNullOrWhiteSpace(icon))
-        {
-            return false;
-        }
-
-        if (icon.StartsWith('/') || icon.StartsWith('\\') || icon.Contains('\\') || icon.Contains(':'))
-        {
-            return false;
-        }
-
-        var segments = icon.Split('/');
-        foreach (var segment in segments)
-        {
-            if (segment.Length == 0 || segment is "." or "..")
-            {
-                return false;
-            }
-        }
-
-        if (!s_contentTypes.TryGetValue(Path.GetExtension(icon), out var resolved))
-        {
-            return false;
-        }
-
-        path = string.Join('/', segments);
-        contentType = resolved;
-        return true;
-    }
+    /// <returns>路径与扩展名合法时为真</returns>
+    internal static bool TryResolve(string? icon, out string path, out string contentType) =>
+        FurionPluginIconRules.TryResolve(icon, out path, out contentType);
 
     /// <summary>
     /// 判断内容类型是否受支持
@@ -123,5 +73,5 @@ internal static class FurionPluginFeedIconReader
     /// <param name="contentType">内容类型</param>
     /// <returns>受支持时为真</returns>
     internal static bool IsAllowedContentType(string? contentType) =>
-        contentType is not null && s_allowedContentTypes.Contains(contentType);
+        FurionPluginIconRules.IsAllowedContentType(contentType);
 }

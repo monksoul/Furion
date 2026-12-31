@@ -355,7 +355,7 @@ internal sealed class FurionPluginResidueDiagnoser
         }
 
         var outcomes = await Task.WhenAll(probeSources
-            .Select(probe => Task.Run(() => RunProbe(probe, pluginId, unloadedContext, cancellationToken), CancellationToken.None)))
+            .Select(probe => RunProbeAsync(probe, pluginId, unloadedContext, cancellationToken)))
             .ConfigureAwait(false);
 
         var leaks = new List<FurionPluginResidueLeak>();
@@ -395,23 +395,30 @@ internal sealed class FurionPluginResidueDiagnoser
     /// <summary>
     /// 限时执行单个探针
     /// </summary>
+    /// <remarks>
+    /// 超时后不等待探针结束，结局按未运行返回。
+    /// </remarks>
     /// <param name="probe">残留探针</param>
     /// <param name="pluginId">插件标识</param>
     /// <param name="unloadedContext">已卸载装载上下文弱引用</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>探针来源、结构化结局与是否成功</returns>
-    private (string Source, FurionPluginResidueProbeOutcome Outcome, bool Succeeded) RunProbe(IFurionPluginResidueProbe probe, string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext, CancellationToken cancellationToken)
+    private async Task<(string Source, FurionPluginResidueProbeOutcome Outcome, bool Succeeded)> RunProbeAsync(
+        IFurionPluginResidueProbe probe, string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext,
+        CancellationToken cancellationToken)
     {
         var call = new FurionPluginGuardCall(pluginId, FurionDefaults.WatchdogDisposePhase, _probeTimeout, _logger, _timeProvider, CancellationToken: cancellationToken);
         if (probe is IFurionPluginResidueProbeWithOutcome detailed)
         {
             var structured = FurionPluginResidueProbeOutcome.Incomplete("probe did not run");
-            var guarded = FurionPluginWatchdog.GuardBlocking(() => structured = detailed.InspectOutcome(pluginId, unloadedContext), call);
+            var guarded = await FurionPluginWatchdog.GuardBlockingAsync(
+                () => structured = detailed.InspectOutcome(pluginId, unloadedContext), call).ConfigureAwait(false);
             return (probe.Source, guarded.Succeeded ? structured : FurionPluginResidueProbeOutcome.Incomplete("probe did not run"), guarded.Succeeded);
         }
 
         FurionPluginResidueLeak? found = null;
-        var outcome = FurionPluginWatchdog.GuardBlocking(() => found = probe.Inspect(pluginId, unloadedContext), call);
+        var outcome = await FurionPluginWatchdog.GuardBlockingAsync(
+            () => found = probe.Inspect(pluginId, unloadedContext), call).ConfigureAwait(false);
         if (!outcome.Succeeded)
         {
             return (probe.Source, FurionPluginResidueProbeOutcome.Incomplete("probe did not run"), false);

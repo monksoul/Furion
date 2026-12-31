@@ -476,6 +476,63 @@ internal static partial class FurionCacheReflection
     }
 
     /// <summary>
+    /// 移除字典中满足条件的条目
+    /// </summary>
+    /// <remarks>
+    /// 并发字典可直接调用。
+    /// 普通字典需调用方保证没有并发写入。
+    /// </remarks>
+    /// <param name="dictionary">待清理字典</param>
+    /// <param name="shouldRemove">按键判断是否移除</param>
+    /// <returns>移除条目数</returns>
+    /// <exception cref="ArgumentNullException">字典或判断委托为空时抛出</exception>
+    public static int RemoveMatchingEntries(IDictionary dictionary, Func<object, bool> shouldRemove)
+    {
+        ArgumentNullException.ThrowIfNull(dictionary);
+        ArgumentNullException.ThrowIfNull(shouldRemove);
+
+        var dictionaryType = dictionary.GetType();
+        MethodInfo? tryRemove = null;
+        if (IsConcurrentDictionary(dictionaryType))
+        {
+            var valueType = dictionaryType.GetGenericArguments()[1];
+            tryRemove = dictionaryType.GetMethod("TryRemove",
+                [dictionaryType.GetGenericArguments()[0], valueType.MakeByRefType()]);
+        }
+
+        var keys = new List<object>();
+        foreach (var key in dictionary.Keys)
+        {
+            if (key is not null && shouldRemove(key))
+            {
+                keys.Add(key);
+            }
+        }
+
+        var removed = 0;
+        foreach (var key in keys)
+        {
+            if (tryRemove is not null)
+            {
+                if (tryRemove.Invoke(dictionary, [key, null]) is true)
+                {
+                    removed++;
+                }
+
+                continue;
+            }
+
+            if (dictionary.Contains(key))
+            {
+                dictionary.Remove(key);
+                removed++;
+            }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
     /// 剔除并发字典中键或值引用指定装载上下文的条目
     /// </summary>
     /// <param name="dictionary">待清理字典</param>
@@ -487,40 +544,12 @@ internal static partial class FurionCacheReflection
         ArgumentNullException.ThrowIfNull(dictionary);
         ArgumentNullException.ThrowIfNull(context);
 
-        var dictionaryType = dictionary.GetType();
-        if (!dictionaryType.IsGenericType ||
-            dictionaryType.GetGenericTypeDefinition() != typeof(ConcurrentDictionary<,>))
+        if (!IsConcurrentDictionary(dictionary.GetType()))
         {
             return 0;
         }
 
-        var valueType = dictionaryType.GetGenericArguments()[1];
-        var tryRemove = dictionaryType.GetMethod("TryRemove",
-            [dictionaryType.GetGenericArguments()[0], valueType.MakeByRefType()]);
-        if (tryRemove is null)
-        {
-            return 0;
-        }
-
-        var ownedKeys = new List<object>();
-        foreach (var key in dictionary.Keys)
-        {
-            if (key is not null && KeyOrValueReferences(dictionary, key, context))
-            {
-                ownedKeys.Add(key);
-            }
-        }
-
-        var removed = 0;
-        foreach (var key in ownedKeys)
-        {
-            if (tryRemove.Invoke(dictionary, [key, null]) is true)
-            {
-                removed++;
-            }
-        }
-
-        return removed;
+        return RemoveMatchingEntries(dictionary, key => KeyOrValueReferences(dictionary, key, context));
     }
 
     /// <summary>
@@ -815,50 +844,23 @@ internal static partial class FurionCacheReflection
         foreach (var field in fieldCache.GetValue(host.GetType(), static type => GatherDictionaryFields(type)))
         {
             var value = field.GetValue(host);
-            if (context is not null && value is IDictionary dictionary && IsConcurrentDictionary(dictionary))
-            {
-                count += RemoveContextKeys(dictionary, context);
-                continue;
-            }
-
-            if (!TryClearDictionary(value))
+            if (value is not IDictionary dictionary || !IsConcurrentDictionary(dictionary.GetType()))
             {
                 continue;
             }
 
+            if (context is not null)
+            {
+                count += RemoveMatchingEntries(dictionary, key => KeyReferencesContext(key, context));
+                continue;
+            }
+
+            dictionary.Clear();
             count++;
         }
 
         return count;
     }
-
-    /// <summary>
-    /// 移除并发字典中键引用指定装载上下文的条目
-    /// </summary>
-    /// <param name="dictionary">并发字典</param>
-    /// <param name="context">插件装载上下文</param>
-    /// <returns>移除条目数</returns>
-    private static int RemoveContextKeys(IDictionary dictionary, AssemblyLoadContext context)
-    {
-        var removed = 0;
-        foreach (var key in dictionary.Keys.Cast<object>().ToArray())
-        {
-            if (KeyReferencesContext(key, context) && dictionary.Contains(key))
-            {
-                dictionary.Remove(key);
-                removed++;
-            }
-        }
-
-        return removed;
-    }
-
-    /// <summary>
-    /// 判断字典是否为并发字典
-    /// </summary>
-    /// <param name="dictionary">字典对象</param>
-    /// <returns>并发字典返回真</returns>
-    private static bool IsConcurrentDictionary(IDictionary dictionary) => IsConcurrentDictionary(dictionary.GetType());
 
     /// <summary>
     /// 清空字典对象
@@ -886,90 +888,47 @@ internal static partial class FurionCacheReflection
     public static int RemoveTypeKeyedConcurrentEntries(object dictionary, AssemblyLoadContext context,
         Assembly? assembly = null)
     {
-        if (dictionary is null || !IsConcurrentDictionary(dictionary.GetType()))
+        if (dictionary is not IDictionary entries || !IsConcurrentDictionary(entries.GetType()))
         {
             return 0;
         }
 
-        var dictionaryType = dictionary.GetType();
-        var keyType = dictionaryType.GetGenericArguments()[0];
+        var keyType = entries.GetType().GetGenericArguments()[0];
         if (keyType != typeof(Type) && !typeof(MemberInfo).IsAssignableFrom(keyType))
         {
             return 0;
         }
 
-        var valueType = dictionaryType.GetGenericArguments()[1];
-        var tryRemove = dictionaryType.GetMethod("TryRemove", InstanceMembers, null,
-            [keyType, valueType.MakeByRefType()], null);
-        if (dictionaryType.GetProperty("Keys", InstanceMembers)?.GetValue(dictionary) is not IEnumerable keys || tryRemove is null)
+        return RemoveMatchingEntries(entries, key => key switch
         {
-            return 0;
-        }
-
-        var removed = 0;
-        foreach (var key in keys.Cast<object>().ToList())
-        {
-            var owned = key switch
-            {
-                Type keyTypeValue => OwnedByContext(keyTypeValue, context) ||
-                                     (assembly is not null && OwnedByAssembly(keyTypeValue, assembly)),
-                MemberInfo member => member.DeclaringType is not null &&
-                                     (OwnedByContext(member.DeclaringType, context) || (assembly is not null &&
-                                         OwnedByAssembly(member.DeclaringType, assembly))),
-                _ => false
-            };
-            if (!owned)
-            {
-                continue;
-            }
-
-            if (tryRemove.Invoke(dictionary, [key, null]) is true)
-            {
-                removed++;
-            }
-        }
-
-        return removed;
+            Type keyTypeValue => OwnedByContext(keyTypeValue, context) ||
+                                 (assembly is not null && OwnedByAssembly(keyTypeValue, assembly)),
+            MemberInfo member => member.DeclaringType is not null &&
+                                 (OwnedByContext(member.DeclaringType, context) || (assembly is not null &&
+                                     OwnedByAssembly(member.DeclaringType, assembly))),
+            _ => false
+        });
     }
 
     /// <summary>
     /// 移除类型键并发字典里归属插件的条目
     /// </summary>
     /// <param name="dictionary">待清理字典</param>
-    /// <param name="dictionaryType">字典封闭类型</param>
     /// <param name="context">插件装载上下文</param>
     /// <param name="assembly">插件入口程序集，默认空时只按上下文判定</param>
     /// <returns>移除条目数</returns>
-    public static int RemoveTypeKeyedEntriesOwnedBy(IDictionary dictionary, Type dictionaryType,
+    /// <exception cref="ArgumentNullException">字典或上下文为空时抛出</exception>
+    public static int RemoveTypeKeyedEntriesOwnedBy(IDictionary dictionary,
         AssemblyLoadContext context, Assembly? assembly = null)
     {
-        var valueType = dictionaryType.GetGenericArguments()[1];
-        var tryRemove = dictionaryType.GetMethod("TryRemove", [typeof(Type), valueType.MakeByRefType()]);
-        if (tryRemove is null)
+        ArgumentNullException.ThrowIfNull(dictionary);
+        ArgumentNullException.ThrowIfNull(context);
+        if (!IsConcurrentDictionary(dictionary.GetType()))
         {
             return 0;
         }
 
-        var ownedKeys = new List<Type>();
-        foreach (var key in dictionary.Keys)
-        {
-            if (key is Type type && (OwnedByContext(type, context) ||
-                                     (assembly is not null && OwnedByAssembly(type, assembly))))
-            {
-                ownedKeys.Add(type);
-            }
-        }
-
-        var removed = 0;
-        foreach (var key in ownedKeys)
-        {
-            var arguments = new object?[] { key, null };
-            if (tryRemove.Invoke(dictionary, arguments) is true)
-            {
-                removed++;
-            }
-        }
-
-        return removed;
+        return RemoveMatchingEntries(dictionary, key => key is Type type &&
+            (OwnedByContext(type, context) || (assembly is not null && OwnedByAssembly(type, assembly))));
     }
 }

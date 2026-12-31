@@ -5,6 +5,7 @@
 using Furion.Hosting.Caching;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 
 namespace Furion.Tests;
@@ -75,14 +76,66 @@ public sealed class FurionCacheReflectionTests
         cache[typeof(FurionCacheReflectionTests)] = new object();
         cache[typeof(string)] = new object();
 
-        var contextOnly = FurionCacheReflection.RemoveTypeKeyedEntriesOwnedBy((IDictionary)cache, cache.GetType(), foreignContext);
+        var contextOnly = FurionCacheReflection.RemoveTypeKeyedEntriesOwnedBy((IDictionary)cache, foreignContext);
         await Assert.That(contextOnly).IsEqualTo(0);
 
-        var removed = FurionCacheReflection.RemoveTypeKeyedEntriesOwnedBy((IDictionary)cache, cache.GetType(), foreignContext, typeof(FurionCacheReflectionTests).Assembly);
+        var removed = FurionCacheReflection.RemoveTypeKeyedEntriesOwnedBy((IDictionary)cache, foreignContext, typeof(FurionCacheReflectionTests).Assembly);
 
         await Assert.That(removed).IsEqualTo(1);
         await Assert.That(cache).HasSingleItem();
         await Assert.That(cache.ContainsKey(typeof(string))).IsTrue();
+    }
+
+    /// <summary>
+    /// 验证带上下文的清空只处理并发字典
+    /// </summary>
+    /// <remarks>
+    /// 普通字典在带上下文清理时保持原样。
+    /// </remarks>
+    [Test]
+    public async Task ClearConcurrentDictionaries_WithContext_KeepsPlainDictionary()
+    {
+        var host = new MixedDictionaryHost();
+        var fieldCache = new ConditionalWeakTable<Type, FieldInfo[]>();
+        fieldCache.Add(typeof(MixedDictionaryHost), typeof(MixedDictionaryHost).GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public));
+
+        var cleared = FurionCacheReflection.ClearConcurrentDictionaries(host, fieldCache, AssemblyLoadContext.Default);
+
+        await Assert.That(cleared).IsEqualTo(1);
+        await Assert.That(host.Concurrent).IsEmpty();
+        await Assert.That(host.Plain).HasSingleItem();
+        await Assert.That(host.Plain["kept"]).IsEqualTo(1);
+    }
+
+    /// <summary>
+    /// 同时持有并发字典与普通字典的清理宿主
+    /// </summary>
+    private sealed class MixedDictionaryHost
+    {
+        /// <summary>
+        /// 并发字典存储
+        /// </summary>
+        private readonly ConcurrentDictionary<string, int> _concurrent = new();
+
+        /// <summary>
+        /// 普通字典存储
+        /// </summary>
+        private readonly Dictionary<string, int> _plain = new() { ["kept"] = 1 };
+
+        /// <summary>
+        /// 初始化清理宿主
+        /// </summary>
+        public MixedDictionaryHost() => _concurrent["gone"] = 2;
+
+        /// <summary>
+        /// 并发字典视图
+        /// </summary>
+        public ConcurrentDictionary<string, int> Concurrent => _concurrent;
+
+        /// <summary>
+        /// 普通字典视图
+        /// </summary>
+        public Dictionary<string, int> Plain => _plain;
     }
 
     /// <summary>

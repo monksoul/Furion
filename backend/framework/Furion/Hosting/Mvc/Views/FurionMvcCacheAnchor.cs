@@ -409,7 +409,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
                             continue;
                         }
 
-                        removed += RemoveTypeKeyedEntriesOwnedBy(dictionary, field.FieldType, loadContext);
+                        removed += RemoveTypeKeyedEntriesOwnedBy(dictionary, loadContext);
                     }
                 }
             }
