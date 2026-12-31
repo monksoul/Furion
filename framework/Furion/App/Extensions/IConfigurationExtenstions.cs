@@ -39,9 +39,11 @@ public static class IConfigurationExtenstions
     /// <returns></returns>
     public static IConfiguration Reload(this IConfiguration configuration)
     {
-        if (App.RootServices == null) return configuration;
+        if (configuration == null || App.RootServices == null) return configuration;
 
         var newConfiguration = App.GetService<IConfiguration>(App.RootServices);
+        if (newConfiguration == null) return configuration;
+
         InternalApp.Configuration = newConfiguration;
 
         return newConfiguration;

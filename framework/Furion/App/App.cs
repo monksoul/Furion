@@ -64,7 +64,7 @@ public static class App
     /// <summary>
     /// 全局配置选项
     /// </summary>
-    public static IConfiguration Configuration => CatchOrDefault(() => InternalApp.Configuration.Reload(), new ConfigurationBuilder().Build());
+    public static IConfiguration Configuration => CatchOrDefault(() => InternalApp.Configuration?.Reload(), new ConfigurationBuilder().Build());
 
     /// <summary>
     /// 获取Web主机环境，如，是否是开发环境，生产环境等
@@ -1057,7 +1057,7 @@ public static class App
     {
         try
         {
-            return action();
+            return action() ?? defaultValue;
         }
         catch
         {
