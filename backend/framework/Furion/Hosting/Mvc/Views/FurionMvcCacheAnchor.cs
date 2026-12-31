@@ -23,8 +23,8 @@ namespace Furion.Hosting.Mvc.Views;
 /// </summary>
 /// <remarks>
 /// 插件卸载时清理实例缓存，静态缓存只剔除归属被卸载插件的条目。
-/// 缓存字段在框架内部类型里，字段名随版本可能变化，清不到时只告警。
-/// 目标取不到或无法安全改写时记为剔除失败，程序集可能保留引用到进程重启。
+/// 缓存字段在框架内部类型里，字段名随版本可能变化。
+/// 清理抛错、目标取不到或无法安全改写时记为剔除失败，程序集可能保留引用到进程重启。
 /// </remarks>
 internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
 {
@@ -48,19 +48,19 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         var logger = services.GetService<ILoggerFactory>()?.CreateLogger(FurionLogCategories.Mvc);
         logger?.LogDebug("MVC cache eviction of plugin {PluginId} started.", context.PluginId);
 
-        TryEvict(services, logger, "model binder cache", static provider => provider.GetService<IModelBinderFactory>(),
+        TryEvict(services, context, logger, "model binder cache", static provider => provider.GetService<IModelBinderFactory>(),
             host => ClearConcurrentDictionaries(host, s_instanceDictionaryFields));
-        TryEvict(services, logger, "model metadata cache",
+        TryEvict(services, context, logger, "model metadata cache",
             static provider => provider.GetService<IModelMetadataProvider>(),
             host => ClearConcurrentDictionaries(host, s_instanceDictionaryFields));
-        EvictControllerActivatorCache(services, logger);
-        EvictControllerInvokerCache(services, logger);
-        EvictDynamicControllerCaches(services, logger);
+        EvictControllerActivatorCache(services, context, logger);
+        EvictControllerInvokerCache(services, context, logger);
+        EvictDynamicControllerCaches(services, context, logger);
         EvictRazorViewCaches(context, logger);
         EvictParameterBindingCache(context, logger);
         EvictCompiledExpressionCaches(context, logger);
         EvictClientValidatorCache(context, logger);
-        EvictObjectValidatorCache(services, logger);
+        EvictObjectValidatorCache(services, context, logger);
         EvictDependencyInjectionCallSiteCache(services, context, logger);
         EvictStaticTypeCaches(context, logger);
         EvictPropertyHelperCache(context, logger);
@@ -70,8 +70,9 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// 清空控制器调用器缓存
     /// </summary>
     /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictControllerInvokerCache(IServiceProvider services, ILogger? logger)
+    private static void EvictControllerInvokerCache(IServiceProvider services, FurionCacheEvictionContext context, ILogger? logger)
     {
         var factory = services.GetService<IActionInvokerFactory>();
         if (factory is null)
@@ -95,6 +96,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"controller invoker cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the MVC controller invoker cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -104,8 +106,9 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// 清空动态控制器端点选择器缓存
     /// </summary>
     /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictDynamicControllerCaches(IServiceProvider services, ILogger? logger)
+    private static void EvictDynamicControllerCaches(IServiceProvider services, FurionCacheEvictionContext context, ILogger? logger)
     {
         try
         {
@@ -125,6 +128,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"dynamic controller endpoint cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the dynamic controller endpoint cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -134,11 +138,12 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// 清空单个 MVC 服务的并发字典缓存
     /// </summary>
     /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
     /// <param name="label">缓存名称</param>
     /// <param name="resolve">服务解析委托</param>
     /// <param name="clear">清空动作</param>
-    private static void TryEvict(IServiceProvider services, ILogger? logger, string label,
+    private static void TryEvict(IServiceProvider services, FurionCacheEvictionContext context, ILogger? logger, string label,
         Func<IServiceProvider, object?> resolve, Func<object, int> clear)
     {
         var host = resolve(services);
@@ -154,6 +159,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"MVC {label} eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing MVC {Cache} failed; the removed plugin assembly may stay referenced until the process restarts.",
                 label);
@@ -164,8 +170,9 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// 清空控制器激活器的对象工厂缓存
     /// </summary>
     /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictControllerActivatorCache(IServiceProvider services, ILogger? logger)
+    private static void EvictControllerActivatorCache(IServiceProvider services, FurionCacheEvictionContext context, ILogger? logger)
     {
         if (services.GetService<IControllerActivator>() is not { } activator)
         {
@@ -192,6 +199,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"controller activator cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the MVC controller activator cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -207,22 +215,22 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <param name="logger">日志记录器，空时静默</param>
     private static void EvictRazorViewCaches(FurionCacheEvictionContext context, ILogger? logger)
     {
-        EvictCompiledViewCache(context.LoadContext, context.Services, logger);
-        EvictViewLocationCache(context.Services, logger);
-        EvictPageActivatorCache(context.Services, logger);
-        EvictModelExpressionCache(context.Services, logger);
-        EvictTagHelperCache(context.LoadContext, context.Services, logger);
+        EvictCompiledViewCache(context, logger);
+        EvictViewLocationCache(context, logger);
+        EvictPageActivatorCache(context, logger);
+        EvictModelExpressionCache(context, logger);
+        EvictTagHelperCache(context, logger);
     }
 
     /// <summary>
     /// 剔除编译视图缓存中插件条目
     /// </summary>
-    /// <param name="loadContext">插件装载上下文</param>
-    /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictCompiledViewCache(AssemblyLoadContext loadContext, IServiceProvider services,
-        ILogger? logger)
+    private static void EvictCompiledViewCache(FurionCacheEvictionContext context, ILogger? logger)
     {
+        var loadContext = context.LoadContext;
+        var services = context.Services;
         try
         {
             var compilerProvider = services.GetService<IViewCompilerProvider>();
@@ -248,6 +256,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
                     } && ReferenceEquals(AssemblyLoadContext.GetLoadContext(viewType.Assembly), loadContext),
                     out var removed))
             {
+                context.ReportFailure("compiled Razor view cache could not be replaced safely");
                 logger?.LogWarning(
                     "The compiled Razor view cache could not be replaced safely; the removed plugin assembly may stay referenced until the process restarts.");
                 return;
@@ -265,6 +274,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"compiled Razor view cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the compiled Razor view cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -273,19 +283,20 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <summary>
     /// 清空 Razor 视图位置内存缓存
     /// </summary>
-    /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictViewLocationCache(IServiceProvider services, ILogger? logger)
+    private static void EvictViewLocationCache(FurionCacheEvictionContext context, ILogger? logger)
     {
         try
         {
-            var engine = services.GetService<IRazorViewEngine>();
+            var engine = context.Services.GetService<IRazorViewEngine>();
             var cache =
                 engine?.GetType().GetProperty("ViewLookupCache", InstanceMembers)?.GetValue(engine) as MemoryCache;
             cache?.Clear();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"Razor view location cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the Razor view location cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -294,13 +305,13 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <summary>
     /// 清空 Razor 页面激活器缓存
     /// </summary>
-    /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictPageActivatorCache(IServiceProvider services, ILogger? logger)
+    private static void EvictPageActivatorCache(FurionCacheEvictionContext context, ILogger? logger)
     {
         try
         {
-            var activator = services.GetService<IRazorPageActivator>();
+            var activator = context.Services.GetService<IRazorPageActivator>();
             var activationInfoField = activator?.GetType().GetField("_activationInfo", InstanceMembers);
             if (activationInfoField is not null)
             {
@@ -309,6 +320,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"Razor page activator cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the Razor page activator cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -317,13 +329,13 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <summary>
     /// 清空模型表达式文本缓存
     /// </summary>
-    /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictModelExpressionCache(IServiceProvider services, ILogger? logger)
+    private static void EvictModelExpressionCache(FurionCacheEvictionContext context, ILogger? logger)
     {
         try
         {
-            var provider = services.GetService<IModelExpressionProvider>();
+            var provider = context.Services.GetService<IModelExpressionProvider>();
             var expressionTextField = provider?.GetType().GetField("_expressionTextCache", InstanceMembers);
             if (expressionTextField is not null)
             {
@@ -332,6 +344,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"model expression text cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the model expression text cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -340,14 +353,14 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <summary>
     /// 剔除 TagHelper 缓存中的插件条目
     /// </summary>
-    /// <param name="loadContext">插件装载上下文</param>
-    /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictTagHelperCache(AssemblyLoadContext loadContext, IServiceProvider services, ILogger? logger)
+    private static void EvictTagHelperCache(FurionCacheEvictionContext context, ILogger? logger)
     {
+        var loadContext = context.LoadContext;
         try
         {
-            var factory = services.GetService<ITagHelperFactory>();
+            var factory = context.Services.GetService<ITagHelperFactory>();
             var injectActionsField = factory?.GetType().GetField("_injectActions", InstanceMembers);
             if (injectActionsField is null)
             {
@@ -363,6 +376,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"TagHelper factory cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the TagHelper factory cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -425,6 +439,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"parameter binding method cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the parameter binding method cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -457,6 +472,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"client validator cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the client validator cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -466,8 +482,9 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// 清空对象校验器的校验器表
     /// </summary>
     /// <param name="services">服务提供器</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <param name="logger">日志记录器，空时静默</param>
-    private static void EvictObjectValidatorCache(IServiceProvider services, ILogger? logger)
+    private static void EvictObjectValidatorCache(IServiceProvider services, FurionCacheEvictionContext context, ILogger? logger)
     {
         try
         {
@@ -491,6 +508,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"object validator cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the object validator cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -551,13 +569,13 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
 
             var removed = ReplaceEntriesOwnedBy(callSiteFactory,
                 ResolveDictionaryField(callSiteFactory, "_callSiteCache", "ServiceCallSite"), ServiceTypeOfCacheKey,
-                loadContext);
+                context);
             removed += ReplaceEntriesOwnedBy(callSiteFactory,
                 ResolveDictionaryField(callSiteFactory, "_descriptorLookup", "ServiceDescriptor"),
-                ServiceTypeOfIdentifier, loadContext);
+                ServiceTypeOfIdentifier, context);
             removed += ReplaceEntriesOwnedBy(rootProvider,
                 ResolveDictionaryField(rootProvider, "_serviceAccessors", "Func"), ServiceTypeOfIdentifier,
-                loadContext);
+                context);
             var callSiteLocksField = ResolveDictionaryField(callSiteFactory, "_callSiteLocks", "Object");
             if (callSiteLocksField is not null)
             {
@@ -587,6 +605,7 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"dependency injection call site cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the dependency injection call site cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -601,11 +620,12 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
     /// <param name="host">字典字段所属对象</param>
     /// <param name="field">字典字段，未找到时为空</param>
     /// <param name="serviceTypeSelector">从键提取服务类型</param>
-    /// <param name="loadContext">插件装载上下文</param>
+    /// <param name="context">缓存剔除上下文</param>
     /// <returns>剔除条目数，未替换时为零</returns>
     private static int ReplaceEntriesOwnedBy(object host, FieldInfo? field, Func<object, Type?> serviceTypeSelector,
-        AssemblyLoadContext loadContext)
+        FurionCacheEvictionContext context)
     {
+        var loadContext = context.LoadContext;
         if (field?.GetValue(host) is not IDictionary current)
         {
             return 0;
@@ -618,19 +638,28 @@ internal sealed partial class FurionMvcCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"dependency injection cache dictionary {field.DeclaringType?.FullName}.{field.Name} could not be replaced with {exception.GetType().Name}");
             return 0;
         }
 
         var removed = 0;
-        foreach (DictionaryEntry entry in current)
+        try
         {
-            if (serviceTypeSelector(entry.Key) is { } serviceType && TypeReferencesContext(serviceType, loadContext))
+            foreach (DictionaryEntry entry in current)
             {
-                removed++;
-                continue;
-            }
+                if (serviceTypeSelector(entry.Key) is { } serviceType && TypeReferencesContext(serviceType, loadContext))
+                {
+                    removed++;
+                    continue;
+                }
 
-            replacement[entry.Key] = entry.Value;
+                replacement[entry.Key] = entry.Value;
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            context.ReportFailure($"dependency injection cache dictionary {field.DeclaringType?.FullName}.{field.Name} could not be copied with {exception.GetType().Name}");
+            return 0;
         }
 
         if (removed > 0)

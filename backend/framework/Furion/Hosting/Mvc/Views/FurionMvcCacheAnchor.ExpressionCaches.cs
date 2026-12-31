@@ -15,8 +15,8 @@ namespace Furion.Hosting.Mvc.Views;
 /// </summary>
 /// <remarks>
 /// 插件卸载时清理实例缓存，静态缓存只剔除归属被卸载插件的条目。
-/// 缓存字段在框架内部类型里，字段名随版本可能变化，清不到时只告警。
-/// 目标取不到或无法安全改写时记为剔除失败，程序集可能保留引用到进程重启。
+/// 缓存字段在框架内部类型里，字段名随版本可能变化。
+/// 清理抛错、目标取不到或无法安全改写时记为剔除失败，程序集可能保留引用到进程重启。
 /// </remarks>
 internal sealed partial class FurionMvcCacheAnchor
 {
@@ -64,7 +64,7 @@ internal sealed partial class FurionMvcCacheAnchor
                 return;
             }
 
-            var outcome = ClearExpressionCaches(loadContext, compilerType, logger);
+            var outcome = ClearExpressionCaches(loadContext, compilerType, logger, context);
             if (outcome.Truncated)
             {
                 context.ReportFailure("compiled expression cache eviction reached its time budget");
@@ -88,6 +88,7 @@ internal sealed partial class FurionMvcCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            context.ReportFailure($"compiled expression cache eviction failed with {exception.GetType().Name}");
             logger?.LogWarning(exception,
                 "Clearing the compiled expression cache failed; the removed plugin assembly may stay referenced until the process restarts.");
         }
@@ -103,9 +104,10 @@ internal sealed partial class FurionMvcCacheAnchor
     /// <param name="loadContext">插件装载上下文</param>
     /// <param name="compilerType">表达式编译器封闭泛型</param>
     /// <param name="logger">日志记录器，空时静默</param>
+    /// <param name="context">缓存剔除上下文，空时只记日志不上报失败</param>
     /// <returns>封闭类型数、清空表数、移除条目数、是否截断与候选不完整的说明</returns>
     internal static (int ClosedTypes, int ClearedTables, int Entries, bool Truncated, string? IncompleteReason) ClearExpressionCaches(
-        AssemblyLoadContext loadContext, Type compilerType, ILogger? logger)
+        AssemblyLoadContext loadContext, Type compilerType, ILogger? logger, FurionCacheEvictionContext? context = null)
     {
         var candidates = PrepareExpressionCachePairs(loadContext);
         var cleared = 0;
@@ -149,7 +151,8 @@ internal sealed partial class FurionMvcCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger?.LogDebug(exception,
+                context?.ReportFailure($"compiled expression cache {closedType.FullName} eviction failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception,
                     "Clearing one closed expression cache type failed; the remaining types continue.");
             }
         }

@@ -68,19 +68,20 @@ internal static class FurionInvocationStallMonitor
         while (index < sequence)
         {
             index++;
+            if (state.Retired.TryGetValue(index, out _))
+            {
+                _ = state.Retired.TryRemove(index, out _);
+                AdvanceHead(state, index);
+                continue;
+            }
+
             if (state.Entries.TryGetValue(index, out var enteredAt))
             {
                 stalledFor = timeProvider.GetUtcNow() - enteredAt;
                 return stalledFor >= timeout;
             }
 
-            if (!state.Retired.ContainsKey(index))
-            {
-                return false;
-            }
-
-            _ = state.Retired.TryRemove(index, out _);
-            AdvanceHead(state, index);
+            return false;
         }
 
         AdvanceHead(state, index);

@@ -111,6 +111,44 @@ public sealed class FurionPluginWatchdogUploadTests
     }
 
     /// <summary>
+    /// 验证超时后还原原始请求体
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GuardHttpRequestAsync_Timeout_RestoresRequestBody(CancellationToken cancellationToken)
+    {
+        var pluginId = "restore-request-body-" + Guid.NewGuid().ToString("N");
+        var original = new MemoryStream(new byte[32]);
+        var stalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var context = new DefaultHttpContext { Response = { Body = new MemoryStream() } };
+            context.Request.Body = original;
+
+            var guarded = await FurionPluginWatchdog.GuardHttpRequestAsync(
+                context,
+                async () =>
+                {
+                    await context.Request.Body.ReadAtLeastAsync(new byte[1], 1, throwOnEndOfStream: false, CancellationToken.None);
+                    await stalled.Task;
+                },
+                TimeSpan.FromMilliseconds(100),
+                pluginId,
+                NullLogger.Instance,
+                TimeProvider.System).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+
+            await Assert.That(guarded).IsFalse();
+            await Assert.That(ReferenceEquals(context.Request.Body, original)).IsTrue()
+                .Because("the request body wrapper must be removed when the guarded handler times out.");
+        }
+        finally
+        {
+            stalled.TrySetResult();
+            FurionInvocationTimeoutQuarantine.Remove(pluginId);
+        }
+    }
+
+    /// <summary>
     /// 按慢速客户端节奏读空请求体
     /// </summary>
     /// <param name="body">请求体流</param>

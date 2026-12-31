@@ -310,6 +310,7 @@ internal static partial class FurionPluginWatchdog
             }
         }
 
+        FurionAbandonedCallbackRegistry.Record(call.PluginId, call.Phase);
         _ = ObserveAbandonedAsync(task, null, call.PluginId, call.Phase, call.Logger);
         return await TimedOutAsync(call, started);
     }

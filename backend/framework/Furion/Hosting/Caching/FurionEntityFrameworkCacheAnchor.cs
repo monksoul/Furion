@@ -13,7 +13,7 @@ namespace Furion.Hosting.Caching;
 /// <remarks>
 /// 插件卸载时只剔除归属被卸载插件的条目，宿主与其他插件的条目保留。
 /// 宿主未装载 EF Core 时跳过，不计失败。
-/// 缓存宿主类型改名时按缺失目标上报，计入失败。
+/// 缓存宿主类型或字段取不到时按缺失目标上报，计入失败。
 /// </remarks>
 internal sealed class FurionEntityFrameworkCacheAnchor : IFurionCacheAnchor
 {
@@ -40,7 +40,8 @@ internal sealed class FurionEntityFrameworkCacheAnchor : IFurionCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger?.LogDebug(exception,
+                context.ReportFailure($"Entity Framework service provider cache eviction failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception,
                     "Clearing Entity Framework service provider cache entries of plugin {PluginId} from {TypeName} failed; the assembly may stay referenced until the process restarts.",
                     context.PluginId, cacheType.AssemblyQualifiedName);
             }
@@ -114,7 +115,8 @@ internal sealed class FurionEntityFrameworkCacheAnchor : IFurionCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger?.LogDebug(exception,
+                context.ReportFailure($"SQLite connection pool cleanup failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception,
                     "Clearing SQLite connection pools of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.",
                     context.PluginId);
             }
@@ -174,14 +176,31 @@ internal sealed class FurionEntityFrameworkCacheAnchor : IFurionCacheAnchor
         var field = cacheType.GetField("_configurations", InstanceMembers);
         if (field is null)
         {
+            context.ReportMissingTarget(cacheType.FullName + "._configurations");
             return 0;
         }
 
+        var shapeFailureReported = false;
         if (!TryReplaceOwnedEntries(
                 field,
                 cache,
-                key => key.GetType().GetProperty("ContextType", InstanceMembers)?.GetValue(key) is Type contextType &&
-                       (OwnedByContext(contextType, loadContext) || OwnedByAssembly(contextType, pluginAssembly)),
+                key =>
+                {
+                    var property = key.GetType().GetProperty("ContextType", InstanceMembers);
+                    if (property is null)
+                    {
+                        if (!shapeFailureReported)
+                        {
+                            shapeFailureReported = true;
+                            context.ReportFailure($"entity framework service provider cache key {key.GetType().FullName} has no ContextType property");
+                        }
+
+                        return false;
+                    }
+
+                    return property.GetValue(key) is Type contextType &&
+                           (OwnedByContext(contextType, loadContext) || OwnedByAssembly(contextType, pluginAssembly));
+                },
                 out var removed))
         {
             context.ReportFailure($"entity framework service provider cache {cacheType.FullName}._configurations could not be replaced safely");

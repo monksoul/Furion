@@ -47,7 +47,8 @@ internal sealed class FurionStaticCacheSweepAnchor : IFurionCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger?.LogDebug(exception, "Static sweep of {Target} for plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", target, context.PluginId);
+                context.ReportFailure($"static sweep of {target} failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception, "Static sweep of {Target} for plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", target, context.PluginId);
             }
         }
 

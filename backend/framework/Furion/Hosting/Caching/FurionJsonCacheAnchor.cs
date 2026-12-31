@@ -15,7 +15,7 @@ namespace Furion.Hosting.Caching;
 /// </summary>
 /// <remarks>
 /// 插件卸载时只清归属被卸载插件的条目，宿主与其他插件的条目保留。
-/// 必需目标取不到时记为剔除失败，其余情况只告警不抛出。
+/// 必需目标取不到或清理抛错时记为剔除失败并告警，不抛出。
 /// 运行时共享选项的根缓存槽只清插件类型。
 /// </remarks>
 internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
@@ -43,6 +43,7 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                context.ReportFailure($"JSON type cache eviction failed with {exception.GetType().Name}");
                 logger?.LogWarning(exception, "Clearing a JSON type cache of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
             }
         }
@@ -295,7 +296,13 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
             var field = typeof(JsonSerializerOptions).GetField(fieldName, InstanceMembers);
             if (field is null)
             {
-                logger?.LogDebug("JSON serializer options field {FieldName} was not found; no root type slot is cleared for plugin {PluginId}.", fieldName, pluginId);
+                var target = typeof(JsonSerializerOptions).FullName + "." + fieldName;
+                if (!context.MissingTargets.Contains(target))
+                {
+                    context.ReportMissingTarget(target);
+                    logger?.LogWarning("JSON serializer options field {FieldName} was not found; no root type slot is cleared for plugin {PluginId}.", fieldName, pluginId);
+                }
+
                 continue;
             }
 
@@ -375,6 +382,7 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                context.ReportFailure($"JSON reflection emit cache eviction failed with {exception.GetType().Name}");
                 logger?.LogWarning(exception, "Clearing the JSON reflection emit cache of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", pluginId);
             }
         }

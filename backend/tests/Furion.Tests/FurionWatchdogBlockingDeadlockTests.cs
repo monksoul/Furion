@@ -70,6 +70,38 @@ public sealed class FurionWatchdogBlockingDeadlockTests
     }
 
     /// <summary>
+    /// 验证阻塞守卫超时后登记被放弃的回调
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task GuardBlocking_Timeout_RecordsAbandonedCallback(CancellationToken cancellationToken)
+    {
+        var pluginId = "blocking-abandoned-" + Guid.NewGuid().ToString("N");
+        using var release = new ManualResetEventSlim();
+        try
+        {
+            var call = new FurionPluginGuardCall(
+                pluginId,
+                FurionDefaults.WatchdogModulePhase,
+                TimeSpan.FromMilliseconds(100),
+                NullLogger.Instance,
+                TimeProvider.System);
+
+            var outcome = await Task.Run(
+                () => FurionPluginWatchdog.GuardBlocking(() => release.Wait(TimeSpan.FromSeconds(30)), call),
+                cancellationToken);
+
+            await Assert.That(outcome.Status).IsEqualTo(FurionPluginGuardStatus.TimedOut);
+            await Assert.That(FurionAbandonedCallbackRegistry.GetPhases(pluginId)).Contains(FurionDefaults.WatchdogModulePhase);
+        }
+        finally
+        {
+            release.Set();
+            FurionAbandonedCallbackRegistry.Remove(pluginId);
+        }
+    }
+
+    /// <summary>
     /// 没有消息泵的同步上下文
     /// </summary>
     private sealed class NonPumpingSynchronizationContext : SynchronizationContext

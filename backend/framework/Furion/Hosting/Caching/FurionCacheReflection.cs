@@ -148,7 +148,7 @@ internal static partial class FurionCacheReflection
             return true;
         }
 
-        foreach (var field in s_keyFields.GetValue(key.GetType(), static type => type.GetFields(InstanceMembers)))
+        foreach (var field in s_keyFields.GetValue(key.GetType(), static type => GatherInstanceFields(type)))
         {
             if (ReferencesContext(field.GetValue(key), context))
             {

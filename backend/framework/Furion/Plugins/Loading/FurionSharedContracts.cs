@@ -255,13 +255,13 @@ internal static class FurionSharedContracts
                 throw FurionSharedContractException.Changed(name);
             }
 
+            using var image = new MemoryStream(content, writable: false);
+            var assembly = AssemblyLoadContext.Default.LoadFromStream(image);
             if (identity is not null)
             {
                 s_loadedNames[name] = identity;
             }
 
-            using var image = new MemoryStream(content, writable: false);
-            var assembly = AssemblyLoadContext.Default.LoadFromStream(image);
             s_loadedCache[name] = assembly;
             return assembly;
         }

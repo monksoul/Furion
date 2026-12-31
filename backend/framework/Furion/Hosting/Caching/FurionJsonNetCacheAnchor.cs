@@ -50,7 +50,8 @@ internal sealed class FurionJsonNetCacheAnchor : IFurionCacheAnchor
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                logger?.LogDebug(exception, "Clearing Json.NET metadata caches of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
+                context.ReportFailure($"Json.NET metadata cache eviction failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception, "Clearing Json.NET metadata caches of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
             }
         }
 
@@ -69,7 +70,8 @@ internal sealed class FurionJsonNetCacheAnchor : IFurionCacheAnchor
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger?.LogDebug(exception, "Clearing Json.NET default serializer contract caches of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
+            context.ReportFailure($"Json.NET default serializer contract cache eviction failed with {exception.GetType().Name}");
+            logger?.LogWarning(exception, "Clearing Json.NET default serializer contract caches of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
         }
     }
 

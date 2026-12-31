@@ -843,6 +843,50 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
+    /// 验证缓存键继承字段里的插件类型命中归属
+    /// </summary>
+    [Test]
+    public async Task KeyReferencesContext_DerivedKeyInheritedField()
+    {
+        var loader = new CollectiblePluginContext();
+        try
+        {
+            var assembly = loader.LoadFromAssemblyPath(_fixture.AssemblyPath);
+            var pluginType = assembly.GetType("Plugin.PluginDto", throwOnError: true)!;
+            var key = new DerivedCacheKey { Held = pluginType };
+
+            await Assert.That(FurionCacheReflection.KeyReferencesContext(key, loader)).IsTrue()
+                .Because("a cache key inheriting the field that references the plugin type must be detected.");
+        }
+        finally
+        {
+            loader.Unload();
+        }
+    }
+
+    /// <summary>
+    /// 带插件类型字段的缓存键基类
+    /// </summary>
+    private class CacheKeyBase
+    {
+        /// <summary>
+        /// 持有的插件类型
+        /// </summary>
+        public Type? Held { get; init; }
+    }
+
+    /// <summary>
+    /// 继承字段的缓存键
+    /// </summary>
+    private sealed class DerivedCacheKey : CacheKeyBase
+    {
+        /// <summary>
+        /// 缓存键名称
+        /// </summary>
+        public string Name { get; init; } = string.Empty;
+    }
+
+    /// <summary>
     /// 验证 Json.NET 锚点清掉默认序列化器里的插件契约
     /// </summary>
     [Test]

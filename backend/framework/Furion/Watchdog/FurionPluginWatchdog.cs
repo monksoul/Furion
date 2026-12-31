@@ -218,7 +218,7 @@ internal static partial class FurionPluginWatchdog
     /// <remarks>
     /// 未开始响应先写 504，响应按写出间隔、请求体按读取间隔判定，连续无活动才断开。
     /// 处理器在首个 await 前卡住超限会被隔离，后续请求返回 504。
-    /// 放弃的处理只记录观测并计数，超时后恢复请求中止令牌。
+    /// 放弃的处理只记录观测并计数，超时后恢复请求中止令牌与请求体。
     /// </remarks>
     /// <param name="httpContext">HTTP 上下文</param>
     /// <param name="invoke">被守卫的处理</param>
@@ -355,6 +355,7 @@ internal static partial class FurionPluginWatchdog
             }
 
             RestoreResponseBody(httpContext, activity, originalBody);
+            RestoreRequestBody(httpContext, requestActivity, originalRequestBody);
             var handledOutside = httpContext.Items.ContainsKey(FurionTimeoutCoordination.NativeTimeoutResponseItemKey);
             if (!wroteGatewayTimeout && !handledOutside)
             {

@@ -59,7 +59,8 @@ internal sealed class FurionMetricsCacheAnchor : IFurionCacheAnchor
             }
             catch (Exception exception)
             {
-                logger?.LogDebug(exception, "Disposing a metrics meter of plugin {PluginId} failed; that meter may keep the assembly referenced until the process restarts.", context.PluginId);
+                context.ReportFailure($"disposing meter '{meter.Name}' failed with {exception.GetType().Name}");
+                logger?.LogWarning(exception, "Disposing a metrics meter of plugin {PluginId} failed; that meter may keep the assembly referenced until the process restarts.", context.PluginId);
             }
         }
 
