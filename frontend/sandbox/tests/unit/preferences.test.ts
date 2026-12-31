@@ -11,6 +11,24 @@ describe('默认偏好', () => {
   });
 });
 
+describe('插件源安装选项', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('写入本地偏好后可从存储读回', () => {
+    usePreferences.getState().setFeedAllowUnsigned(true);
+    usePreferences.getState().setFeedConfirmSystem(true);
+    const stored = JSON.parse(window.localStorage.getItem('furion.sandbox.preferences') ?? '{}') as {
+      state?: Record<string, unknown>;
+    };
+
+    expect(stored.state?.feedAllowUnsigned).toBe(true);
+    expect(stored.state?.feedConfirmSystem).toBe(true);
+    usePreferences.setState({ feedAllowUnsigned: false, feedConfirmSystem: false });
+  });
+});
+
 describe('语言偏好持久化', () => {
   beforeEach(() => {
     window.localStorage.clear();

@@ -36,6 +36,23 @@ public sealed class FurionRequestNonceStoreTests
     }
 
     /// <summary>
+    /// 验证记录在窗口到期后可再次登记
+    /// </summary>
+    [Test]
+    public async Task TryConsume_WindowExpired_AllowsSameNonceAgain()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var options = new FurionOptions();
+        options.RequestSecurity.SignatureNonceCleanupInterval = 1;
+        var store = new FurionRequestNonceStore(timeProvider, options);
+
+        await Assert.That(store.TryConsume("nonce-window", 1)).IsFalse();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1500));
+        await Assert.That(store.TryConsume("nonce-trigger", 1)).IsFalse();
+        await Assert.That(store.TryConsume("nonce-window", 1)).IsFalse();
+    }
+
+    /// <summary>
     /// 验证不同分区的同名随机串互不判重
     /// </summary>
     [Test]

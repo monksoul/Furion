@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useAppSettings, useAppSettingsMutation } from '@/lib/api/hooks';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import type { AppSettings } from '@/lib/api/schemas';
 import type { ApiError } from '@/lib/errors';
 import type { PluginApp } from '@/lib/apps';
@@ -95,14 +96,15 @@ export function menuSections(apps: readonly PluginApp[], settings: AppSettings, 
 export function useAppSettingsState(enabled: boolean): AppSettingsState {
   const response = useAppSettings(enabled);
   const mutation = useAppSettingsMutation();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const settings = response.data ?? EMPTY_APP_SETTINGS;
   const save = useCallback(
     async (next: AppSettings): Promise<AppSettings> => {
       const saved = await mutation.trigger(next);
-      await response.mutate();
+      await refreshAfterWrite(() => response.mutate(saved, { revalidate: true }));
       return saved;
     },
-    [mutation, response],
+    [mutation, refreshAfterWrite, response],
   );
   const reload = useCallback(() => {
     void response.mutate();

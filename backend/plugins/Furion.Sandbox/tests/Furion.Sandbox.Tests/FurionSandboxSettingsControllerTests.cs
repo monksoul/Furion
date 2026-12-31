@@ -70,9 +70,27 @@ public sealed class FurionSandboxSettingsControllerTests
 
         var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxSettingsWriteResult>())!;
         await Assert.That(body.Changed).IsTrue();
+        await Assert.That(body.Note).Contains("restart");
         await Assert.That(stub.Sets).HasSingleItem();
         await Assert.That(stub.Sets[0].Key).IsEqualTo("Alpha");
         await Assert.That(stub.Sets[0].Value).IsEqualTo("2");
+    }
+
+    /// <summary>
+    /// 验证内存存储写入说明重启后会丢失
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Write_MemoryPersistence_NoteMentionsRestartLoss(CancellationToken cancellationToken)
+    {
+        var stub = new StubSettingsAdministration { Persistence = FurionConfigurationPersistence.Memory };
+        var controller = new SettingsController(stub, new HttpContextAccessor());
+
+        var result = await controller.Write("Alpha", JsonSerializer.SerializeToElement(new { value = "2" }), cancellationToken);
+
+        var body = (await Assert.That((await Assert.That(result).IsTypeOf<OkObjectResult>())!.Value).IsTypeOf<FurionSandboxSettingsWriteResult>())!;
+        await Assert.That(body.Note).Contains("memory");
+        await Assert.That(body.Note).Contains("restart");
     }
 
     /// <summary>
@@ -148,6 +166,9 @@ public sealed class FurionSandboxSettingsControllerTests
 
         var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
         await Assert.That(objectResult.StatusCode).IsEqualTo(503);
+        var body = (await Assert.That(objectResult.Value).IsTypeOf<FurionSandboxSettingsWriteResult>())!;
+        await Assert.That(body.Changed).IsFalse();
+        await Assert.That(body.Note).IsNotEmpty();
         await Assert.That(stub.Sets).IsEmpty();
     }
 }

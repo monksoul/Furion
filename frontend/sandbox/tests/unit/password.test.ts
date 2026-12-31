@@ -66,15 +66,13 @@ describe('自助改密表单', () => {
     expect(messages).toContain('validation.passwordTooLong');
   });
 
-  it('新口令最小长度 8 由前端先拦截', () => {
+  it('口令强度交给服务端策略判定', () => {
     const parsed = ChangePasswordSchema.safeParse({
       currentPassword: 'Valid1!Password',
       newPassword: 'A1!shrt',
       confirmPassword: 'A1!shrt',
     });
-    expect(parsed.success).toBe(false);
-    const messages = parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
-    expect(messages).toContain('validation.newPasswordTooShort');
+    expect(parsed.success).toBe(true);
   });
 });
 

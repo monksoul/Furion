@@ -23,8 +23,9 @@ import { PluginDetail } from '@/components/plugins/PluginDetail';
 import { PackageUploadView } from '@/components/plugins/PackageUploadView';
 import { TrustedAuthorsView } from '@/components/plugins/TrustedAuthorsView';
 import { PluginsAttentionView } from '@/components/plugins/PluginsAttentionView';
+import { FeedSourcesView } from '@/components/plugins/FeedSourcesView';
 
-const VIEWS = ['list', 'detail', 'install', 'upgrade', 'trusted-authors', 'attention'] as const;
+const VIEWS = ['list', 'detail', 'install', 'upgrade', 'trusted-authors', 'attention', 'sources'] as const;
 
 /** 插件工作区属性 */
 export interface PluginsViewProps {
@@ -39,6 +40,7 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const params = useQueryParams();
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
+  const canView = account?.capabilities.pluginsView === true;
   const canInstall = account?.capabilities.pluginsInstall === true;
   const dualPane = useMasterDetail();
   const desktop = useDesktop();
@@ -49,7 +51,11 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const isDetail = parsed.view === 'detail' && selectedId !== null;
   const isUpgrade = parsed.view === 'upgrade';
   const isTaskView = parsed.view === 'install' || isUpgrade;
-  const isTabView = parsed.view === 'list' || parsed.view === 'trusted-authors' || parsed.view === 'attention';
+  const isTabView =
+    parsed.view === 'list' ||
+    parsed.view === 'trusted-authors' ||
+    parsed.view === 'attention' ||
+    parsed.view === 'sources';
   const tabValue = isDetail ? 'list' : isTabView ? parsed.view : '';
   const showListPanel =
     dualPane &&
@@ -74,9 +80,20 @@ export function PluginsView({ locale }: PluginsViewProps) {
 
   const tabs = [
     { value: 'list', label: t('views.list') },
-    { value: 'trusted-authors', label: t('trustedAuthors') },
     { value: 'attention', label: attentionT('title') },
+    { value: 'trusted-authors', label: t('trustedAuthors') },
+    { value: 'sources', label: t('sources.tab') },
   ];
+
+  if (!canView && parsed.view === 'install') {
+    return (
+      <CapabilityGate capability="pluginsInstall" locale={locale}>
+        <PageLayout title={t('title')} description={t('subtitle')}>
+          <PackageUploadView locale={locale} kind="install" targetId={null} />
+        </PageLayout>
+      </CapabilityGate>
+    );
+  }
 
   const detail = isDetail ? (
     <PluginDetail
@@ -125,6 +142,8 @@ export function PluginsView({ locale }: PluginsViewProps) {
         return <TrustedAuthorsView />;
       case 'attention':
         return <PluginsAttentionView locale={locale} />;
+      case 'sources':
+        return <FeedSourcesView />;
       default:
         if (dualPane) return selectionHint;
         return <PluginsListPanel onSelect={select} />;

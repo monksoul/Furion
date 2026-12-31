@@ -92,6 +92,7 @@ function commands(
   selectedId: string | null = null,
   actions: CommandActions = commandActions(),
   apps: readonly PluginApp[] = PLUGIN_APPS,
+  aliases: Readonly<Record<string, string>> = {},
 ): PaletteCommand[] {
   return buildCommands({
     t: (key) => key,
@@ -100,6 +101,7 @@ function commands(
     permissions: { ...NO_PERMISSIONS, ...permissions },
     plugins: PLUGIN_ROWS,
     apps,
+    aliases,
     selectedId,
     actions,
   });
@@ -167,6 +169,7 @@ describe('命令构建', () => {
       expect.arrayContaining([
         'view-plugins-attention',
         'view-plugins-trusted-authors',
+        'view-plugins-sources',
         'view-runtime-host',
         'view-runtime-monitor',
         'view-runtime-config',
@@ -191,6 +194,21 @@ describe('命令构建', () => {
     expect(ids(withoutMonitor)).toContain('view-runtime-config');
     expect(ids(withoutMonitor)).not.toContain('view-runtime-monitor');
     expect(ids(withoutMonitor)).not.toContain('view-runtime-composition');
+  });
+
+  it('仅 audits.view 时仍可进入访问导航与审计视图', () => {
+    const list = commands({ auditsView: true });
+    expect(ids(list)).toContain('go-access');
+    expect(ids(list)).toContain('view-access-audits');
+    expect(ids(list)).not.toContain('view-access-users');
+    expect(ids(list)).not.toContain('view-access-roles');
+  });
+
+  it('应用条目优先显示别名并保留原名与别名作为搜索词', () => {
+    const list = commands({ pluginsView: true }, null, commandActions(), PLUGIN_APPS, { studio: '工作台' });
+    const app = list.find((command) => command.id === 'app:studio');
+    expect(app?.label).toBe('工作台');
+    expect(app?.auxiliaryData?.keywords).toEqual(expect.arrayContaining(['studio', 'Studio', '工作台']));
   });
 
   it('应用组列出可打开的应用并跳转应用页', () => {

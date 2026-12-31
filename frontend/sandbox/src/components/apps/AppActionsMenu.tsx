@@ -7,7 +7,6 @@ import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { consoleHref } from '@/lib/api/base';
 import { useAdminBase } from '@/lib/location';
-import { goToQueryUrl } from '@/lib/query';
 
 /** 应用更多操作菜单属性 */
 export interface AppActionsMenuProps {
@@ -36,10 +35,6 @@ export function AppActionsMenu({ locale, pluginId, displayName, appUrl, onRefres
       label: pluginsT('actions.viewDetail'),
       icon: <Icon icon={Eye} size="sm" />,
       href: detailsHref,
-      onClick: (event) => {
-        event.preventDefault();
-        goToQueryUrl(detailsHref);
-      },
     },
     {
       id: 'refresh',

@@ -5,10 +5,10 @@
 using Furion.Health;
 using Furion.Hosting;
 using Furion.Mvc;
+using Furion.Plugins.Feeds;
 using Furion.Plugins.Identity;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Manifest.Localization;
-using Furion.Plugins.Packaging;
 using Furion.Plugins.Registry;
 using Furion.Plugins.Scope;
 using Furion.Sandbox.Localization;
@@ -42,12 +42,18 @@ namespace Furion.Sandbox.Controllers;
 /// <param name="identity">管理控制台插件身份，默认空时不放行受信作者</param>
 /// <param name="auditStore">管理操作审计存储，默认空时审计查询返回 503</param>
 /// <param name="processObservation">进程型插件运行信息查询面，默认空时进程信息返回 404</param>
+/// <param name="feedAdministration">插件包源管理面，默认空时源端点返回 503</param>
 [FurionController]
 [FurionSandboxAudit]
 [Route("plugins")]
 [FurionPermission(FurionSandboxPermissions.ViewPlugins, "View plugins")]
-public sealed partial class PluginsController(IFurionPluginAdministration administration, IFurionManifestLocalizer manifestLocalizer, IHttpContextAccessor httpContextAccessor, FurionOptions? options = null, ILoggerFactory? loggerFactory = null, IFurionPluginIdentity? identity = null, FurionSandboxAuditStore? auditStore = null, IFurionPluginProcessObservation? processObservation = null)
+public sealed partial class PluginsController(IFurionPluginAdministration administration, IFurionManifestLocalizer manifestLocalizer, IHttpContextAccessor httpContextAccessor, FurionOptions? options = null, ILoggerFactory? loggerFactory = null, IFurionPluginIdentity? identity = null, FurionSandboxAuditStore? auditStore = null, IFurionPluginProcessObservation? processObservation = null, IFurionPluginFeedAdministration? feedAdministration = null)
 {
+    /// <summary>
+    /// 插件包源管理面
+    /// </summary>
+    private readonly IFurionPluginFeedAdministration? _feedAdministration = feedAdministration;
+
     /// <summary>
     /// 管理审计日志
     /// </summary>
@@ -588,42 +594,14 @@ public sealed partial class PluginsController(IFurionPluginAdministration admini
         }
 
         await using var upload = package;
-        var approved = false;
-        var identityOverridden = false;
-        while (true)
-        {
-            upload.Position = 0;
-            try
-            {
-                var chain = await operation(upload, optionsFactory(identityOverridden), cancellationToken).ConfigureAwait(false);
-                return new OkObjectResult(FurionSandboxOperationResult.From(chain));
-            }
-            catch (FurionPluginOperationException exception) when (exception.Details is FurionPackageTrustDenial denial)
-            {
-                if (!approve || approved)
-                {
-                    return new ConflictObjectResult(new FurionSandboxTrustDenial(denial.PluginId, denial.Fingerprint, denial.Signer, exception.Code, exception.Message));
-                }
-
-                if (!HasTrustPermission(request.HttpContext.User, identity?.PluginId))
-                {
-                    return new StatusCodeResult(StatusCodes.Status403Forbidden);
-                }
-
-                approved = true;
-                await administration.ApproveAuthorAsync(denial.Fingerprint, denial.Signer, OperatorName, cancellationToken).ConfigureAwait(false);
-                RecordTrustApprovalAudit(denial.Fingerprint);
-            }
-            catch (FurionPluginOperationException exception) when (exception.Details is FurionReservedIdentityDenial identityDenial)
-            {
-                if (!overrideReservedIdentity || identityOverridden)
-                {
-                    return new ConflictObjectResult(new FurionSandboxIdentityDenial(identityDenial.PluginId, identityDenial.Reason, exception.Code, exception.Message));
-                }
-
-                identityOverridden = true;
-            }
-        }
+        return await HandleSpooledPackageAsync(
+            request.HttpContext.User,
+            upload,
+            approve,
+            overrideReservedIdentity,
+            optionsFactory,
+            operation,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

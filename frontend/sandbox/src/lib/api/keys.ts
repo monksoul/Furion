@@ -26,6 +26,11 @@ export const apiKeys = {
   cleanupDeadLetters: '/plugins/cleanup-dead-letters',
   residue: '/plugins/residue',
   trustedAuthors: '/plugins/trusted-authors',
+  /** 插件包源清单 */
+  feedSources: '/plugins/sources',
+  /** 插件包源搜索结果 */
+  feedSearch: (q: string, sourceId: string | null) =>
+    withQuery('/plugins/sources/search', { q: q.length > 0 ? q : null, sourceId }),
   /** 审计记录 */
   audits: (limit: number) => withQuery('/plugins/audits', { limit }),
   hostHealth: '/health',

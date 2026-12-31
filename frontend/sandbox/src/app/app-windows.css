@@ -19,6 +19,15 @@
   border: 0;
 }
 
+[data-app-windows-host] .dp-window-content > iframe.dp-window-iframe-loading {
+  visibility: hidden;
+}
+
+/* 图片标题图标与默认图标保持一致的视觉间距 */
+[data-app-windows-host] .dp-title-icon.dp-title-icon-image {
+  margin-right: var(--spacing-2, 8px);
+}
+
 [data-app-windows-host] .dp-window-loading {
   position: absolute;
   inset: 0;

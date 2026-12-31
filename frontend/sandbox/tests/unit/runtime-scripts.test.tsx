@@ -2,8 +2,40 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
+import { RuntimeView } from '@/components/runtime/RuntimeView';
 import { ScriptsView } from '@/components/runtime/scripts/ScriptsView';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
+
+const queryStore = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  let params = new URLSearchParams();
+  return {
+    get: () => params,
+    set: (next: URLSearchParams) => {
+      params = next;
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+});
+vi.mock('@/lib/query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/query')>();
+  const { useSyncExternalStore } = await import('react');
+  return {
+    ...actual,
+    useQueryParams: () => useSyncExternalStore(queryStore.subscribe, queryStore.get),
+    writeQuery: (mutate: (params: URLSearchParams) => void) => {
+      const next = new URLSearchParams(queryStore.get());
+      mutate(next);
+      queryStore.set(next);
+    },
+  };
+});
 
 const T = zhCN.runtime.scripts;
 
@@ -59,6 +91,12 @@ function stubScriptsApi(initialItems: unknown[], options: StubOptions = {}): Rec
           headers: { 'content-type': 'application/json' },
         });
       }
+      if (url.includes('/settings')) {
+        return new Response(JSON.stringify({ entries: [], storage: 'file' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
       return new Response(JSON.stringify({ code: 'test.not_found' }), { status: 404 });
     }),
   );
@@ -75,6 +113,7 @@ describe('运行时脚本注入', () => {
   beforeEach(() => {
     applyTestTokens();
     signIn();
+    queryStore.set(new URLSearchParams());
   });
 
   afterEach(() => {
@@ -196,5 +235,22 @@ describe('运行时脚本注入', () => {
     expect(await screen.findByText(T.viewTitle)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.common.save })).toBeNull();
     expect(screen.getByLabelText(T.contentLabel)).toHaveAttribute('readonly');
+  });
+
+  it('关闭添加弹窗后切换页签再切回不会自动重新打开弹窗', async () => {
+    queryStore.set(new URLSearchParams('view=scripts'));
+    stubScriptsApi([]);
+    renderWithIntl(<RuntimeView locale="zh-CN" />);
+
+    await userEvent.click(await screen.findByRole('button', { name: T.add }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await userEvent.click(screen.getByRole('radio', { name: zhCN.runtime.configView }));
+    await userEvent.click(screen.getByRole('radio', { name: zhCN.runtime.scriptsView }));
+
+    expect(await screen.findByText(T.emptyTitle)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

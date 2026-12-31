@@ -299,9 +299,10 @@ test('装配、看门狗、管理审计与插件配置文档读到真实宿主�
   const config = (await configResponse.json()) as { json?: unknown };
   expect(typeof config.json).toBe('string');
 
-  await page.goto('zh-CN/plugins/', { waitUntil: 'domcontentloaded' });
+  await page.goto('zh-CN/plugins/?view=detail&id=furion-sandbox', { waitUntil: 'domcontentloaded' });
   await waitForConsoleReady(page);
-  await page.getByRole('button', { name: '更多操作：Furion Sandbox' }).click();
+  await dismissOverlays(page);
+  await page.getByRole('button', { name: '更多操作', exact: true }).click();
   await page.getByRole('menuitem', { name: '配置' }).click();
   const dialog = openedDialog(page);
   await expect(dialog).toBeVisible();

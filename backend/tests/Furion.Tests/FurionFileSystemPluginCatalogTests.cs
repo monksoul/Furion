@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Storage;
+using System.IO.Compression;
 
 namespace Furion.Tests;
 
@@ -80,6 +81,34 @@ public sealed class FurionFileSystemPluginCatalogTests
             var catalog = new FurionFileSystemPluginCatalog(directory);
 
             await Assert.That(await catalog.OpenPackageAsync("demo", cancellationToken)).IsNull();
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
+        }
+    }
+
+    /// <summary>
+    /// 验证同名插件同时存在 fpkg 与 zip 时优先取 fpkg
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task OpenPackageAsync_FpkgAndZipSameId_PrefersFpkg(CancellationToken cancellationToken)
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var fpkg = TestHelpers.PackageWithManifest(TestHelpers.Manifest("dup", entry: "fpkg.dll"));
+            var zip = TestHelpers.PackageWithManifest(TestHelpers.Manifest("dup", entry: "zip.dll"));
+            await File.WriteAllBytesAsync(Path.Combine(directory, "z.fpkg"), fpkg.ToArray(), cancellationToken);
+            await File.WriteAllBytesAsync(Path.Combine(directory, "a.zip"), zip.ToArray(), cancellationToken);
+            var catalog = new FurionFileSystemPluginCatalog(directory);
+
+            await using var stream = await catalog.OpenPackageAsync("dup", cancellationToken);
+
+            await Assert.That(stream).IsNotNull();
+            await using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            await Assert.That(archive.GetEntry("fpkg.dll")).IsNotNull();
         }
         finally
         {

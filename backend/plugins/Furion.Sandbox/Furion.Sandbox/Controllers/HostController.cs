@@ -58,7 +58,7 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
         var traceId = httpContextAccessor.HttpContext?.TraceIdentifier;
         MarkRequestAuditOwned();
         var restartTask = Task.Run(() => lifecycle.RestartAsync(CancellationToken.None));
-        var completed = await Task.WhenAny(restartTask, Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken)).ConfigureAwait(false);
+        var completed = await Task.WhenAny(restartTask, Task.Delay(TimeSpan.FromMilliseconds(500), CancellationToken.None)).ConfigureAwait(false);
         if (completed == restartTask)
         {
             FurionRestartResult result;
@@ -88,7 +88,6 @@ public sealed class HostController(IFurionHostLifecycle lifecycle, IHttpContextA
                 : new ObjectResult(new FurionSandboxHostRestartResult(false, result.FailureReason) { HandoverCommitted = result.HandoverCommitted, Code = result.Code }) { StatusCode = StatusCodes.Status503ServiceUnavailable };
         }
 
-        MarkRequestAuditOwned();
         _ = ObserveRestartAsync(restartTask, operatorName, traceId);
         return new ObjectResult(new FurionSandboxHostRestartResult(true, null)) { StatusCode = StatusCodes.Status202Accepted };
     }

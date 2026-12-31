@@ -2,7 +2,15 @@ import type { OperationResult } from '@/lib/api/schemas';
 import { ApiError } from '@/lib/errors';
 import { receiptStageKey, type OperationReceipt } from '@/lib/tasks/receipt';
 import { toTaskError } from '@/lib/tasks/task-feedback';
-import { newTaskId, useTasks, type TaskKind, type TaskOptions, type TaskRecord, type TaskStatus } from '@/stores/tasks';
+import {
+  newTaskId,
+  useTasks,
+  type TaskFeedTarget,
+  type TaskKind,
+  type TaskOptions,
+  type TaskRecord,
+  type TaskStatus,
+} from '@/stores/tasks';
 
 /** 新建任务时由调用方指定的字段 */
 export interface NewTaskRecordInit {
@@ -20,6 +28,8 @@ export interface NewTaskRecordInit {
   options?: TaskOptions;
   /** 上传的插件包 */
   file?: File | null;
+  /** 源里的插件包目标 */
+  feed?: TaskFeedTarget | null;
   /** 操作前记录的版本 */
   versionBefore?: string | null;
 }
@@ -44,6 +54,7 @@ export function buildTaskRecord(init: NewTaskRecordInit): TaskRecord {
     resultState: null,
     options: init.options ?? {},
     file: init.file ?? null,
+    feed: init.feed ?? null,
     canCancel: false,
   };
 }

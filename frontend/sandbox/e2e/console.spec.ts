@@ -329,7 +329,7 @@ test('应用总览可以跳转到对应插件详情', async ({ page }) => {
   await mockConsole(page);
   await openConsole(page, 'zh-CN/apps/');
 
-  await page.getByRole('button', { name: '查看详情', exact: true }).first().click();
+  await page.getByRole('button', { name: '详情', exact: true }).first().click();
   await expect(page).toHaveURL(/\/zh-CN\/plugins\/\?view=detail&id=demo/);
   await expect(page.getByRole('heading', { name: '插件', level: 1 })).toBeVisible();
   await expect(page.getByText('示例插件', { exact: true })).toBeVisible();

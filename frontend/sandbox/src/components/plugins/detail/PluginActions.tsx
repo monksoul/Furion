@@ -18,11 +18,8 @@ import {
   type PluginActionKind,
   type PluginActionMatrix,
 } from '@/lib/plugin-actions';
-import {
-  PluginActionIcon,
-  PluginLifecycleConfirm,
-  type PluginDestructiveAction,
-} from '@/components/plugins/PluginRowActions';
+import { PluginActionIcon } from '@/components/plugins/PluginRowActions';
+import { PluginLifecycleConfirm, type PluginDestructiveAction } from '@/components/plugins/PluginLifecycleConfirm';
 import type { PluginDetail } from '@/lib/api/schemas';
 
 /** 详情动作条属性 */
@@ -48,7 +45,7 @@ export interface PluginActionsProps {
 }
 
 /** 「更多」菜单里的动作 */
-const MORE_ACTIONS: readonly PluginActionKind[] = ['reload', 'upgrade', 'uninstall'];
+const MORE_ACTIONS: readonly PluginActionKind[] = ['disable', 'reload', 'upgrade', 'uninstall'];
 
 /** 详情页动作条 */
 export function PluginActions({
@@ -86,12 +83,12 @@ export function PluginActions({
       onClick: onConfigure,
     });
   }
-  if (moreItems.length > 0 && MORE_ACTIONS.some((action) => matrix[action].status !== 'hidden')) {
+  const moreActions = MORE_ACTIONS.filter((action) => action !== primary && matrix[action].status !== 'hidden');
+  if (moreItems.length > 0 && moreActions.length > 0) {
     moreItems.push({ type: 'divider' });
   }
-  for (const action of MORE_ACTIONS) {
+  for (const action of moreActions) {
     const state = matrix[action];
-    if (state.status === 'hidden') continue;
     moreItems.push({
       label: t(pluginActionLabelKey(action)),
       icon: <PluginActionIcon action={action} />,

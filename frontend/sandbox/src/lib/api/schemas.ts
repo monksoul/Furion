@@ -14,3 +14,4 @@ export * from './schemas/setup';
 export * from './schemas/system';
 export * from './schemas/audits';
 export * from './schemas/host-monitor';
+export * from './schemas/feeds';

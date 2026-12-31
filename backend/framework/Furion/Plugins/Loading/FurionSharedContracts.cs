@@ -238,6 +238,12 @@ internal static class FurionSharedContracts
         {
             if (FindLoaded(name) is { } concurrent)
             {
+                if (s_loadedNames.TryGetValue(name, out var concurrentIdentity) &&
+                    !string.Equals(concurrent.FullName, concurrentIdentity, StringComparison.Ordinal))
+                {
+                    throw FurionSharedContractException.Changed(name);
+                }
+
                 return concurrent;
             }
 
@@ -255,7 +261,9 @@ internal static class FurionSharedContracts
             }
 
             using var image = new MemoryStream(content, writable: false);
-            return AssemblyLoadContext.Default.LoadFromStream(image);
+            var assembly = AssemblyLoadContext.Default.LoadFromStream(image);
+            s_loadedCache[name] = assembly;
+            return assembly;
         }
     }
 

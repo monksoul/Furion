@@ -114,6 +114,39 @@ public sealed class FurionAuthenticationRealmTests
     }
 
     /// <summary>
+    /// 验证宿主域认证方式按签发域过滤
+    /// </summary>
+    [Test]
+    public async Task FilterHostProviders_ReturnsOnlyHostRealmEntries()
+    {
+        var entries = new[]
+        {
+            Registration("furion-identity", "furion-identity"),
+            Registration("github", "furion-identity"),
+            Registration("furion-marketplace", "furion-marketplace")
+        };
+
+        var selected = FurionAuthenticationRealms.FilterHostProviders(entries, "furion-identity", ["furion-identity", "furion-marketplace"]);
+
+        await Assert.That(selected.Select(static entry => entry.PluginId)).IsEquivalentTo(["furion-identity", "github"]);
+    }
+
+    /// <summary>
+    /// 验证默认宿主域无直接提供方时按唯一守门提供方回退
+    /// </summary>
+    [Test]
+    public async Task FilterHostProviders_DefaultRealmWithoutDirectEntry_UsesSingleGateOwner()
+    {
+        var entries = new[] { Registration("acme-minimal-identity", "acme-minimal-identity") };
+
+        var selected = FurionAuthenticationRealms.FilterHostProviders(entries, FurionDefaults.DefaultHostRealmPluginId, ["acme-minimal-identity"]);
+        var multiple = FurionAuthenticationRealms.FilterHostProviders(entries, FurionDefaults.DefaultHostRealmPluginId, ["acme-minimal-identity", "other-gate"]);
+
+        await Assert.That(selected.Select(static entry => entry.PluginId)).IsEquivalentTo(["acme-minimal-identity"]);
+        await Assert.That(multiple).IsEmpty();
+    }
+
+    /// <summary>
     /// 验证宿主域标识从安全选项读取
     /// </summary>
     [Test]
@@ -182,6 +215,15 @@ public sealed class FurionAuthenticationRealmTests
         var body = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload)));
         return header + "." + body + ".signature";
     }
+
+    /// <summary>
+    /// 构造认证方式登记信息
+    /// </summary>
+    /// <param name="pluginId">认证方式插件标识</param>
+    /// <param name="tokenAuthorityPluginId">令牌签发域插件标识</param>
+    /// <returns>认证方式登记信息</returns>
+    private static FurionAuthenticationProviderRegistration Registration(string pluginId, string tokenAuthorityPluginId) =>
+        new(pluginId, pluginId, false, false, null, tokenAuthorityPluginId);
 
     /// <summary>
     /// 执行单条端点的 Furion 授权判定

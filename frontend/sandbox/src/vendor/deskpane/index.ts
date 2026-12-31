@@ -3,4 +3,5 @@ export { WindowManager } from './WindowManager';
 export { EventBus } from './EventBus';
 export type { WindowState, WindowConfig, SlotType, EventCallback, EdgeSnapTarget } from './types';
 export type { WinEvent, WindowManagerOptions, EdgeSnapEvent, EdgeSnapPreviewEvent } from './WindowManager';
+export type { WindowLabels } from './DOMRenderer';
 export type { SnapRect, SnapGuide, SnapResult } from './SnapHelper';

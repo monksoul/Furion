@@ -1409,6 +1409,9 @@ public sealed class FurionPluginHealthCheckTests
         public IReadOnlyList<FurionWatchdogTimeoutRecord> QueryTimeouts(FurionWatchdogTimeoutQuery query) => [];
 
         /// <inheritdoc />
+        public int CountTimeouts() => 0;
+
+        /// <inheritdoc />
         public string? RegisterGuard(FurionWatchdogGuardRecord guard) => null;
 
         /// <inheritdoc />

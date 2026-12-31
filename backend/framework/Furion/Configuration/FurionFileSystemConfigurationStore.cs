@@ -258,6 +258,15 @@ internal class FurionFileSystemConfigurationStore : IFurionConfigurationStore, I
         var json = FurionJsonSerializer.Serialize(new StoredDocument { Version = FormatVersion, Entries = payload });
         lock (_sync)
         {
+            if (generation <= _lastGeneration)
+            {
+                _logger.LogDebug(
+                    "Stale configuration snapshot generation {Generation} was rejected; the stored generation is {StoredGeneration}.",
+                    generation,
+                    _lastGeneration);
+                return;
+            }
+
             if (string.Equals(json, _lastWritten, StringComparison.Ordinal))
             {
                 _lastGeneration = generation;

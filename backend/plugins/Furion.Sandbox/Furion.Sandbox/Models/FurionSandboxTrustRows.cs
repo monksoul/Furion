@@ -27,14 +27,16 @@ public sealed record FurionSandboxTrustedAuthorRow(
 /// </summary>
 /// <remarks>
 /// 指纹缺失、长度不是 64 字符或含非十六进制字符时返回 400。
+/// 标签最长 64 字符。
 /// </remarks>
 /// <param name="Fingerprint">作者公钥指纹，64 字符十六进制，小写会转成大写</param>
-/// <param name="Label">管理员可读标签，可为空</param>
+/// <param name="Label">管理员可读标签，最长 64 字符，可为空</param>
 public sealed record FurionSandboxApproveAuthorRequest(
     [Required(ErrorMessage = "Fingerprint is required.")]
     [StringLength(64, MinimumLength = 64, ErrorMessage = "Fingerprint must be a 64 character SHA-256 public key fingerprint.")]
     [RegularExpression("^[0-9A-Fa-f]{64}$", ErrorMessage = "Fingerprint must contain exactly 64 hexadecimal characters.")]
     string Fingerprint,
+    [StringLength(64, ErrorMessage = "Label must be at most 64 characters.")]
     string? Label);
 
 /// <summary>

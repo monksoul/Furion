@@ -240,4 +240,62 @@ describe('管理审计视图', () => {
     expect(screen.getByText(zhCN.access.users)).toBeInTheDocument();
     expect(screen.getByText(zhCN.access.roles)).toBeInTheDocument();
   });
+
+  it('访问工作区未知视图回退用户页并提示', async () => {
+    queryState.params = new URLSearchParams('view=bogus');
+    stubApi([
+      { path: '/access', body: { available: true, providerPluginId: 'furion-identity' } },
+      { path: '/access/users', body: [] },
+      { path: '/access/roles', body: [] },
+    ]);
+    renderWithIntl(<AccessView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.common.noticeUnknownView)).toBeInTheDocument();
+  });
+
+  it('访问工作区无权查看审计时回退用户页并提示', async () => {
+    signIn({ auditsView: false });
+    queryState.params = new URLSearchParams('view=audits');
+    stubApi([
+      { path: '/access', body: { available: true, providerPluginId: 'furion-identity' } },
+      { path: '/access/users', body: [] },
+      { path: '/access/roles', body: [] },
+    ]);
+    renderWithIntl(<AccessView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.access.noticeAuditsForbidden)).toBeInTheDocument();
+  });
+
+  it('仅有 audits.view 时直接渲染审计视图且不请求访问管理面', async () => {
+    signIn({ accessView: false, auditsView: true });
+    queryState.params = new URLSearchParams('view=audits');
+    const requested = stubApi([{ path: '/plugins/audits', body: AUDITS }]);
+    renderWithIntl(<AccessView locale="zh-CN" />);
+
+    expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
+    expect(requested.some((url) => url.includes('/access'))).toBe(false);
+    expect(screen.queryByText(zhCN.access.noticeAuditsForbidden)).toBeNull();
+    expect(screen.queryByText(zhCN.access.users)).toBeNull();
+    expect(screen.queryByText(zhCN.access.roles)).toBeNull();
+  });
+
+  it('仅有 audits.view 且未指定视图时默认显示审计', async () => {
+    signIn({ accessView: false, auditsView: true });
+    const requested = stubApi([{ path: '/plugins/audits', body: AUDITS }]);
+    renderWithIntl(<AccessView locale="zh-CN" />);
+
+    expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
+    expect(requested.some((url) => url.includes('/access'))).toBe(false);
+  });
+
+  it('仅有 audits.view 访问用户视图时回退审计并提示缺少访问权限', async () => {
+    signIn({ accessView: false, auditsView: true });
+    queryState.params = new URLSearchParams('view=users');
+    const requested = stubApi([{ path: '/plugins/audits', body: AUDITS }]);
+    renderWithIntl(<AccessView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.access.noticeAccessForbidden)).toBeInTheDocument();
+    expect(await screen.findByText('Plugins.Enable')).toBeInTheDocument();
+    expect(requested.some((url) => url.includes('/access'))).toBe(false);
+  });
 });

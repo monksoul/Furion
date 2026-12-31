@@ -172,12 +172,12 @@ export function GlobalRail({ locale }: GlobalRailProps) {
             ) : null}
           </SideNavSection>
           <SideNavSection title={t('system')}>
-            {can('accessView') ? (
+            {can('accessView') || can('auditsView') ? (
               <SideNavItem
                 label={t('access')}
                 icon={<Icon icon={ShieldCheck} size="sm" />}
                 isSelected={selected === 'access'}
-                href={navHref('access')}
+                href={navHref(can('accessView') ? 'access' : 'access?view=audits')}
               />
             ) : null}
             <SideNavItem

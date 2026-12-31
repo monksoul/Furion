@@ -21,7 +21,8 @@ public sealed class FurionPluginIdentitySelfProviderTests
         var logger = new CapturingLogger();
         var provider = new FurionPluginIdentitySelfProvider("sweep-target", new UnusedIdentityProvider(), logger);
 
-        await Assert.That(() => provider.Get("other-plugin")).ThrowsExactly<FurionPluginIdentityAttributionException>();
+        var exception = (await Assert.That(() => provider.Get("other-plugin")).ThrowsExactly<FurionPluginIdentityAttributionException>())!;
+        await Assert.That(exception.Message).Contains("Plugin 'sweep-target' requested the identity of plugin 'other-plugin'");
 
         await Assert.That(logger.Messages.Count).IsEqualTo(1);
         var message = logger.Messages[0];

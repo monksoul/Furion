@@ -34,6 +34,16 @@ export interface TaskOptions {
   allowDowngrade?: boolean;
 }
 
+/** 源里的插件包目标 */
+export interface TaskFeedTarget {
+  /** 源标识 */
+  sourceId: string;
+  /** 插件标识 */
+  pluginId: string;
+  /** 版本号 */
+  version: string;
+}
+
 /** 附加到失败任务的诊断块 */
 export interface TaskError {
   status: number | null;
@@ -74,6 +84,8 @@ export interface TaskRecord {
   hostStartedAtUtc?: string | null;
   options: TaskOptions;
   file: File | null;
+  /** 从插件包源安装或升级时的目标，上传任务为空 */
+  feed?: TaskFeedTarget | null;
   canCancel: boolean;
 }
 

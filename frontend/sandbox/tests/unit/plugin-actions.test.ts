@@ -138,7 +138,7 @@ describe('插件动作可用性矩阵', () => {
     expect(matrix.upgrade).toEqual({ status: 'available', reason: null });
   });
 
-  it('待重启时禁用启用与重载，其余动作仍按后端状态判定', () => {
+  it('待重启时禁用重载，启用交给后端判定', () => {
     const running = resolvePluginActions(context({ state: 'enabled', pendingRestart: true }));
     expect(running.reload).toEqual({ status: 'disabled', reason: 'pending-restart' });
     expect(running.enable).toEqual({ status: 'disabled', reason: 'state' });
@@ -147,7 +147,7 @@ describe('插件动作可用性矩阵', () => {
     expect(running.uninstall).toEqual({ status: 'available', reason: null });
 
     const stopped = resolvePluginActions(context({ state: 'disabled', pendingRestart: true }));
-    expect(stopped.enable).toEqual({ status: 'disabled', reason: 'pending-restart' });
+    expect(stopped.enable).toEqual({ status: 'available', reason: null });
     expect(stopped.reload).toEqual({ status: 'disabled', reason: 'state' });
   });
 });

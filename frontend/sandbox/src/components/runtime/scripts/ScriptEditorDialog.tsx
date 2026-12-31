@@ -62,18 +62,23 @@ export function ScriptEditorDialog({
 }: ScriptEditorDialogProps) {
   const t = useTranslations('runtime.scripts');
   const common = useTranslations('common');
-  const [title, setTitle] = useState('');
-  const [targetPluginId, setTargetPluginId] = useState('');
-  const [placement, setPlacement] = useState<FrontendScriptPlacement>('head');
-  const [content, setContent] = useState('');
+  const [fields, setFields] = useState({
+    title: '',
+    targetPluginId: '',
+    placement: 'head' as FrontendScriptPlacement,
+    content: '',
+  });
   const [contentTouched, setContentTouched] = useState(false);
+  const { title, targetPluginId, placement, content } = fields;
 
   useEffect(() => {
     if (!isOpen) return;
-    setTitle(item?.title ?? '');
-    setTargetPluginId(item?.targetPluginId ?? '');
-    setPlacement(item?.placement ?? 'head');
-    setContent(item?.content ?? '');
+    setFields({
+      title: item?.title ?? '',
+      targetPluginId: item?.targetPluginId ?? '',
+      placement: item?.placement ?? 'head',
+      content: item?.content ?? '',
+    });
     setContentTouched(false);
   }, [isOpen, item]);
 
@@ -158,7 +163,7 @@ export function ScriptEditorDialog({
           description={t('titleHint')}
           placeholder={t('titlePlaceholder')}
           value={title}
-          onChange={setTitle}
+          onChange={(next) => setFields((current) => ({ ...current, title: next }))}
           isOptional
           isReadOnly={readOnly}
           width="100%"
@@ -172,7 +177,7 @@ export function ScriptEditorDialog({
           label={t('targetLabel')}
           options={targetOptions}
           value={targetPluginId}
-          onChange={(value: string | null) => setTargetPluginId(value ?? '')}
+          onChange={(value: string | null) => setFields((current) => ({ ...current, targetPluginId: value ?? '' }))}
           isDisabled={readOnly}
           width="100%"
         />
@@ -182,7 +187,7 @@ export function ScriptEditorDialog({
             options={placementOptions}
             value={placement}
             onChange={(value: string | null) => {
-              if (value === 'head' || value === 'body') setPlacement(value);
+              if (value === 'head' || value === 'body') setFields((current) => ({ ...current, placement: value }));
             }}
             isDisabled={readOnly}
             width="100%"
@@ -197,7 +202,7 @@ export function ScriptEditorDialog({
             description={t('contentHint')}
             placeholder={t('contentPlaceholder')}
             value={content}
-            onChange={setContent}
+            onChange={(next) => setFields((current) => ({ ...current, content: next }))}
             onBlur={() => setContentTouched(true)}
             rows={8}
             hasSpellCheck={false}

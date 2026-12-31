@@ -91,6 +91,8 @@ export interface CommandBuildInput {
   plugins: PluginRow[];
   /** 可打开的应用列表 */
   apps?: readonly PluginApp[];
+  /** 应用别名映射 */
+  aliases?: Readonly<Record<string, string>>;
   /** 当前选中的插件标识 */
   selectedId: string | null;
   /** 待重启台账 */
@@ -107,6 +109,7 @@ export function buildCommands({
   permissions,
   plugins,
   apps = [],
+  aliases = {},
   selectedId,
   pendingRestarts = [],
   actions,
@@ -158,7 +161,7 @@ export function buildCommands({
   if (permissions.pluginsView) {
     add('go-apps', t('goApps'), navigateGroup, 'navigate', ['apps', nav('apps')], () => actions.go('apps'));
   }
-  if (permissions.accessView) {
+  if (permissions.accessView || permissions.auditsView) {
     add('go-access', t('goAccess'), navigateGroup, 'navigate', ['access', nav('access')], () => actions.go('access'));
   }
   add('go-account', t('goAccount'), navigateGroup, 'navigate', ['account', nav('account')], () =>
@@ -182,6 +185,14 @@ export function buildCommands({
       'view',
       ['trusted', 'authors', 'trust'],
       () => actions.go('plugins?view=trusted-authors'),
+    );
+    add(
+      'view-plugins-sources',
+      t('viewPluginsSources'),
+      viewGroup,
+      'view',
+      ['sources', 'feeds', 'feed', 'packages'],
+      () => actions.go('plugins?view=sources'),
     );
   }
   if (canRuntime) {
@@ -240,12 +251,14 @@ export function buildCommands({
 
   if (permissions.pluginsView) {
     for (const app of apps) {
+      const alias = aliases[app.pluginId];
+      const label = alias !== undefined && alias.length > 0 ? alias : app.name;
       add(
         'app:' + app.pluginId,
-        app.name,
+        label,
         appGroup,
         'app',
-        [app.pluginId, app.version],
+        [app.pluginId, app.version, app.name, ...(alias !== undefined && alias.length > 0 ? [alias] : [])],
         () => actions.go('apps?app=' + encodeURIComponent(app.pluginId)),
         app.pluginId + ' · ' + app.version,
       );

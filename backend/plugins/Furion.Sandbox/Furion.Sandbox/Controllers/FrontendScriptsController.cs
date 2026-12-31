@@ -113,21 +113,14 @@ public sealed class FrontendScriptsController(IFurionFrontendScriptAdministratio
     /// <summary>
     /// 把插入位置文本解析为枚举
     /// </summary>
-    /// <param name="text">插入位置文本，空表示 head</param>
+    /// <param name="text">插入位置文本</param>
     /// <returns>插入位置</returns>
     /// <exception cref="FurionConfigurationException">文本不是 head 或 body 时抛出</exception>
-    private static FurionFrontendScriptPlacement ParsePlacement(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return FurionFrontendScriptPlacement.Head;
-        }
-
-        return text.Trim().ToLowerInvariant() switch
+    private static FurionFrontendScriptPlacement ParsePlacement(string? text) =>
+        text?.Trim().ToLowerInvariant() switch
         {
             "head" => FurionFrontendScriptPlacement.Head,
             "body" => FurionFrontendScriptPlacement.Body,
             _ => throw FurionConfigurationException.InvalidRequest("Frontend script placement must be 'head' or 'body'.")
         };
-    }
 }

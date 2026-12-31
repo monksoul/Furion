@@ -597,13 +597,23 @@ internal static partial class FurionPluginWatchdog
         }
 
         var release = new CancellationRelease(linked, pluginId, phase, logger);
+        ScheduleCancellationRelease(release, timeProvider);
+        _ = ObserveAbandonedAsync(callbackTask, release, pluginId, phase, logger, trackAbandonedInvocations,
+            abandonedSettled);
+    }
+
+    /// <summary>
+    /// 安排取消源在宽限期后释放
+    /// </summary>
+    /// <param name="release">取消源释放方</param>
+    /// <param name="timeProvider">时钟</param>
+    private static void ScheduleCancellationRelease(CancellationRelease release, TimeProvider timeProvider)
+    {
         _ = Task.Delay(s_abandonedCancellationGrace, timeProvider).ContinueWith(
             _ => release.Release(afterGrace: true),
             CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
-        _ = ObserveAbandonedAsync(callbackTask, release, pluginId, phase, logger, trackAbandonedInvocations,
-            abandonedSettled);
     }
 
     /// <summary>
@@ -718,11 +728,7 @@ internal static partial class FurionPluginWatchdog
         RecordAbandonedInFlight(pluginId, phase, logger);
 
         var release = new CancellationRelease(timeoutSource, pluginId, phase, logger);
-        _ = Task.Delay(s_abandonedCancellationGrace, timeProvider).ContinueWith(
-            _ => release.Release(afterGrace: true),
-            CancellationToken.None,
-            TaskContinuationOptions.ExecuteSynchronously,
-            TaskScheduler.Default);
+        ScheduleCancellationRelease(release, timeProvider);
         _ = ObserveAbandonedInvocationAsync(handlerTask, release, pluginId, logger);
     }
 

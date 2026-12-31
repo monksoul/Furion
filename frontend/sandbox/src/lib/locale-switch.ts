@@ -9,7 +9,7 @@ export function alternateLocale(locale: string): AppLocale {
 /** 把路径里的语言段换成目标语言 */
 export function swapLocalePath(pathname: string, from: string, to: string): string {
   const segments = pathname.split('/');
-  const index = segments.indexOf(from);
+  const index = segments.lastIndexOf(from);
   if (index < 0) return pathname;
   segments[index] = to;
   return segments.join('/');

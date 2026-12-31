@@ -121,6 +121,28 @@ public sealed class FurionPluginConfigurationAdministrationTests
     }
 
     /// <summary>
+    /// 验证两位下标数组写回仍是数组且顺序不变
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Write_LargeArray_RestoresArrayInOrder(CancellationToken cancellationToken)
+    {
+        var root = BuildRoot();
+        var administration = new FurionPluginConfigurationAdministration(root);
+        var items = Enumerable.Range(0, 12).Select(index => $"\"item-{index}\"").ToArray();
+        var json = "{ \"Items\": [" + string.Join(", ", items) + "] }";
+
+        _ = await administration.WriteAsync("demo", json, cancellationToken);
+        var document = await administration.ReadAsync("demo", cancellationToken);
+
+        using var parsed = JsonDocument.Parse(document.Json);
+        var element = parsed.RootElement.GetProperty("Items");
+        await Assert.That(element.ValueKind).IsEqualTo(JsonValueKind.Array);
+        await Assert.That(element.GetArrayLength()).IsEqualTo(12);
+        await Assert.That(element[10].GetString()).IsEqualTo("item-10");
+    }
+
+    /// <summary>
     /// 验证数组按下标拆成数字段
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

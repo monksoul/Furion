@@ -73,6 +73,24 @@ public sealed class FurionWatchdogStoreEvictionTests
     }
 
     /// <summary>
+    /// 验证保留计数不受查询上限影响
+    /// </summary>
+    [Test]
+    public async Task Store_CountTimeouts_CountsAllRetainedRecords()
+    {
+        var store = new FurionWatchdogMonitorStore(new FurionWatchdogOptions { PerPluginRecordLimit = 8, GlobalRecordLimit = 8, QueryResultLimit = 2 });
+        var t0 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        for (var index = 0; index < 4; index++)
+        {
+            store.RecordTimeout(Timeout("demo", "startup", t0.AddSeconds(index)));
+        }
+
+        await Assert.That(store.CountTimeouts()).IsEqualTo(4);
+        await Assert.That(store.QueryTimeouts(new FurionWatchdogTimeoutQuery()).Count).IsEqualTo(2);
+    }
+
+    /// <summary>
     /// 构造超时记录
     /// </summary>
     /// <param name="pluginId">归属插件标识</param>

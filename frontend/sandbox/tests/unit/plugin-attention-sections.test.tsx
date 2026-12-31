@@ -26,6 +26,10 @@ function renderView(): void {
   renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 }
 
+function stubRoutes(routes: { path: string; body: unknown; status?: number }[]): string[] {
+  return stubApi([...routes, { path: '/health/plugins', body: { items: [] } }]);
+}
+
 describe('插件待处理页的四个区块', () => {
   beforeEach(() => {
     applyTestTokens();
@@ -40,7 +44,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('待重启、待清理、死信与残留各显示自己的条目', async () => {
-    stubApi([
+    stubRoutes([
       { path: '/plugins/pending-restarts', body: [{ pluginId: 'restart-demo', version: '2.0.0', reason: 'upgrade' }] },
       { path: '/plugins/pending-cleanup', body: [{ pluginId: 'cleanup-demo' }] },
       { path: '/plugins/cleanup-dead-letters', body: [{ pluginId: 'dead-demo', attempts: 3 }] },
@@ -74,7 +78,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('残留报告按风险排序，待重启优先于已回收', async () => {
-    stubApi([
+    stubRoutes([
       { path: '/plugins/pending-restarts', body: [] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
@@ -109,7 +113,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('只有待重启项时 clean 残留不单独成块', async () => {
-    stubApi([
+    stubRoutes([
       { path: '/plugins/pending-restarts', body: [{ pluginId: 'restart-demo', version: '2.0.0', reason: 'unload' }] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
@@ -123,7 +127,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('残留报告为空时只显示一个空的待处理状态', async () => {
-    stubApi(EMPTY_LEDGERS);
+    stubRoutes(EMPTY_LEDGERS);
     renderView();
 
     expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
@@ -132,7 +136,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('四块都没有待处理项且残留报告全部 clean 时显示正向空态', async () => {
-    stubApi([
+    stubRoutes([
       { path: '/plugins/pending-restarts', body: [] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
@@ -144,7 +148,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('待重启且带旧备份的残留仍显示诊断入口', async () => {
-    stubApi([
+    stubRoutes([
       { path: '/plugins/pending-restarts', body: [] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
@@ -169,7 +173,7 @@ describe('插件待处理页的四个区块', () => {
   });
 
   it('旧版本备份残留显示待清理提示', async () => {
-    stubApi([
+    stubRoutes([
       { path: '/plugins/pending-restarts', body: [] },
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },

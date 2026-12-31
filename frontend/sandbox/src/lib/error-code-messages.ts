@@ -125,6 +125,49 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
     message: 'errors.furionVersionIncompatible.message',
     next: 'errors.furionVersionIncompatible.next',
   },
+  'plugin.feed.invalid_source': { message: 'errors.invalidRequest.message', next: 'errors.invalidRequest.next' },
+  'plugin.feed.source_not_found': { message: 'errors.notFound.message', next: 'errors.notFound.next' },
+  'plugin.feed.unreachable': { message: 'errors.feedUnreachable.message', next: 'errors.feedUnreachable.next' },
+  'plugin.feed.protocol_invalid': {
+    message: 'errors.feedProtocolInvalid.message',
+    next: 'errors.feedProtocolInvalid.next',
+  },
+  'plugin.feed.package_not_found': {
+    message: 'errors.feedPackageNotFound.message',
+    next: 'errors.feedPackageNotFound.next',
+  },
+  'plugin.feed.package_invalid': {
+    message: 'errors.feedPackageInvalid.message',
+    next: 'errors.feedPackageInvalid.next',
+  },
+  'plugin.io.access_denied': {
+    message: 'errors.packageAccessDenied.message',
+    next: 'errors.packageAccessDenied.next',
+  },
+  'plugin.io.output_overwrites_source': {
+    message: 'errors.packageOutputConflict.message',
+    next: 'errors.packageOutputConflict.next',
+  },
+  'plugin.io.source_not_found': {
+    message: 'errors.packageSourceNotFound.message',
+    next: 'errors.packageSourceNotFound.next',
+  },
+  'plugin.signing_key_conflict': {
+    message: 'errors.signingKeyConflict.message',
+    next: 'errors.signingKeyConflict.next',
+  },
+  'plugin.signing_key_missing': {
+    message: 'errors.signingKeyMissing.message',
+    next: 'errors.signingKeyMissing.next',
+  },
+  'plugin.signing_key_invalid': {
+    message: 'errors.signingKeyInvalid.message',
+    next: 'errors.signingKeyInvalid.next',
+  },
+  'plugin.signing_key_not_found': {
+    message: 'errors.signingKeyNotFound.message',
+    next: 'errors.signingKeyNotFound.next',
+  },
   'plugin.target_framework_incompatible': {
     message: 'errors.targetFrameworkIncompatible.message',
     next: 'errors.targetFrameworkIncompatible.next',

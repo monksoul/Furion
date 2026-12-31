@@ -106,7 +106,7 @@ public sealed class FurionSandboxAppSettingsStore
     /// <param name="settings">待保存的设置</param>
     /// <returns>规范化后实际生效的设置</returns>
     /// <exception cref="ArgumentNullException">设置为 null 时抛出</exception>
-    /// <exception cref="ArgumentException">分组名或别名非法、数量超限时抛出</exception>
+    /// <exception cref="ArgumentException">置顶、分组、未归组或别名非法、数量超限时抛出</exception>
     /// <exception cref="InvalidOperationException">设置文件不可写时抛出</exception>
     public FurionSandboxAppSettings Save(FurionSandboxAppSettings settings)
     {
@@ -203,7 +203,7 @@ public sealed class FurionSandboxAppSettingsStore
             var stored = JsonSerializer.Deserialize<FurionSandboxAppSettings>(File.ReadAllText(_path, Encoding.UTF8), s_jsonOptions);
             return stored is null ? Empty() : Normalize(stored);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
             _logger?.LogError(exception, "The sandbox application settings at {SettingsPath} could not be read; the console falls back to empty settings.", _path);
             return Empty();
@@ -216,17 +216,23 @@ public sealed class FurionSandboxAppSettingsStore
     /// <remarks>
     /// 分组名去首尾空白，同一插件只留在最先出现的分组里，空分组丢弃。
     /// 未归组顺序只保留没被任何分组占用的插件，别名只保留非空值。
+    /// 置顶、分组、未归组与别名的有效数量超限时拒绝。
     /// </remarks>
     /// <param name="settings">待规范化的设置</param>
     /// <returns>规范化后的设置</returns>
-    /// <exception cref="ArgumentException">分组名或别名非法、数量超限时抛出</exception>
+    /// <exception cref="ArgumentException">置顶、分组、未归组或别名非法、数量超限时抛出</exception>
     private static FurionSandboxAppSettings Normalize(FurionSandboxAppSettings settings)
     {
-        var pinned = Distinct(settings.PinnedPluginIds).Take(MaxPinned).ToArray();
+        var pinnedIds = Distinct(settings.PinnedPluginIds);
+        if (pinnedIds.Count > MaxPinned)
+        {
+            throw new ArgumentException($"The application menu supports at most {MaxPinned} pinned plugins.", nameof(FurionSandboxAppSettings.PinnedPluginIds));
+        }
+
         var sourceGroups = settings.Groups ?? [];
         if (sourceGroups.Count > MaxGroups)
         {
-            throw new ArgumentException($"The application menu supports at most {MaxGroups} groups.", nameof(settings));
+            throw new ArgumentException($"The application menu supports at most {MaxGroups} groups.", nameof(FurionSandboxAppSettings.Groups));
         }
 
         var assigned = new HashSet<string>(StringComparer.Ordinal);
@@ -236,13 +242,17 @@ public sealed class FurionSandboxAppSettingsStore
             var name = group.Name?.Trim() ?? string.Empty;
             if (name.Length == 0 || name.Length > MaxGroupNameLength)
             {
-                throw new ArgumentException($"A menu group name must contain 1 to {MaxGroupNameLength} characters.", nameof(settings));
+                throw new ArgumentException($"A menu group name must contain 1 to {MaxGroupNameLength} characters.", nameof(FurionSandboxAppSettings.Groups));
             }
 
             var pluginIds = Distinct(group.PluginIds)
                 .Where(id => assigned.Add(id))
-                .Take(MaxPluginsPerGroup)
                 .ToArray();
+            if (pluginIds.Length > MaxPluginsPerGroup)
+            {
+                throw new ArgumentException($"A menu group supports at most {MaxPluginsPerGroup} plugins.", nameof(FurionSandboxAppSettings.Groups));
+            }
+
             if (pluginIds.Length == 0)
             {
                 continue;
@@ -253,10 +263,14 @@ public sealed class FurionSandboxAppSettingsStore
 
         var ungrouped = Distinct(settings.UngroupedPluginIds)
             .Where(id => !assigned.Contains(id))
-            .Take(MaxPluginsPerGroup)
             .ToArray();
+        if (ungrouped.Length > MaxPluginsPerGroup)
+        {
+            throw new ArgumentException($"The application menu supports at most {MaxPluginsPerGroup} ungrouped plugins.", nameof(FurionSandboxAppSettings.UngroupedPluginIds));
+        }
+
         var aliases = NormalizeAliases(settings.Aliases);
-        return new FurionSandboxAppSettings(pinned, groups, ungrouped, aliases);
+        return new FurionSandboxAppSettings(pinnedIds, groups, ungrouped, aliases);
     }
 
     /// <summary>
@@ -264,10 +278,11 @@ public sealed class FurionSandboxAppSettingsStore
     /// </summary>
     /// <remarks>
     /// 键与值都去首尾空白，空白值丢弃，键重复时保留最先出现的一项。
+    /// 有效别名超过上限时拒绝。
     /// </remarks>
     /// <param name="aliases">原始别名表，可为空</param>
     /// <returns>规范化后的别名表</returns>
-    /// <exception cref="ArgumentException">别名超长时抛出</exception>
+    /// <exception cref="ArgumentException">别名超长或数量超限时抛出</exception>
     private static IReadOnlyDictionary<string, string> NormalizeAliases(IReadOnlyDictionary<string, string>? aliases)
     {
         var normalized = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -287,12 +302,17 @@ public sealed class FurionSandboxAppSettingsStore
 
             if (value.Length > MaxAliasLength)
             {
-                throw new ArgumentException($"A menu alias must contain 1 to {MaxAliasLength} characters.", nameof(aliases));
+                throw new ArgumentException($"A menu alias must contain 1 to {MaxAliasLength} characters.", nameof(FurionSandboxAppSettings.Aliases));
             }
 
-            if (normalized.TryAdd(key, value) && normalized.Count >= MaxPluginsPerGroup)
+            if (!normalized.TryAdd(key, value))
             {
-                break;
+                continue;
+            }
+
+            if (normalized.Count > MaxPluginsPerGroup)
+            {
+                throw new ArgumentException($"The application menu supports at most {MaxPluginsPerGroup} aliases.", nameof(FurionSandboxAppSettings.Aliases));
             }
         }
 

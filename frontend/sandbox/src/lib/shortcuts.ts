@@ -21,7 +21,7 @@ export const NAVIGATION_SHORTCUTS: readonly NavigationShortcut[] = [
   { key: 'runtime', letter: 'r', workspace: 'runtime', capabilities: ['settingsView', 'hostRestart', 'hostView'] },
   { key: 'observe', letter: 'e', workspace: 'observe', capabilities: ['observabilityView'] },
   { key: 'apps', letter: 'a', workspace: 'apps', capabilities: ['pluginsView'] },
-  { key: 'access', letter: 'c', workspace: 'access', capabilities: ['accessView'] },
+  { key: 'access', letter: 'c', workspace: 'access', capabilities: ['accessView', 'auditsView'] },
   { key: 'account', letter: 'u', workspace: 'account', capabilities: [] },
   { key: 'about', letter: 'i', workspace: 'about', capabilities: [] },
 ];

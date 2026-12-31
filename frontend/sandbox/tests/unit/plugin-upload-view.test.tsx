@@ -303,6 +303,38 @@ describe('插件包上传视图', () => {
     expect(window.sessionStorage.getItem(SESSION_KEYS.upgradeTask)).toBeNull();
   });
 
+  it('仅有 plugins.install 权限时安装视图不请求插件列表，取消回到总览', async () => {
+    signIn({ pluginsView: false, pluginsInstall: true });
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    const requested = stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    await waitFor(() => expect(requested.some((url) => url.includes('/plugins'))).toBe(false));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.cancel }));
+    expect(navigator).toHaveBeenCalledWith('/zh-CN/overview/');
+  });
+
+  it('仅有 plugins.install 权限时安装成功回到总览', async () => {
+    signIn({ pluginsView: false, pluginsInstall: true });
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    stubFetchRoutes([
+      { method: 'POST', path: 'plugins', body: { plugins: ['demo'], state: 'completed' } },
+      { path: 'plugins/demo', body: ENABLED_DETAIL },
+      ...EMPTY_LEDGERS,
+      { path: 'plugins', body: { items: [ENABLED_ROW] } },
+    ]);
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="install" targetId={null} />);
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.installTitle })).toBeInTheDocument();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['package-bytes'], 'demo.fpkg', { type: 'application/octet-stream' }));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.installForm.submit }));
+
+    await waitFor(() => expect(navigator).toHaveBeenCalledWith('/zh-CN/overview/'));
+  });
+
   it('过期恢复指针不会触发跳转', async () => {
     const navigator = vi.fn();
     setQueryNavigator(navigator);

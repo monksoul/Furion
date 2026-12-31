@@ -35,6 +35,15 @@ public interface IFurionWatchdogMonitorStore
     IReadOnlyList<FurionWatchdogTimeoutRecord> QueryTimeouts(FurionWatchdogTimeoutQuery query);
 
     /// <summary>
+    /// 统计当前保留的超时记录数
+    /// </summary>
+    /// <remarks>
+    /// 不受单次查询返回上限影响。
+    /// </remarks>
+    /// <returns>保留的超时记录总数</returns>
+    int CountTimeouts();
+
+    /// <summary>
     /// 登记一条执行中守卫
     /// </summary>
     /// <remarks>

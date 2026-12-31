@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { HeartPulse } from 'lucide-react';
+import { HeartPulse, RefreshCw } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -44,6 +44,15 @@ export function PluginHealthDialog({ pluginId, locale, onOpenChange }: PluginHea
       size="detail"
       footer={
         <HStack gap={2} justify="end">
+          <Button
+            label={common('refresh')}
+            variant="secondary"
+            size="sm"
+            icon={<Icon icon={RefreshCw} size="sm" />}
+            isLoading={health.isValidating}
+            isDisabled={pluginId === null}
+            onClick={() => void health.mutate()}
+          />
           <Button label={common('close')} variant="secondary" size="sm" onClick={close} />
         </HStack>
       }

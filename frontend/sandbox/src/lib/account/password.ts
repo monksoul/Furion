@@ -10,7 +10,7 @@ export const ChangePasswordSchema = z
       .max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong'),
     newPassword: z
       .string()
-      .min(8, 'validation.newPasswordTooShort')
+      .min(1, 'validation.newPasswordRequired')
       .max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong'),
     confirmPassword: z
       .string()

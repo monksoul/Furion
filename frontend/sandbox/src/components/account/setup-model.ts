@@ -17,11 +17,7 @@ export const SetupFormSchema = z
       .max(MAX_USERNAME_LENGTH, 'validation.usernameTooLong')
       .regex(USERNAME_PATTERN, 'validation.usernameFormat'),
     displayName: z.string().trim().max(64, 'validation.displayNameTooLong'),
-    password: z
-      .string()
-      .min(1, 'validation.passwordRequired')
-      .min(8, 'validation.setupPasswordTooShort')
-      .max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong'),
+    password: z.string().min(1, 'validation.passwordRequired').max(MAX_PASSWORD_LENGTH, 'validation.passwordTooLong'),
     confirmPassword: z
       .string()
       .min(1, 'validation.setupConfirmPasswordRequired')

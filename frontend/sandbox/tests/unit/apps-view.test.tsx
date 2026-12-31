@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
@@ -39,6 +39,7 @@ const ACME = {
 function stubPlugins(items: unknown[]): string[] {
   return stubApi([
     { path: '/plugins', body: { items } },
+    { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } },
     { path: '/furion/demo', body: {} },
   ]);
 }
@@ -63,6 +64,33 @@ describe('应用工作区', () => {
     setQueryNavigator(null);
     vi.unstubAllGlobals();
     resetConsoleSession();
+  });
+
+  it('应用设置校验失败时显示原因并禁用保存', async () => {
+    const requested = stubApi([
+      { path: '/plugins', body: { items: [DEMO] } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } },
+      {
+        path: '/apps/settings',
+        body: {
+          pinnedPluginIds: [],
+          groups: [{ name: '运维', pluginIds: ['demo'] }],
+          ungroupedPluginIds: [],
+          aliases: {},
+        },
+      },
+    ]);
+    renderApps(null);
+
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.apps.openSettings }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.clear(within(dialog).getByLabelText(zhCN.apps.settings.groupName));
+    expect(await within(dialog).findByText(zhCN.apps.settings.groupNameRequired)).toBeInTheDocument();
+    const save = within(dialog).getByRole('button', { name: zhCN.apps.settings.save });
+    expect(save).toHaveAttribute('aria-disabled', 'true');
+    const before = requested.filter((url) => url.includes('/apps/settings')).length;
+    await userEvent.click(save);
+    expect(requested.filter((url) => url.includes('/apps/settings')).length).toBe(before);
   });
 
   it('选中运行中插件时在 iframe 中打开前端地址', async () => {

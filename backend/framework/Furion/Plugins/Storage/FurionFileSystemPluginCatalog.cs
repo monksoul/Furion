@@ -44,7 +44,10 @@ internal sealed class FurionFileSystemPluginCatalog : IFurionPluginCatalog
             return;
         }
 
-        foreach (var packagePath in Directory.EnumerateFiles(directory, "*" + FurionDefaults.PluginPackageExtension).Concat(Directory.EnumerateFiles(directory, "*.zip")))
+        var packagePaths = Directory.EnumerateFiles(directory, "*" + FurionDefaults.PluginPackageExtension)
+            .OrderBy(static path => path, StringComparer.Ordinal)
+            .Concat(Directory.EnumerateFiles(directory, "*.zip").OrderBy(static path => path, StringComparer.Ordinal));
+        foreach (var packagePath in packagePaths)
         {
             try
             {
@@ -52,7 +55,7 @@ internal sealed class FurionFileSystemPluginCatalog : IFurionPluginCatalog
                 FurionPluginPackageReader.EnsureEntryCountWithinLimit(packageStream);
                 using var archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: false);
                 var manifest = FurionPluginPackageReader.ReadManifest(archive);
-                _packages[manifest.Id] = packagePath;
+                _ = _packages.TryAdd(manifest.Id, packagePath);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

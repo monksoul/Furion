@@ -57,13 +57,60 @@ internal static class FurionAuthenticationRealms
     /// <returns>宿主域权威插件标识</returns>
     internal static string ResolveHostRealm(IServiceProvider? services)
     {
-        var options = services switch
-        {
-            FurionRequestServiceProvider provider => provider.HostServices.GetService(typeof(FurionOptions)) as FurionOptions,
-            FurionPluginServiceScope { HostRequestServices: FurionRequestServiceProvider provider } => provider.HostServices.GetService(typeof(FurionOptions)) as FurionOptions,
-            _ => services?.GetService(typeof(FurionOptions)) as FurionOptions
-        };
+        var options = ResolveHostServices(services)?.GetService(typeof(FurionOptions)) as FurionOptions;
         return options?.Security.HostRealmPluginId ?? FurionDefaults.DefaultHostRealmPluginId;
+    }
+
+    /// <summary>
+    /// 读取宿主服务提供器
+    /// </summary>
+    /// <param name="services">请求服务提供器，可为空</param>
+    /// <returns>宿主服务提供器，无法拆包时为空</returns>
+    internal static IServiceProvider? ResolveHostServices(IServiceProvider? services) => services switch
+    {
+        FurionRequestServiceProvider provider => provider.HostServices,
+        FurionPluginServiceScope { HostRequestServices: FurionRequestServiceProvider provider } => provider.HostServices,
+        _ => services
+    };
+
+    /// <summary>
+    /// 读取认证守门的提供方清单
+    /// </summary>
+    /// <param name="services">请求服务提供器，可为空</param>
+    /// <returns>守门提供方插件标识清单，未登记时为空</returns>
+    internal static string[]? ResolveGateOwners(IServiceProvider? services) =>
+        ResolveHostServices(services)?.GetService(typeof(FurionDynamicServiceRegistry)) is FurionDynamicServiceRegistry registry
+            ? registry.GetOwners(typeof(IFurionAuthenticationGate))
+            : null;
+
+    /// <summary>
+    /// 过滤宿主域的认证方式
+    /// </summary>
+    /// <remarks>
+    /// 令牌签发域等于宿主域的保留。
+    /// 默认宿主域没有直接提供方且只有一个守门提供方时回退到该提供方。
+    /// </remarks>
+    /// <param name="entries">已登记认证方式</param>
+    /// <param name="hostRealm">宿主域标识</param>
+    /// <param name="gateOwners">守门提供方清单，空表示未登记</param>
+    /// <returns>宿主域认证方式清单</returns>
+    internal static IReadOnlyList<FurionAuthenticationProviderRegistration> FilterHostProviders(
+        IReadOnlyList<FurionAuthenticationProviderRegistration> entries,
+        string hostRealm,
+        IReadOnlyList<string>? gateOwners)
+    {
+        var selected = entries
+            .Where(entry => string.Equals(entry.TokenAuthorityPluginId, hostRealm, StringComparison.Ordinal))
+            .ToArray();
+        if (selected.Length > 0
+            || !string.Equals(hostRealm, FurionDefaults.DefaultHostRealmPluginId, StringComparison.Ordinal)
+            || gateOwners is not { Count: 1 })
+        {
+            return selected;
+        }
+
+        var fallbackOwner = gateOwners[0];
+        return [.. entries.Where(entry => string.Equals(entry.PluginId, fallbackOwner, StringComparison.Ordinal))];
     }
 
     /// <summary>

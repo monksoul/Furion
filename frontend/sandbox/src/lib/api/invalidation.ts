@@ -22,6 +22,7 @@ export function refreshPluginSurfaces(removedPluginId?: string): void {
       !isPluginHealth(key) &&
       (key === apiKeys.plugins ||
         key.startsWith('/plugins') ||
+        key === apiKeys.bootstrap ||
         key === apiKeys.hostHealth ||
         key === apiKeys.pluginHealthList ||
         key.startsWith('/observability')),

@@ -90,6 +90,20 @@ public sealed class FurionLinkBoundaryTests
     }
 
     /// <summary>
+    /// 验证共享基址前缀的 Cookie 路径仍补插件作用域
+    /// </summary>
+    [Test]
+    public async Task CookiePath_OnlySharesPathBasePrefix_StillScopedToPlugin()
+    {
+        var context = CreateContext();
+        context.Response.Headers.SetCookie = "sid=abc; Path=/hostile; HttpOnly";
+
+        FurionPluginScopedLocationMiddleware.RewriteCookies(context, Metadata());
+
+        await Assert.That(context.Response.Headers[HeaderNames.SetCookie].ToString()).IsEqualTo("sid=abc;Path=/host/furion/demo/hostile; HttpOnly");
+    }
+
+    /// <summary>
     /// 创建带宿主基址的响应上下文
     /// </summary>
     /// <returns>HTTP 上下文</returns>

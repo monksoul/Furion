@@ -93,6 +93,17 @@ describe('应用视窗宿主', () => {
     window.localStorage.clear();
   });
 
+  it('标题栏按钮按当前语言提供可访问名称', async () => {
+    renderHost();
+    act(() => useAppWindows.getState().openApp(DEMO));
+    await waitFor(() => expect(document.querySelector('.dp-window')).not.toBeNull());
+
+    const root = windowElement('demo');
+    expect(root.querySelector('.dp-btn-min')?.getAttribute('aria-label')).toBe(zhCN.apps.windowMinimize);
+    expect(root.querySelector('.dp-btn-max')?.getAttribute('aria-label')).toBe(zhCN.apps.windowMaximize);
+    expect(root.querySelector('.dp-btn-close')?.getAttribute('aria-label')).toBe(zhCN.apps.windowClose);
+  });
+
   it('双击标题栏最大化，再次双击还原', async () => {
     renderHost();
     act(() => useAppWindows.getState().openApp(DEMO));
@@ -553,13 +564,13 @@ describe('应用视窗宿主', () => {
 
     const iframe = windowElement('demo').querySelector('iframe');
     if (iframe === null) throw new Error('iframe not found');
-    expect(iframe.style.visibility).toBe('hidden');
+    expect(iframe.classList.contains('dp-window-iframe-loading')).toBe(true);
 
     act(() => {
       fireEvent.load(iframe);
     });
     await waitFor(() => expect(overlay.childElementCount).toBe(0));
-    expect(iframe.style.visibility).toBe('visible');
+    expect(iframe.classList.contains('dp-window-iframe-loading')).toBe(false);
   });
 
   it('底部 dock 显示窗口图标，点击可最小化与还原', async () => {

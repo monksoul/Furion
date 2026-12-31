@@ -134,7 +134,7 @@ internal sealed class FurionRequestNonceStore : IFurionNonceStore
             }
         }
 
-        var expiry = nowMs + (long)windowSeconds * 2000;
+        var expiry = nowMs + (long)windowSeconds * 1000;
         var key = bucket + PartitionSeparator + nonce;
         if (!_nonces.TryAdd(key, expiry))
         {

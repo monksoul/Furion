@@ -617,6 +617,7 @@ describe('观测与设置契约', () => {
     });
     expect(write.changed).toBe(false);
     expect(write.note).toBe('The change is not persisted.');
+    expect(SettingsWriteSchema.safeParse({ key: 'Furion:RoutePrefix', changed: false }).success).toBe(false);
   });
 
   it('当前用户响应的 mustChangePassword 可缺省，旧宿主继续回退令牌声明', () => {

@@ -3,10 +3,10 @@
 import { type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronRight, Package } from 'lucide-react';
-import { Button } from '@astryxdesign/core/Button';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ListItem } from '@astryxdesign/core/List';
+import { Link } from '@astryxdesign/core/Link';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Text } from '@astryxdesign/core/Text';
 import { Token } from '@astryxdesign/core/Token';
@@ -68,7 +68,9 @@ export function PluginIdentityCell({ plugin, onSelect }: PluginIdentityCellProps
               {plugin.name}
             </Text>
           ) : (
-            <Button label={plugin.name} variant="ghost" size="sm" onClick={onSelect} />
+            <Link onClick={onSelect} type="body" weight="medium" color="primary" maxLines={1}>
+              {plugin.name}
+            </Link>
           )}
           {plugin.system ? <Token size="sm" label={t('systemBadge')} /> : null}
           {plugin.source === 'developer' ? <Token size="sm" label={t('developerBadge')} /> : null}

@@ -151,6 +151,30 @@ describe('新增协作契约错误码', () => {
     const error = new ApiError({ status: 400, code: 'furion-sandbox.plugin.cross_plugin_ambiguous', message: 'x' });
     expect(errorMessageKey(error)).toBe('errors.crossPluginAmbiguous.message');
   });
+
+  it('插件包源错误码映射到专用文案', () => {
+    const unreachable = new ApiError({ status: 400, code: 'plugin.feed.unreachable', message: 'down' });
+    expect(errorMessageKey(unreachable)).toBe('errors.feedUnreachable.message');
+    expect(errorNextStepKey(unreachable)).toBe('errors.feedUnreachable.next');
+    expect(errorCodeMessageKey('plugin.feed.invalid_source')).toBe('errors.invalidRequest.message');
+    expect(errorCodeMessageKey('plugin.feed.source_not_found')).toBe('errors.notFound.message');
+    expect(errorCodeMessageKey('plugin.feed.protocol_invalid')).toBe('errors.feedProtocolInvalid.message');
+    expect(errorCodeMessageKey('plugin.feed.package_not_found')).toBe('errors.feedPackageNotFound.message');
+    expect(errorCodeMessageKey('plugin.feed.package_invalid')).toBe('errors.feedPackageInvalid.message');
+  });
+
+  it('打包工具错误码映射到专用文案', () => {
+    expect(errorCodeMessageKey('plugin.io.access_denied')).toBe('errors.packageAccessDenied.message');
+    expect(errorCodeNextStepKey('plugin.io.access_denied')).toBe('errors.packageAccessDenied.next');
+    expect(errorCodeMessageKey('plugin.io.output_overwrites_source')).toBe('errors.packageOutputConflict.message');
+    expect(errorCodeNextStepKey('plugin.io.output_overwrites_source')).toBe('errors.packageOutputConflict.next');
+    expect(errorCodeMessageKey('plugin.io.source_not_found')).toBe('errors.packageSourceNotFound.message');
+    expect(errorCodeMessageKey('plugin.signing_key_conflict')).toBe('errors.signingKeyConflict.message');
+    expect(errorCodeMessageKey('plugin.signing_key_missing')).toBe('errors.signingKeyMissing.message');
+    expect(errorCodeNextStepKey('plugin.signing_key_missing')).toBe('errors.signingKeyMissing.next');
+    expect(errorCodeMessageKey('plugin.signing_key_invalid')).toBe('errors.signingKeyInvalid.message');
+    expect(errorCodeMessageKey('plugin.signing_key_not_found')).toBe('errors.signingKeyNotFound.message');
+  });
 });
 
 describe('错误码前缀归一化', () => {

@@ -97,6 +97,8 @@ public sealed class FurionSandboxFrontendScriptsControllerTests
     /// <param name="cancellationToken">取消令牌</param>
     [Test]
     [Arguments(null, false)]
+    [Arguments(null, true)]
+    [Arguments(" ", true)]
     [Arguments("sidebar", true)]
     public async Task Write_InvalidRequest_ThrowsInvalidRequest(string? placement, bool hasItems, CancellationToken cancellationToken)
     {

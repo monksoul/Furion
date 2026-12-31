@@ -7,6 +7,7 @@ import { VStack } from '@astryxdesign/core/VStack';
 import { Text } from '@astryxdesign/core/Text';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useSettingsMutation } from '@/lib/api/hooks';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import { ApiError } from '@/lib/errors';
 import type { SettingsEntry } from '@/lib/api/schemas';
 
@@ -71,6 +72,7 @@ function isNotApplied(error: unknown): boolean {
 export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): ConfigWriteState {
   const t = useTranslations('runtime');
   const toast = useToast();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const mutation = useSettingsMutation();
   const [editing, setEditing] = useState<SettingsEntry | null>(null);
   const [writeError, setWriteError] = useState<unknown>(null);
@@ -140,11 +142,7 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
       });
       setEditing(null);
       form.reset({ value: '', remove: false, isSecret: false });
-      try {
-        await onWritten();
-      } catch {
-        void 0;
-      }
+      await refreshAfterWrite(onWritten);
     } catch (error) {
       setWriteError(error);
       setNotApplied(isNotApplied(error));

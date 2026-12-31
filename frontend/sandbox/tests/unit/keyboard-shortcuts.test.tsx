@@ -48,8 +48,17 @@ describe('全局快捷键跳转', () => {
     expect(routerPush).toHaveBeenLastCalledWith('/zh-CN/about/');
   });
 
+  it('只有审计权限时 G C 仍可进入访问工作区', async () => {
+    signIn({ accessView: false, auditsView: true });
+    renderWithIntl(<ShortcutProbe />);
+
+    await userEvent.keyboard('gc');
+
+    expect(routerPush).toHaveBeenCalledWith('/zh-CN/access/');
+  });
+
   it('缺少权限时不跳转', async () => {
-    signIn({ accessView: false, pluginsView: false });
+    signIn({ accessView: false, auditsView: false, pluginsView: false });
     renderWithIntl(<ShortcutProbe />);
 
     await userEvent.keyboard('gc');
@@ -92,6 +101,7 @@ describe('快捷键参考对话框', () => {
   it('只列出当前账号可用的跳转', async () => {
     signIn({
       accessView: false,
+      auditsView: false,
       observabilityView: false,
       pluginsView: false,
       settingsView: false,

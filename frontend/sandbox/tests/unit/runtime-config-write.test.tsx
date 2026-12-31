@@ -161,6 +161,21 @@ describe('运行时配置写入失败语义', () => {
     await waitFor(() => expect(screen.queryByText(zhCN.runtime.newValue)).toBeNull());
   });
 
+  it('取消离开确认后保留未保存输入', async () => {
+    stubSettings([{ match: () => true, body: SETTINGS }]);
+    renderConsole(<ConfigView />);
+
+    const dialog = await openFirstEditor();
+    await userEvent.type(within(dialog).getByLabelText(zhCN.runtime.newValue), 'dirty');
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.common.cancel }));
+
+    expect(await screen.findByText(zhCN.runtime.dirtyLeave)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.cancel }));
+
+    const reopened = await screen.findByRole('dialog');
+    expect(within(reopened).getByLabelText(zhCN.runtime.newValue)).toHaveValue('dirty');
+  });
+
   it('没有写入权限时配置只读并给出权限说明', async () => {
     signIn({ settingsView: true, settingsManage: false });
     stubSettings([{ match: () => true, body: SETTINGS }]);

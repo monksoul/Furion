@@ -358,6 +358,7 @@ Furion.Watchdog.FurionWatchdogTimeoutQuery.SinceUtc.get -> System.DateTimeOffset
 Furion.Watchdog.FurionWatchdogTimeoutQuery.SinceUtc.init -> void
 Furion.Watchdog.IFurionWatchdogMonitorStore
 Furion.Watchdog.IFurionWatchdogMonitorStore.CompleteGuard(string? guardToken) -> void
+Furion.Watchdog.IFurionWatchdogMonitorStore.CountTimeouts() -> int
 Furion.Watchdog.IFurionWatchdogMonitorStore.GetGuards(string? pluginId) -> System.Collections.Generic.IReadOnlyList<Furion.Watchdog.FurionWatchdogGuardRecord!>!
 Furion.Watchdog.IFurionWatchdogMonitorStore.QueryTimeouts(Furion.Watchdog.FurionWatchdogTimeoutQuery! query) -> System.Collections.Generic.IReadOnlyList<Furion.Watchdog.FurionWatchdogTimeoutRecord!>!
 Furion.Watchdog.IFurionWatchdogMonitorStore.RecordTimeout(Furion.Watchdog.FurionWatchdogTimeoutRecord! record) -> void
@@ -455,3 +456,113 @@ Furion.Web.Frontend.IFurionFrontendScriptAdministration
 Furion.Web.Frontend.IFurionFrontendScriptAdministration.IsAvailable.get -> bool
 Furion.Web.Frontend.IFurionFrontendScriptAdministration.ReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Web.Frontend.FurionFrontendScript!>!>!
 Furion.Web.Frontend.IFurionFrontendScriptAdministration.ReplaceAsync(System.Collections.Generic.IReadOnlyList<Furion.Web.Frontend.FurionFrontendScript!>! scripts, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Furion.Plugins.Feeds.FurionPluginFeedException
+Furion.Plugins.Feeds.FurionPluginFeedException.FurionPluginFeedException(string! code, string! message, System.Exception? innerException = null) -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage
+Furion.Plugins.Feeds.FurionPluginFeedPackage.<Clone>$() -> Furion.Plugins.Feeds.FurionPluginFeedPackage!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Author.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Author.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Description.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Description.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Equals(Furion.Plugins.Feeds.FurionPluginFeedPackage? other) -> bool
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Homepage.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Homepage.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.IconUrl.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.IconUrl.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.LatestVersion.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.LatestVersion.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.License.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.License.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Name.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Name.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.PluginId.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.PluginId.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.SourceId.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.SourceId.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.SourceName.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.SourceName.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Tags.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Tags.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Versions.get -> System.Collections.Generic.IReadOnlyList<Furion.Plugins.Feeds.FurionPluginFeedVersion!>!
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Versions.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource
+Furion.Plugins.Feeds.FurionPluginFeedSource.<Clone>$() -> Furion.Plugins.Feeds.FurionPluginFeedSource!
+Furion.Plugins.Feeds.FurionPluginFeedSource.Deconstruct(out string! Id, out string! Name, out string! Kind, out string! Location, out bool Enabled) -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource.Enabled.get -> bool
+Furion.Plugins.Feeds.FurionPluginFeedSource.Enabled.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource.Equals(Furion.Plugins.Feeds.FurionPluginFeedSource? other) -> bool
+Furion.Plugins.Feeds.FurionPluginFeedSource.FurionPluginFeedSource(string! Id, string! Name, string! Kind, string! Location, bool Enabled) -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource.Id.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedSource.Id.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource.Kind.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedSource.Kind.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource.Location.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedSource.Location.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedSource.Name.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedSource.Name.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion
+Furion.Plugins.Feeds.FurionPluginFeedVersion.<Clone>$() -> Furion.Plugins.Feeds.FurionPluginFeedVersion!
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Equals(Furion.Plugins.Feeds.FurionPluginFeedVersion? other) -> bool
+Furion.Plugins.Feeds.FurionPluginFeedVersion.PublishedAtUtc.get -> System.DateTimeOffset?
+Furion.Plugins.Feeds.FurionPluginFeedVersion.PublishedAtUtc.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Sha256.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Sha256.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.SizeBytes.get -> long
+Furion.Plugins.Feeds.FurionPluginFeedVersion.SizeBytes.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Version.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Version.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Yanked.get -> bool
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Yanked.init -> void
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.AddSource(string! name, string! location, bool enabled = true) -> Furion.Plugins.Feeds.FurionPluginFeedSource!
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.OpenPackageAsync(string! sourceId, string! pluginId, string! version, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.RemoveSource(string! id) -> void
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.SearchAsync(string? query, string? sourceId = null, bool includePrerelease = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Furion.Plugins.Feeds.FurionPluginFeedPackage!>!>!
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.Sources.get -> System.Collections.Generic.IReadOnlyList<Furion.Plugins.Feeds.FurionPluginFeedSource!>!
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.UpdateSource(string! id, string! name, string! location, bool enabled) -> Furion.Plugins.Feeds.FurionPluginFeedSource!
+override Furion.Plugins.Feeds.FurionPluginFeedPackage.Equals(object? obj) -> bool
+override Furion.Plugins.Feeds.FurionPluginFeedPackage.GetHashCode() -> int
+override Furion.Plugins.Feeds.FurionPluginFeedPackage.ToString() -> string!
+override Furion.Plugins.Feeds.FurionPluginFeedSource.Equals(object? obj) -> bool
+override Furion.Plugins.Feeds.FurionPluginFeedSource.GetHashCode() -> int
+override Furion.Plugins.Feeds.FurionPluginFeedSource.ToString() -> string!
+override Furion.Plugins.Feeds.FurionPluginFeedVersion.Equals(object? obj) -> bool
+override Furion.Plugins.Feeds.FurionPluginFeedVersion.GetHashCode() -> int
+override Furion.Plugins.Feeds.FurionPluginFeedVersion.ToString() -> string!
+static Furion.Plugins.Feeds.FurionPluginFeedPackage.operator !=(Furion.Plugins.Feeds.FurionPluginFeedPackage? left, Furion.Plugins.Feeds.FurionPluginFeedPackage? right) -> bool
+static Furion.Plugins.Feeds.FurionPluginFeedPackage.operator ==(Furion.Plugins.Feeds.FurionPluginFeedPackage? left, Furion.Plugins.Feeds.FurionPluginFeedPackage? right) -> bool
+static Furion.Plugins.Feeds.FurionPluginFeedSource.operator !=(Furion.Plugins.Feeds.FurionPluginFeedSource? left, Furion.Plugins.Feeds.FurionPluginFeedSource? right) -> bool
+static Furion.Plugins.Feeds.FurionPluginFeedSource.operator ==(Furion.Plugins.Feeds.FurionPluginFeedSource? left, Furion.Plugins.Feeds.FurionPluginFeedSource? right) -> bool
+static Furion.Plugins.Feeds.FurionPluginFeedVersion.operator !=(Furion.Plugins.Feeds.FurionPluginFeedVersion? left, Furion.Plugins.Feeds.FurionPluginFeedVersion? right) -> bool
+static Furion.Plugins.Feeds.FurionPluginFeedVersion.operator ==(Furion.Plugins.Feeds.FurionPluginFeedVersion? left, Furion.Plugins.Feeds.FurionPluginFeedVersion? right) -> bool
+Furion.Plugins.Feeds.FurionPluginFeedIcon
+Furion.Plugins.Feeds.FurionPluginFeedIcon.<Clone>$() -> Furion.Plugins.Feeds.FurionPluginFeedIcon!
+Furion.Plugins.Feeds.FurionPluginFeedIcon.Content.get -> byte[]!
+Furion.Plugins.Feeds.FurionPluginFeedIcon.Content.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedIcon.ContentType.get -> string!
+Furion.Plugins.Feeds.FurionPluginFeedIcon.ContentType.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedIcon.Deconstruct(out byte[]! Content, out string! ContentType) -> void
+Furion.Plugins.Feeds.FurionPluginFeedIcon.Equals(Furion.Plugins.Feeds.FurionPluginFeedIcon? other) -> bool
+Furion.Plugins.Feeds.FurionPluginFeedIcon.FurionPluginFeedIcon(byte[]! Content, string! ContentType) -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Company.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Company.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Deconstruct(out string! SourceId, out string! SourceName, out string! PluginId, out string! Name, out string? Description, out string? Author, out string? License, out System.Collections.Generic.IReadOnlyList<string!>! Tags, out string! LatestVersion, out System.Collections.Generic.IReadOnlyList<Furion.Plugins.Feeds.FurionPluginFeedVersion!>! Versions, out string? IconUrl, out string? Homepage, out string? Company, out string? Repository, out bool HasIcon) -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.FurionPluginFeedPackage(string! SourceId, string! SourceName, string! PluginId, string! Name, string? Description, string? Author, string? License, System.Collections.Generic.IReadOnlyList<string!>! Tags, string! LatestVersion, System.Collections.Generic.IReadOnlyList<Furion.Plugins.Feeds.FurionPluginFeedVersion!>! Versions, string? IconUrl, string? Homepage, string? Company = null, string? Repository = null, bool HasIcon = false) -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.HasIcon.get -> bool
+Furion.Plugins.Feeds.FurionPluginFeedPackage.HasIcon.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Repository.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedPackage.Repository.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Deconstruct(out string! Version, out System.DateTimeOffset? PublishedAtUtc, out string? Sha256, out long SizeBytes, out bool Yanked, out string? TargetFurionVersion, out bool Signed, out string? Signer) -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.FurionPluginFeedVersion(string! Version, System.DateTimeOffset? PublishedAtUtc, string? Sha256, long SizeBytes, bool Yanked, string? TargetFurionVersion = null, bool Signed = false, string? Signer = null) -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Signed.get -> bool
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Signed.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Signer.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedVersion.Signer.init -> void
+Furion.Plugins.Feeds.FurionPluginFeedVersion.TargetFurionVersion.get -> string?
+Furion.Plugins.Feeds.FurionPluginFeedVersion.TargetFurionVersion.init -> void
+Furion.Plugins.Feeds.IFurionPluginFeedAdministration.OpenIconAsync(string! sourceId, string! pluginId, string! version, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Furion.Plugins.Feeds.FurionPluginFeedIcon?>!
+override Furion.Plugins.Feeds.FurionPluginFeedIcon.Equals(object? obj) -> bool
+override Furion.Plugins.Feeds.FurionPluginFeedIcon.GetHashCode() -> int
+override Furion.Plugins.Feeds.FurionPluginFeedIcon.ToString() -> string!
+static Furion.Plugins.Feeds.FurionPluginFeedIcon.operator !=(Furion.Plugins.Feeds.FurionPluginFeedIcon? left, Furion.Plugins.Feeds.FurionPluginFeedIcon? right) -> bool
+static Furion.Plugins.Feeds.FurionPluginFeedIcon.operator ==(Furion.Plugins.Feeds.FurionPluginFeedIcon? left, Furion.Plugins.Feeds.FurionPluginFeedIcon? right) -> bool

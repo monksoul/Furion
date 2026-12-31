@@ -11,6 +11,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { AppDialog } from '@/components/common/AppDialog';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ErrorState } from '@/components/common/ErrorState';
 import type { ConfigWriteState } from '@/components/runtime/config/use-config-write';
 
@@ -38,21 +39,16 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
   } = write;
 
   return (
-    <AppDialog
-      isOpen={editing !== null}
-      onOpenChange={(open) => {
-        if (!open) write.requestClose();
-      }}
-      title={write.discardOpen ? t('dirtyLeave') : t('writeTitle', { key: editing?.key ?? '' })}
-      subtitle={write.discardOpen ? undefined : t('writeDescription')}
-      size="form"
-      footer={
-        write.discardOpen ? (
-          <HStack gap={2} justify="end" wrap="wrap">
-            <Button label={common('cancel')} variant="secondary" onClick={write.cancelDiscard} />
-            <Button label={common('confirm')} variant="destructive" onClick={write.confirmDiscard} />
-          </HStack>
-        ) : (
+    <>
+      <AppDialog
+        isOpen={editing !== null && !write.discardOpen}
+        onOpenChange={(open) => {
+          if (!open) write.requestClose();
+        }}
+        title={t('writeTitle', { key: editing?.key ?? '' })}
+        subtitle={t('writeDescription')}
+        size="form"
+        footer={
           <HStack gap={2} justify="end" wrap="wrap">
             <Button label={common('cancel')} variant="secondary" onClick={write.requestClose} />
             <Button
@@ -63,14 +59,8 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
               onClick={() => void submit()}
             />
           </HStack>
-        )
-      }
-    >
-      {write.discardOpen ? (
-        <Text type="supporting" color="secondary">
-          {t('dirtyLeaveDescription')}
-        </Text>
-      ) : (
+        }
+      >
         <VStack
           gap={3}
           as="form"
@@ -149,7 +139,18 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
             )
           ) : null}
         </VStack>
-      )}
-    </AppDialog>
+      </AppDialog>
+      <ConfirmDialog
+        isOpen={write.discardOpen}
+        onOpenChange={(open) => {
+          if (!open) write.cancelDiscard();
+        }}
+        title={t('dirtyLeave')}
+        description={t('dirtyLeaveDescription')}
+        actionLabel={common('confirm')}
+        tone="danger"
+        onAction={write.confirmDiscard}
+      />
+    </>
   );
 }

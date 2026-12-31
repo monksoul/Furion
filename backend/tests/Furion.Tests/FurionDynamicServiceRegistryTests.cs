@@ -511,6 +511,21 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
+    /// 验证开放泛型工厂注册不会被静默丢弃
+    /// </summary>
+    [Test]
+    public async Task GetPluginProvider_OpenGenericFactory_ThrowsNativeError()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        registry.Register("demo", ServiceDescriptor.Singleton(typeof(IGenericProbe<>), static _ => new object()));
+
+        var exception = (await Assert.That(() => registry.GetPluginProvider("demo").GetRequiredService<IGenericProbe<int>>())
+            .ThrowsExactly<ArgumentException>())!;
+
+        await Assert.That(exception.Message).Contains("open generic implementation type");
+    }
+
+    /// <summary>
     /// 验证注册按归属隔离且宿主桥接面照常解析
     /// </summary>
     /// <remarks>

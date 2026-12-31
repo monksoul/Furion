@@ -222,7 +222,7 @@ describe('运行时配置视图', () => {
     const calls = stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'The change is persisted.' },
       },
       { match: () => true, body: SETTINGS },
     ]);
@@ -247,7 +247,7 @@ describe('运行时配置视图', () => {
     const calls = stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'The change is persisted.' },
       },
       { match: () => true, body: SETTINGS },
     ]);
@@ -266,7 +266,7 @@ describe('运行时配置视图', () => {
     stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'The change is persisted.' },
       },
       { match: () => true, body: { ...SETTINGS, storage: 'memory' } },
     ]);
@@ -292,7 +292,7 @@ describe('运行时配置视图', () => {
     const calls = stubSettings([
       {
         match: (call) => call.method === 'PUT',
-        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true },
+        body: { key: 'Furion:PluginHost:InstallDirectory', changed: true, note: 'The change is persisted.' },
       },
       { match: () => true, body: SETTINGS },
     ]);

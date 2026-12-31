@@ -29,7 +29,7 @@ export function usePluginApps(enabled: boolean): PluginAppsState {
   );
   const isLoading = apps.length === 0 && (plugins.isLoading || bootstrap.isLoading);
   const error = plugins.error ?? bootstrap.error;
-  const isError = apps.length === 0 && plugins.error !== undefined;
+  const isError = apps.length === 0 && (plugins.error !== undefined || bootstrap.error !== undefined);
 
   return {
     apps,

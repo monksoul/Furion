@@ -107,6 +107,32 @@ describe('受管重启任务', () => {
     expect(task?.hostStartedAtUtc).toBe('2026-01-02T00:00:00Z');
   });
 
+  it('202 后健康未中断但宿主实例已变化：判定重启成功', async () => {
+    stubFetchRoutes([
+      { ...HOST_HEALTH('instance-old', '2026-01-01T00:00:00Z'), once: true },
+      {
+        method: 'POST',
+        path: 'host/restart',
+        status: 202,
+        body: { restarted: true, failureReason: null, handoverCommitted: false },
+      },
+      HOST_HEALTH('instance-new', '2026-01-02T00:00:00Z'),
+    ]);
+    const { result } = renderTaskActions();
+
+    act(() => {
+      void result.current.startRestart();
+    });
+    await waitFor(() => expect(onlyTask()?.status).toBe('success'), { timeout: 8000 });
+
+    const task = onlyTask();
+    expect(task?.stage).toBe('stage.restarted');
+    expect(task?.resultState).toBe('healthy');
+    expect(task?.error).toBeNull();
+    expect(task?.instanceIdBefore).toBe('instance-old');
+    expect(task?.instanceIdAfter).toBe('instance-new');
+  });
+
   it('缺少 health.view 时按已确认交代替换提示', async () => {
     signIn({ healthView: false });
     const requested = stubFetchRoutes([

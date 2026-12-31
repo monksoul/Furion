@@ -172,6 +172,17 @@ describe('插件详情动作显隐', () => {
     expect(within(menu).getByRole('menuitem', { name: zhCN.plugins.actions.uninstall })).toBeInTheDocument();
   });
 
+  it('失败态插件的主操作是启用，更多菜单中可禁用', async () => {
+    stubApi(routes(pluginDetail({ state: 'failed', failure: 'boom' })));
+    renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.plugins.actions.enable })).toBeInTheDocument();
+    const menu = await openMoreMenu();
+    const disableItem = within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.disable) });
+    expect(disableItem).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('等待身份确认的任务不阻塞插件动作', async () => {
     useTasks.setState({
       tasks: [
@@ -349,6 +360,14 @@ describe('插件详情动作显隐', () => {
     expect(onActionHandled).toHaveBeenCalledTimes(1);
   });
 
+  it('URL 带升级动作时跳转升级视图并清除动作', async () => {
+    stubApi(routes(pluginDetail()));
+    const { onActionHandled } = renderDetail({ action: 'upgrade' });
+
+    await waitFor(() => expect(vi.mocked(goToQueryUrl)).toHaveBeenCalledWith('/zh-CN/plugins/?view=upgrade&id=demo'));
+    expect(onActionHandled).toHaveBeenCalledTimes(1);
+  });
+
   it('缺少动作权限的菜单项直接隐藏，其余动作仍可用', async () => {
     signIn({ pluginsReload: false, pluginsUninstall: false });
     stubApi(routes(pluginDetail()));
@@ -440,6 +459,57 @@ describe('插件详情动作显隐', () => {
     await waitFor(() =>
       expect(requested.some((url) => url.includes('/plugins/demo/disable') && url.includes('cascade=true'))).toBe(true),
     );
+  });
+
+  it('级联包含系统插件且缺少信任权限时禁用级联并说明原因', async () => {
+    signIn({ pluginsTrust: false, pluginsManage: false });
+    const body = pluginDetail({ dependents: ['sys-consumer'] });
+    const baseRoutes = routes(body);
+    stubApi([
+      ...baseRoutes.slice(0, -1),
+      {
+        path: '/plugins',
+        body: {
+          items: [
+            {
+              pluginId: 'demo',
+              name: 'Demo',
+              version: '1.0.0',
+              state: 'enabled',
+              source: 'installed',
+              slot: 'plugin',
+              shape: 'inProcess',
+              system: false,
+              iconUrl: null,
+              publicPath: '/furion/demo',
+            },
+            {
+              pluginId: 'sys-consumer',
+              name: 'Sys Consumer',
+              version: '1.0.0',
+              state: 'enabled',
+              source: 'installed',
+              slot: 'plugin',
+              shape: 'inProcess',
+              system: true,
+              iconUrl: null,
+              publicPath: null,
+            },
+          ],
+        },
+      },
+    ]);
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Demo' });
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.actions.disable }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('sys-consumer')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(zhCN.plugins.confirm.cascadeDisableLabel)).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(within(dialog).getByText(zhCN.plugins.confirm.cascadeSystemPermission)).toBeInTheDocument();
   });
 
   it('卸载确认框在依赖者非空时可级联并保留删除数据选项', async () => {

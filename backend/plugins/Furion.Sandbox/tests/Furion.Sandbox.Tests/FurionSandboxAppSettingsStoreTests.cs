@@ -105,6 +105,53 @@ public sealed class FurionSandboxAppSettingsStoreTests
     }
 
     /// <summary>
+    /// 验证置顶、未归组、分组插件与别名超限时拒绝保存
+    /// </summary>
+    [Test]
+    public async Task Save_OversizedCollections_ThrowsArgumentException()
+    {
+        using var directory = new TempDirectory();
+        var store = new FurionSandboxAppSettingsStore(directory.Root);
+        var pinned = Enumerable.Range(0, FurionSandboxAppSettingsStore.MaxPinned + 1).Select(static index => "pin-" + index).ToArray();
+        var grouped = Enumerable.Range(0, FurionSandboxAppSettingsStore.MaxPluginsPerGroup + 1).Select(static index => "plugin-" + index).ToArray();
+        var aliases = Enumerable.Range(0, FurionSandboxAppSettingsStore.MaxPluginsPerGroup + 1)
+            .ToDictionary(static index => "plugin-" + index, static index => "Alias", StringComparer.Ordinal);
+
+        var pinnedError = await Assert.That(() => store.Save(new FurionSandboxAppSettings(pinned, [], [], EmptyAliases())))
+            .ThrowsExactly<ArgumentException>();
+        await Assert.That(pinnedError!.ParamName).IsEqualTo(nameof(FurionSandboxAppSettings.PinnedPluginIds));
+
+        var groupedError = await Assert.That(() => store.Save(new FurionSandboxAppSettings([], [new FurionSandboxAppMenuGroup("Ops", grouped)], [], EmptyAliases())))
+            .ThrowsExactly<ArgumentException>();
+        await Assert.That(groupedError!.ParamName).IsEqualTo(nameof(FurionSandboxAppSettings.Groups));
+
+        var ungroupedError = await Assert.That(() => store.Save(new FurionSandboxAppSettings([], [], grouped, EmptyAliases())))
+            .ThrowsExactly<ArgumentException>();
+        await Assert.That(ungroupedError!.ParamName).IsEqualTo(nameof(FurionSandboxAppSettings.UngroupedPluginIds));
+
+        var aliasError = await Assert.That(() => store.Save(new FurionSandboxAppSettings([], [], [], aliases)))
+            .ThrowsExactly<ArgumentException>();
+        await Assert.That(aliasError!.ParamName).IsEqualTo(nameof(FurionSandboxAppSettings.Aliases));
+    }
+
+    /// <summary>
+    /// 验证设置文件数量超限时读回空设置
+    /// </summary>
+    [Test]
+    public async Task Read_OversizedStoredSettings_ReturnsEmpty()
+    {
+        using var directory = new TempDirectory();
+        var pinned = Enumerable.Range(0, FurionSandboxAppSettingsStore.MaxPinned + 1).Select(static index => "\"pin-" + index + "\"");
+        await File.WriteAllTextAsync(
+            Path.Combine(directory.Root, FurionSandboxAppSettingsStore.FileName),
+            "{\"pinnedPluginIds\":[" + string.Join(",", pinned) + "]}");
+
+        var settings = new FurionSandboxAppSettingsStore(directory.Root).Read();
+
+        await Assert.That(settings.PinnedPluginIds).IsEmpty();
+    }
+
+    /// <summary>
     /// 验证摘掉插件后空分组一并删除并落盘
     /// </summary>
     [Test]
@@ -193,7 +240,7 @@ public sealed class FurionSandboxAppSettingsStoreTests
 }
 
 /// <summary>
-/// 只实现订阅与广播的测试事件总线
+/// 只实现订阅、广播与投递统计的测试事件总线
 /// </summary>
 internal sealed class RecordingEventBus : IFurionEventBus
 {
@@ -201,6 +248,11 @@ internal sealed class RecordingEventBus : IFurionEventBus
     /// 已登记的订阅处理器
     /// </summary>
     private readonly List<(Type EventType, Func<object, CancellationToken, Task> Handler)> _handlers = [];
+
+    /// <summary>
+    /// 投递统计结果
+    /// </summary>
+    public FurionEventDeliveryStatistics Statistics { get; set; } = new(0, 0, 0, 0, 0, 0);
 
     /// <inheritdoc />
     public IDisposable Subscribe<T>(Func<T, CancellationToken, Task> handler, string? ownerPluginId = null)
@@ -236,7 +288,7 @@ internal sealed class RecordingEventBus : IFurionEventBus
     public IReadOnlyList<FurionEventSubscriptionSnapshot> GetSubscriptions(FurionEventSubscriptionQuery? query = null) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public FurionEventDeliveryStatistics GetDeliveryStatistics(string? pluginId = null) => throw new NotSupportedException();
+    public FurionEventDeliveryStatistics GetDeliveryStatistics(string? pluginId = null) => Statistics;
 
     /// <summary>
     /// 取消订阅句柄

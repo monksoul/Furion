@@ -3,6 +3,13 @@ import { tryPrettyJson } from '@/lib/format';
 /** 事件与日志的级别筛选值 */
 export const OBSERVABILITY_LEVELS = ['trace', 'debug', 'information', 'warning', 'error', 'critical'] as const;
 
+/** 把查询串里的级别规范为已知级别 */
+export function normalizeLevelFilter(value: string | null): string | null {
+  if (value === null) return null;
+  const normalized = value.trim().toLowerCase();
+  return (OBSERVABILITY_LEVELS as readonly string[]).includes(normalized) ? normalized : null;
+}
+
 /** 级别筛选下拉选项 */
 export interface LevelFilterOption {
   /** 选项值 */

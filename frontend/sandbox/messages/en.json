@@ -31,6 +31,7 @@
     "all": "All",
     "noticeUnknownView": "Unknown view; showing the default content",
     "noticeUnknownViewDescription": "Unknown view parameter; showing the default view.",
+    "refreshAfterWriteFailed": "The operation succeeded, but the view failed to refresh. Refresh manually.",
     "yes": "Yes",
     "no": "No",
     "none": "None",
@@ -429,6 +430,50 @@
     "assemblyLoadFailed": {
       "message": "The plugin assembly could not be loaded.",
       "next": "Check that the package targets the host framework, then review the event log."
+    },
+    "feedUnreachable": {
+      "message": "The package source could not be reached.",
+      "next": "Check the source address and network, then retry."
+    },
+    "feedProtocolInvalid": {
+      "message": "The package source returned data that does not follow the feed protocol.",
+      "next": "Check the source address or contact the source provider."
+    },
+    "feedPackageNotFound": {
+      "message": "The package source does not provide this version.",
+      "next": "Refresh the source search and choose an available version."
+    },
+    "feedPackageInvalid": {
+      "message": "The package from the source failed validation.",
+      "next": "Choose another version or contact the source provider."
+    },
+    "packageAccessDenied": {
+      "message": "The packaging tool cannot read the source or write the output.",
+      "next": "Close the process locking the file or use a writable output directory."
+    },
+    "packageOutputConflict": {
+      "message": "The output would overwrite the manifest or a non-archive file, or an unsigned package would overwrite a signed one.",
+      "next": "Choose another output path; only a signed package can replace a signed one."
+    },
+    "packageSourceNotFound": {
+      "message": "The source directory or manifest file was not found.",
+      "next": "Check the source directory path and try again."
+    },
+    "signingKeyConflict": {
+      "message": "Signing options conflict, so the private key is ambiguous.",
+      "next": "Keep a single signing key source and try again."
+    },
+    "signingKeyMissing": {
+      "message": "The signing private key is missing.",
+      "next": "Provide a key file or signing key environment variable and try again."
+    },
+    "signingKeyInvalid": {
+      "message": "The signing private key is invalid or too weak.",
+      "next": "Provide an RSA PEM private key of at least 2048 bits."
+    },
+    "signingKeyNotFound": {
+      "message": "The signing key file was not found.",
+      "next": "Check the key file path and name, then try again."
     }
   },
   "apps": {
@@ -504,12 +549,26 @@
       "categoriesLabel": "Settings categories",
       "categoryGroupWorkspace": "Workspace",
       "aliasFor": "Alias of {name}",
-      "aliasTooLong": "An alias holds at most {limit} characters."
+      "aliasTooLong": "An alias holds at most {limit} characters.",
+      "validationTitle": "Fix the following before saving",
+      "groupNameRequired": "A group name is required.",
+      "groupNameTooLong": "A group name holds at most {limit} characters.",
+      "groupLimitReached": "The limit of {limit} groups has been reached.",
+      "tooManyGroups": "At most {limit} groups can be saved.",
+      "tooManyPinned": "At most {limit} apps can be pinned.",
+      "tooManyPluginsInGroup": "A group holds at most {limit} apps.",
+      "tooManyUngrouped": "At most {limit} ungrouped apps are allowed.",
+      "tooManyAliases": "At most {limit} aliases are allowed."
     },
     "searchResultsTitle": "Search results",
     "searchResultsDescription": "Apps whose name, plugin ID, or version contains \"{query}\".",
     "allPinnedTitle": "Every app is pinned",
-    "allPinnedDescription": "Unpin an app and it comes back here."
+    "allPinnedDescription": "Unpin an app and it comes back here.",
+    "windowMinimize": "Minimize",
+    "windowMaximize": "Maximize",
+    "windowRestore": "Restore",
+    "windowClose": "Close",
+    "windowNotResizable": "This window cannot be resized"
   },
   "auth": {
     "title": "Sign in to the console",
@@ -619,6 +678,7 @@
     "goAbout": "Go to about",
     "viewPluginsAttention": "Plugins · Attention",
     "viewPluginsTrustedAuthors": "Plugins · Trusted authors",
+    "viewPluginsSources": "Plugins · Package sources",
     "viewRuntimeHost": "Runtime · Host",
     "viewRuntimeMonitor": "Runtime · Resources",
     "viewRuntimeConfig": "Runtime · Configuration",
@@ -752,7 +812,7 @@
     "trustedAuthors": "Trusted authors",
     "attention": {
       "title": "Pending items",
-      "description": "Review pending restarts, cleanup, abandoned cleanup, and unload residue.",
+      "description": "Review pending restarts, cleanup, abandoned cleanup, unload residue, and health failures.",
       "pendingRestarts": "Pending restarts",
       "pendingCleanup": "Pending cleanup",
       "residue": "Unload residue",
@@ -854,7 +914,10 @@
       "noResidueScopeDescription": "No report means this process has no record; it does not prove zero residue.",
       "noResidueReportScopeDescription": "No report means this process has not diagnosed the plugin yet.",
       "nextStepNoLoadContext": "In-process reclamation does not apply; no action needed.",
-      "pendingRestartsHint": "A host restart finishes cleanup. This is a protection step, not a plugin failure."
+      "pendingRestartsHint": "A host restart finishes cleanup. This is a protection step, not a plugin failure.",
+      "healthFailures": "Health check failures",
+      "healthFailuresHint": "Running plugins whose latest health check did not pass.",
+      "noHealthFailures": "No plugins have failing health checks."
     },
     "backToList": "Back to list",
     "selectPlugin": "Select a plugin",
@@ -1025,6 +1088,7 @@
       "cascadeDisableLabel": "Also cascade-disable dependents",
       "cascadeUninstallLabel": "Also cascade-uninstall dependents",
       "cascadeHint": "The current plugin is handled by default. When checked, these {count} dependents are handled first.",
+      "cascadeSystemPermission": "Cascade includes system plugins; plugins.trust or plugins.manage is required.",
       "reloadDependentsWarning": "Other plugins depend on it, so it cannot be reloaded.",
       "systemNote": "This is a system plugin and requires explicit confirmation.",
       "systemDependentsNote": "Cascade includes system plugins: {ids}. They require explicit system confirmation.",
@@ -1141,7 +1205,8 @@
       "saved": "Plugin configuration written",
       "unchanged": "Plugin configuration unchanged",
       "dirtyLeaveDescription": "Leaving now drops the changes made in this dialog.",
-      "format": "Format"
+      "format": "Format",
+      "memoryStorageHint": "This configuration section uses memory storage; writes apply only to the current host process."
     },
     "processInfo": "Process",
     "processInfoDescription": "Runtime state and resource usage of the process plugin",
@@ -1155,7 +1220,83 @@
     "processNotRunningDescription": "The plugin is enabled but its process is not running; wait for reactivation",
     "autoRefresh": "Auto refresh",
     "autoRefreshHint": "Paused automatically when the page is hidden.",
-    "processDiskIo": "Disk I/O"
+    "processDiskIo": "Disk I/O",
+    "sources": {
+      "tab": "Package sources",
+      "description": "Manage package sources to search, install, and upgrade plugins.",
+      "empty": "No package sources configured",
+      "emptyDescription": "Add an HTTP feed URL or a local .fpkg folder to search and install plugins.",
+      "add": "Add source",
+      "addTitle": "Add package source",
+      "editTitle": "Edit package source",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Team plugin feed",
+      "locationLabel": "Location",
+      "locationHint": "Feed index URL such as https://fpkg.net/feed/index.json, or a local folder path.",
+      "enabledLabel": "Enabled",
+      "enabledHint": "Disabled sources are excluded from search.",
+      "save": "Save",
+      "delete": "Remove",
+      "deleteTitle": "Remove package source",
+      "deleteDescription": "Removes only the source configuration; installed plugins are kept.",
+      "added": "Source added.",
+      "updated": "Source updated.",
+      "deleted": "Source removed.",
+      "kindHttp": "HTTP feed",
+      "kindLocal": "Local folder",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "edit": "Edit",
+      "searchLabel": "Search packages",
+      "searchPlaceholder": "Search by plugin name, ID, or tag",
+      "sourceFilter": "Source",
+      "allSources": "All sources",
+      "noResults": "No matching plugins",
+      "noResultsDescription": "Adjust the search term or source filter and try again.",
+      "noEnabledSources": "No enabled sources",
+      "noEnabledSourcesDescription": "Enable at least one package source to search plugins.",
+      "notInstalled": "Not installed",
+      "upgradable": "Upgrade available",
+      "install": "Install",
+      "upgrade": "Upgrade",
+      "installed": "Installed",
+      "sourceCount": "{count, plural, one {# source} other {# sources}}",
+      "emptyDescriptionReadOnly": "Ask an administrator to add a package source.",
+      "resultCount": "{count, plural, one {# package} other {# packages}}",
+      "noAvailablePackages": "No plugins available",
+      "noAvailablePackagesDescription": "The enabled sources do not provide any installable plugins yet.",
+      "installOptions": "Install options",
+      "tablePlugin": "Plugin",
+      "tableSource": "Source",
+      "tableStatus": "Status",
+      "tableKind": "Type",
+      "manage": "Manage sources",
+      "manageTitle": "Manage package sources",
+      "manageSubtitle": "Add, edit, or remove package sources.",
+      "installedVersionText": "Version {version}",
+      "detailSubtitle": "{pluginId} · {source}",
+      "versionsTitle": "Versions",
+      "latestTag": "Latest",
+      "currentVersion": "Current",
+      "yanked": "Yanked",
+      "targetFurion": "Furion {version}",
+      "signed": "Signed",
+      "signedBy": "Signed by {signer}",
+      "digestLabel": "SHA-256",
+      "copyDigest": "Copy digest",
+      "downgrade": "Downgrade",
+      "switchVersion": "Switch version",
+      "optionsHint": "Options are saved in this browser.",
+      "allowUnsignedHint": "Allows unsigned packages for installs and upgrades.",
+      "confirmInstallTitle": "Install plugin",
+      "confirmUpgradeTitle": "Upgrade plugin",
+      "confirmDowngradeTitle": "Downgrade plugin",
+      "confirmSwitchTitle": "Switch version",
+      "confirmInstallDescription": "Install {name} {version}?",
+      "confirmUpgradeDescription": "Upgrade {name} from {current} to {version}?",
+      "confirmDowngradeDescription": "Downgrade {name} from {current} to {version}?",
+      "confirmSwitchDescription": "Switch {name} from {current} to {version}?"
+    }
   },
   "runtime": {
     "title": "Runtime",
@@ -1519,6 +1660,7 @@
     "editProfile": "Edit profile",
     "editProfileTitle": "Edit personal profile",
     "profileSaved": "Profile saved",
+    "sessionRefreshFailed": "Profile saved, but the session details failed to refresh. Sign in again or refresh the page.",
     "email": "Email",
     "cap_auditsView": "View management audits"
   },
@@ -1577,7 +1719,7 @@
     "title": "Tasks",
     "subtitle": "Long-running actions continue in the background. Closing the task tray does not cancel them.",
     "traySummary": "{total} tasks · {active, plural, one {# needs follow-up} other {# need follow-up}}",
-    "cancelHint": "Only uploads and restarts can be canceled. Other actions are already with the host.",
+    "cancelHint": "Only downloads, uploads, and restarts can be canceled. Other actions are already with the host.",
     "empty": "No tasks",
     "emptyDescription": "Install, upgrade, uninstall, and restart tasks appear here.",
     "openTarget": "Open target",
@@ -1653,7 +1795,8 @@
       "cleanupBlocked": "Cleanup abandoned; manual handling needed",
       "receiptFailed": "Read-back shows an unexpected target state",
       "accepted": "Accepted; the result is not confirmed yet",
-      "verifying": "Reading back the result"
+      "verifying": "Reading back the result",
+      "downloading": "Downloading and processing"
     },
     "status": {
       "running": "Running",
@@ -1927,6 +2070,8 @@
     "passwordReset": "Password reset",
     "protected": "Protected",
     "protectedRoleNotice": "The built-in role holds every permission and cannot be modified.",
+    "noticeAuditsForbidden": "Missing permission to view audits",
+    "noticeAuditsForbiddenDescription": "audits.view permission is missing; showing the users view.",
     "wildcardGranted": "This role holds the wildcard permission *, which grants every permission in the catalog.",
     "unknownGranted": "{count} granted permission(s) are not in the current catalog and will be removed on save.",
     "selectedCount": "{selected} of {total} selected",
@@ -1971,6 +2116,8 @@
       "furion_identity_roles_view": "View roles and permissions",
       "furion_identity_users_manage": "Manage users",
       "furion_identity_users_view": "View users"
-    }
+    },
+    "noticeAccessForbidden": "Missing permission to access users and roles",
+    "noticeAccessForbiddenDescription": "access.view permission is missing; showing the audit log."
   }
 }

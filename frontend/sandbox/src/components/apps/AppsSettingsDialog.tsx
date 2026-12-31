@@ -21,20 +21,20 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { AppDialog } from '@/components/common/AppDialog';
 import { ErrorState } from '@/components/common/ErrorState';
+import { AppSettingsIssues } from '@/components/apps/AppSettingsIssues';
 import type { AppMenuGroup, AppSettings } from '@/lib/api/schemas';
 import type { PluginApp } from '@/lib/apps';
+import {
+  MAX_APP_SETTINGS_GROUPS,
+  MAX_APP_SETTINGS_GROUP_NAME_LENGTH,
+  validateAppSettings,
+} from '@/lib/apps-settings-validation';
 
 /** 设置分类的取值 */
 type SettingsCategory = 'menu';
 
 /** 未归组的分组值 */
 const UNGROUPED = '';
-
-/** 分组名最大字符数 */
-const MAX_GROUP_NAME_LENGTH = 64;
-
-/** 别名最大字符数 */
-const MAX_ALIAS_LENGTH = 64;
 
 /** 应用设置对话框属性 */
 export interface AppsSettingsDialogProps {
@@ -228,6 +228,14 @@ export function AppsSettingsDialog({
     ...apps.map((app) => app.pluginId).filter((id) => !groupedIds.has(id) && !draft.ungroupedPluginIds.includes(id)),
   ];
   const displayIds = [...ungroupedIds, ...apps.map((app) => app.pluginId).filter((id) => groupedIds.has(id))];
+  const groupsToSave = draft.groups.filter((group) => group.pluginIds.length > 0);
+  const issues = validateAppSettings({
+    pinnedPluginIds: draft.pinnedPluginIds,
+    groups: groupsToSave,
+    ungroupedPluginIds: ungroupedIds,
+    aliases: draft.aliases,
+  });
+  const groupLimitReached = groupsToSave.length >= MAX_APP_SETTINGS_GROUPS;
 
   const assign = (pluginId: string, target: string): void => {
     const stripped = draft.groups.map((group) => ({
@@ -262,18 +270,20 @@ export function AppsSettingsDialog({
   };
 
   const addGroup = (): void => {
+    if (groupLimitReached) return;
     const name = newGroupName.trim();
-    if (name.length === 0 || name.length > MAX_GROUP_NAME_LENGTH) return;
+    if (name.length === 0 || name.length > MAX_APP_SETTINGS_GROUP_NAME_LENGTH) return;
     setDraft({ ...draft, groups: [...draft.groups, { name, pluginIds: [] }] });
     setNewGroupName('');
     setIsAddingGroup(false);
   };
 
   const submit = async (): Promise<void> => {
+    if (issues.length > 0) return;
     try {
       await onSave({
         pinnedPluginIds: draft.pinnedPluginIds,
-        groups: draft.groups.filter((group) => group.pluginIds.length > 0),
+        groups: groupsToSave,
         ungroupedPluginIds: ungroupedIds,
         aliases: draft.aliases,
       });
@@ -293,7 +303,13 @@ export function AppsSettingsDialog({
       footer={
         <HStack gap={2} justify="end" wrap="wrap">
           <Button label={common('cancel')} variant="secondary" onClick={() => onOpenChange(false)} />
-          <Button label={t('save')} variant="primary" isLoading={isSaving} onClick={() => void submit()} />
+          <Button
+            label={t('save')}
+            variant="primary"
+            isLoading={isSaving}
+            isDisabled={isSaving || issues.length > 0}
+            onClick={() => void submit()}
+          />
         </HStack>
       }
     >
@@ -332,9 +348,15 @@ export function AppsSettingsDialog({
                   variant="secondary"
                   size="sm"
                   icon={<Icon icon={Plus} size="sm" />}
+                  isDisabled={groupLimitReached}
                   onClick={() => setIsAddingGroup(true)}
                 />
               </HStack>
+              {groupLimitReached ? (
+                <Text type="supporting" color="secondary">
+                  {t('groupLimitReached', { limit: MAX_APP_SETTINGS_GROUPS })}
+                </Text>
+              ) : null}
 
               {draft.groups.length === 0 && !isAddingGroup ? (
                 <EmptyState title={t('noGroupsTitle')} description={t('noGroupsDescription')} isCompact />
@@ -398,7 +420,11 @@ export function AppsSettingsDialog({
                   <Button
                     label={common('confirm')}
                     variant="primary"
-                    isDisabled={newGroupName.trim().length === 0 || newGroupName.trim().length > MAX_GROUP_NAME_LENGTH}
+                    isDisabled={
+                      newGroupName.trim().length === 0 ||
+                      newGroupName.trim().length > MAX_APP_SETTINGS_GROUP_NAME_LENGTH ||
+                      groupLimitReached
+                    }
                     onClick={addGroup}
                   />
                   <Button label={common('cancel')} variant="ghost" onClick={() => setIsAddingGroup(false)} />
@@ -468,13 +494,9 @@ export function AppsSettingsDialog({
                   {t('noApps')}
                 </Text>
               ) : null}
-              {Object.values(draft.aliases).some((alias) => alias.length > MAX_ALIAS_LENGTH) ? (
-                <Text type="supporting" color="secondary">
-                  {t('aliasTooLong', { limit: MAX_ALIAS_LENGTH })}
-                </Text>
-              ) : null}
             </VStack>
 
+            <AppSettingsIssues issues={issues} />
             {error !== null && error !== undefined ? <ErrorState error={error} compact /> : null}
           </VStack>
         </StackItem>

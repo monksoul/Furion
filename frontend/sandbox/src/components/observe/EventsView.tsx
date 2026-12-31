@@ -17,7 +17,7 @@ import { Section } from '@astryxdesign/core/Section';
 import { useEvents, useEventCaptureEnabled, usePlugins } from '@/lib/api/hooks';
 import { consoleHref } from '@/lib/api/base';
 import { AUTO_REFRESH_MS } from '@/lib/constants';
-import { levelFilterOptions, pluginDisplayName, pluginNameMap } from '@/lib/observability';
+import { levelFilterOptions, normalizeLevelFilter, pluginDisplayName, pluginNameMap } from '@/lib/observability';
 import { useAdminBase } from '@/lib/location';
 import { useDesktop } from '@/lib/media';
 import {
@@ -53,7 +53,7 @@ export function EventsView({ locale }: EventsViewProps) {
   const levelLabel = useLogLevelLabel();
   const params = useQueryParams();
   const pluginFilter = params.get('plugin');
-  const levelFilter = params.get('level');
+  const levelFilter = normalizeLevelFilter(params.get('level'));
   const rawEventType = params.get('eventType');
   const eventTypeFilter = rawEventType !== null && rawEventType.trim().length > 0 ? rawEventType.trim() : null;
   const page = readPage(params);
@@ -81,13 +81,20 @@ export function EventsView({ locale }: EventsViewProps) {
 
   useResetPageOnFilterChange([pluginFilter, levelFilter, eventTypeFilter]);
 
-  const pluginOptions = [
-    { value: '', label: t('allPlugins') },
-    ...(events.data?.plugins ?? []).map((plugin) => ({
-      value: plugin,
-      label: pluginDisplayName(plugin, pluginNames, common('hostScope')),
-    })),
-  ];
+  const pluginOptions = useMemo(() => {
+    const ids = new Set<string>(events.data?.plugins ?? []);
+    for (const item of events.data?.items ?? []) {
+      if (item.pluginId !== null && item.pluginId.length > 0) ids.add(item.pluginId);
+    }
+    if (pluginFilter !== null && pluginFilter.length > 0) ids.add(pluginFilter);
+    return [
+      { value: '', label: t('allPlugins') },
+      ...[...ids].map((plugin) => ({
+        value: plugin,
+        label: pluginDisplayName(plugin, pluginNames, common('hostScope')),
+      })),
+    ];
+  }, [common, events.data, pluginFilter, pluginNames, t]);
   const levelOptions = levelFilterOptions(t('allLevels'), levelLabel);
   const items = events.data?.items ?? [];
   const captureAction = canSettings ? (

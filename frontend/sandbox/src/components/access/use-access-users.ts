@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useToast } from '@astryxdesign/core/Toast';
 import { apiKeys } from '@/lib/api/keys';
 import { useAccessMutation } from '@/lib/api/hooks';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import type { AccessUser } from '@/lib/api/schemas';
 import type { AccessUserFormValues } from '@/components/access/AccessUserDialog';
 
@@ -28,6 +29,7 @@ export interface AccessUsersActions {
 export function useAccessUsersActions(refresh: () => Promise<unknown>): AccessUsersActions {
   const t = useTranslations('access');
   const toast = useToast();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const mutation = useAccessMutation();
   const [saveError, setSaveError] = useState<unknown>(null);
 
@@ -69,7 +71,7 @@ export function useAccessUsersActions(refresh: () => Promise<unknown>): AccessUs
             },
       );
       if (!ok) return false;
-      await refresh();
+      await refreshAfterWrite(refresh);
       toast({ body: t('saved'), type: 'info', uniqueID: 'access-user-saved' });
       return true;
     },
@@ -86,14 +88,14 @@ export function useAccessUsersActions(refresh: () => Promise<unknown>): AccessUs
     saveRoles: async (userId, roleIds) => {
       const ok = await run({ path: apiKeys.accessUserRoles(userId), method: 'PUT', body: { roleIds } });
       if (!ok) return false;
-      await refresh();
+      await refreshAfterWrite(refresh);
       toast({ body: t('saved'), type: 'info', uniqueID: 'access-user-roles-saved' });
       return true;
     },
     removeUser: async (userId) => {
       const ok = await run({ path: apiKeys.accessUsers + '/' + encodeURIComponent(userId), method: 'DELETE' });
       if (!ok) return false;
-      await refresh();
+      await refreshAfterWrite(refresh);
       toast({ body: t('deleted'), type: 'info', uniqueID: 'access-user-deleted' });
       return true;
     },

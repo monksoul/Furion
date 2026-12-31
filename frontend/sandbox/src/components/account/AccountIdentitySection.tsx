@@ -61,15 +61,21 @@ export function AccountIdentitySection({ account, locale, isSigningOut, onSignOu
         displayName: values.displayName.trim(),
         email: values.email.trim().length > 0 ? values.email.trim() : null,
       });
+    } catch (error) {
+      setSaveError(error);
+      return;
+    }
+    setIsEditing(false);
+    toast({ body: t('profileSaved'), type: 'info', uniqueID: 'account-profile-saved' });
+    try {
       const outcome = await renewAccessToken(true);
       if (outcome === 'renewed') {
         useSession.getState().setAuthenticated(await fetchSessionAccount());
+      } else {
+        toast({ body: t('sessionRefreshFailed'), type: 'error', uniqueID: 'account-session-refresh' });
       }
-
-      setIsEditing(false);
-      toast({ body: t('profileSaved'), type: 'info', uniqueID: 'account-profile-saved' });
-    } catch (error) {
-      setSaveError(error);
+    } catch {
+      toast({ body: t('sessionRefreshFailed'), type: 'error', uniqueID: 'account-session-refresh' });
     }
   };
 

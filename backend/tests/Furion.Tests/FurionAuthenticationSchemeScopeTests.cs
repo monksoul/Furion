@@ -31,6 +31,24 @@ public sealed class FurionAuthenticationSchemeScopeTests
         await Assert.That(entry.DisplayName).IsEqualTo("Acme Auth");
         await Assert.That(entry.SupportsChallenge).IsFalse();
         await Assert.That(entry.LoginRequestType).IsEqualTo(typeof(ScopeScheme.LoginRequest));
+        await Assert.That(entry.TokenAuthorityPluginId).IsEqualTo("acme-auth");
+    }
+
+    /// <summary>
+    /// 验证委托签发时登记声明的签发域
+    /// </summary>
+    [Test]
+    public async Task RegisterProviderLogin_DelegatedScheme_StoresTokenAuthority()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IFurionAuthenticationScheme, DelegatedScheme>();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        var registry = new FurionProviderLoginRegistry();
+
+        FurionAuthenticationEntry.RegisterProviderLogin(registry, "acme-sso", "Acme SSO", provider, NullLogger.Instance);
+
+        var entry = (await Assert.That(registry.Snapshot()).HasSingleItem(static item => item.PluginId == "acme-sso"))!;
+        await Assert.That(entry.TokenAuthorityPluginId).IsEqualTo("furion-identity");
     }
 
     /// <summary>
@@ -67,7 +85,7 @@ public sealed class FurionAuthenticationSchemeScopeTests
     /// <summary>
     /// 认证方式夹具
     /// </summary>
-    private sealed class ScopeScheme : IFurionAuthenticationScheme
+    private class ScopeScheme : IFurionAuthenticationScheme
     {
         /// <summary>
         /// 登录请求体形状
@@ -79,7 +97,7 @@ public sealed class FurionAuthenticationSchemeScopeTests
         public bool SupportsChallenge => false;
 
         /// <inheritdoc />
-        public string? TokenAuthorityPluginId => null;
+        public virtual string? TokenAuthorityPluginId => null;
 
         /// <inheritdoc />
         public Type? LoginRequestType => typeof(LoginRequest);
@@ -95,5 +113,14 @@ public sealed class FurionAuthenticationSchemeScopeTests
         /// <inheritdoc />
         public Task<FurionLoginResult?> HandleCallbackAsync(FurionAuthenticationContext context, string state, CancellationToken cancellationToken = default)
             => Task.FromResult<FurionLoginResult?>(null);
+    }
+
+    /// <summary>
+    /// 委托签发域的认证方式夹具
+    /// </summary>
+    private sealed class DelegatedScheme : ScopeScheme
+    {
+        /// <inheritdoc />
+        public override string? TokenAuthorityPluginId => "furion-identity";
     }
 }

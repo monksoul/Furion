@@ -745,6 +745,7 @@ internal static class FurionHostSurfaceLedger
         "Furion.Modules.IFurionModuleSnapshot",
         "Furion.Plugins.Development.FurionDeveloperPluginResolutionCache",
         "Furion.Plugins.Manifest.Localization.IFurionManifestLocalizer",
+        "Furion.Plugins.Feeds.IFurionPluginFeedAdministration",
         "Furion.Plugins.Packaging.IFurionPackageSignature",
         "Furion.Plugins.Packaging.IFurionPackageTrustStore",
         "Furion.Plugins.Registry.FurionPendingLedger",

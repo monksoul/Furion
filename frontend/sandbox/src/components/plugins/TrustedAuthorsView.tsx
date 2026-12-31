@@ -25,6 +25,7 @@ import { ApiError } from '@/lib/errors';
 import { useDesktop } from '@/lib/media';
 import { useSession } from '@/stores/session';
 import { useTableDensity } from '@/hooks/use-table-density';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import { AppDialog } from '@/components/common/AppDialog';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
@@ -294,6 +295,7 @@ export function TrustedAuthorsView() {
   const authors = useTrustedAuthors();
   const revoke = useRevokeAuthorMutation();
   const toast = useToast();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const [addOpen, setAddOpen] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<TrustedAuthor | null>(null);
   const [revokeError, setRevokeError] = useState<unknown>(null);
@@ -301,7 +303,7 @@ export function TrustedAuthorsView() {
   const rows = authors.data ?? [];
 
   const handleAdded = async (): Promise<void> => {
-    await authors.mutate();
+    await refreshAfterWrite(() => authors.mutate());
     toast({ body: t('added'), type: 'info', uniqueID: 'trusted-author-added' });
   };
 
@@ -310,13 +312,14 @@ export function TrustedAuthorsView() {
     setRevokeError(null);
     try {
       await revoke.trigger({ fingerprint: revokeTarget.fingerprint });
-      setRevokeTarget(null);
-      await authors.mutate();
-      toast({ body: t('revoked'), type: 'info', uniqueID: 'trusted-author-revoked' });
     } catch (error) {
       setRevokeTarget(null);
       setRevokeError(error);
+      return;
     }
+    setRevokeTarget(null);
+    await refreshAfterWrite(() => authors.mutate());
+    toast({ body: t('revoked'), type: 'info', uniqueID: 'trusted-author-revoked' });
   };
 
   return (

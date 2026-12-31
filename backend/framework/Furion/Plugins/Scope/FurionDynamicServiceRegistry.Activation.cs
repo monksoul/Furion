@@ -210,15 +210,6 @@ internal sealed partial class FurionDynamicServiceRegistry
             }
         }
 
-        for (var index = services.Count - 1; index >= 0; index--)
-        {
-            var descriptor = services[index];
-            if (descriptor.ServiceType.ContainsGenericParameters && !descriptor.IsKeyedService && descriptor.ImplementationFactory is not null)
-            {
-                services.RemoveAt(index);
-            }
-        }
-
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = true });
     }
 
@@ -701,8 +692,19 @@ internal sealed partial class FurionDynamicServiceRegistry
                 continue;
             }
 
+            IServiceScope scope;
+            try
+            {
+                scope = entry.Value.Value;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "The request scope of plugin {PluginId} could not be resolved and is skipped during request disposal.", entry.Key);
+                continue;
+            }
+
             var call = new FurionPluginGuardCall(entry.Key, FurionDefaults.WatchdogDisposePhase, s_requestDisposeTimeout, Logger, _timeProvider);
-            await FurionPluginWatchdog.DisposeResourceAsync(entry.Value.Value, call).ConfigureAwait(false);
+            await FurionPluginWatchdog.DisposeResourceAsync(scope, call).ConfigureAwait(false);
         }
     }
 
@@ -719,8 +721,19 @@ internal sealed partial class FurionDynamicServiceRegistry
                 continue;
             }
 
+            IServiceScope scope;
+            try
+            {
+                scope = entry.Value.Value;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.LogWarning(ex, "The request scope of plugin {PluginId} could not be resolved and is skipped during request disposal.", entry.Key);
+                continue;
+            }
+
             var call = new FurionPluginGuardCall(entry.Key, FurionDefaults.WatchdogDisposePhase, s_requestDisposeTimeout, Logger, _timeProvider);
-            FurionPluginWatchdog.DisposeResource(entry.Value.Value, call);
+            FurionPluginWatchdog.DisposeResource(scope, call);
         }
     }
 

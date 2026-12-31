@@ -356,4 +356,34 @@ public static partial class FurionDefaults
     /// 受管重启未交接失败的错误码
     /// </summary>
     public const string HostRestartFailedCode = "host.restart_failed";
+
+    /// <summary>
+    /// 插件包源配置非法错误码
+    /// </summary>
+    public const string PluginFeedInvalidSourceCode = "plugin.feed.invalid_source";
+
+    /// <summary>
+    /// 插件包源不存在错误码
+    /// </summary>
+    public const string PluginFeedSourceNotFoundCode = "plugin.feed.source_not_found";
+
+    /// <summary>
+    /// 插件包源不可达错误码
+    /// </summary>
+    public const string PluginFeedUnreachableCode = "plugin.feed.unreachable";
+
+    /// <summary>
+    /// 插件包源协议内容非法错误码
+    /// </summary>
+    public const string PluginFeedProtocolInvalidCode = "plugin.feed.protocol_invalid";
+
+    /// <summary>
+    /// 插件包源中没有指定包或版本错误码
+    /// </summary>
+    public const string PluginFeedPackageNotFoundCode = "plugin.feed.package_not_found";
+
+    /// <summary>
+    /// 插件包源返回的包内容不合法错误码
+    /// </summary>
+    public const string PluginFeedPackageInvalidCode = "plugin.feed.package_invalid";
 }

@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PluginHealthPanel } from '@/components/plugins/PluginHealthPanel';
 import zhCN from '../../messages/zh-CN.json';
@@ -39,6 +40,17 @@ describe('插件详情健康分区', () => {
     expect(screen.getByText(zhCN.plugins.healthNotRunning)).toBeInTheDocument();
     expect(screen.queryByText('database')).not.toBeInTheDocument();
     expect(requested).toEqual([]);
+  });
+
+  it('手动刷新会重新请求健康接口', async () => {
+    const requested = stubApi([{ path: `/plugins/${PLUGIN_ID}/health`, body: HEALTH }]);
+    renderWithIntl(<PluginHealthPanel pluginId={PLUGIN_ID} locale="zh-CN" isRunning />);
+
+    expect(await screen.findByText('database')).toBeInTheDocument();
+    const count = (): number => requested.filter((url) => url.includes(`/plugins/${PLUGIN_ID}/health`)).length;
+    const before = count();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.refresh }));
+    await waitFor(() => expect(count()).toBeGreaterThan(before));
   });
 
   it('运行中插件健康接口 404 时显示可重试错误', async () => {

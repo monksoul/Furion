@@ -37,8 +37,8 @@ export function PluginProcessCard({ pluginId, isRunning, locale }: PluginProcess
   const [autoRefresh, setAutoRefresh] = useState(true);
   const visible = useDocumentVisible();
   const process = usePluginProcess(isRunning ? pluginId : null, autoRefresh && visible ? AUTO_REFRESH_MS : 0);
-  const runtime = process.data;
   const notRunning = !isRunning || process.error?.isNotFound === true;
+  const runtime = notRunning ? undefined : process.data;
   return (
     <PluginDetailCard
       title={t('processInfo')}

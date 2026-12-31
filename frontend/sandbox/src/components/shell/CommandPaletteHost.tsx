@@ -14,6 +14,7 @@ import { useAdminBase } from '@/lib/location';
 import { usePendingRestarts, usePlugins } from '@/lib/api/hooks';
 import { switchLocale } from '@/lib/locale-switch';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { useAppSettingsState } from '@/hooks/use-app-settings';
 import { useSession } from '@/stores/session';
 import { useUi } from '@/stores/ui';
 import { useFullRefresh } from '@/components/shell/use-full-refresh';
@@ -78,6 +79,7 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
 
   const plugins = usePlugins(permissions.pluginsView);
   const { apps } = usePluginApps(permissions.pluginsView);
+  const appSettings = useAppSettingsState(permissions.pluginsView);
   const { data: restarts } = usePendingRestarts(permissions.pluginsView);
 
   useEffect(() => {
@@ -114,11 +116,23 @@ export function CommandPaletteHost({ locale }: CommandPaletteHostProps) {
         permissions,
         plugins: plugins.data?.items ?? [],
         apps,
+        aliases: appSettings.settings.aliases,
         selectedId,
         pendingRestarts: restarts ?? [],
         actions,
       }),
-    [actions, apps, nav, permissions, plugins.data?.items, restarts, runtimeT, selectedId, t],
+    [
+      actions,
+      appSettings.settings.aliases,
+      apps,
+      nav,
+      permissions,
+      plugins.data?.items,
+      restarts,
+      runtimeT,
+      selectedId,
+      t,
+    ],
   );
 
   const commandById = useMemo(() => new Map(commands.map((command) => [command.id, command])), [commands]);

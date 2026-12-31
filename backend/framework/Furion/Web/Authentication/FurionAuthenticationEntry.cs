@@ -177,7 +177,9 @@ internal static class FurionAuthenticationEntry
             return;
         }
 
-        registry.Set(pluginId, displayName, scheme!.SupportsChallenge, scheme!.SupportsSetup, scheme.LoginRequestType);
+        var resolved = scheme!;
+        var tokenAuthority = string.IsNullOrWhiteSpace(resolved.TokenAuthorityPluginId) ? pluginId : resolved.TokenAuthorityPluginId;
+        registry.Set(pluginId, displayName, resolved.SupportsChallenge, resolved.SupportsSetup, resolved.LoginRequestType, tokenAuthority);
     }
 
     /// <summary>
@@ -268,7 +270,7 @@ internal static class FurionAuthenticationEntry
     }
 
     /// <summary>
-    /// 列出已注册的认证方式
+    /// 列出宿主域的认证方式
     /// </summary>
     /// <param name="context">HTTP 上下文</param>
     private static async Task ProvidersAsync(HttpContext context)
@@ -277,7 +279,9 @@ internal static class FurionAuthenticationEntry
         var providers = new List<FurionAuthenticationProvider>();
         if (context.RequestServices.GetService<FurionProviderLoginRegistry>() is { } registry)
         {
-            foreach (var entry in registry.Snapshot())
+            var hostRealm = FurionAuthenticationRealms.ResolveHostRealm(context.RequestServices);
+            var gateOwners = FurionAuthenticationRealms.ResolveGateOwners(context.RequestServices);
+            foreach (var entry in FurionAuthenticationRealms.FilterHostProviders(registry.Snapshot(), hostRealm, gateOwners))
             {
                 providers.Add(new FurionAuthenticationProvider(entry.PluginId, entry.DisplayName, entry.SupportsChallenge, entry.SupportsSetup));
             }

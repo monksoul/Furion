@@ -15,11 +15,8 @@ import { useTaskActions } from '@/lib/tasks/use-task-actions';
 import { filterPlugins, usePluginFilters } from '@/hooks/use-plugin-filters';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { LoadingSection } from '@/components/common/LoadingSection';
-import {
-  PluginLifecycleConfirm,
-  type PluginDestructiveAction,
-  type PluginRowAction,
-} from '@/components/plugins/PluginRowActions';
+import { PluginLifecycleConfirm, type PluginDestructiveAction } from '@/components/plugins/PluginLifecycleConfirm';
+import { type PluginRowAction } from '@/components/plugins/PluginRowActions';
 import { PluginsToolbar } from '@/components/plugins/list/PluginsToolbar';
 import { PluginsTable } from '@/components/plugins/list/PluginsTable';
 import { PluginsMobileList } from '@/components/plugins/list/PluginsMobileList';

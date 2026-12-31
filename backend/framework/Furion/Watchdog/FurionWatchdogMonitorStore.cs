@@ -182,6 +182,9 @@ internal sealed class FurionWatchdogMonitorStore : IFurionWatchdogMonitorStore
     }
 
     /// <inheritdoc />
+    public int CountTimeouts() => Total;
+
+    /// <inheritdoc />
     /// <remarks>
     /// 同插件同范围的并发请求各占一槽。
     /// </remarks>

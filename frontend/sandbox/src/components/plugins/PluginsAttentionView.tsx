@@ -16,15 +16,19 @@ import {
   useCleanupDeadLetters,
   usePendingCleanup,
   usePendingRestarts,
+  usePluginHealthList,
   useResidue,
 } from '@/lib/api/hooks';
 import type { ApiError } from '@/lib/errors';
-import { buildAttentionItems, isLedgerAttentionClear, summarizeAttention } from '@/lib/attention-summary';
+import type { PluginHealth } from '@/lib/api/schemas';
+import { buildAttentionItems, summarizeAttention } from '@/lib/attention-summary';
 import { useAttentionOverlays } from '@/hooks/use-attention-overlays';
+import { useSession } from '@/stores/session';
 import { PendingRestartsSection } from '@/components/plugins/attention/PendingRestartsSection';
 import { PendingCleanupSection } from '@/components/plugins/attention/PendingCleanupSection';
 import { DeadLettersSection } from '@/components/plugins/attention/DeadLettersSection';
 import { ResidueSection } from '@/components/plugins/attention/ResidueSection';
+import { HealthFailuresSection } from '@/components/plugins/attention/HealthFailuresSection';
 import type { AttentionSectionState } from '@/components/plugins/attention/AttentionSectionCard';
 
 /** 插件待处理视图属性 */
@@ -47,15 +51,19 @@ function sectionState<T>(query: SWRResponse<T[], ApiError>): AttentionSectionSta
 /** 插件待处理视图 */
 export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
   const t = useTranslations('plugins.attention');
+  const account = useSession((state) => state.account);
+  const canHealth = account?.capabilities.healthView === true;
   const restarts = usePendingRestarts();
   const cleanup = usePendingCleanup();
   const deadLetters = useCleanupDeadLetters();
   const residue = useResidue();
+  const healthList = usePluginHealthList(canHealth);
   const overlays = useAttentionOverlays(locale);
   const restartsData = restarts.data ?? [];
   const cleanupData = cleanup.data ?? [];
   const deadLettersData = deadLetters.data ?? [];
   const residueEntries = residue.data ?? [];
+  const healthEntries = healthList.data?.items ?? [];
   const deadLettersUnavailable = isCleanupDeadLettersUnavailable(deadLetters.error);
   const summary = summarizeAttention(
     buildAttentionItems({
@@ -63,25 +71,23 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
       cleanup: cleanupData,
       deadLetters: deadLettersData,
       residue: residueEntries,
+      health: canHealth ? healthEntries : [],
     }),
   );
   const deadLettersReady = deadLetters.data !== undefined || deadLettersUnavailable;
   const queriesReady =
-    restarts.data !== undefined && cleanup.data !== undefined && residue.data !== undefined && deadLettersReady;
+    restarts.data !== undefined &&
+    cleanup.data !== undefined &&
+    residue.data !== undefined &&
+    deadLettersReady &&
+    (!canHealth || healthList.data !== undefined);
   const queriesFailed =
     restarts.error !== undefined ||
     cleanup.error !== undefined ||
     residue.error !== undefined ||
-    (deadLetters.error !== undefined && !deadLettersUnavailable);
-  const allClean =
-    queriesReady &&
-    !queriesFailed &&
-    isLedgerAttentionClear({
-      restarts: restartsData,
-      cleanup: cleanupData,
-      deadLetters: deadLettersData,
-      residue: residueEntries,
-    });
+    (deadLetters.error !== undefined && !deadLettersUnavailable) ||
+    (canHealth && healthList.error !== undefined);
+  const allClean = queriesReady && !queriesFailed && summary.total === 0;
   const showTotal = queriesReady && !queriesFailed;
   const restartNowAction =
     overlays.canRestart && (summary.pendingRestarts > 0 || summary.pendingCleanup > 0) ? (
@@ -93,12 +99,21 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
         onClick={overlays.requestRestart}
       />
     ) : undefined;
+  const visibleHealth =
+    canHealth && (summary.healthFailures > 0 || healthList.isLoading || healthList.error !== undefined);
   const visibleRestarts = summary.pendingRestarts > 0 || restarts.isLoading || restarts.error !== undefined;
   const visibleCleanup = summary.pendingCleanup > 0 || cleanup.isLoading || cleanup.error !== undefined;
   const visibleDeadLetters =
     !deadLettersUnavailable && (summary.cleanupBlocked > 0 || deadLetters.isLoading || deadLetters.error !== undefined);
   const visibleResidue = summary.residue > 0 || residue.isLoading || residue.error !== undefined;
-  const hasVisibleSections = visibleRestarts || visibleCleanup || visibleDeadLetters || visibleResidue;
+  const hasVisibleSections = visibleHealth || visibleRestarts || visibleCleanup || visibleDeadLetters || visibleResidue;
+  const healthState: AttentionSectionState<PluginHealth> = {
+    data: healthList.data?.items,
+    isLoading: healthList.isLoading,
+    isValidating: healthList.isValidating,
+    error: healthList.error,
+    onRetry: () => void healthList.mutate(),
+  };
 
   return (
     <>
@@ -146,6 +161,13 @@ export function PluginsAttentionView({ locale }: PluginsAttentionViewProps) {
                     state={sectionState(residue)}
                     count={summary.residue}
                     onOpenResidue={overlays.openResidue}
+                  />
+                ) : null}
+                {visibleHealth ? (
+                  <HealthFailuresSection
+                    state={healthState}
+                    count={summary.healthFailures}
+                    onOpenHealth={overlays.openHealth}
                   />
                 ) : null}
               </VStack>

@@ -17,6 +17,7 @@ import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { usePluginConfiguration, usePluginConfigurationMutation } from '@/lib/api/hooks';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import { MAX_PLUGIN_CONFIGURATION_LENGTH } from '@/lib/constants';
 import { ApiError } from '@/lib/errors';
 import { useSession } from '@/stores/session';
@@ -61,6 +62,7 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
   const runtime = useTranslations('runtime');
   const common = useTranslations('common');
   const toast = useToast();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const canManage = useSession((state) => state.account?.capabilities.settingsManage === true);
   const configuration = usePluginConfiguration(pluginId);
   const mutation = usePluginConfigurationMutation();
@@ -119,17 +121,18 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
           </VStack>
         ),
       });
-      await configuration.mutate();
-      onOpenChange(false);
     } catch (error) {
       setWriteError(error);
+      return;
     }
+    await refreshAfterWrite(() => configuration.mutate());
+    onOpenChange(false);
   };
 
   return (
     <>
       <AppDialog
-        isOpen={pluginId !== null}
+        isOpen={pluginId !== null && !discardOpen}
         onOpenChange={(open) => {
           if (!open) requestClose();
         }}
@@ -173,6 +176,14 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
               <HStack gap={2} vAlign="center" wrap="wrap">
                 <Code>{'Furion:Plugins:' + pluginId}</Code>
               </HStack>
+              {payload.storage === 'memory' ? (
+                <Banner
+                  status="warning"
+                  title={runtime('storageMemory')}
+                  description={t('memoryStorageHint')}
+                  collapsible={false}
+                />
+              ) : null}
               {payload.secretKeys.length > 0 ? (
                 <Text type="supporting" color="secondary">
                   {t('secretHint', { keys: payload.secretKeys.join(', ') })}
@@ -213,7 +224,9 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
       </AppDialog>
       <ConfirmDialog
         isOpen={discardOpen}
-        onOpenChange={setDiscardOpen}
+        onOpenChange={(open) => {
+          if (!open) setDiscardOpen(false);
+        }}
         title={runtime('dirtyLeave')}
         description={t('dirtyLeaveDescription')}
         actionLabel={common('confirm')}

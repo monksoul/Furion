@@ -15,6 +15,7 @@ const LEDGER_PATHS = [
 ];
 
 const EMPTY_LEDGERS = LEDGER_PATHS.map((path) => ({ path, body: [] }));
+const EMPTY_HEALTH = { path: '/health/plugins', body: { items: [] } };
 
 const PAGE_FIXTURE = {
   restarts: [{ pluginId: 'restart-a', version: '2.0.0', reason: 'upgrade' }],
@@ -62,6 +63,7 @@ function fixtureRoutes(): { path: string; body: unknown }[] {
     { path: '/plugins/pending-cleanup', body: PAGE_FIXTURE.cleanup },
     { path: '/plugins/cleanup-dead-letters', body: PAGE_FIXTURE.deadLetters },
     { path: '/plugins/residue', body: PAGE_FIXTURE.residue },
+    EMPTY_HEALTH,
   ];
 }
 
@@ -99,6 +101,7 @@ describe('插件待处理页', () => {
       { path: '/plugins/pending-cleanup', body: [] },
       { path: '/plugins/cleanup-dead-letters', body: [] },
       { path: '/plugins/residue', body: [] },
+      EMPTY_HEALTH,
     ]);
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
@@ -110,7 +113,7 @@ describe('插件待处理页', () => {
   });
 
   it('四个台账都为空时只显示一个空的待处理状态', async () => {
-    stubApi(EMPTY_LEDGERS);
+    stubApi([...EMPTY_LEDGERS, EMPTY_HEALTH]);
     renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
 
     expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
@@ -171,5 +174,42 @@ describe('插件待处理页', () => {
 
     expect(await screen.findByText('restart-a')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: zhCN.plugins.attention.restartNow })).not.toBeInTheDocument();
+  });
+
+  it('只有健康失败时显示健康失败区块而不是空态', async () => {
+    stubApi([
+      ...EMPTY_LEDGERS,
+      {
+        path: '/health/plugins',
+        body: {
+          items: [
+            {
+              pluginId: 'sick',
+              status: 'unhealthy',
+              checkedAtUtc: '2026-01-01T00:00:00Z',
+              checks: [],
+            },
+            { pluginId: 'fine', status: 'healthy', checkedAtUtc: '2026-01-01T00:00:00Z', checks: [] },
+          ],
+        },
+      },
+    ]);
+    renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
+
+    expect(await screen.findByRole('heading', { name: zhCN.plugins.attention.healthFailures })).toBeInTheDocument();
+    expect(await screen.findByText('sick')).toBeInTheDocument();
+    expect(screen.queryByText('fine')).toBeNull();
+    expect(screen.queryByText(zhCN.plugins.attention.cleanTitle)).toBeNull();
+    expect(screen.getByRole('button', { name: zhCN.plugins.attention.openHealthDetail })).toBeInTheDocument();
+  });
+
+  it('缺少 health.view 时不请求健康列表也不显示健康失败区块', async () => {
+    signIn({ healthView: false });
+    const requested = stubApi([...EMPTY_LEDGERS, EMPTY_HEALTH]);
+    renderWithIntl(<PluginsAttentionView locale="zh-CN" />);
+
+    expect(await screen.findByText(zhCN.plugins.attention.cleanTitle)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: zhCN.plugins.attention.healthFailures })).toBeNull();
+    expect(requested.some((url) => url.includes('/health/plugins'))).toBe(false);
   });
 });

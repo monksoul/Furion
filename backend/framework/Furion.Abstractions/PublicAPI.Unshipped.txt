@@ -1832,3 +1832,9 @@ static Furion.Web.Frontend.FurionFrontendScript.operator !=(Furion.Web.Frontend.
 static Furion.Web.Frontend.FurionFrontendScript.operator ==(Furion.Web.Frontend.FurionFrontendScript? left, Furion.Web.Frontend.FurionFrontendScript? right) -> bool
 Furion.Web.Frontend.IFurionFrontendScriptProvider
 Furion.Web.Frontend.IFurionFrontendScriptProvider.GetScripts() -> System.Collections.Generic.IReadOnlyList<Furion.Web.Frontend.FurionFrontendScript!>!
+const Furion.FurionDefaults.PluginFeedInvalidSourceCode = "plugin.feed.invalid_source" -> string!
+const Furion.FurionDefaults.PluginFeedSourceNotFoundCode = "plugin.feed.source_not_found" -> string!
+const Furion.FurionDefaults.PluginFeedUnreachableCode = "plugin.feed.unreachable" -> string!
+const Furion.FurionDefaults.PluginFeedProtocolInvalidCode = "plugin.feed.protocol_invalid" -> string!
+const Furion.FurionDefaults.PluginFeedPackageNotFoundCode = "plugin.feed.package_not_found" -> string!
+const Furion.FurionDefaults.PluginFeedPackageInvalidCode = "plugin.feed.package_invalid" -> string!

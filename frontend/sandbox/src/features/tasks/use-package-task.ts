@@ -4,10 +4,11 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import useSWRMutation from 'swr/mutation';
 import { uploadPackage, type PackageUploadOptions } from '@/lib/api/upload';
+import { runFeedPackage } from '@/lib/api/feed-package';
 import { refreshAttentionSurfaces, refreshPluginSurfaces } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
 import { buildPackageReceipt } from '@/lib/tasks/receipt';
-import { useTasks, type TaskOptions, type TaskRecord } from '@/stores/tasks';
+import { useTasks, isActiveStatus, type TaskFeedTarget, type TaskOptions, type TaskRecord } from '@/stores/tasks';
 import { openTaskTray } from '@/stores/ui';
 import { registerTaskController, releaseTaskController } from './controllers';
 import { parseOperation, readEvidence, unconfirmedReceipt } from './receipt-runner';
@@ -25,6 +26,18 @@ export interface PackageTaskActions {
     label: string,
     targetId: string | null,
     versionBefore?: string | null,
+  ) => string;
+  /** 新建从插件包源安装/升级的任务 */
+  startFeedPackage: (
+    kind: 'install' | 'upgrade',
+    target: {
+      sourceId: string;
+      pluginId: string;
+      version: string;
+      label: string;
+      versionBefore: string | null;
+    },
+    options: TaskOptions,
   ) => string;
   /** 重新上传失败任务的文件 */
   retryPackage: (taskId: string) => void;
@@ -51,7 +64,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
 
   const executePackage = useCallback(
     async (task: TaskRecord, overrides: TaskOptions): Promise<void> => {
-      if (task.file === null) {
+      if (task.file === null && task.feed == null) {
         useTasks.getState().patch(task.id, {
           status: 'error',
           stage: failureStage(task.kind),
@@ -73,7 +86,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
       const options: PackageUploadOptions = { ...task.options, ...overrides };
       useTasks.getState().patch(task.id, {
         status: 'running',
-        stage: 'stage.uploading',
+        stage: task.feed != null ? 'stage.downloading' : 'stage.uploading',
         canCancel: true,
         error: null,
         receipt: null,
@@ -84,16 +97,24 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
       });
 
       try {
-        const raw = await triggerRef.current({
-          file: task.file,
-          kind: task.kind === 'upgrade' ? 'upgrade' : 'install',
-          options,
-          signal: controller.signal,
-        });
+        const raw =
+          task.feed != null
+            ? await runFeedPackage(
+                task.feed,
+                task.kind === 'upgrade' ? 'upgrade' : 'install',
+                options,
+                controller.signal,
+              )
+            : await triggerRef.current({
+                file: task.file as File,
+                kind: task.kind === 'upgrade' ? 'upgrade' : 'install',
+                options,
+                signal: controller.signal,
+              });
         const result = parseOperation(raw);
         useTasks.getState().patch(task.id, { stage: 'stage.verifying' });
         const installedId = result.plugins.length > 0 ? (result.plugins[result.plugins.length - 1] ?? null) : null;
-        const targetId = task.kind === 'upgrade' ? task.targetId : installedId;
+        const targetId = task.kind === 'upgrade' ? (task.targetId ?? installedId) : (installedId ?? task.targetId);
         const evidence = await readEvidence(targetId, task.versionBefore);
         const receipt =
           evidence === null
@@ -165,10 +186,44 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
     [executePackage],
   );
 
+  const startFeedPackage = useCallback(
+    (
+      kind: 'install' | 'upgrade',
+      target: {
+        sourceId: string;
+        pluginId: string;
+        version: string;
+        label: string;
+        versionBefore: string | null;
+      },
+      options: TaskOptions,
+    ) => {
+      const feed: TaskFeedTarget = {
+        sourceId: target.sourceId,
+        pluginId: target.pluginId,
+        version: target.version,
+      };
+      const task = buildTaskRecord({
+        kind,
+        targetId: target.pluginId,
+        targetLabel: target.label,
+        status: 'queued',
+        stage: 'stage.queued',
+        options,
+        feed,
+        versionBefore: target.versionBefore,
+      });
+      useTasks.getState().add(task);
+      void executePackage(task, {});
+      return task.id;
+    },
+    [executePackage],
+  );
+
   const retryPackage = useCallback(
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
-      if (!task || task.file === null) return;
+      if (!task || isActiveStatus(task.status) || (task.file === null && task.feed == null)) return;
       void executePackage(task, {});
     },
     [executePackage],
@@ -177,7 +232,7 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
   const retryTrust = useCallback(
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
-      if (!task || task.file === null) return;
+      if (!task || task.status !== 'needs-trust' || (task.file === null && task.feed == null)) return;
       void executePackage(task, { approve: true });
     },
     [executePackage],
@@ -186,14 +241,21 @@ export function usePackageTask(notifications: TaskNotifications): PackageTaskAct
   const retryIdentity = useCallback(
     (taskId: string) => {
       const task = useTasks.getState().tasks.find((candidate) => candidate.id === taskId);
-      if (!task || task.file === null || task.options.overrideReservedIdentity === true) return;
+      if (
+        !task ||
+        task.status !== 'needs-identity' ||
+        (task.file === null && task.feed == null) ||
+        task.options.overrideReservedIdentity === true
+      ) {
+        return;
+      }
       void executePackage(task, { overrideReservedIdentity: true });
     },
     [executePackage],
   );
 
   return useMemo(
-    () => ({ startPackage, retryPackage, retryTrust, retryIdentity }),
-    [startPackage, retryPackage, retryTrust, retryIdentity],
+    () => ({ startPackage, startFeedPackage, retryPackage, retryTrust, retryIdentity }),
+    [startPackage, startFeedPackage, retryPackage, retryTrust, retryIdentity],
   );
 }

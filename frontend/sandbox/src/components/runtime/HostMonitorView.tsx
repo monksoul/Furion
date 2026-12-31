@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Recycle } from 'lucide-react';
@@ -20,6 +20,7 @@ import { formatDateTime } from '@/lib/format';
 import { formatBytes } from '@/lib/host-monitor';
 import { useSession } from '@/stores/session';
 import { useDocumentVisible } from '@/hooks/use-document-visible';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import { AsyncSection } from '@/components/common/AsyncSection';
 import { Diagnostics } from '@/components/common/Diagnostics';
 import { LoadingSection } from '@/components/common/LoadingSection';
@@ -33,12 +34,6 @@ const HostTrendChart = dynamic(() => import('./monitor/HostTrendChart'), {
   loading: () => <LoadingSection rows={4} compact />,
 });
 
-/** 系统和应用信息 Grid 样式 */
-const SYSTEM_GRID_STYLE = {
-  '--container-padding-block-start': '0px',
-  '--container-padding-block-end': '0px',
-} as CSSProperties;
-
 /** 宿主资源视图属性 */
 export interface HostMonitorViewProps {
   /** 当前语言 */
@@ -51,6 +46,7 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
   const rootT = useTranslations();
   const common = useTranslations('common');
   const toast = useToast();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const account = useSession((state) => state.account);
   const canCollectGarbage = account?.capabilities.hostCollectGarbage === true;
   const collect = useCollectGarbageMutation();
@@ -71,7 +67,7 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
           duration: Math.round(result.durationMilliseconds),
         }),
       });
-      await monitor.mutate();
+      await refreshAfterWrite(() => monitor.mutate());
     } catch (error) {
       const message =
         error instanceof ApiError && error.status === 409 ? (
@@ -133,15 +129,16 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
           {data !== undefined ? (
             <VStack gap={5} width="100%">
               <HostHardwareSection hardware={data.hardware} locale={locale} />
-              <Grid
-                columns={{ minWidth: 320, max: 2, repeat: 'fit' }}
-                gap={4}
-                align="stretch"
-                style={SYSTEM_GRID_STYLE}
-              >
-                <HostSystemSection systemInfo={data.systemInfo} locale={locale} />
-                <HostApplicationSection applicationInfo={data.applicationInfo} locale={locale} action={collectAction} />
-              </Grid>
+              <Section variant="transparent" padding={0}>
+                <Grid columns={{ minWidth: 320, max: 2, repeat: 'fit' }} gap={4} align="stretch">
+                  <HostSystemSection systemInfo={data.systemInfo} locale={locale} />
+                  <HostApplicationSection
+                    applicationInfo={data.applicationInfo}
+                    locale={locale}
+                    action={collectAction}
+                  />
+                </Grid>
+              </Section>
               <HostTrendChart trend={data.trend} locale={locale} />
             </VStack>
           ) : null}

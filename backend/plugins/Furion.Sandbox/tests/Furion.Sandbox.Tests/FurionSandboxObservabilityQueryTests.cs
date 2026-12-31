@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Diagnostics;
 using Furion.Discovery;
 using Furion.Events;
 using Furion.Events.Records;
@@ -118,6 +119,83 @@ public sealed class FurionSandboxObservabilityQueryTests
         var row = (await Assert.That(body.Items).HasSingleItem())!;
         await Assert.That(row.PluginId).IsEqualTo(FurionDefaults.BrainId);
         await Assert.That(row.TargetPluginId).IsEqualTo("demo");
+    }
+
+    /// <summary>
+    /// 验证非法级别文本按不过滤处理
+    /// </summary>
+    /// <param name="level">非法级别文本</param>
+    [Test]
+    [Arguments("1")]
+    [Arguments("999")]
+    [Arguments("not-a-level")]
+    public async Task Events_InvalidLevel_DoesNotFilter(string level)
+    {
+        var buffer = new CountingEventBuffer([]);
+        var controller = new ObservabilityController(buffer, null!, null!, null!, new StubLifecycleAdministration(), null!);
+
+        var result = controller.Events(null, null, level, 1);
+
+        _ = (await Assert.That(result).IsTypeOf<OkObjectResult>())!;
+        await Assert.That(buffer.Queries).HasSingleItem();
+        await Assert.That(buffer.Queries[0].Level).IsNull();
+    }
+
+    /// <summary>
+    /// 验证级别名称按忽略大小写解析
+    /// </summary>
+    [Test]
+    public async Task Events_LevelName_IgnoresCase()
+    {
+        var buffer = new CountingEventBuffer([]);
+        var controller = new ObservabilityController(buffer, null!, null!, null!, new StubLifecycleAdministration(), null!);
+
+        _ = controller.Events(null, null, "warning", 1);
+
+        await Assert.That(buffer.Queries).HasSingleItem();
+        await Assert.That(buffer.Queries[0].Level).IsEqualTo(LogLevel.Warning);
+    }
+
+    /// <summary>
+    /// 验证日志级别同样拒绝数字与未定义值
+    /// </summary>
+    /// <param name="level">级别文本</param>
+    /// <param name="expected">期望传给缓冲的级别</param>
+    [Test]
+    [Arguments("1", null)]
+    [Arguments("999", null)]
+    [Arguments("debug", LogLevel.Debug)]
+    public async Task Logs_LevelText_OnlyAcceptsDefinedNames(string level, LogLevel? expected)
+    {
+        var buffer = new CountingLogBuffer();
+        var controller = new ObservabilityController(null!, buffer, null!, null!, null!, null!);
+
+        var result = controller.Logs(level, null, 1);
+
+        _ = (await Assert.That(result).IsTypeOf<OkObjectResult>())!;
+        await Assert.That(buffer.Levels).HasSingleItem();
+        await Assert.That(buffer.Levels[0]).IsEqualTo(expected);
+    }
+
+    /// <summary>
+    /// 记录查询级别并返回空结果的日志缓冲
+    /// </summary>
+    private sealed class CountingLogBuffer : IFurionLogBuffer
+    {
+        /// <summary>
+        /// 已发生的查询级别
+        /// </summary>
+        public List<LogLevel?> Levels { get; } = [];
+
+        /// <inheritdoc />
+        public int Count => 0;
+
+        /// <inheritdoc />
+        public (IReadOnlyList<FurionLogRecord> Items, int Total) Query(LogLevel? level, string? category, string? search, int page, int pageSize)
+        {
+            Levels.Add(level);
+            return ([], 0);
+        }
     }
 
     /// <summary>

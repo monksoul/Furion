@@ -110,7 +110,7 @@ function resolveOne(
       ? allowed.includes(context.state)
       : isInstalledState(context.state) || context.state === 'unknown';
   if (!stateAllowed) return { status: 'disabled', reason: 'state' };
-  if (context.pendingRestart === true && (action === 'enable' || action === 'reload')) {
+  if (context.pendingRestart === true && action === 'reload') {
     return { status: 'disabled', reason: 'pending-restart' };
   }
   if (action === 'reload' && (context.dependents?.length ?? 0) > 0) {

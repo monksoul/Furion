@@ -165,6 +165,9 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
       }
       const probe = await probeRestartHealth(controller.signal);
       const { lastStatus, sawOutage, authLost } = probe;
+      const instanceChanged =
+        before?.instanceId != null && probe.instanceId !== null && before.instanceId !== probe.instanceId;
+      const restarted = sawOutage || instanceChanged;
       const instancePatch = {
         instanceIdAfter: probe.instanceId,
         hostStartedAtUtc: probe.startedAtUtc,
@@ -193,7 +196,7 @@ export function useHostRestart(notifications: TaskNotifications): HostRestartAct
             task.id,
           );
         }
-      } else if (!accepted || !sawOutage) {
+      } else if (!accepted || !restarted) {
         useTasks.getState().patch(task.id, {
           status: 'accepted',
           stage: 'stage.accepted',

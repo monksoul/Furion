@@ -19,11 +19,15 @@ interface PreferencesState {
   density: Density;
   appsView: AppsView;
   windowMode: boolean;
+  feedAllowUnsigned: boolean;
+  feedConfirmSystem: boolean;
   setTheme: (theme: ThemeMode) => void;
   setRailCollapsed: (collapsed: boolean) => void;
   setDensity: (density: Density) => void;
   setAppsView: (view: AppsView) => void;
   setWindowMode: (enabled: boolean) => void;
+  setFeedAllowUnsigned: (enabled: boolean) => void;
+  setFeedConfirmSystem: (enabled: boolean) => void;
 }
 
 function applyRootTheme(theme: ThemeMode): void {
@@ -63,6 +67,8 @@ export const usePreferences = create<PreferencesState>()(
       density: 'balanced',
       appsView: 'grid',
       windowMode: true,
+      feedAllowUnsigned: false,
+      feedConfirmSystem: false,
       setTheme: (theme) => {
         applyRootTheme(theme);
         set({ theme });
@@ -71,6 +77,8 @@ export const usePreferences = create<PreferencesState>()(
       setDensity: (density) => set({ density }),
       setAppsView: (appsView) => set({ appsView }),
       setWindowMode: (windowMode) => set({ windowMode }),
+      setFeedAllowUnsigned: (feedAllowUnsigned) => set({ feedAllowUnsigned }),
+      setFeedConfirmSystem: (feedConfirmSystem) => set({ feedConfirmSystem }),
     }),
     {
       name: 'furion.sandbox.preferences',
@@ -83,6 +91,8 @@ export const usePreferences = create<PreferencesState>()(
         density: state.density,
         appsView: state.appsView,
         windowMode: state.windowMode,
+        feedAllowUnsigned: state.feedAllowUnsigned,
+        feedConfirmSystem: state.feedConfirmSystem,
       }),
     },
   ),

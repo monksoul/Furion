@@ -142,6 +142,11 @@ public static partial class FurionDefaults
     public const string PluginEndpointClientName = "furion-http";
 
     /// <summary>
+    /// 插件包源 HTTP 命名客户端
+    /// </summary>
+    internal const string PluginFeedHttpClientName = "furion-feed";
+
+    /// <summary>
     /// 插件清单文件名
     /// </summary>
     /// <remarks>

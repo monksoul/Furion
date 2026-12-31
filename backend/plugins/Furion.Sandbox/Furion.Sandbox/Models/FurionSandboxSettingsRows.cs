@@ -36,4 +36,5 @@ public sealed record FurionSandboxSettingsEntry(string Key, string? Value, strin
 /// </summary>
 /// <param name="Key">配置键全路径</param>
 /// <param name="Changed">是否实际变更</param>
-public sealed record FurionSandboxSettingsWriteResult(string Key, bool Changed);
+/// <param name="Note">写入结果说明，说明重启后能否保留或未应用原因</param>
+public sealed record FurionSandboxSettingsWriteResult(string Key, bool Changed, string Note);

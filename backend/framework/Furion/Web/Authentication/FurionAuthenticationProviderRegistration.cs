@@ -12,7 +12,8 @@ namespace Furion.Web.Authentication;
 /// <param name="SupportsChallenge">是否支持跳转式认证</param>
 /// <param name="SupportsSetup">是否支持首次初始化</param>
 /// <param name="LoginRequestTypeReference">登录请求体类型的弱引用，空表示任意 JSON</param>
-internal sealed record FurionAuthenticationProviderRegistration(string PluginId, string DisplayName, bool SupportsChallenge, bool SupportsSetup, WeakReference<Type>? LoginRequestTypeReference)
+/// <param name="TokenAuthorityPluginId">令牌签发域插件标识</param>
+internal sealed record FurionAuthenticationProviderRegistration(string PluginId, string DisplayName, bool SupportsChallenge, bool SupportsSetup, WeakReference<Type>? LoginRequestTypeReference, string TokenAuthorityPluginId)
 {
     /// <summary>
     /// 登录请求体类型，空表示任意 JSON

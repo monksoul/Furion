@@ -49,29 +49,7 @@ internal static partial class FurionCacheReflection
     public static bool OwnedByContext(Type type, AssemblyLoadContext context)
     {
         ArgumentNullException.ThrowIfNull(type);
-        if (ReferenceEquals(AssemblyLoadContext.GetLoadContext(type.Assembly), context))
-        {
-            return true;
-        }
-
-        if (type.IsGenericType)
-        {
-            foreach (var argument in type.GetGenericArguments())
-            {
-                if (OwnedByContext(argument, context))
-                {
-                    return true;
-                }
-            }
-        }
-
-        if (type is { IsArray: false, IsByRef: false })
-        {
-            return false;
-        }
-
-        var elementType = type.GetElementType();
-        return elementType is not null && OwnedByContext(elementType, context);
+        return OwnedByTypeGraph(type, context, assembly: null);
     }
 
     /// <summary>
@@ -88,7 +66,19 @@ internal static partial class FurionCacheReflection
     {
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(assembly);
-        if (ReferenceEquals(type.Assembly, assembly))
+        return OwnedByTypeGraph(type, loadContext: null, assembly);
+    }
+
+    /// <summary>
+    /// 按装载上下文或程序集判定类型图归属
+    /// </summary>
+    /// <param name="type">待判断类型</param>
+    /// <param name="loadContext">插件装载上下文，为空时不按上下文判定</param>
+    /// <param name="assembly">插件入口程序集，为空时不按程序集判定</param>
+    /// <returns>归属一致时返回真</returns>
+    private static bool OwnedByTypeGraph(Type type, AssemblyLoadContext? loadContext, Assembly? assembly)
+    {
+        if (MatchesOwner(type, loadContext, assembly))
         {
             return true;
         }
@@ -97,7 +87,7 @@ internal static partial class FurionCacheReflection
         {
             foreach (var argument in type.GetGenericArguments())
             {
-                if (OwnedByAssembly(argument, assembly))
+                if (OwnedByTypeGraph(argument, loadContext, assembly))
                 {
                     return true;
                 }
@@ -110,8 +100,19 @@ internal static partial class FurionCacheReflection
         }
 
         var elementType = type.GetElementType();
-        return elementType is not null && OwnedByAssembly(elementType, assembly);
+        return elementType is not null && OwnedByTypeGraph(elementType, loadContext, assembly);
     }
+
+    /// <summary>
+    /// 判断类型本身是否命中归属条件
+    /// </summary>
+    /// <param name="type">待判断类型</param>
+    /// <param name="loadContext">插件装载上下文，为空时不按上下文判定</param>
+    /// <param name="assembly">插件入口程序集，为空时不按程序集判定</param>
+    /// <returns>命中任一归属条件时返回真</returns>
+    private static bool MatchesOwner(Type type, AssemblyLoadContext? loadContext, Assembly? assembly) =>
+        (loadContext is not null && ReferenceEquals(AssemblyLoadContext.GetLoadContext(type.Assembly), loadContext))
+        || (assembly is not null && ReferenceEquals(type.Assembly, assembly));
 
     /// <summary>
     /// 判断类型是否归属插件
@@ -274,6 +275,12 @@ internal static partial class FurionCacheReflection
 
         if (value is Array array)
         {
+            var elementType = type.GetElementType();
+            if (elementType is not null && (elementType.IsPrimitive || elementType.IsEnum || elementType == typeof(string)))
+            {
+                return false;
+            }
+
             foreach (var item in array)
             {
                 if (incomplete)
@@ -379,9 +386,7 @@ internal static partial class FurionCacheReflection
             var ownedKeys = new List<object>();
             foreach (var key in dictionary.Keys)
             {
-                if (key is not null
-                    && (KeyReferencesContext(key, context)
-                        || ReferencesContextGraph(dictionary[key], context, 2, out _)))
+                if (key is not null && KeyOrValueReferences(dictionary, key, context))
                 {
                     ownedKeys.Add(key);
                 }
@@ -500,9 +505,7 @@ internal static partial class FurionCacheReflection
         var ownedKeys = new List<object>();
         foreach (var key in dictionary.Keys)
         {
-            if (key is not null
-                && (KeyReferencesContext(key, context)
-                    || ReferencesContextGraph(dictionary[key], context, 2, out _)))
+            if (key is not null && KeyOrValueReferences(dictionary, key, context))
             {
                 ownedKeys.Add(key);
             }
@@ -757,9 +760,7 @@ internal static partial class FurionCacheReflection
         {
             foreach (var key in dictionary.Keys)
             {
-                if (key is not null
-                    && (KeyReferencesContext(key, context)
-                        || ReferencesContextGraph(dictionary[key], context, 2, out _)))
+                if (key is not null && KeyOrValueReferences(dictionary, key, context))
                 {
                     return true;
                 }
@@ -772,6 +773,17 @@ internal static partial class FurionCacheReflection
 
         return false;
     }
+
+    /// <summary>
+    /// 判断字典条目的键或值是否引用插件
+    /// </summary>
+    /// <param name="dictionary">待判断字典</param>
+    /// <param name="key">条目键</param>
+    /// <param name="context">插件装载上下文</param>
+    /// <returns>键或值引用插件时返回真</returns>
+    private static bool KeyOrValueReferences(IDictionary dictionary, object key, AssemblyLoadContext context) =>
+        KeyReferencesContext(key, context)
+        || ReferencesContextGraph(dictionary[key], context, 2, out _);
 
     /// <summary>
     /// 判断类型是否并发字典
@@ -846,11 +858,7 @@ internal static partial class FurionCacheReflection
     /// </summary>
     /// <param name="dictionary">字典对象</param>
     /// <returns>并发字典返回真</returns>
-    private static bool IsConcurrentDictionary(IDictionary dictionary)
-    {
-        var type = dictionary.GetType();
-        return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ConcurrentDictionary<,>);
-    }
+    private static bool IsConcurrentDictionary(IDictionary dictionary) => IsConcurrentDictionary(dictionary.GetType());
 
     /// <summary>
     /// 清空字典对象

@@ -40,7 +40,7 @@ import { PluginHealthPanel } from '@/components/plugins/PluginHealthPanel';
 import { PluginConfigurationDialog } from '@/components/plugins/PluginConfigurationDialog';
 import { PluginDocumentsPanel } from '@/components/plugins/PluginDocumentsPanel';
 import { PluginManifestDialog } from '@/components/plugins/PluginManifestDialog';
-import type { PluginDestructiveAction } from '@/components/plugins/PluginRowActions';
+import type { PluginDestructiveAction } from '@/components/plugins/PluginLifecycleConfirm';
 import { readsHostConfiguration, type PluginDetail as PluginDetailModel } from '@/lib/api/schemas';
 
 /** 插件详情属性 */
@@ -117,10 +117,17 @@ export function PluginDetail({ pluginId, locale, action, onActionHandled, onBack
       onActionHandled();
       return;
     }
+    if (action === 'upgrade') {
+      if (matrix.upgrade.status === 'available') {
+        goToQueryUrl(consoleHref(base, locale, 'plugins?view=upgrade&id=' + encodeURIComponent(pluginId)));
+      }
+      onActionHandled();
+      return;
+    }
     const destructive = action as PluginDestructiveAction;
     if (isDestructiveAction(destructive) && matrix[destructive].status === 'available') setPending(destructive);
     onActionHandled();
-  }, [action, matrix, onActionHandled, plugin, pluginId, startLifecycle]);
+  }, [action, base, locale, matrix, onActionHandled, plugin, pluginId, startLifecycle]);
 
   if (detail.isLoading && plugin === undefined) return <LoadingSection rows={8} />;
   if (detail.error !== undefined && plugin === undefined) {

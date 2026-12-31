@@ -43,6 +43,12 @@ export { useAppSettings } from './queries/app-settings';
 export { useFrontendScripts } from './queries/frontend-scripts';
 export { useAccessMutation, type AccessMutationInput } from '@/lib/api/mutations-access';
 export {
+  useAddFeedSourceMutation,
+  useRemoveFeedSourceMutation,
+  useUpdateFeedSourceMutation,
+} from '@/lib/api/mutations-feeds';
+export { useFeedSearch, useFeedSources } from './queries/feeds';
+export {
   useAccessPermissions,
   useAccessRolePermissions,
   useAccessRoles,

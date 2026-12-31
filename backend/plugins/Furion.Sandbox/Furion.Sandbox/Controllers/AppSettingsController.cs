@@ -50,7 +50,7 @@ public sealed class AppSettingsController(FurionSandboxAppSettingsStore settings
     /// 整体保存应用设置
     /// </summary>
     /// <remarks>
-    /// 分组名或别名非法、数量超限返回 400。
+    /// 置顶、分组、未归组与别名非法或数量超限返回 400。
     /// 设置文件不可写返回 503。
     /// </remarks>
     /// <param name="request">写入请求体</param>
@@ -76,9 +76,16 @@ public sealed class AppSettingsController(FurionSandboxAppSettingsStore settings
         }
         catch (ArgumentException exception)
         {
+            var field = exception.ParamName switch
+            {
+                nameof(FurionSandboxAppSettings.PinnedPluginIds) => nameof(FurionSandboxAppSettings.PinnedPluginIds),
+                nameof(FurionSandboxAppSettings.UngroupedPluginIds) => nameof(FurionSandboxAppSettings.UngroupedPluginIds),
+                nameof(FurionSandboxAppSettings.Aliases) => nameof(FurionSandboxAppSettings.Aliases),
+                _ => nameof(FurionSandboxAppSettings.Groups)
+            };
             return new BadRequestObjectResult(new ValidationProblemDetails(new Dictionary<string, string[]>(StringComparer.Ordinal)
             {
-                [nameof(request.Groups)] = [exception.Message]
+                [field] = [exception.Message]
             })
             {
                 Status = StatusCodes.Status400BadRequest

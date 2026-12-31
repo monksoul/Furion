@@ -16,7 +16,9 @@ import { useSession } from '@/stores/session';
 /** 能力门控属性 */
 export interface CapabilityGateProps {
   /** 访问该工作区需要的能力 */
-  capability: Capability;
+  capability?: Capability;
+  /** 访问该工作区需要的任意一种能力 */
+  capabilities?: readonly Capability[];
   /** 当前语言 */
   locale: string;
   /** 具备能力时渲染的工作区内容 */
@@ -24,11 +26,12 @@ export interface CapabilityGateProps {
 }
 
 /** 账户具备指定能力时渲染内容 */
-export function CapabilityGate({ capability, locale, children }: CapabilityGateProps) {
+export function CapabilityGate({ capability, capabilities, locale, children }: CapabilityGateProps) {
   const t = useTranslations('forbidden');
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
-  if (account?.capabilities[capability] === true) {
+  const required: readonly Capability[] = capabilities ?? (capability === undefined ? [] : [capability]);
+  if (required.some((entry) => account?.capabilities[entry] === true)) {
     return <>{children}</>;
   }
   return (
@@ -52,7 +55,7 @@ export function CapabilityGate({ capability, locale, children }: CapabilityGateP
         <Text type="supporting" color="secondary">
           {t('requiredPermission')}
         </Text>
-        <Code>{SANDBOX_PERMISSIONS[capability]}</Code>
+        <Code>{required.map((entry) => SANDBOX_PERMISSIONS[entry]).join(' / ')}</Code>
       </HStack>
     </Banner>
   );

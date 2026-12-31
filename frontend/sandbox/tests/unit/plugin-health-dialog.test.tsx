@@ -71,6 +71,17 @@ describe('插件健康详情对话框', () => {
     expect(await screen.findByText('插件未注册健康检查。')).toBeInTheDocument();
   });
 
+  it('手动刷新会重新请求健康接口', async () => {
+    const requested = stubApi([{ path: '/plugins/demo/health', body: HEALTH }]);
+    renderDialog();
+
+    expect(await screen.findAllByText('database')).not.toHaveLength(0);
+    const count = (): number => requested.filter((url) => url.includes('/plugins/demo/health')).length;
+    const before = count();
+    await userEvent.click(screen.getByRole('button', { name: '刷新' }));
+    await waitFor(() => expect(count()).toBeGreaterThan(before));
+  });
+
   it('请求失败时展示可重试错误态', async () => {
     stubApi([{ path: '/plugins/demo/health', body: { code: 'server_error' }, status: 500 }]);
     renderDialog();

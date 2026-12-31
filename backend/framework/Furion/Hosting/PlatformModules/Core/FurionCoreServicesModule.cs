@@ -4,6 +4,7 @@
 
 using Furion.Hosting.Caching;
 using Furion.Modules.Activation;
+using Furion.Plugins.Feeds;
 using Furion.Plugins.Loading;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Manifest.Localization;
@@ -43,6 +44,13 @@ internal sealed class FurionCoreServicesModule : IFurionModule
         services.AddHttpClient(FurionDefaults.PluginEndpointClientName)
             .AddHttpMessageHandler<FurionPluginCallRetryHandler>()
             .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler { AllowAutoRedirect = false });
+        services.AddHttpClient(FurionDefaults.PluginFeedHttpClientName, static client => client.Timeout = TimeSpan.FromSeconds(20))
+            .ConfigurePrimaryHttpMessageHandler(static () => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = true,
+                MaxAutomaticRedirections = 5,
+                AutomaticDecompression = DecompressionMethods.All
+            });
 
         services.TryAddSingleton<FurionEventBus>();
         services.TryAddSingleton<IFurionEventBus>(static serviceProvider => serviceProvider.GetRequiredService<FurionEventBus>());
@@ -133,6 +141,12 @@ internal sealed class FurionCoreServicesModule : IFurionModule
                 serviceProvider.GetService<IFurionPackageTrustStore>(),
                 serviceProvider)));
         services.TryAddSingleton<IFurionPluginAdministration, FurionPluginAdministration>();
+        services.TryAddSingleton<IFurionPluginFeedAdministration>(static serviceProvider => new FurionPluginFeedAdministration(
+            serviceProvider.GetRequiredService<FurionOptions>(),
+            serviceProvider.GetRequiredService<IHostEnvironment>(),
+            serviceProvider.GetRequiredService<IHttpClientFactory>(),
+            serviceProvider.GetRequiredService<ILogger<FurionPluginFeedAdministration>>(),
+            serviceProvider.GetService<TimeProvider>()));
         services.TryAddSingleton<IFurionPluginLifecycleAdministration>(static serviceProvider => serviceProvider.GetRequiredService<IFurionPluginAdministration>());
         services.TryAddSingleton<IFurionPluginQuery>(static serviceProvider => serviceProvider.GetRequiredService<IFurionPluginAdministration>());
         services.TryAddSingleton<IFurionPluginLifecycleOperations>(static serviceProvider => serviceProvider.GetRequiredService<IFurionPluginAdministration>());

@@ -15,7 +15,7 @@ import { Section } from '@astryxdesign/core/Section';
 import { useLogs } from '@/lib/api/hooks';
 import { AUTO_REFRESH_MS } from '@/lib/constants';
 import { useDesktop } from '@/lib/media';
-import { levelFilterOptions } from '@/lib/observability';
+import { levelFilterOptions, normalizeLevelFilter } from '@/lib/observability';
 import {
   readPage,
   setQueryValue,
@@ -46,7 +46,7 @@ export function LogsView({ locale }: LogsViewProps) {
   const common = useTranslations('common');
   const levelLabel = useLogLevelLabel();
   const params = useQueryParams();
-  const levelFilter = params.get('level');
+  const levelFilter = normalizeLevelFilter(params.get('level'));
   const queryFilter = params.get('q');
   const page = readPage(params);
   const visible = useDocumentVisible();

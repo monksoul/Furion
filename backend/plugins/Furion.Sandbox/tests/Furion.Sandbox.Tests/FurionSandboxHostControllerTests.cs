@@ -75,6 +75,22 @@ public sealed class FurionSandboxHostControllerTests
     }
 
     /// <summary>
+    /// 验证请求令牌已取消时仍取回重启的即时失败结果
+    /// </summary>
+    [Test]
+    public async Task Restart_CanceledRequestToken_StillReturnsImmediateFailure()
+    {
+        var controller = Create(new StubHostLifecycle { Result = new FurionRestartResult(false, "process path unavailable") { Code = FurionDefaults.HostRestartFailedCode } });
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        var result = await controller.Restart(cancellation.Token);
+
+        var objectResult = (await Assert.That(result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(objectResult.StatusCode).IsEqualTo(StatusCodes.Status503ServiceUnavailable);
+    }
+
+    /// <summary>
     /// 验证准备信号前失败时响应标记交接未提交
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

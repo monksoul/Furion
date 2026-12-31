@@ -17,18 +17,21 @@ export interface AppDialogProps {
   subtitle?: string;
   /** 宽度档位 */
   size?: DialogSize;
+  /** 标题前的内容 */
+  startContent?: ReactNode;
   /** 固定页脚动作 */
   footer?: ReactNode;
   /** 正文内容 */
   children: ReactNode;
 }
 
-/** 统一样式的模态对话框 */
+/** 统一样式的模态对话框，统一禁止点击遮罩关闭 */
 export function AppDialog({
   isOpen,
   onOpenChange,
   title,
   subtitle,
+  startContent,
   size = 'detail',
   footer,
   children,
@@ -40,13 +43,14 @@ export function AppDialog({
       onOpenChange={(next) => {
         if (!next) close();
       }}
+      purpose="form"
       width={DIALOG_WIDTH[size]}
       maxHeight={DIALOG_MAX_HEIGHT}
     >
       {isOpen ? (
         <Layout
           height="fill"
-          header={<DialogHeader title={title} subtitle={subtitle} onOpenChange={close} />}
+          header={<DialogHeader title={title} subtitle={subtitle} startContent={startContent} onOpenChange={close} />}
           content={
             <LayoutContent isScrollable label={title}>
               {children}

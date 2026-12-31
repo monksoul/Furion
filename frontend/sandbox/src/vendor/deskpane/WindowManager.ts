@@ -6,7 +6,15 @@
 import { WindowConfig, WindowState } from './types';
 import { EventBus } from './EventBus';
 import { DragResizeHandler, DragResizeOptions } from './DragResizeHandler';
-import { createWindowDOM, applyGeometry, createModalOverlay, renderTitleIcon, WindowElements } from './DOMRenderer';
+import {
+  createWindowDOM,
+  DEFAULT_WINDOW_LABELS,
+  applyGeometry,
+  createModalOverlay,
+  renderTitleIcon,
+  WindowElements,
+  type WindowLabels,
+} from './DOMRenderer';
 import { snapPosition, snapResize, SnapRect, SnapGuide } from './SnapHelper';
 
 /** WindowManager 事件清單 */
@@ -125,6 +133,8 @@ export interface WindowManagerOptions {
    * 預設 12px；設為較大值可避免輕微誤拖，設為 0 可立即觸發。
    */
   maximizedDragRestoreThreshold?: number;
+  /** 視窗控制按鈕的本地化文字；未提供時使用預設英文 */
+  labels?: Partial<WindowLabels>;
 }
 
 interface ManagedWindow {
@@ -149,6 +159,7 @@ export class WindowManager {
   private readonly _edgeSnapEnabled: boolean;
   private readonly _edgeSnapThreshold: number;
   private readonly _maximizedDragRestoreThreshold: number;
+  private readonly _labels: WindowLabels;
   private _guideV: HTMLElement | null = null;
   private _guideH: HTMLElement | null = null;
   private _edgeSnapPreviewEl: HTMLElement | null = null;
@@ -189,6 +200,7 @@ export class WindowManager {
     this._edgeSnapEnabled = this._snapEnabled && (opts.edgeSnap ?? true);
     this._edgeSnapThreshold = opts.edgeSnapThreshold ?? this._snapThreshold;
     this._maximizedDragRestoreThreshold = opts.maximizedDragRestoreThreshold ?? 12;
+    this._labels = { ...DEFAULT_WINDOW_LABELS, ...opts.labels };
     this.events = new EventBus();
     if (this._isolated) {
       this._container.classList.add('dp-isolated');
@@ -256,7 +268,7 @@ export class WindowManager {
       }
     }
 
-    const elements = createWindowDOM(state);
+    const elements = createWindowDOM(state, this._labels);
     this._container.appendChild(elements.root);
     this._playTransientAnimation(elements.root, 'dp-entering');
 
@@ -729,7 +741,7 @@ export class WindowManager {
     root.classList.remove('dp-minimized', 'dp-entering', 'dp-restoring', 'dp-minimizing');
     root.classList.add('dp-maximized');
     win.elements.btnMax.textContent = '❐';
-    win.elements.btnMax.setAttribute('aria-label', '還原');
+    win.elements.btnMax.setAttribute('aria-label', this._labels.restore);
     this.focus(id);
     this._playBoundsTransition(win, before);
     this.events.emit<WindowState>('window:maximized', { ...win.state });
@@ -782,7 +794,7 @@ export class WindowManager {
     delete win.state._savedGeometry;
     win.elements.root.classList.remove('dp-maximized', 'dp-minimized');
     win.elements.btnMax.textContent = '□';
-    win.elements.btnMax.setAttribute('aria-label', '最大化');
+    win.elements.btnMax.setAttribute('aria-label', this._labels.maximize);
     applyGeometry(win.elements.root, win.state);
     this.events.emit<WindowState>('window:maximized-drag-restored', { ...win.state });
     this.events.emit<WindowState>('window:restored', { ...win.state });
@@ -881,7 +893,7 @@ export class WindowManager {
     win.state.isMaximized = false;
     root.classList.remove('dp-maximized');
     win.elements.btnMax.textContent = '□';
-    win.elements.btnMax.setAttribute('aria-label', '最大化');
+    win.elements.btnMax.setAttribute('aria-label', this._labels.maximize);
     if (win.state._savedGeometry) {
       const g = win.state._savedGeometry;
       win.state.x = g.x;
@@ -1195,7 +1207,7 @@ export class WindowManager {
     win.state.height = rect.height;
     root.classList.remove('dp-maximized', 'dp-minimized');
     win.elements.btnMax.textContent = '□';
-    win.elements.btnMax.setAttribute('aria-label', '最大化');
+    win.elements.btnMax.setAttribute('aria-label', this._labels.maximize);
     applyGeometry(root, win.state);
     this._playBoundsTransition(win, before);
     this.events.emit<WindowState>('window:resized', { ...win.state });

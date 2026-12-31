@@ -54,9 +54,10 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
   const base = useAdminBase(locale);
   const account = useSession((state) => state.account);
   const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
-  const plugins = usePlugins();
-  const actions = useTaskActions();
+  const canViewPlugins = account?.capabilities.pluginsView === true;
   const upgrading = kind === 'upgrade';
+  const plugins = usePlugins(upgrading);
+  const actions = useTaskActions();
   const trayOpen = useUi((state) => state.taskTrayOpen);
   const [taskId, setTaskId] = useState<string | null>(() => (upgrading ? readUpgradeTaskPointer(targetId) : null));
   const task = useTasks((state) => state.tasks.find((candidate) => candidate.id === taskId) ?? null);
@@ -105,9 +106,15 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
         return;
       }
       const installed = task.resultPlugins[task.resultPlugins.length - 1];
-      goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(installed ?? '')));
+      goToQueryUrl(
+        consoleHref(
+          base,
+          locale,
+          canViewPlugins ? 'plugins?view=detail&id=' + encodeURIComponent(installed ?? '') : 'overview',
+        ),
+      );
     }
-  }, [base, locale, onClose, targetId, task, upgrading]);
+  }, [base, canViewPlugins, locale, onClose, targetId, task, upgrading]);
 
   if (upgrading && plugins.isLoading && plugins.data === undefined) return <LoadingSection rows={6} />;
   if (upgrading && plugins.error !== undefined && plugins.data === undefined) {
@@ -169,9 +176,6 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
                 ) : null}
               </VStack>
             ) : null}
-            {!upgrading && plugins.error !== undefined ? (
-              <ErrorState error={plugins.error} onRetry={() => void plugins.mutate()} compact />
-            ) : null}
             {systemBlocked ? (
               <Banner
                 status="warning"
@@ -212,7 +216,9 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
                         locale,
                         upgrading && target !== null
                           ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId)
-                          : 'plugins?view=list',
+                          : canViewPlugins
+                            ? 'plugins?view=list'
+                            : 'overview',
                       ),
                     );
                   }}

@@ -47,6 +47,11 @@ public sealed class ObservabilityController(
     private const int PageSize = 20;
 
     /// <summary>
+    /// 日志级别全部枚举值
+    /// </summary>
+    private static readonly LogLevel[] s_levels = [.. Enum.GetValues<LogLevel>()];
+
+    /// <summary>
     /// 查询最近事件
     /// </summary>
     /// <remarks>
@@ -61,7 +66,7 @@ public sealed class ObservabilityController(
     [HttpGet("events")]
     public IActionResult Events([FromQuery] string? pluginId, [FromQuery] string? eventType, [FromQuery] string? level, [FromQuery] int page = 1)
     {
-        var result = eventBuffer.Query(pluginId, eventType, ParseEventLevel(level), page, PageSize);
+        var result = eventBuffer.Query(pluginId, eventType, ParseLevel(level), page, PageSize);
         var items = result.Items
             .Select(static item => new FurionSandboxEventRow(
                 item.TimestampUtc,
@@ -95,7 +100,7 @@ public sealed class ObservabilityController(
     [HttpGet("logs")]
     public IActionResult Logs([FromQuery] string? level, [FromQuery] string? search, [FromQuery] int page = 1)
     {
-        var result = logBuffer.Query(ParseLogLevel(level), null, search, page, PageSize);
+        var result = logBuffer.Query(ParseLevel(level), null, search, page, PageSize);
         var items = result.Items
             .Select(static item => new FurionSandboxLogRow(
                 item.TimestampUtc,
@@ -170,6 +175,7 @@ public sealed class ObservabilityController(
                 record.TimestampUtc))
             .ToArray();
         var guards = watchdog.GetGuards(pluginId)
+            .OrderByDescending(static record => record.StartedAtUtc)
             .Take(take)
             .Select(static record => new FurionSandboxWatchdogGuardRow(
                 record.PluginId,
@@ -192,7 +198,7 @@ public sealed class ObservabilityController(
     public IActionResult Metrics()
     {
         var statistics = eventBus.GetDeliveryStatistics();
-        var timeouts = watchdog.QueryTimeouts(new FurionWatchdogTimeoutQuery()).Count;
+        var timeouts = watchdog.CountTimeouts();
         var guards = watchdog.GetGuards(null).Count;
         return new OkObjectResult(new FurionSandboxMetricsRow(
             new FurionSandboxEventDeliveryRow(statistics.Published, statistics.Delivered, statistics.Failed, statistics.Canceled, statistics.Handlers, statistics.Partitions),
@@ -220,18 +226,26 @@ public sealed class ObservabilityController(
     }
 
     /// <summary>
-    /// 解析事件级别过滤
+    /// 解析事件或日志的级别过滤
     /// </summary>
-    /// <param name="level">事件级别文本</param>
-    /// <returns>命中的事件级别，无法解析时为空</returns>
-    private static LogLevel? ParseEventLevel(string? level) =>
-        Enum.TryParse<LogLevel>(level, ignoreCase: true, out var parsed) ? parsed : null;
+    /// <param name="level">级别文本</param>
+    /// <returns>命中的级别，空白或非法时为空</returns>
+    private static LogLevel? ParseLevel(string? level)
+    {
+        if (string.IsNullOrWhiteSpace(level))
+        {
+            return null;
+        }
 
-    /// <summary>
-    /// 解析日志级别过滤
-    /// </summary>
-    /// <param name="level">日志级别文本</param>
-    /// <returns>命中的日志级别，无法解析时为空</returns>
-    private static LogLevel? ParseLogLevel(string? level) =>
-        Enum.TryParse<LogLevel>(level, ignoreCase: true, out var parsed) ? parsed : null;
+        var trimmed = level.Trim();
+        foreach (var value in s_levels)
+        {
+            if (string.Equals(value.ToString(), trimmed, StringComparison.OrdinalIgnoreCase))
+            {
+                return value;
+            }
+        }
+
+        return null;
+    }
 }

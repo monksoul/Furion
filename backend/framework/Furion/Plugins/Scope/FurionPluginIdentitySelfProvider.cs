@@ -26,7 +26,7 @@ internal sealed class FurionPluginIdentitySelfProvider(string pluginId, IFurionP
         if (!string.Equals(requestedPluginId, pluginId, StringComparison.Ordinal))
         {
             FurionSecurityAudit.Denied(FurionSecurityAudit.AttributionDeniedReason, pluginId, $"requested identity={requestedPluginId}", securityLogger);
-            throw new FurionPluginIdentityAttributionException(requestedPluginId, pluginId);
+            throw new FurionPluginIdentityAttributionException(pluginId, requestedPluginId);
         }
 
         return identities.Get(requestedPluginId);

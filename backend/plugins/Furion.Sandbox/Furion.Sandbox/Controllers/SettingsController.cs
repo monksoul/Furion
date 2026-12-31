@@ -78,7 +78,7 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
     /// 运行时配置写入面不可用时返回 503。
     /// </remarks>
     /// <param name="key">配置键全路径</param>
-    /// <param name="body">写入请求体，<c>value</c> 为空表示移除这个键</param>
+    /// <param name="body">写入请求体，<c>value</c> 为 JSON null 时移除这个键</param>
     /// <param name="cancellationToken">取消令牌</param>
     /// <returns>写入结果，含是否改动与重启后能否保留</returns>
     /// <exception cref="FurionConfigurationException">请求体非法、配置键格式非法或受保护时抛出</exception>
@@ -88,7 +88,7 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
     {
         if (!settings.IsAvailable)
         {
-            return new ObjectResult(new FurionSandboxSettingsWriteResult(key, false))
+            return new ObjectResult(new FurionSandboxSettingsWriteResult(key, false, "The runtime configuration writer is not available; the change was not applied."))
             {
                 StatusCode = StatusCodes.Status503ServiceUnavailable
             };
@@ -114,6 +114,9 @@ public sealed class SettingsController(IFurionConfigurationAdministration settin
             key,
             OperatorName ?? "unknown",
             changed ? "changed" : "unchanged");
-        return new OkObjectResult(new FurionSandboxSettingsWriteResult(key, changed));
+        var note = settings.Persistence is FurionConfigurationPersistence.Memory
+            ? "The change is stored in memory only and will be lost when the host restarts."
+            : "The change is persisted to the file-backed configuration store and will survive a host restart.";
+        return new OkObjectResult(new FurionSandboxSettingsWriteResult(key, changed, note));
     }
 }

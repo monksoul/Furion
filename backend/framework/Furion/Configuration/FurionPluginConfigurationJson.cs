@@ -203,16 +203,17 @@ internal static class FurionPluginConfigurationJson
             return null;
         }
 
-        var indexes = new List<string>(node.Count);
+        var indexes = new string[node.Count];
         foreach (var key in node.Keys)
         {
-            if (!int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var index) ||
-                index != indexes.Count)
+            if (!int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+                || index >= indexes.Length
+                || indexes[index] is not null)
             {
                 return null;
             }
 
-            indexes.Add(key);
+            indexes[index] = key;
         }
 
         return indexes;

@@ -267,7 +267,7 @@ internal static class FurionHostCacheEviction
                 continue;
             }
 
-            if (scope is null or string or Type || scope.GetType().IsPrimitive)
+            if (scope is null or string or Type || scope is Array || scope.GetType().IsPrimitive || scope.GetType().IsEnum)
             {
                 continue;
             }
@@ -284,7 +284,13 @@ internal static class FurionHostCacheEviction
                     continue;
                 }
 
-                CollectCandidates(value, singletons);
+                try
+                {
+                    CollectCandidates(value, singletons);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                }
             }
         }
     }
@@ -292,23 +298,63 @@ internal static class FurionHostCacheEviction
     /// <summary>
     /// 收集容器里承载的对象
     /// </summary>
+    /// <remarks>
+    /// 字符串、类型与不含引用的数组跳过。
+    /// 枚举期间集合变化只跳过该集合。
+    /// </remarks>
     /// <param name="value">字段值</param>
     /// <param name="singletons">单例集合</param>
     private static void CollectCandidates(object? value, HashSet<object> singletons)
     {
+        if (value is null or string or Type)
+        {
+            return;
+        }
+
         switch (value)
         {
             case IDictionary dictionary:
-                foreach (DictionaryEntry entry in dictionary)
+                try
                 {
-                    AddCandidate(entry.Value, singletons);
+                    foreach (DictionaryEntry entry in dictionary)
+                    {
+                        AddCandidate(entry.Value, singletons);
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                }
+
+                return;
+            case Array array:
+                if (array.GetType().GetElementType() is { } elementType
+                    && (elementType.IsPrimitive || elementType.IsEnum || elementType == typeof(string)))
+                {
+                    return;
+                }
+
+                try
+                {
+                    foreach (var item in array)
+                    {
+                        AddCandidate(item, singletons);
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
                 }
 
                 return;
             case IEnumerable enumerable:
-                foreach (var item in enumerable)
+                try
                 {
-                    AddCandidate(item, singletons);
+                    foreach (var item in enumerable)
+                    {
+                        AddCandidate(item, singletons);
+                    }
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
                 }
 
                 return;
@@ -321,13 +367,14 @@ internal static class FurionHostCacheEviction
     /// 把一个候选对象加入单例集合
     /// </summary>
     /// <remarks>
-    /// 字符串、类型与数组不承载缓存，跳过。
+    /// 字符串、类型、数组、原始类型与枚举直接跳过。
     /// </remarks>
     /// <param name="candidate">候选对象</param>
     /// <param name="singletons">单例集合</param>
     private static void AddCandidate(object? candidate, HashSet<object> singletons)
     {
-        if (candidate is null or string or Type || candidate is Array)
+        if (candidate is null or string or Type || candidate is Array
+            || candidate.GetType().IsPrimitive || candidate.GetType().IsEnum)
         {
             return;
         }

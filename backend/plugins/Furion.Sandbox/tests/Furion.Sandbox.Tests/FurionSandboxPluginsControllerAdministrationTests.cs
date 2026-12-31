@@ -176,6 +176,21 @@ public sealed class FurionSandboxPluginsControllerAdministrationTests
     }
 
     /// <summary>
+    /// 验证受信作者标签最长 64 字符
+    /// </summary>
+    [Test]
+    public async Task ApproveTrustedAuthor_OversizedLabel_FailsValidation()
+    {
+        var oversized = new string('x', 65);
+        var invalid = ValidateWithMvc(new FurionSandboxApproveAuthorRequest(new string('A', 64), oversized));
+        await Assert.That(invalid.ErrorCount).IsGreaterThan(0);
+        await Assert.That(invalid.Keys.Any(static key => key.Contains(nameof(FurionSandboxApproveAuthorRequest.Label), StringComparison.Ordinal))).IsTrue();
+
+        var valid = ValidateWithMvc(new FurionSandboxApproveAuthorRequest(new string('A', 64), new string('x', 64)));
+        await Assert.That(valid.ErrorCount).IsEqualTo(0);
+    }
+
+    /// <summary>
     /// 验证撤销受信作者时非法指纹返回 400
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -17,6 +17,7 @@ import { ScriptEditorDialog } from '@/components/runtime/scripts/ScriptEditorDia
 import { ScriptSaveError } from '@/components/runtime/scripts/ScriptSaveError';
 import { ScriptsList } from '@/components/runtime/scripts/ScriptsList';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
+import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
 import { useFrontendScripts, useFrontendScriptsMutation } from '@/lib/api/hooks';
 import type { FrontendScriptItem } from '@/lib/api/schemas';
 import { MAX_FRONTEND_SCRIPTS, MAX_FRONTEND_SCRIPTS_TOTAL_LENGTH } from '@/lib/constants';
@@ -40,6 +41,7 @@ export function ScriptsView({ createTick }: ScriptsViewProps) {
   const t = useTranslations('runtime.scripts');
   const runtime = useTranslations('runtime');
   const toast = useToast();
+  const refreshAfterWrite = useRefreshAfterWrite();
   const canManage = useSession((state) => state.account?.capabilities.settingsManage === true);
   const { apps } = usePluginApps(true);
   const response = useFrontendScripts(true);
@@ -72,7 +74,7 @@ export function ScriptsView({ createTick }: ScriptsViewProps) {
       uniqueID: 'frontend-scripts-write',
       body: result.changed ? t('saved') : t('unchanged'),
     });
-    await response.mutate();
+    await refreshAfterWrite(() => response.mutate());
   };
 
   const openEditor = (index: number): void => {

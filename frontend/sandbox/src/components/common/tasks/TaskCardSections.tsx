@@ -194,7 +194,7 @@ export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: Task
           ) : null}
         </VStack>
       ) : null}
-      {task.status === 'interrupted' && task.file === null ? (
+      {task.status === 'interrupted' && task.file === null && task.feed == null ? (
         <VStack gap={0.5}>
           <Text type="supporting" color="secondary">
             {t('fileUnavailable')}
@@ -280,7 +280,7 @@ export function TaskCardActions({ task, isTray, canRemove, targetGone, onRemove,
             onClick={() => cancelTask(task.id)}
           />
         ) : null}
-        {(task.status === 'error' || task.status === 'interrupted') && task.file !== null ? (
+        {(task.status === 'error' || task.status === 'interrupted') && (task.file !== null || task.feed != null) ? (
           <Button
             label={common('retry')}
             variant="secondary"

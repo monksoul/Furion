@@ -31,6 +31,7 @@
     "all": "全部",
     "noticeUnknownView": "无法识别该视图，已显示默认内容",
     "noticeUnknownViewDescription": "无法识别地址中的视图参数，已显示默认视图。",
+    "refreshAfterWriteFailed": "操作已成功，但界面刷新失败，请手动刷新。",
     "yes": "是",
     "no": "否",
     "none": "无",
@@ -429,6 +430,50 @@
     "assemblyLoadFailed": {
       "message": "插件程序集装载失败。",
       "next": "确认插件包与宿主目标框架匹配，并查看事件日志。"
+    },
+    "feedUnreachable": {
+      "message": "无法连接插件包源。",
+      "next": "请检查源地址和网络后重试。"
+    },
+    "feedProtocolInvalid": {
+      "message": "插件包源返回的数据不符合协议。",
+      "next": "请检查源地址或联系源提供方。"
+    },
+    "feedPackageNotFound": {
+      "message": "插件包源没有提供这个版本。",
+      "next": "请刷新搜索结果并选择可用版本。"
+    },
+    "feedPackageInvalid": {
+      "message": "来自插件包源的包未通过校验。",
+      "next": "请选择其他版本或联系源提供方。"
+    },
+    "packageAccessDenied": {
+      "message": "打包工具没有读取源目录或写入产物的权限。",
+      "next": "关闭占用文件的进程，或改用当前账号可写的目录。"
+    },
+    "packageOutputConflict": {
+      "message": "产物路径会覆盖清单文件或已有非归档文件，或未签名包覆盖了已签名包。",
+      "next": "更换产物路径；已签名包只能由已签名包覆盖。"
+    },
+    "packageSourceNotFound": {
+      "message": "找不到指定的源目录或清单文件。",
+      "next": "核对源目录路径后重试。"
+    },
+    "signingKeyConflict": {
+      "message": "签名参数冲突，无法确定使用哪个私钥。",
+      "next": "只保留一个签名私钥来源后重试。"
+    },
+    "signingKeyMissing": {
+      "message": "缺少签名私钥，无法签名。",
+      "next": "提供私钥文件或签名私钥环境变量后重试。"
+    },
+    "signingKeyInvalid": {
+      "message": "签名私钥内容无效或强度不足。",
+      "next": "提供至少 2048 位的 RSA 私钥 PEM。"
+    },
+    "signingKeyNotFound": {
+      "message": "找不到签名私钥文件。",
+      "next": "核对私钥文件路径与文件名后重试。"
     }
   },
   "apps": {
@@ -504,12 +549,26 @@
       "categoriesLabel": "设置分类",
       "categoryGroupWorkspace": "工作区",
       "aliasFor": "{name} 的别名",
-      "aliasTooLong": "别名最多 {limit} 个字符。"
+      "aliasTooLong": "别名最多 {limit} 个字符。",
+      "validationTitle": "请先修正以下内容",
+      "groupNameRequired": "分组名不能为空。",
+      "groupNameTooLong": "分组名最多 {limit} 个字符。",
+      "groupLimitReached": "已达到 {limit} 个分组上限。",
+      "tooManyGroups": "最多保存 {limit} 个分组。",
+      "tooManyPinned": "最多置顶 {limit} 个应用。",
+      "tooManyPluginsInGroup": "每个分组最多包含 {limit} 个应用。",
+      "tooManyUngrouped": "未分组应用最多 {limit} 个。",
+      "tooManyAliases": "别名最多 {limit} 个。"
     },
     "searchResultsTitle": "搜索结果",
     "searchResultsDescription": "名称、插件标识或版本里含 {query} 的应用。",
     "allPinnedTitle": "全部应用都已置顶",
-    "allPinnedDescription": "取消置顶后，应用会回到这里。"
+    "allPinnedDescription": "取消置顶后，应用会回到这里。",
+    "windowMinimize": "最小化",
+    "windowMaximize": "最大化",
+    "windowRestore": "还原",
+    "windowClose": "关闭",
+    "windowNotResizable": "此窗口不可调整大小"
   },
   "auth": {
     "title": "登录控制台",
@@ -619,6 +678,7 @@
     "goAbout": "前往关于",
     "viewPluginsAttention": "插件 · 待处理",
     "viewPluginsTrustedAuthors": "插件 · 受信作者",
+    "viewPluginsSources": "插件 · 插件源",
     "viewRuntimeHost": "运行 · 宿主",
     "viewRuntimeMonitor": "运行 · 资源",
     "viewRuntimeConfig": "运行 · 配置",
@@ -752,7 +812,7 @@
     "trustedAuthors": "受信作者",
     "attention": {
       "title": "待处理",
-      "description": "集中查看待重启、待清理、清理已放弃与残留事项。",
+      "description": "集中查看待重启、待清理、清理已放弃、残留与健康失败事项。",
       "pendingRestarts": "待重启",
       "pendingCleanup": "待清理",
       "residue": "卸载残留",
@@ -854,7 +914,10 @@
       "noResidueScopeDescription": "没有报告只表示本进程没有记录；不代表零残留。",
       "noResidueReportScopeDescription": "没有报告表示本进程尚未诊断该插件。",
       "nextStepNoLoadContext": "不适用进程内回收判定，无需处理。",
-      "pendingRestartsHint": "重启宿主后会完成回收，这是保护性收尾，不是插件故障。"
+      "pendingRestartsHint": "重启宿主后会完成回收，这是保护性收尾，不是插件故障。",
+      "healthFailures": "健康检查失败",
+      "healthFailuresHint": "运行中插件最近一次健康检查未通过的事项。",
+      "noHealthFailures": "没有健康检查失败的插件。"
     },
     "backToList": "返回列表",
     "selectPlugin": "选择一个插件",
@@ -1025,6 +1088,7 @@
       "cascadeDisableLabel": "同时级联禁用依赖者",
       "cascadeUninstallLabel": "同时级联卸载依赖者",
       "cascadeHint": "默认只处理当前插件。勾选后会先处理这 {count} 个依赖插件。",
+      "cascadeSystemPermission": "级联包含系统插件，需要 plugins.trust 或 plugins.manage 权限。",
       "reloadDependentsWarning": "有插件依赖它，不能重载。",
       "systemNote": "这是系统插件，必须显式确认。",
       "systemDependentsNote": "级联操作包含系统插件：{ids}。这些插件需要显式确认系统操作。",
@@ -1141,7 +1205,8 @@
       "saved": "插件配置已写入",
       "unchanged": "插件配置未变化",
       "dirtyLeaveDescription": "离开后本次修改不会写入。",
-      "format": "格式化"
+      "format": "格式化",
+      "memoryStorageHint": "当前配置节由内存存储承载，写入只在本进程内生效。"
     },
     "processInfo": "进程信息",
     "processInfoDescription": "进程型插件的运行状态与资源占用",
@@ -1155,7 +1220,83 @@
     "processNotRunningDescription": "插件已启用但进程未运行，等待插件重新激活",
     "autoRefresh": "自动刷新",
     "autoRefreshHint": "页面隐藏时自动暂停。",
-    "processDiskIo": "磁盘 I/O"
+    "processDiskIo": "磁盘 I/O",
+    "sources": {
+      "tab": "插件源",
+      "description": "管理插件包源，搜索、安装和升级插件。",
+      "empty": "尚未配置插件源",
+      "emptyDescription": "添加 HTTP 源索引地址或本地 .fpkg 文件夹，即可搜索和安装插件。",
+      "add": "添加源",
+      "addTitle": "添加插件源",
+      "editTitle": "编辑插件源",
+      "nameLabel": "名称",
+      "namePlaceholder": "例如：团队插件源",
+      "locationLabel": "位置",
+      "locationHint": "源索引地址，例如 https://fpkg.net/feed/index.json，或本地文件夹路径。",
+      "enabledLabel": "启用",
+      "enabledHint": "停用后不参与搜索。",
+      "save": "保存",
+      "delete": "移除",
+      "deleteTitle": "移除插件源",
+      "deleteDescription": "只移除源配置，已安装的插件不受影响。",
+      "added": "已添加源。",
+      "updated": "已更新源。",
+      "deleted": "已移除源。",
+      "kindHttp": "HTTP 源",
+      "kindLocal": "本地文件夹",
+      "enabled": "已启用",
+      "disabled": "已停用",
+      "edit": "编辑",
+      "searchLabel": "搜索插件",
+      "searchPlaceholder": "按插件名称、标识或标签搜索",
+      "sourceFilter": "插件源",
+      "allSources": "全部源",
+      "noResults": "没有匹配的插件",
+      "noResultsDescription": "调整搜索词或源筛选后重试。",
+      "noEnabledSources": "没有已启用的源",
+      "noEnabledSourcesDescription": "启用至少一个插件包源后即可搜索插件。",
+      "notInstalled": "未安装",
+      "upgradable": "可升级",
+      "install": "安装",
+      "upgrade": "升级",
+      "installed": "已安装",
+      "sourceCount": "{count} 个源",
+      "emptyDescriptionReadOnly": "请联系管理员添加插件源。",
+      "resultCount": "{count} 个插件包",
+      "noAvailablePackages": "暂无可安装插件",
+      "noAvailablePackagesDescription": "已启用的源暂未提供可安装的插件。",
+      "installOptions": "安装选项",
+      "tablePlugin": "插件",
+      "tableSource": "来源",
+      "tableStatus": "状态",
+      "tableKind": "类型",
+      "manage": "管理源",
+      "manageTitle": "管理插件源",
+      "manageSubtitle": "添加、编辑或移除插件包源。",
+      "installedVersionText": "版本 {version}",
+      "detailSubtitle": "{pluginId} · {source}",
+      "versionsTitle": "版本列表",
+      "latestTag": "最新",
+      "currentVersion": "当前",
+      "yanked": "已下架",
+      "targetFurion": "Furion {version}",
+      "signed": "已签名",
+      "signedBy": "签名者 {signer}",
+      "digestLabel": "SHA-256",
+      "copyDigest": "复制摘要",
+      "downgrade": "降级",
+      "switchVersion": "切换版本",
+      "optionsHint": "选项保存在当前浏览器。",
+      "allowUnsignedHint": "开启后安装和升级可放行未签名包。",
+      "confirmInstallTitle": "安装插件",
+      "confirmUpgradeTitle": "升级插件",
+      "confirmDowngradeTitle": "降级插件",
+      "confirmSwitchTitle": "切换版本",
+      "confirmInstallDescription": "确认安装 {name} {version}？",
+      "confirmUpgradeDescription": "确认将 {name} 从 {current} 升级到 {version}？",
+      "confirmDowngradeDescription": "确认将 {name} 从 {current} 降级到 {version}？",
+      "confirmSwitchDescription": "确认将 {name} 从 {current} 切换到 {version}？"
+    }
   },
   "runtime": {
     "title": "运行",
@@ -1519,6 +1660,7 @@
     "editProfile": "编辑资料",
     "editProfileTitle": "编辑个人资料",
     "profileSaved": "资料已保存",
+    "sessionRefreshFailed": "资料已保存，但会话信息刷新失败，请重新登录或刷新页面。",
     "email": "邮箱",
     "cap_auditsView": "查看管理审计"
   },
@@ -1577,7 +1719,7 @@
     "title": "任务",
     "subtitle": "长操作会在后台继续，关闭任务托盘不会取消它们。",
     "traySummary": "{total} 个任务 · {active} 个待跟进",
-    "cancelHint": "只有上传和重启任务可以取消，其他操作已提交给宿主。",
+    "cancelHint": "只有下载、上传和重启任务可以取消，其他操作已提交给宿主。",
     "empty": "没有任务",
     "emptyDescription": "安装、升级、卸载和重启任务会显示在这里。",
     "openTarget": "打开目标",
@@ -1653,7 +1795,8 @@
       "cleanupBlocked": "清理已放弃，需人工处理",
       "receiptFailed": "已回读，目标状态异常",
       "accepted": "已受理，结果待确认",
-      "verifying": "正在回读结果"
+      "verifying": "正在回读结果",
+      "downloading": "正在下载并处理"
     },
     "status": {
       "running": "进行中",
@@ -1927,6 +2070,8 @@
     "passwordReset": "口令已重置",
     "protected": "受保护",
     "protectedRoleNotice": "内置角色持有全部权限，不能修改。",
+    "noticeAuditsForbidden": "缺少查看审计的权限",
+    "noticeAuditsForbiddenDescription": "缺少 audits.view 权限，已显示用户列表。",
     "wildcardGranted": "该角色持有通配权限 *，等于拥有目录中的全部权限。",
     "unknownGranted": "有 {count} 个已授予权限不在当前目录中，保存后会被移除。",
     "selectedCount": "已选 {selected} / {total}",
@@ -1971,6 +2116,8 @@
       "furion_identity_roles_view": "查看角色与权限",
       "furion_identity_users_manage": "管理用户",
       "furion_identity_users_view": "查看用户"
-    }
+    },
+    "noticeAccessForbidden": "缺少访问用户与角色的权限",
+    "noticeAccessForbiddenDescription": "缺少 access.view 权限，已显示审计日志。"
   }
 }

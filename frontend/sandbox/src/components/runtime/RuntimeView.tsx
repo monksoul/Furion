@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppWindow, Plus, ShieldX } from 'lucide-react';
 import { Banner } from '@astryxdesign/core/Banner';
@@ -100,6 +100,9 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
   const canManageScripts = account?.capabilities.settingsManage === true;
   const scripts = useFrontendScripts(view === 'scripts');
   const [scriptsCreateTick, setScriptsCreateTick] = useState(0);
+  useEffect(() => {
+    if (view !== 'scripts') setScriptsCreateTick(0);
+  }, [view]);
   const tabs = [
     { value: 'host', label: t('hostView') },
     ...(canMonitor ? [{ value: 'monitor', label: t('monitorView') }] : []),

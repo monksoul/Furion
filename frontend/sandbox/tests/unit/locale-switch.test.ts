@@ -24,6 +24,11 @@ describe('语言切换', () => {
     );
   });
 
+  it('挂载前缀含与目标语言相同的路径段时替换语言段而不是前缀', () => {
+    expect(swapLocalePath('/en/en/plugins/', 'en', 'zh-CN')).toBe('/en/zh-CN/plugins/');
+    expect(swapLocalePath('/zh-CN/zh-CN/overview/', 'zh-CN', 'en')).toBe('/zh-CN/en/overview/');
+  });
+
   it('在两种受支持语言之间来回', () => {
     expect(alternateLocale('zh-CN')).toBe('en');
     expect(alternateLocale('en')).toBe('zh-CN');

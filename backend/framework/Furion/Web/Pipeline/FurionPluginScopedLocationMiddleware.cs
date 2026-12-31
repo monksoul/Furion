@@ -274,9 +274,17 @@ internal sealed class FurionPluginScopedLocationMiddleware
 
         var scopeBody = metadata.ScopeRootBody();
         var relative = path;
-        if (!string.IsNullOrEmpty(pathBase) && path.StartsWith(pathBase, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(pathBase))
         {
-            relative = path[pathBase.Length..];
+            var basePrefix = pathBase.TrimEnd('/');
+            if (path.Equals(basePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                relative = string.Empty;
+            }
+            else if (path.StartsWith(basePrefix + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                relative = path[basePrefix.Length..];
+            }
         }
 
         var relativeBody = relative.Trim('/');

@@ -23,6 +23,7 @@ const TASK_KINDS = ['install', 'upgrade', 'enable', 'disable', 'reload', 'uninst
 const TASK_STAGES = [
   'queued',
   'uploading',
+  'downloading',
   'completed',
   'failed',
   'canceled',

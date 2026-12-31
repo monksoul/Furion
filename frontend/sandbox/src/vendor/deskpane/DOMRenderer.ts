@@ -5,6 +5,29 @@
 
 import type { WindowState } from './types';
 
+/** 視窗控制按鈕的本地化文字 */
+export interface WindowLabels {
+  /** 最小化按鈕 */
+  minimize: string;
+  /** 最大化按鈕 */
+  maximize: string;
+  /** 還原按鈕 */
+  restore: string;
+  /** 關閉按鈕 */
+  close: string;
+  /** 不可調整大小時的提示 */
+  notResizable: string;
+}
+
+/** 視窗控制按鈕的預設文字 */
+export const DEFAULT_WINDOW_LABELS: WindowLabels = {
+  minimize: 'Minimize',
+  maximize: 'Maximize',
+  restore: 'Restore',
+  close: 'Close',
+  notResizable: 'This window cannot be resized',
+};
+
 export interface WindowElements {
   root: HTMLElement;
   header: HTMLElement;
@@ -71,7 +94,7 @@ export function renderTitleIcon(container: HTMLElement, icon: string | undefined
 }
 
 /** 建立視窗外殼 DOM，回傳各主要元素參照 */
-export function createWindowDOM(state: WindowState): WindowElements {
+export function createWindowDOM(state: WindowState, labels: WindowLabels = DEFAULT_WINDOW_LABELS): WindowElements {
   const root = document.createElement('div');
   root.classList.add('dp-window');
   if (state.parentId) root.classList.add('dp-child-window');
@@ -96,13 +119,13 @@ export function createWindowDOM(state: WindowState): WindowElements {
   headerActions.classList.add('dp-header-actions');
   headerActions.dataset.dpHeaderAction = '';
 
-  const btnMin = createButton('－', 'dp-btn-min', '最小化');
-  const btnMax = createButton('□', 'dp-btn-max', '最大化');
-  const btnClose = createButton('✕', 'dp-btn-close', '關閉');
+  const btnMin = createButton('－', 'dp-btn-min', labels.minimize);
+  const btnMax = createButton('□', 'dp-btn-max', labels.maximize);
+  const btnClose = createButton('✕', 'dp-btn-close', labels.close);
 
   if (!state.resizable) {
     btnMax.disabled = true;
-    btnMax.title = '此視窗不可調整大小';
+    btnMax.title = labels.notResizable;
   }
 
   // 子視窗：隱藏最小化按鈕（符合 Windows 對話框習慣）
