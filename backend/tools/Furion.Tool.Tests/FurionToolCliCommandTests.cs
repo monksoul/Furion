@@ -66,6 +66,7 @@ public sealed partial class FurionToolCliCommandTests
             ("new", () => NewCommand.RunAsync(["--help"])),
             ("install", () => PluginCommand.RunInstallAsync(["--help"])),
             ("restart", () => RestartCommand.RunAsync(["--help"])),
+            ("bootstrap", () => BootstrapCommand.RunAsync(["--help"])),
             ("diagnose", () => DiagnoseCommand.RunAsync(["--help"]))
         };
 

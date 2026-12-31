@@ -5,7 +5,6 @@
 using Furion.Plugins.Loading;
 using Furion.Plugins.Manifest;
 using Furion.Plugins.Storage;
-using System.IO.Compression;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 

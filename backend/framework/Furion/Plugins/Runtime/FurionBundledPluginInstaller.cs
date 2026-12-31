@@ -11,7 +11,7 @@ namespace Furion.Plugins.Runtime;
 /// </summary>
 /// <remarks>
 /// 宿主启动时安装分发包里的插件。
-/// 已装过的包跳过，单个包失败只记日志并继续装下一个。
+/// 已装过的包跳过，单个包失败只记日志并继续装下一个，取消时停止。
 /// 按分发通道信任安装，严格信任档下未签名或不受信签名仍可装。
 /// </remarks>
 internal sealed class FurionBundledPluginInstaller : IHostedService
@@ -58,7 +58,9 @@ internal sealed class FurionBundledPluginInstaller : IHostedService
             return;
         }
 
-        var packages = Directory.EnumerateFiles(_directory, "*" + FurionDefaults.PluginPackageExtension).ToList();
+        var packages = Directory.EnumerateFiles(_directory, "*" + FurionDefaults.PluginPackageExtension)
+            .OrderBy(static path => path, StringComparer.Ordinal)
+            .ToList();
         foreach (var packagePath in packages)
         {
             try
@@ -70,6 +72,10 @@ internal sealed class FurionBundledPluginInstaller : IHostedService
                         ? "Bundled plugin package install completed: {Package}"
                         : "Bundled plugin package covered by a developer plugin source; skipped: {Package}",
                     Path.GetFileName(packagePath));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (FurionPluginAlreadyInstalledException)
             {

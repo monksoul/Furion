@@ -20,7 +20,7 @@ internal static class FurionPluginPackageReader
     /// <summary>
     /// 清单条目字节上限
     /// </summary>
-    internal const long MaxManifestEntryBytes = 1024 * 1024;
+    internal const long MaxManifestEntryBytes = FurionPluginPackageManifestReader.MaxManifestEntryBytes;
 
     /// <summary>
     /// 解包条目数上限
@@ -272,12 +272,12 @@ internal static class FurionPluginPackageReader
         if (package.CanSeek)
         {
             using var zip = OpenArchiveDirect(package);
-            return ReadManifest(zip);
+            return FurionPluginPackageManifestReader.ReadManifest(zip);
         }
 
         using var buffer = CopyToMemory(package, MaxBufferedPackageBytes);
         using var buffered = OpenArchive(buffer);
-        return ReadManifest(buffered);
+        return FurionPluginPackageManifestReader.ReadManifest(buffered);
     }
 
     /// <summary>
@@ -287,82 +287,7 @@ internal static class FurionPluginPackageReader
     /// <returns>插件清单</returns>
     /// <exception cref="ArgumentNullException">归档为空时抛出</exception>
     /// <exception cref="FurionPluginPackageException">清单缺失、不在包根、重复或不合法时抛出</exception>
-    public static FurionPluginManifest ReadManifest(ZipArchive archive)
-    {
-        ArgumentNullException.ThrowIfNull(archive);
-        ZipArchiveEntry? entry = null;
-        var rootManifests = 0;
-        foreach (var candidate in archive.Entries)
-        {
-            if (!IsManifestEntryName(candidate.FullName, out var atRoot))
-            {
-                continue;
-            }
-
-            if (!atRoot)
-            {
-                throw FurionPluginPackageException.InvalidPackage(
-                    $"The package contains a nested {FurionDefaults.ManifestFileName} entry '{candidate.FullName}'; the manifest must live at the package root.");
-            }
-
-            rootManifests++;
-            entry ??= candidate;
-        }
-
-        if (entry is null)
-        {
-            throw FurionPluginPackageException.ManifestNotFound();
-        }
-
-        if (rootManifests > 1)
-        {
-            throw FurionPluginPackageException.InvalidPackage(
-                $"The package contains {rootManifests} {FurionDefaults.ManifestFileName} entries at its root; exactly one is allowed.");
-        }
-
-        switch (entry.Length)
-        {
-            case > MaxManifestEntryBytes:
-                throw FurionPluginPackageException.InvalidPackage(
-                    $"The {FurionDefaults.ManifestFileName} entry exceeds the {MaxManifestEntryBytes} byte limit.");
-            case < 0:
-                throw FurionPluginPackageException.InvalidPackage(
-                    $"The {FurionDefaults.ManifestFileName} entry has no readable length.");
-        }
-
-        var length = (int)entry.Length;
-        var buffer = ArrayPool<byte>.Shared.Rent(length);
-        try
-        {
-            using var stream = entry.Open();
-            stream.ReadExactly(buffer, 0, length);
-            return FurionPluginManifestParser.Parse(buffer.AsSpan(0, length));
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException)
-        {
-            throw FurionPluginPackageException.InvalidPackage("The package manifest entry could not be read: " +
-                                                              ex.Message);
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
-    }
-
-    /// <summary>
-    /// 判断条目名是否为包根清单
-    /// </summary>
-    /// <param name="entryName">归档条目名</param>
-    /// <param name="atRoot">是否位于包根</param>
-    /// <returns>是否为插件清单条目</returns>
-    private static bool IsManifestEntryName(string entryName, out bool atRoot)
-    {
-        var name = entryName.Replace('\\', '/');
-        var separator = name.LastIndexOf('/');
-        atRoot = separator < 0;
-        return string.Equals(atRoot ? name : name[(separator + 1)..], FurionDefaults.ManifestFileName,
-            StringComparison.OrdinalIgnoreCase);
-    }
+    public static FurionPluginManifest ReadManifest(ZipArchive archive) => FurionPluginPackageManifestReader.ReadManifest(archive);
 
     /// <summary>
     /// 校验清单声明的静态文件都在包内

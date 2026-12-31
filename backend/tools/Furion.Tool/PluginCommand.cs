@@ -3,6 +3,9 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Diagnose;
+using Furion.Plugins.Dependency;
+using Furion.Plugins.Feeds;
+using Furion.Plugins.Identity;
 using System.Net;
 using System.Net.Http.Headers;
 
@@ -13,6 +16,7 @@ namespace Furion.Tool;
 /// </summary>
 /// <remarks>
 /// 向运行中宿主的插件管理面发送安装、升级、卸载、启用、禁用与重载请求。
+/// 安装与升级也可从插件源查找并下载包。
 /// </remarks>
 internal static class PluginCommand
 {
@@ -31,12 +35,12 @@ internal static class PluginCommand
     /// </summary>
     private static readonly Member[] s_members =
     [
-        new("install", HttpMethod.Post, ".fpkg", "Install a .fpkg package into the running host.", static (settings, value) => settings.PackagePath = value),
-        new("upgrade", HttpMethod.Post, ".fpkg", "Upgrade an installed plugin from a .fpkg package in the running host.", static (settings, value) => settings.PackagePath = value),
-        new("uninstall", HttpMethod.Delete, "id", "Uninstall a plugin from the running host.", static (settings, value) => settings.PluginId = value),
-        new("enable", HttpMethod.Post, "id", "Enable an installed plugin in the running host.", static (settings, value) => settings.PluginId = value),
-        new("disable", HttpMethod.Post, "id", "Disable an installed plugin in the running host.", static (settings, value) => settings.PluginId = value),
-        new("reload", HttpMethod.Post, "id", "Reload an enabled plugin in the running host.", static (settings, value) => settings.PluginId = value)
+        new("install", HttpMethod.Post, ".fpkg", "Install a .fpkg package or a plugin from a feed.", static (settings, value) => settings.Positional = value),
+        new("upgrade", HttpMethod.Post, ".fpkg", "Upgrade an installed plugin from a .fpkg package or a feed.", static (settings, value) => settings.Positional = value),
+        new("uninstall", HttpMethod.Delete, "id", "Uninstall a plugin from the running host.", static (settings, value) => settings.Positional = value),
+        new("enable", HttpMethod.Post, "id", "Enable an installed plugin in the running host.", static (settings, value) => settings.Positional = value),
+        new("disable", HttpMethod.Post, "id", "Disable an installed plugin in the running host.", static (settings, value) => settings.Positional = value),
+        new("reload", HttpMethod.Post, "id", "Reload an enabled plugin in the running host.", static (settings, value) => settings.Positional = value)
     ];
 
     /// <summary>
@@ -112,6 +116,11 @@ internal static class PluginCommand
 
         await settings.Connection.WarnIfTokenFromCommandLineAsync();
 
+        if (settings.Source is not null)
+        {
+            return await RunFromSourceAsync(subcommand, member, settings).ConfigureAwait(false);
+        }
+
         if (string.IsNullOrWhiteSpace(settings.Connection.HttpBase))
         {
             CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.Usage, "The host management base URL is required.", "Pass --http <base-url> of a running Furion host management surface."));
@@ -132,6 +141,122 @@ internal static class PluginCommand
             return CliExitCodes.Success;
         }
 
+        return await UploadPackageAsync(subcommand, member, settings, requestPath, settings.PackagePath!).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 从插件源解析、下载并安装或升级插件
+    /// </summary>
+    /// <param name="subcommand">子命令名</param>
+    /// <param name="member">子命令成员定义</param>
+    /// <param name="settings">解析结果</param>
+    /// <returns>进程退出码</returns>
+    private static async Task<int> RunFromSourceAsync(string subcommand, Member member, PluginSettings settings)
+    {
+        if (!FurionFeedClient.TryCreate(settings.Source!, out var feed, out var sourceError))
+        {
+            CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.Usage, sourceError, "Pass --source with an http(s) feed index URL or a local folder."));
+            return CliExitCodes.UsageError;
+        }
+
+        if (settings.BundledDirectory is not null && File.Exists(Path.GetFullPath(settings.BundledDirectory)))
+        {
+            var path = Path.GetFullPath(settings.BundledDirectory);
+            CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.Usage,
+                $"The bundled directory path is a file: {path}",
+                "Pass --bundled with a directory path, matching Furion:PluginHost:BundledDirectory."));
+            return CliExitCodes.UsageError;
+        }
+
+        FurionFeedClient.Resolution resolution;
+        try
+        {
+            resolution = await feed!.ResolveAsync(settings.PluginId!, settings.Version, CliAmbient.CancellationToken).ConfigureAwait(false);
+        }
+        catch (FurionPluginFeedException exception)
+        {
+            return FurionFeedClient.ReportFailure(subcommand, exception);
+        }
+
+        if (settings.BundledDirectory is not null)
+        {
+            var bundledDirectory = Path.GetFullPath(settings.BundledDirectory);
+            var destination = Path.Combine(bundledDirectory, resolution.PluginId + FurionDefaults.PluginPackageExtension);
+            if (settings.DryRun)
+            {
+                CliOutput.WriteHuman($"dry-run: download {resolution.PluginId} {resolution.Version} -> {destination}");
+                CliOutput.WriteSuccess(subcommand, new { dryRun = true, pluginId = resolution.PluginId, version = resolution.Version, source = settings.Source, bundledDirectory, path = destination });
+                return CliExitCodes.Success;
+            }
+
+            FurionFeedClient.StoredPackage bundled;
+            try
+            {
+                bundled = await feed!.MaterializeAsync(resolution, destination, CliAmbient.CancellationToken).ConfigureAwait(false);
+            }
+            catch (FurionPluginFeedException exception)
+            {
+                return FurionFeedClient.ReportFailure(subcommand, exception);
+            }
+
+            CliOutput.WriteHuman($"Bundled {bundled.PluginId} {bundled.Version} -> {bundled.Path}");
+            PrintChain([bundled.PluginId]);
+            CliOutput.WriteSuccess(subcommand, new
+            {
+                plugins = new[] { bundled.PluginId },
+                bundled = true,
+                pluginId = bundled.PluginId,
+                version = bundled.Version,
+                bundledDirectory,
+                path = bundled.Path,
+                sha256 = bundled.Sha256,
+                sizeBytes = bundled.SizeBytes
+            });
+            return CliExitCodes.Success;
+        }
+
+        var requestPath = BuildRequestPath(member, settings);
+        if (settings.DryRun)
+        {
+            var uri = ToolManagementClient.Resolve(settings.Connection.HttpBase!, requestPath);
+            CliOutput.WriteHuman($"dry-run: {member.Method} {uri}");
+            CliOutput.WriteSuccess(subcommand, new { dryRun = true, method = member.Method.Method, uri, pluginId = resolution.PluginId, version = resolution.Version, source = settings.Source });
+            return CliExitCodes.Success;
+        }
+
+        var tempPath = Path.Combine(Path.GetTempPath(), "furion-feed-pkg-" + Guid.NewGuid().ToString("N") + FurionDefaults.PluginPackageExtension);
+        try
+        {
+            FurionFeedClient.StoredPackage downloaded;
+            try
+            {
+                downloaded = await feed!.MaterializeAsync(resolution, tempPath, CliAmbient.CancellationToken).ConfigureAwait(false);
+            }
+            catch (FurionPluginFeedException exception)
+            {
+                return FurionFeedClient.ReportFailure(subcommand, exception);
+            }
+
+            CliOutput.WriteHuman($"Resolved {downloaded.PluginId} {downloaded.Version} ({downloaded.SizeBytes} bytes) from {settings.Source}.");
+            return await UploadPackageAsync(subcommand, member, settings, requestPath, tempPath).ConfigureAwait(false);
+        }
+        finally
+        {
+            TryDeleteFile(tempPath);
+        }
+    }
+
+    /// <summary>
+    /// 把本地包文件上传到宿主管理面
+    /// </summary>
+    /// <param name="subcommand">子命令名</param>
+    /// <param name="member">子命令成员定义</param>
+    /// <param name="settings">解析结果</param>
+    /// <param name="requestPath">管理面请求路径</param>
+    /// <param name="packagePath">.fpkg 文件路径</param>
+    /// <returns>进程退出码</returns>
+    private static async Task<int> UploadPackageAsync(string subcommand, Member member, PluginSettings settings, string requestPath, string packagePath)
+    {
         long uploadBytes = 0;
         HttpContent? content = null;
         FileStream? packageStream = null;
@@ -139,7 +264,6 @@ internal static class PluginCommand
         using var client = settings.Connection.CreateClient();
         if (member.PositionalLabel == ".fpkg")
         {
-            var packagePath = settings.PackagePath!;
             if (Directory.Exists(packagePath))
             {
                 CliOutput.WriteFailure(subcommand, new CliFailure(CliErrorCodes.PackageUnreadable, $"The package path is a directory, not a .fpkg file: {packagePath}", "Pass the .fpkg package file path as the positional argument."));
@@ -242,6 +366,24 @@ internal static class PluginCommand
             {
                 await packageStream.DisposeAsync();
             }
+        }
+    }
+
+    /// <summary>
+    /// 删除临时文件，失败时忽略
+    /// </summary>
+    /// <param name="path">文件路径</param>
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
@@ -365,6 +507,63 @@ internal static class PluginCommand
                 case "--dry-run":
                     settings.DryRun = true;
                     break;
+                case "--source" or "--feed":
+                    if (!member.SupportsSource)
+                    {
+                        error = "Unknown argument: --source";
+                        return false;
+                    }
+
+                    if (!CliConnectionOptions.TryReadValue(args, ref index, out var source))
+                    {
+                        error = "Missing value for --source.";
+                        return false;
+                    }
+
+                    if (!FurionFeedClient.TryCreate(source, out _, out var sourceError))
+                    {
+                        error = sourceError;
+                        return false;
+                    }
+
+                    settings.Source = source;
+                    break;
+                case "--version":
+                    if (!member.SupportsSource)
+                    {
+                        error = "Unknown argument: --version";
+                        return false;
+                    }
+
+                    if (!CliConnectionOptions.TryReadValue(args, ref index, out var version))
+                    {
+                        error = "Missing value for --version.";
+                        return false;
+                    }
+
+                    if (!FurionSemanticVersion.TryParse(version, out _))
+                    {
+                        error = $"Invalid plugin version '{version}'; use a semantic version such as 1.2.3.";
+                        return false;
+                    }
+
+                    settings.Version = version;
+                    break;
+                case "--bundled" or "--bundled-directory":
+                    if (member.Name != "install")
+                    {
+                        error = "Unknown argument: --bundled";
+                        return false;
+                    }
+
+                    if (!CliConnectionOptions.TryReadValue(args, ref index, out var bundled))
+                    {
+                        error = "Missing value for --bundled.";
+                        return false;
+                    }
+
+                    settings.BundledDirectory = bundled;
+                    break;
                 case "--approve":
                     if (!member.SupportsApprove)
                     {
@@ -426,15 +625,11 @@ internal static class PluginCommand
                         return false;
                     }
 
-                    if (member.PositionalLabel == ".fpkg" && settings.PackagePath is not null)
+                    if (settings.Positional is not null)
                     {
-                        error = "Only one .fpkg path may be passed.";
-                        return false;
-                    }
-
-                    if (member.PositionalLabel == "id" && settings.PluginId is not null)
-                    {
-                        error = "Only one plugin id may be passed.";
+                        error = member.PositionalLabel == ".fpkg" && member.SupportsSource
+                            ? "Only one package path or plugin id may be passed."
+                            : "Only one argument may be passed.";
                         return false;
                     }
 
@@ -443,16 +638,68 @@ internal static class PluginCommand
             }
         }
 
-        if (member.PositionalLabel == ".fpkg" && string.IsNullOrWhiteSpace(settings.PackagePath))
+        var sourceMode = settings.Source is not null;
+        if (settings.Version is not null && !sourceMode)
         {
-            error = $"A .fpkg package path is required: furion {member.Name} <plugin.fpkg> --http <base-url>.";
+            error = "--version requires --source.";
             return false;
         }
 
-        if (member.PositionalLabel == "id" && string.IsNullOrWhiteSpace(settings.PluginId))
+        if (settings.BundledDirectory is not null)
         {
-            error = $"A plugin id is required: furion {member.Name} <plugin-id> --http <base-url>.";
-            return false;
+            if (!sourceMode)
+            {
+                error = "--bundled requires --source.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(settings.Connection.HttpBase))
+            {
+                error = "--bundled cannot be combined with --http; choose one installation target.";
+                return false;
+            }
+        }
+
+        if (member.PositionalLabel == "id")
+        {
+            if (string.IsNullOrWhiteSpace(settings.Positional))
+            {
+                error = $"A plugin id is required: furion {member.Name} <plugin-id> --http <base-url>.";
+                return false;
+            }
+
+            settings.PluginId = settings.Positional;
+        }
+        else if (sourceMode)
+        {
+            if (string.IsNullOrWhiteSpace(settings.Positional))
+            {
+                error = $"A plugin id is required: furion {member.Name} <plugin-id> --source <feed>.";
+                return false;
+            }
+
+            if (!FurionPluginIds.IsValid(settings.Positional))
+            {
+                error = $"Invalid plugin id '{settings.Positional}'; use lowercase letters, digits and single hyphens.";
+                return false;
+            }
+
+            settings.PluginId = settings.Positional;
+            if (string.IsNullOrWhiteSpace(settings.Connection.HttpBase) && settings.BundledDirectory is null)
+            {
+                error = $"Pass --http <base-url> or --bundled <bundled-directory> with --source: furion {member.Name} <plugin-id> --source <feed> --http <base-url>.";
+                return false;
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(settings.Positional))
+            {
+                error = $"A .fpkg package path is required: furion {member.Name} <plugin.fpkg> --http <base-url>.";
+                return false;
+            }
+
+            settings.PackagePath = settings.Positional;
         }
 
         error = string.Empty;
@@ -472,7 +719,20 @@ internal static class PluginCommand
     /// <param name="member">子命令成员定义</param>
     private static void PrintUsage(Member member)
     {
-        Console.WriteLine($"Usage: furion {member.Name} <{member.PositionalLabel}> --http <base-url> [--token <bearer>] [--timeout <seconds>]{member.ExtraOptions}");
+        if (member.SupportsSource)
+        {
+            Console.WriteLine($"Usage: furion {member.Name} <{member.PositionalLabel}> --http <base-url> [--token <bearer>] [--timeout <seconds>]{member.ExtraOptions}");
+            Console.WriteLine($"       furion {member.Name} <plugin-id> --source <feed> [--version <version>] --http <base-url> [options]");
+            if (member.Name == "install")
+            {
+                Console.WriteLine($"       furion {member.Name} <plugin-id> --source <feed> [--version <version>] --bundled <bundled-directory> [options]");
+            }
+        }
+        else
+        {
+            Console.WriteLine($"Usage: furion {member.Name} <{member.PositionalLabel}> --http <base-url> [--token <bearer>] [--timeout <seconds>]{member.ExtraOptions}");
+        }
+
         Console.WriteLine();
         Console.WriteLine(member.Description);
         Console.WriteLine();
@@ -481,7 +741,18 @@ internal static class PluginCommand
         Console.WriteLine("      --http <base-url>   Running host management surface including the mount prefix, e.g. " + FurionManagementDefaults.ExampleBaseUrl + ".");
         Console.WriteLine("      --token <bearer>    Bearer token with the plugins.manage permission; prefer the FURION_TOKEN environment variable.");
         Console.WriteLine("      --timeout <seconds> HTTP request timeout, default is 10.");
-        Console.WriteLine("      --dry-run          Print the management request without sending it.");
+        Console.WriteLine("      --dry-run          Print the request or bundled download without sending or writing.");
+        if (member.SupportsSource)
+        {
+            Console.WriteLine("      --source <feed>     Feed index URL or local .fpkg folder; with --source the positional argument is a plugin id.");
+            Console.WriteLine("      --version <semver> Select an exact version from the feed; default is the latest non-yanked version.");
+        }
+
+        if (member.Name == "install")
+        {
+            Console.WriteLine("      --bundled <dir>     Exact bundled directory matching Furion:PluginHost:BundledDirectory; writes <id>.fpkg there for offline startup.");
+        }
+
         if (member.SupportsApprove)
         {
             Console.WriteLine("      --approve           Approve an untrusted author and retry the install or upgrade.");
@@ -531,6 +802,11 @@ internal static class PluginCommand
     private sealed record Member(string Name, HttpMethod Method, string PositionalLabel, string Description, Action<PluginSettings, string> Apply)
     {
         /// <summary>
+        /// 子命令是否接受插件源选项
+        /// </summary>
+        public bool SupportsSource => Name is "install" or "upgrade";
+
+        /// <summary>
         /// 子命令是否接受作者信任确认
         /// </summary>
         public bool SupportsApprove => Name is "install" or "upgrade";
@@ -576,7 +852,7 @@ internal static class PluginCommand
         /// 位置参数说明
         /// </summary>
         public string PositionalHelp => PositionalLabel == ".fpkg"
-            ? ".fpkg package to upload."
+            ? ".fpkg package to upload, or plugin id when --source is set."
             : "Plugin id to operate on.";
     }
 
@@ -594,6 +870,11 @@ internal static class PluginCommand
         public CliConnectionOptions Connection { get; } = CliConnectionOptions.Create();
 
         /// <summary>
+        /// 位置参数原文
+        /// </summary>
+        public string? Positional { get; set; }
+
+        /// <summary>
         /// .fpkg 包路径
         /// </summary>
         public string? PackagePath { get; set; }
@@ -602,6 +883,24 @@ internal static class PluginCommand
         /// 插件标识
         /// </summary>
         public string? PluginId { get; set; }
+
+        /// <summary>
+        /// 插件源位置
+        /// </summary>
+        public string? Source { get; set; }
+
+        /// <summary>
+        /// 从源取得的指定版本，空时取最新版本
+        /// </summary>
+        public string? Version { get; set; }
+
+        /// <summary>
+        /// 随宿主分发目录
+        /// </summary>
+        /// <remarks>
+        /// 对应宿主配置 <c>Furion:PluginHost:BundledDirectory</c>。
+        /// </remarks>
+        public string? BundledDirectory { get; set; }
 
         /// <summary>
         /// 是否只打印请求不发送

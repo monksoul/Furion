@@ -88,6 +88,7 @@ public static class Program
                 "schema" => await PackCommand.RunSchemaAsync(rest).ConfigureAwait(false),
                 "diagnose" or "diag" => await DiagnoseCommand.RunAsync(rest).ConfigureAwait(false),
                 "restart" => await RestartCommand.RunAsync(rest).ConfigureAwait(false),
+                "bootstrap" => await BootstrapCommand.RunAsync(rest).ConfigureAwait(false),
                 "new" => await NewCommand.RunAsync(rest).ConfigureAwait(false),
                 "install" => await PluginCommand.RunInstallAsync(rest).ConfigureAwait(false),
                 "upgrade" => await PluginCommand.RunUpgradeAsync(rest).ConfigureAwait(false),
