@@ -13,7 +13,7 @@ namespace Furion.Identity.Models;
 /// <param name="Username">用户名，3 到 32 个字符，以字母开头，只能包含字母、数字、点、下划线和短横线</param>
 /// <param name="DisplayName">显示名，最长 64 个字符</param>
 /// <param name="Email">邮箱，可为空，最长 256 个字符</param>
-/// <param name="Password">口令，8 到 128 个字符</param>
+/// <param name="Password">口令，最多 128 个字符</param>
 public sealed record CreateUserRequest(
     [Required]
     [StringLength(FurionIdentityUsernamePolicy.MaximumLength, MinimumLength = FurionIdentityUsernamePolicy.MinimumLength)]
@@ -29,5 +29,5 @@ public sealed record CreateUserRequest(
     string? Email,
 
     [Required]
-    [StringLength(FurionIdentityOptions.PasswordMaximumLength, MinimumLength = 8)]
+    [StringLength(FurionIdentityPasswordPolicy.MaximumLength)]
     string Password);

@@ -427,7 +427,7 @@ public sealed class FurionRequestSignatureTests
     /// 验证超前时间戳的随机串在整个受理窗口内都判重放
     /// </summary>
     /// <remarks>
-    /// 时间戳最多超前一个窗口，随机串保留两倍窗口才覆盖到受理窗口末端。
+    /// 时间戳最多超前一个窗口，随机串保留两倍窗口加一秒才覆盖到受理窗口末端。
     /// </remarks>
     [Test]
     public async Task Invoke_FutureTimestamp_ReplayRejectedUntilWindowEnds()
@@ -448,6 +448,33 @@ public sealed class FurionRequestSignatureTests
         await SignAsync(replay, "token", "body", timestamp, "nonce-future-1");
 
         await Assert.That(await InvokeAsync(replay, new FurionOptions(), nonces, provider)).IsFalse();
+        await Assert.That(await ReadErrorCodeAsync(replay)).IsEqualTo("request.signature_replay");
+    }
+
+    /// <summary>
+    /// 验证过期清扫触发后超前时间戳重放仍被拒绝
+    /// </summary>
+    [Test]
+    public async Task Invoke_FutureTimestamp_AfterCleanupIntervalOne_ReplayRejectedAsync()
+    {
+        var start = DateTimeOffset.UnixEpoch.AddDays(20_000);
+        var provider = new MutableTimeProvider { UtcNow = start };
+        var options = new FurionOptions();
+        options.RequestSecurity.SignatureNonceCleanupInterval = 1;
+        var nonces = new FurionRequestNonceStore(provider, options);
+        var timestamp = start.ToUnixTimeSeconds() + 300;
+
+        var first = CreateContext();
+        SetIntegrityEndpoint(first);
+        await SignAsync(first, "token", "body", timestamp, "nonce-future-2");
+        await Assert.That(await InvokeAsync(first, options, nonces, provider)).IsTrue();
+
+        provider.UtcNow = start.AddSeconds(600);
+        var replay = CreateContext();
+        SetIntegrityEndpoint(replay);
+        await SignAsync(replay, "token", "body", timestamp, "nonce-future-2");
+
+        await Assert.That(await InvokeAsync(replay, options, nonces, provider)).IsFalse();
         await Assert.That(await ReadErrorCodeAsync(replay)).IsEqualTo("request.signature_replay");
     }
 

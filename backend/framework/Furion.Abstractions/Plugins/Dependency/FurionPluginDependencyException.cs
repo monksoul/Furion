@@ -2,6 +2,8 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Web.Responses;
+
 namespace Furion.Plugins.Dependency;
 
 /// <summary>
@@ -54,8 +56,9 @@ public sealed class FurionPluginDependencyException : FurionException
     /// <param name="code">稳定错误码</param>
     /// <param name="message">英文错误描述</param>
     /// <param name="chain">关联的插件标识列表</param>
-    private FurionPluginDependencyException(string code, string message, IReadOnlyList<string> chain) : base(code,
-        message) => Chain = chain;
+    /// <param name="details">结构化细节，默认空</param>
+    private FurionPluginDependencyException(string code, string message, IReadOnlyList<string> chain, object? details = null) : base(code,
+        message, details: details) => Chain = chain;
 
     /// <summary>
     /// 关联的插件标识列表
@@ -151,6 +154,7 @@ public sealed class FurionPluginDependencyException : FurionException
         ArgumentNullException.ThrowIfNull(dependents);
         var quoted = string.Join(", ", dependents.Select(dependent => $"'{dependent}'"));
         return new(BlockedByCode,
-            $"Cannot proceed because {quoted} depend on '{pluginId}'. Uninstall or disable them first.", dependents);
+            $"Cannot proceed because {quoted} depend on '{pluginId}'. Uninstall or disable them first.", dependents,
+            FurionResourceDenial.Conflict("dependents"));
     }
 }

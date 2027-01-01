@@ -84,11 +84,16 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
     {
         var snapshot = Volatile.Read(ref _snapshot);
         var results = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (parentPath is null)
         {
             foreach (var key in snapshot.Keys)
             {
-                results.Add(Segment(key, 0));
+                var segment = Segment(key, 0);
+                if (seen.Add(segment))
+                {
+                    results.Add(segment);
+                }
             }
         }
         else
@@ -98,12 +103,23 @@ internal sealed class FurionConfigurationProvider : ConfigurationProvider
             {
                 if (key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    results.Add(Segment(key, prefix.Length));
+                    var segment = Segment(key, prefix.Length);
+                    if (seen.Add(segment))
+                    {
+                        results.Add(segment);
+                    }
                 }
             }
         }
 
-        results.AddRange(earlierKeys);
+        foreach (var earlierKey in earlierKeys)
+        {
+            if (seen.Add(earlierKey))
+            {
+                results.Add(earlierKey);
+            }
+        }
+
         results.Sort(ChildKeyComparer.Instance);
         return results;
     }

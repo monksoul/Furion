@@ -65,32 +65,61 @@ internal sealed class FurionJsonNetCacheAnchor : IFurionCacheAnchor
             removed = EvictDefaultSettingsResolverCaches(context.LoadContext);
             if (removed > 0)
             {
-                logger?.LogDebug("Removed {Count} Json.NET contract cache entry or entries of the host default serializer for plugin {PluginId}.", removed, context.PluginId);
+                logger?.LogDebug("Removed {Count} Json.NET default serializer setting or cache entry of plugin {PluginId}.", removed, context.PluginId);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            context.ReportFailure($"Json.NET default serializer contract cache eviction failed with {exception.GetType().Name}");
-            logger?.LogWarning(exception, "Clearing Json.NET default serializer contract caches of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
+            context.ReportFailure($"Json.NET default serializer eviction failed with {exception.GetType().Name}");
+            logger?.LogWarning(exception, "Clearing Json.NET default serializer settings or contract caches of plugin {PluginId} failed; the assembly may stay referenced until the process restarts.", context.PluginId);
         }
     }
 
     /// <summary>
-    /// 剔除宿主默认序列化器里的插件契约
+    /// 清理宿主默认序列化器里的插件设置与契约
     /// </summary>
     /// <remarks>
-    /// 只清契约缓存，转换器与命名策略保持原样。
+    /// 默认设置委托属于插件时清掉该委托。
+    /// 否则只清契约缓存，转换器与命名策略保持原样。
     /// </remarks>
     /// <param name="loadContext">插件装载上下文</param>
-    /// <returns>移除条目数</returns>
+    /// <returns>清理项数</returns>
     private static int EvictDefaultSettingsResolverCaches(AssemblyLoadContext loadContext)
     {
         var jsonConvertType = FindTypeByName(FurionCacheAnchorTargets.JsonConvert);
+        if (jsonConvertType is null)
+        {
+            return 0;
+        }
 
-        var settingsFactory = jsonConvertType?.GetFields(StaticMembers)
-            .FirstOrDefault(static field => field.Name.Contains("DefaultSettings", StringComparison.Ordinal))?
-            .GetValue(null) as Delegate;
-        if (settingsFactory?.DynamicInvoke() is not { } settings)
+        var settingsProperty = jsonConvertType.GetProperty("DefaultSettings", StaticMembers);
+        var settingsField = jsonConvertType.GetFields(StaticMembers)
+            .FirstOrDefault(static field => field.Name.Contains("DefaultSettings", StringComparison.Ordinal));
+        var settingsFactory = settingsProperty?.GetValue(null) as Delegate
+            ?? settingsField?.GetValue(null) as Delegate;
+        if (settingsFactory is null)
+        {
+            return 0;
+        }
+
+        if (DelegateReferencesContext(settingsFactory, loadContext))
+        {
+            if (settingsProperty?.CanWrite == true)
+            {
+                settingsProperty.SetValue(null, null);
+                return 1;
+            }
+
+            if (settingsField is not null)
+            {
+                settingsField.SetValue(null, null);
+                return 1;
+            }
+
+            return 0;
+        }
+
+        if (settingsFactory.DynamicInvoke() is not { } settings)
         {
             return 0;
         }

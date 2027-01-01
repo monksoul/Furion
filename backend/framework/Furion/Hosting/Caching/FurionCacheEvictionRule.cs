@@ -9,11 +9,11 @@ namespace Furion.Hosting.Caching;
 /// </summary>
 /// <remarks>
 /// 运行时版本不在区间内时停用。
-/// 任一目标类型取不到时停用。
+/// 任一必需目标类型取不到时停用。
 /// </remarks>
 /// <param name="Name">规则名，配置里按名字关闭单条规则</param>
 /// <param name="AnchorType">这条规则对应的锚点实现类型</param>
-/// <param name="Targets">规则依赖的框架内部类型全名</param>
+/// <param name="Targets">规则依赖的必需目标类型全名</param>
 /// <param name="MinimumVersion">规则适用的运行时版本下限，包含下限版本</param>
 /// <param name="MaximumVersion">规则适用的运行时版本上限，不包含上限版本</param>
 internal sealed record FurionCacheEvictionRule(

@@ -23,7 +23,7 @@ internal static class FurionCacheEvictionRules
     /// <remarks>
     /// 只供观测与排障，不参与判定。
     /// </remarks>
-    public const int RuleSetVersion = 15;
+    public const int RuleSetVersion = 16;
 
     /// <summary>
     /// 规则判为可执行的原因
@@ -151,7 +151,7 @@ internal static class FurionCacheEvictionRules
         new(EventListeners, typeof(FurionEventListenerCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(DiagnosticsListeners, typeof(FurionDiagnosticsListenerCacheAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(StaticSweep, typeof(FurionStaticCacheSweepAnchor), [], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
-        new(Json, typeof(FurionJsonCacheAnchor), [FurionCacheAnchorTargets.MvcOptions, FurionCacheAnchorTargets.MvcJsonOptions, FurionCacheAnchorTargets.HttpJsonOptions, FurionCacheAnchorTargets.ReflectionEmitCachingMemberAccessor, FurionCacheAnchorTargets.DefaultJsonTypeInfoResolver], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
+        new(Json, typeof(FurionJsonCacheAnchor), [FurionCacheAnchorTargets.ReflectionEmitCachingMemberAccessor], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(Metrics, typeof(FurionMetricsCacheAnchor), [FurionCacheAnchorTargets.Metrics], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(Mvc, typeof(FurionMvcCacheAnchor), [FurionCacheAnchorTargets.ParameterBindingMethodCache, FurionCacheAnchorTargets.CachedExpressionCompiler, FurionCacheAnchorTargets.ClientValidatorCache, FurionCacheAnchorTargets.ValidatorCache, FurionCacheAnchorTargets.TypeActivatorCache, FurionCacheAnchorTargets.TypeDescriptor, FurionCacheAnchorTargets.PropertyHelper], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),
         new(ApiExplorer, typeof(FurionApiExplorerCacheAnchor), [FurionCacheAnchorTargets.ApiDescriptionGroupCollectionProvider], RuntimeRange.MinimumVersion, RuntimeRange.MaximumVersion),

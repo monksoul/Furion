@@ -5,7 +5,10 @@ import zhCN from '../../messages/zh-CN.json';
 import { AccountView } from '@/components/account/AccountView';
 import { assignLocation } from '@/components/account/navigation';
 import { hasRefreshToken } from '@/lib/auth/session';
+import { buildTaskRecord } from '@/features/tasks/task-updates';
 import { useSession } from '@/stores/session';
+import { useTasks } from '@/stores/tasks';
+import { useUi } from '@/stores/ui';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
 import { stubApi } from '../support/api';
 
@@ -39,6 +42,8 @@ describe('账户页自助改密', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+    useUi.setState({ paletteOpen: false, shortcutsOpen: false, attentionOpen: false, taskTrayOpen: false });
     window.localStorage.clear();
     window.sessionStorage.clear();
   });
@@ -78,8 +83,20 @@ describe('账户页自助改密', () => {
     expect(await screen.findByText(zhCN.errors.invalidRequest.message)).toBeInTheDocument();
   });
 
-  it('提交成功后清空会话、写入一次性提示并回到登录页', async () => {
+  it('提交成功后清空会话、任务与覆盖层、写入一次性提示并回到登录页', async () => {
     const requested = stubApi([{ path: 'profile/password', body: null }]);
+    useTasks.setState({
+      tasks: [
+        buildTaskRecord({
+          kind: 'install',
+          targetId: null,
+          targetLabel: 'previous-account',
+          status: 'success',
+          stage: 'stage.completed',
+        }),
+      ],
+    });
+    useUi.setState({ taskTrayOpen: true });
     await fillPasswordForm();
     await submitPasswordForm();
 
@@ -87,6 +104,8 @@ describe('账户页自助改密', () => {
     expect(requested.some((url) => url.includes('furion-identity/profile/password'))).toBe(true);
     expect(hasRefreshToken()).toBe(false);
     expect(useSession.getState().status).toBe('anonymous');
+    expect(useTasks.getState().tasks).toEqual([]);
+    expect(useUi.getState().taskTrayOpen).toBe(false);
     expect(window.sessionStorage.getItem('furion.sandbox.flash')).toBe('auth.passwordChanged');
   });
 

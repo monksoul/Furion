@@ -239,7 +239,7 @@ internal static partial class FurionResidueDumper
                         FurionDiagnosticSeverity.Info,
                         target,
                         $"Plugin '{target}' is installed but was never enabled (state: {state}).",
-                        "Enable it with 'furion enable --id " + target + "' when it should serve traffic."));
+                        "Enable it with 'furion enable " + target + "' when it should serve traffic."));
                 }
             }
         }).ConfigureAwait(false);

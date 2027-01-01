@@ -16,10 +16,18 @@ export interface PluginsMobileListProps {
   onRowAction: (plugin: PluginRow, action: PluginRowAction) => void;
   /** 当前选中插件的标识 */
   selectedId: string | null;
+  /** 等待重启生效的插件标识 */
+  pendingRestartIds: ReadonlySet<string>;
 }
 
 /** 插件列表形态 */
-export function PluginsMobileList({ rows, onSelect, onRowAction, selectedId }: PluginsMobileListProps) {
+export function PluginsMobileList({
+  rows,
+  onSelect,
+  onRowAction,
+  selectedId,
+  pendingRestartIds,
+}: PluginsMobileListProps) {
   return (
     <VStack gap={3} width="100%">
       <List hasDividers density="balanced">
@@ -32,6 +40,7 @@ export function PluginsMobileList({ rows, onSelect, onRowAction, selectedId }: P
             rowActions={
               <PluginRowActionMenu
                 plugin={plugin}
+                pendingRestart={pendingRestartIds.has(plugin.pluginId)}
                 onAction={(action) => (action === 'view' ? onSelect(plugin.pluginId) : onRowAction(plugin, action))}
               />
             }

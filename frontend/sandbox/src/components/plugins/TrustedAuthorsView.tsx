@@ -22,6 +22,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { VStack } from '@astryxdesign/core/VStack';
 import { useApproveAuthorMutation, useRevokeAuthorMutation, useTrustedAuthors } from '@/lib/api/hooks';
 import { ApiError } from '@/lib/errors';
+import { serverErrorField } from '@/lib/server-field-errors';
 import { useDesktop } from '@/lib/media';
 import { useSession } from '@/stores/session';
 import { useTableDensity } from '@/hooks/use-table-density';
@@ -171,6 +172,7 @@ function AddAuthorDialog({
   const rootT = useTranslations();
   const approve = useApproveAuthorMutation();
   const [error, setError] = useState<unknown>(null);
+  const hasFingerprintError = serverErrorField(error, { fingerprint: 'fingerprint' }) === 'fingerprint';
   const form = useForm<AuthorValues>({
     resolver: zodResolver(AuthorSchema),
     defaultValues: { fingerprint: '', label: '' },
@@ -214,13 +216,18 @@ function AddAuthorDialog({
               label={t('fingerprintLabel')}
               description={t('fingerprintHint')}
               value={field.value}
-              onChange={field.onChange}
+              onChange={(next) => {
+                if (error !== null) setError(null);
+                field.onChange(next);
+              }}
               isRequired
               width="100%"
               status={
                 fieldState.error
                   ? { type: 'error', message: rootT(fieldState.error.message ?? 'validation.fingerprintFormat') }
-                  : undefined
+                  : hasFingerprintError
+                    ? { type: 'error', message: rootT('validation.fingerprintFormat') }
+                    : undefined
               }
             />
           )}
@@ -233,7 +240,10 @@ function AddAuthorDialog({
               label={t('labelLabel')}
               placeholder={t('labelPlaceholder')}
               value={field.value}
-              onChange={field.onChange}
+              onChange={(next) => {
+                if (error !== null) setError(null);
+                field.onChange(next);
+              }}
               width="100%"
               status={
                 fieldState.error

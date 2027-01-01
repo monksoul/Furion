@@ -65,19 +65,45 @@ describe('运行时页门控', () => {
     await waitFor(() => expect(requested.some((url) => url.includes('/frontend'))).toBe(true));
   });
 
-  it('只有 settings.view 时显示配置页签，没有重启入口', async () => {
-    signIn({ settingsView: true, hostRestart: false });
-    stubApi([
-      { path: '/frontend', body: BOOTSTRAP },
-      { path: '/health', body: HEALTH },
-      { path: '/settings', body: { entries: [], storage: 'file' } },
-    ]);
+  it('只有 settings.view 时默认进入配置视图并显示配置页签，没有宿主页签与重启入口', async () => {
+    signIn({
+      settingsView: true,
+      settingsManage: false,
+      hostRestart: false,
+      hostView: false,
+      pluginsView: false,
+      healthView: false,
+    });
+    const requested = stubApi([{ path: '/settings', body: { entries: [], storage: 'file' } }]);
     renderConsole(<RuntimeView locale="zh-CN" />);
 
-    expect(await screen.findByText(zhCN.runtime.configView)).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: zhCN.runtime.configView })).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.scriptsView)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.runtime.hostView)).toBeNull();
     expect(screen.queryByRole('button', { name: zhCN.runtime.restart })).toBeNull();
     expect(screen.queryByText(zhCN.runtime.restartCardTitle)).toBeNull();
+    await waitFor(() => expect(requested.some((url) => url.includes('/settings'))).toBe(true));
+    expect(requested.some((url) => url.includes('/frontend') || url.includes('/health'))).toBe(false);
+  });
+
+  it('settings.view 账号深链宿主视图时回退配置视图并提示', async () => {
+    signIn({
+      settingsView: true,
+      settingsManage: false,
+      hostRestart: false,
+      hostView: false,
+      pluginsView: false,
+      healthView: false,
+    });
+    queryState.params = new URLSearchParams('view=host');
+    const requested = stubApi([{ path: '/settings', body: { entries: [], storage: 'file' } }]);
+    renderConsole(<RuntimeView locale="zh-CN" />);
+
+    expect(await screen.findByRole('radio', { name: zhCN.runtime.configView })).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.hostViewForbidden)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.runtime.hostViewForbiddenDescription)).toBeInTheDocument();
+    await waitFor(() => expect(requested.some((url) => url.includes('/settings'))).toBe(true));
+    expect(requested.some((url) => url.includes('/frontend') || url.includes('/health'))).toBe(false);
   });
 
   it('运行相关能力都没有时只显示无权限说明，且不发起任何请求', async () => {

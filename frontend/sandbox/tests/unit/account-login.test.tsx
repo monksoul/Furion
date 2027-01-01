@@ -242,6 +242,18 @@ describe('登录页失败分支', () => {
     { name: '认证方式不存在', status: 404, code: 'identity.provider_missing', message: zhCN.auth.providerNotFound },
     { name: '身份插件故障', status: 502, code: 'identity.provider_faulted', message: zhCN.auth.providerFaulted },
     { name: '认证服务不可用', status: 503, code: 'identity.unavailable', message: zhCN.auth.serviceUnavailable },
+    {
+      name: '宿主认证码凭据错误',
+      status: 401,
+      code: 'authentication.invalid_credentials',
+      message: zhCN.auth.invalidCredentials,
+    },
+    {
+      name: '宿主认证码提供方故障',
+      status: 502,
+      code: 'authentication.provider_faulted',
+      message: zhCN.auth.providerFaulted,
+    },
   ] as const;
 
   for (const scenario of CASES) {

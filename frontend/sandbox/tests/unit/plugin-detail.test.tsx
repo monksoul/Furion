@@ -26,6 +26,7 @@ function pluginDetail(
     pluginId?: string;
     name?: string;
     dependents?: string[];
+    shape?: string;
   } = {},
 ) {
   return {
@@ -52,7 +53,7 @@ function pluginDetail(
       homepage: null,
     },
     deployment: {
-      shape: 'inProcess',
+      shape: options.shape ?? 'inProcess',
       slot: 'plugin',
       entry: 'Demo.dll',
       system: options.system ?? false,
@@ -156,6 +157,14 @@ describe('插件详情动作显隐', () => {
     useTasks.setState({ tasks: [] });
     usePreferences.setState({ windowMode: false });
     useAppWindows.getState().closeAll();
+  });
+
+  it('未知插件形态显示未知形态而不是进程内', async () => {
+    stubApi(routes(pluginDetail({ shape: 'unknown' })));
+    renderDetail();
+
+    expect(await screen.findByText(zhCN.plugins.shapeUnknown)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.plugins.shapeInProcess)).toBeNull();
   });
 
   it('运行中的普通插件提供禁用与更多操作，重载、升级与卸载收进更多菜单', async () => {

@@ -255,6 +255,41 @@ public sealed class FurionIdentityManagementTests
     }
 
     /// <summary>
+    /// 验证配置的口令最小长度按口令策略生效
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task CreateAndResetPassword_ConfiguredMinimumBelowEight_FollowPasswordPolicy(CancellationToken cancellationToken)
+    {
+        var accessor = new MutableHttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity(
+                    [new Claim(FurionIdentityAuthenticationGate.PermissionClaimType, "*")],
+                    "test"))
+            }
+        };
+        await using var host = await IdentityManagementHost.CreateAsync(
+            new HostDomainTenant(),
+            accessor,
+            new FakeCatalog(),
+            configureAfter: static services => services.Configure<FurionIdentityOptions>(static options => options.PasswordRequiredLength = 5),
+            cancellationToken: cancellationToken);
+
+        var created = (await Assert.That(await
+            host.Users.Create(new CreateUserRequest("short-password-user", "Short Password", null, "Aa1!b"), cancellationToken)).IsTypeOf<OkObjectResult>())!;
+        var userId = (await Assert.That(created.Value).IsTypeOf<int>())!;
+
+        var reset = await host.Users.ResetPassword(userId, new ResetPasswordRequest("Bb2!c"), cancellationToken);
+        await Assert.That(reset).IsTypeOf<NoContentResult>();
+
+        var error = (await Assert.That(async () => await
+            host.Users.Create(new CreateUserRequest("too-short-password", "Too Short", null, "Aa1!"), cancellationToken)).ThrowsExactly<FurionIdentityException>())!;
+        await Assert.That(error.Code).IsEqualTo("user.password_policy");
+    }
+
+    /// <summary>
     /// 验证创建用户时套用用户校验器
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>

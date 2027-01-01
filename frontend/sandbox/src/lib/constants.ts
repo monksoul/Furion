@@ -57,6 +57,9 @@ export const MAX_PASSWORD_LENGTH = 128;
 /** 插件配置文档最大字符数 */
 export const MAX_PLUGIN_CONFIGURATION_LENGTH = 64 * 1024;
 
+/** 插件配置文档最大嵌套层级 */
+export const MAX_PLUGIN_CONFIGURATION_DEPTH = 32;
+
 /** 前端脚本注入项最大条数 */
 export const MAX_FRONTEND_SCRIPTS = 32;
 

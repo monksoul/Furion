@@ -14,35 +14,50 @@ namespace Furion.Plugins.Residue;
 /// 检查宿主认证面是否还持有插件
 /// </summary>
 /// <param name="services">宿主服务提供器</param>
-internal sealed class FurionAuthenticationResidueProbe(IServiceProvider services) : IFurionPluginResidueProbe
+internal sealed class FurionAuthenticationResidueProbe(IServiceProvider services) : IFurionPluginResidueProbe, IFurionPluginResidueProbeWithOutcome
 {
     /// <inheritdoc />
     public string Source => FurionPluginResidueSources.Authentication;
 
     /// <inheritdoc />
     public FurionPluginResidueLeak? Inspect(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext)
+        => InspectOutcome(pluginId, unloadedContext).Leak;
+
+    /// <inheritdoc />
+    public FurionPluginResidueProbeOutcome InspectOutcome(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext)
     {
         if (unloadedContext is null || !unloadedContext.TryGetTarget(out var context))
         {
-            return null;
+            return FurionPluginResidueProbeOutcome.Clean;
         }
 
-        var retained = 0;
-        if (services.GetService<IAuthenticationSchemeProvider>() is { } schemes)
+        try
         {
-            foreach (var scheme in schemes.GetAllSchemesAsync().GetAwaiter().GetResult())
+            var retained = 0;
+            if (services.GetService<IAuthenticationSchemeProvider>() is { } schemes)
             {
-                if (FurionCacheReflection.OwnedByContext(scheme.HandlerType, context))
+                foreach (var scheme in schemes.GetAllSchemesAsync().GetAwaiter().GetResult())
                 {
-                    retained++;
+                    if (FurionCacheReflection.OwnedByContext(scheme.HandlerType, context))
+                    {
+                        retained++;
+                    }
                 }
             }
-        }
 
-        if (services.GetService<IOptions<AuthorizationOptions>>()?.Value is { } authorization)
-        {
-            if (typeof(AuthorizationOptions).GetField("_policyMap", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(authorization) is IDictionary policies)
+            if (services.GetService<IOptions<AuthorizationOptions>>()?.Value is { } authorization)
             {
+                var policyMapField = typeof(AuthorizationOptions).GetField("_policyMap", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (policyMapField is null)
+                {
+                    return FurionPluginResidueProbeOutcome.Incomplete("AuthorizationOptions._policyMap could not be resolved");
+                }
+
+                if (policyMapField.GetValue(authorization) is not IDictionary policies)
+                {
+                    return FurionPluginResidueProbeOutcome.Incomplete("AuthorizationOptions._policyMap could not be enumerated");
+                }
+
                 foreach (DictionaryEntry entry in policies)
                 {
                     if (entry.Value is AuthorizationPolicy policy
@@ -52,13 +67,18 @@ internal sealed class FurionAuthenticationResidueProbe(IServiceProvider services
                     }
                 }
             }
-        }
 
-        return retained > 0
-            ? new FurionPluginResidueLeak(
-                Source,
-                "Remove the plugin authentication scheme or authorization policy; restart the host if they remain.",
-                retained)
-            : null;
+            return retained > 0
+                ? FurionPluginResidueProbeOutcome.FromLeak(new FurionPluginResidueLeak(
+                    Source,
+                    "Remove the plugin authentication scheme or authorization policy; restart the host if they remain.",
+                    retained))
+                : FurionPluginResidueProbeOutcome.Clean;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return FurionPluginResidueProbeOutcome.Incomplete(
+                $"The authentication surface scan failed with {exception.GetType().Name}");
+        }
     }
 }

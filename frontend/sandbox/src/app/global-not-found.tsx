@@ -1,11 +1,10 @@
 // 版权归百小僧及百签科技（广东）有限公司所有
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证
 
+import { NOT_FOUND_NAV_SCRIPT } from '@/lib/not-found-nav';
+
 /** 首屏主题脚本 */
 const THEME_SCRIPT = `(function(){try{var mode=localStorage.getItem('furion.sandbox.theme')||'system';var root=document.documentElement;if(mode==='light'||mode==='dark'){root.setAttribute('data-theme',mode);}root.setAttribute('data-astryx-theme','neutral');}catch(error){}})();`;
-
-/** 返回链接脚本 */
-const NAV_SCRIPT = `(function(){try{var path=window.location.pathname;var locales=['zh-CN','en'];var locale=null;for(var index=0;index<locales.length;index+=1){if(path.indexOf('/'+locales[index]+'/')>=0){locale=locales[index];break;}}if(!locale){var stored=localStorage.getItem('furion.sandbox.locale');if(stored==='zh-CN'||stored==='en'){locale=stored;}else{locale=(navigator.language||'en').toLowerCase().indexOf('zh')===0?'zh-CN':'en';}}var base='/';if(locale!==null){var marker='/'+locale+'/';var position=path.indexOf(marker);if(position>0){base=path.slice(0,position+1);}else if(path.length>1){var first=path.split('/');if(first.length>1&&first[1].length>0){base='/'+first[1]+'/';}}}var overview=document.getElementById('not-found-overview');var login=document.getElementById('not-found-login');if(overview){overview.setAttribute('href',base+locale+'/overview/');}if(login){login.setAttribute('href',base+locale+'/login/');}}catch(error){}})();`;
 
 /** 根级未找到页面 */
 export default function GlobalNotFound() {
@@ -56,7 +55,7 @@ export default function GlobalNotFound() {
             </a>
           </div>
         </main>
-        <script>{NAV_SCRIPT}</script>
+        <script>{NOT_FOUND_NAV_SCRIPT}</script>
       </body>
     </html>
   );

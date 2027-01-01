@@ -331,6 +331,20 @@ public sealed class FurionPluginHtmlBaseFileProviderTests
     }
 
     /// <summary>
+    /// 验证源文件变化后旧缓存条目被移除
+    /// </summary>
+    [Test]
+    public async Task ContentCache_StaleEntry_RemovedOnMismatch()
+    {
+        var cache = new FurionFrontendContentCache(1024);
+        cache.Set("demo/index.html", DateTimeOffset.UnixEpoch, 4, new byte[4]);
+
+        await Assert.That(cache.TryGet("demo/index.html", DateTimeOffset.UnixEpoch.AddSeconds(1), 4, out _)).IsFalse();
+        await Assert.That(cache.Count).IsEqualTo(0);
+        await Assert.That(cache.Bytes).IsEqualTo(0);
+    }
+
+    /// <summary>
     /// 构造 1 MiB 级入口 HTML
     /// </summary>
     /// <param name="fill">填充字符</param>

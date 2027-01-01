@@ -56,7 +56,7 @@ describe('错误归一化', () => {
 
 describe('生命周期错误码映射', () => {
   it('依赖阻塞与进程重复启动映射到专用文案', () => {
-    const blocked = new ApiError({ status: 400, code: 'plugin.dependency.blocked_by', message: 'blocked' });
+    const blocked = new ApiError({ status: 409, code: 'plugin.dependency.blocked_by', message: 'blocked' });
     expect(errorMessageKey(blocked)).toBe('errors.dependencyBlocked.message');
     expect(errorNextStepKey(blocked)).toBe('errors.dependencyBlocked.next');
 

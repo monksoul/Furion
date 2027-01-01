@@ -194,15 +194,10 @@ export function TaskCardNotes({ task, uninstallingAccepted, reselectFile }: Task
           ) : null}
         </VStack>
       ) : null}
-      {task.status === 'interrupted' && task.file === null && task.feed == null ? (
-        <VStack gap={0.5}>
-          <Text type="supporting" color="secondary">
-            {t('fileUnavailable')}
-          </Text>
-          <Text type="supporting" color="secondary">
-            {t('fileUnavailableNext')}
-          </Text>
-        </VStack>
+      {task.kind === 'restart' && task.status === 'canceled' ? (
+        <Text type="supporting" color="secondary">
+          {t('restartCanceled')}
+        </Text>
       ) : null}
       {task.kind === 'uninstall' && (task.status === 'running' || task.status === 'waiting') ? (
         <Text type="supporting" color="secondary">

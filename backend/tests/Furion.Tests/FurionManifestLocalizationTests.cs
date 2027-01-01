@@ -284,6 +284,54 @@ public sealed class FurionManifestLocalizationTests
     }
 
     /// <summary>
+    /// 验证覆盖文件匹配不区分文化名大小写
+    /// </summary>
+    [Test]
+    public async Task Localizer_CultureCaseDiffersFromFileName_ResolvesOverlay()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var baseManifest = TestHelpers.Manifest("demo");
+            File.WriteAllText(Path.Combine(directory, "furion-plugin.zh-Hans.json"), """{"name":"中文名"}""");
+            var localizer = CreateLocalizer();
+
+            var resolved = localizer.Resolve(directory, baseManifest, "zh-hans");
+
+            await Assert.That(resolved.Name).IsEqualTo("中文名");
+            await Assert.That(localizer.GetAvailableCultures(directory)).IsEquivalentTo(["zh-hans"], CollectionOrdering.Matching);
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
+        }
+    }
+
+    /// <summary>
+    /// 验证安装后新增覆盖文件会被重新读取
+    /// </summary>
+    [Test]
+    public async Task Localizer_OverlayAdded_ReReads()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        try
+        {
+            var baseManifest = new FurionPluginManifest { Id = "demo", Name = "Base", Version = "1.0.0" };
+            var localizer = CreateLocalizer();
+            await Assert.That(localizer.Resolve(directory, baseManifest, "zh-CN").Name).IsEqualTo("Base");
+
+            File.WriteAllText(Path.Combine(directory, "furion-plugin.zh-CN.json"), """{"name":"中文名"}""");
+            Directory.SetLastWriteTimeUtc(directory, DateTime.UtcNow.AddSeconds(2));
+
+            await Assert.That(localizer.Resolve(directory, baseManifest, "zh-CN").Name).IsEqualTo("中文名");
+        }
+        finally
+        {
+            TestHelpers.TryDeleteDirectory(directory, wait: true);
+        }
+    }
+
+    /// <summary>
     /// 验证没有覆盖文件时展平副本逐项保留基清单字段
     /// </summary>
     /// <remarks>

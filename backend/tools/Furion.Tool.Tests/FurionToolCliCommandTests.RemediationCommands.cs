@@ -66,7 +66,7 @@ public sealed partial class FurionToolCliCommandTests
     [Arguments("reload")]
     public async Task PluginCommand_SystemProtectedRejection_SuggestsMatchingSubcommand(string subcommand)
     {
-        var (_, command) = PluginCommand.ResolveHostRejectionRemediation(FurionDefaults.PluginSystemProtectedCode, subcommand);
+        var (remediation, command) = PluginCommand.ResolveHostRejectionRemediation(FurionDefaults.PluginSystemProtectedCode, subcommand);
 
         await Assert.That(command).IsNotNull();
         var tokens = command!.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -74,6 +74,14 @@ public sealed partial class FurionToolCliCommandTests
         await Assert.That(tokens[0]).IsEqualTo("furion");
         await Assert.That(tokens[1]).IsEqualTo(subcommand)
             .Because("the remediation must match the rejected subcommand instead of always suggesting uninstall");
+        if (subcommand == "enable")
+        {
+            await Assert.That(command).DoesNotContain("--confirm-system")
+                .Because("the enable command does not accept the confirm-system option");
+            await Assert.That(command).Contains("<plugin-id>");
+            await Assert.That(remediation).DoesNotContain("--confirm-system")
+                .Because("the remediation text must not ask for an option the enable command rejects");
+        }
     }
 
     /// <summary>

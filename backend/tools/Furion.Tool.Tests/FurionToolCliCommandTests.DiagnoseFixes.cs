@@ -150,6 +150,68 @@ public sealed partial class FurionToolCliCommandTests
     }
 
     /// <summary>
+    /// 验证未启用插件的修复建议使用位置参数
+    /// </summary>
+    [Test]
+    public async Task Diagnose_PluginNotEnabled_RemediationUsesPositionalId()
+    {
+        using var server = new DiagnoseManagementServer(path => path switch
+        {
+            "/plugins/residue" => (200, "[]"),
+            "/plugins/pending-restarts" => (200, "[]"),
+            "/plugins" => (200, "{\"items\":[{\"pluginId\":\"demo\",\"state\":\"installed\"}]}"),
+            "/plugins/demo" => (200, "{}"),
+            _ => (404, string.Empty)
+        });
+
+        var findings = await FurionResidueDumper.TryFetchManagementFindingsAsync(server.BaseUrl, null, "demo");
+
+        var finding = (await Assert.That(findings).HasSingleItem(static item =>
+            item.Code == FurionDiagnoseCodes.PluginNotEnabled))!;
+        await Assert.That(finding.Remediation).Contains("furion enable demo");
+        await Assert.That(finding.Remediation).DoesNotContain("--id");
+    }
+
+    /// <summary>
+    /// 验证分析超时的 JSON 报告带上转储保留提示
+    /// </summary>
+    [Test]
+    public async Task Diagnose_AnalysisTimeoutJson_IncludesDumpRetentionHint()
+    {
+        CliAmbient.Globals = new CliGlobals(true, CliVerbosity.Quiet, false);
+        var dump = Path.Combine(Path.GetTempPath(), "furion-timeout-hint-" + Guid.NewGuid().ToString("N") + ".dmp");
+        await File.WriteAllBytesAsync(dump, [0x01]);
+        var settings = CreateDiagnoseSettings(Path.GetTempPath(), explicitOutput: false);
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        Console.SetOut(output);
+        Console.SetError(error);
+        try
+        {
+            InvokePrivate("WriteAnalysisTimeout", settings, dump, 0, Array.Empty<FurionDiagnosticFinding>(), null);
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(output.ToString().Trim());
+            var data = document.RootElement.GetProperty("data");
+            await Assert.That(data.GetProperty("dumpRetentionHint").GetString()).Contains(dump);
+            await Assert.That(error.ToString()).Contains("may contain credentials");
+        }
+        finally
+        {
+            File.Delete(dump);
+        }
+    }
+
+    /// <summary>
     /// 验证警告级发现阻止干净裁决
     /// </summary>
     [Test]

@@ -377,6 +377,76 @@ describe('插件列表行内动作', () => {
   });
 });
 
+describe('插件列表搜索重置与桌面行点击', () => {
+  beforeEach(() => {
+    applyTestTokens();
+    signIn();
+    queryState.params = new URLSearchParams();
+    useTasks.setState({ tasks: [] });
+    window.history.replaceState({}, '', '/zh-CN/plugins/');
+  });
+
+  afterEach(() => {
+    window.history.replaceState({}, '', '/zh-CN/plugins/');
+    vi.unstubAllGlobals();
+    resetConsoleSession();
+    useTasks.setState({ tasks: [] });
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('重置筛选清空搜索后不会被防抖写回地址', async () => {
+    stubNarrow();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    await screen.findByText('Demo');
+    const input = screen.getByLabelText(zhCN.plugins.searchPlaceholder);
+    await userEvent.type(input, 'demo');
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get('q')).toBe('demo'));
+
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.resetFilters }));
+    await waitFor(() => expect(input).toHaveValue(''));
+    expect(new URLSearchParams(window.location.search).get('q')).toBeNull();
+
+    await new Promise((resolve) => window.setTimeout(resolve, 350));
+    expect(input).toHaveValue('');
+    expect(new URLSearchParams(window.location.search).get('q')).toBeNull();
+  });
+
+  it('桌面表格点击行进入详情，点击动作菜单不触发行点击', async () => {
+    stubDesktop();
+    stubApi([{ path: '/plugins', body: PLUGIN_LIST }]);
+    const onSelect = vi.fn();
+    renderWithIntl(<PluginsListPanel onSelect={onSelect} />);
+
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: moreLabel('Demo') }));
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    await userEvent.click(screen.getByText('demo · 1.0.0'));
+    expect(onSelect).toHaveBeenCalledWith('demo');
+  });
+
+  it('列表只订阅一次待重启台账，并据此禁用重载动作', async () => {
+    stubNarrow();
+    const requested = stubApi([
+      { path: '/plugins/pending-restarts', body: [{ pluginId: 'demo', version: '1.0.0', reason: 'disable' }] },
+      { path: '/plugins', body: PLUGIN_LIST },
+    ]);
+    renderWithIntl(<PluginsListPanel onSelect={vi.fn()} />);
+
+    const menu = await openRowMenu('Demo');
+    expect(within(menu).getByRole('menuitem', { name: menuItemName(zhCN.plugins.actions.reload) })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(requested.filter((url) => url.includes('/plugins/pending-restarts'))).toHaveLength(1);
+  });
+});
+
 function onDisabledConfirmation(): boolean {
   return screen.queryByRole('button', { name: zhCN.plugins.confirm.actionDisable }) !== null;
 }

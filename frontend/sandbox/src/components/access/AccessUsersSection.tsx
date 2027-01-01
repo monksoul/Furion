@@ -57,13 +57,31 @@ export function AccessUsersSection({ providerPluginId, createTick }: AccessUsers
 
   const assignedRoles = useAccessUserRoles(dialog?.kind === 'roles' ? dialog.user.id : null);
   const rows = users.data ?? [];
+  const clearSaveError = actions.clearSaveError;
+  const rolesLoading = assignedRoles.isLoading || roles.isLoading;
+  const rolesError = assignedRoles.error ?? roles.error;
+  const rolesRetrying = assignedRoles.isValidating || roles.isValidating;
+  const retryRoles = (): void => {
+    void assignedRoles.mutate();
+    void roles.mutate();
+  };
+  const openDialog = (next: UserDialogState): void => {
+    clearSaveError();
+    setDialog(next);
+  };
   const close = (open: boolean): void => {
-    if (!open) setDialog(null);
+    if (!open) {
+      clearSaveError();
+      setDialog(null);
+    }
   };
 
   useEffect(() => {
-    if (createTick > 0) setDialog({ kind: 'create' });
-  }, [createTick]);
+    if (createTick > 0) {
+      clearSaveError();
+      setDialog({ kind: 'create' });
+    }
+  }, [createTick, clearSaveError]);
 
   return (
     <VStack gap={0} width="100%">
@@ -138,26 +156,26 @@ export function AccessUsersSection({ providerPluginId, createTick }: AccessUsers
                           label={common('edit')}
                           variant="ghost"
                           size="sm"
-                          onClick={() => setDialog({ kind: 'edit', user: row })}
+                          onClick={() => openDialog({ kind: 'edit', user: row })}
                         />
                         <Button
                           label={t('resetPassword')}
                           variant="ghost"
                           size="sm"
-                          onClick={() => setDialog({ kind: 'password', user: row })}
+                          onClick={() => openDialog({ kind: 'password', user: row })}
                         />
                         <Button
                           label={t('assignRoles')}
                           variant="ghost"
                           size="sm"
-                          onClick={() => setDialog({ kind: 'roles', user: row })}
+                          onClick={() => openDialog({ kind: 'roles', user: row })}
                         />
                         <Button
                           label={common('delete')}
                           variant="ghost"
                           size="sm"
                           isDisabled={row.isProtected || row.id === selfId}
-                          onClick={() => setDialog({ kind: 'delete', user: row })}
+                          onClick={() => openDialog({ kind: 'delete', user: row })}
                         />
                       </HStack>
                     ) : (
@@ -215,8 +233,10 @@ export function AccessUsersSection({ providerPluginId, createTick }: AccessUsers
           description: role.description ?? undefined,
         }))}
         selected={assignedRoles.data ?? []}
-        isLoading={assignedRoles.isLoading}
-        error={assignedRoles.error}
+        isLoading={rolesLoading}
+        error={rolesError}
+        onRetry={retryRoles}
+        isRetrying={rolesRetrying}
         isSaving={actions.isSaving}
         saveError={actions.saveError}
         onSave={(ids) => {

@@ -3,6 +3,7 @@
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
 using Furion.Plugins.Dependency;
+using Furion.Web.Responses;
 
 namespace Furion.Tests;
 
@@ -124,7 +125,7 @@ public sealed class FurionPluginDependencyExceptionTests
     }
 
     /// <summary>
-    /// 验证反向依赖阻止异常的错误码、依赖链与消息
+    /// 验证反向依赖阻止异常的错误码、依赖链、消息与冲突细节
     /// </summary>
     [Test]
     public async Task BlockedBy_SetsCodeChainAndMessage()
@@ -135,6 +136,9 @@ public sealed class FurionPluginDependencyExceptionTests
         await Assert.That(exception.Chain).IsEquivalentTo(["a", "c"], CollectionOrdering.Matching);
         await Assert.That(exception.Message).Contains("a");
         await Assert.That(exception.Message).Contains("b");
+        var denial = (await Assert.That(exception.Details).IsTypeOf<FurionResourceDenial>())!;
+        await Assert.That(denial.StatusCode).IsEqualTo(409);
+        await Assert.That(denial.Field).IsEqualTo("dependents");
     }
 
     /// <summary>

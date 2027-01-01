@@ -827,6 +827,47 @@ public sealed class FurionDynamicServiceRegistryTests
     }
 
     /// <summary>
+    /// 验证按描述符注销只移除对应生存期的归属登记
+    /// </summary>
+    [Test]
+    public async Task Unregister_RemovesMatchingLifetimeOnly()
+    {
+        var registry = new FurionDynamicServiceRegistry(new ServiceCollection().BuildServiceProvider());
+        var scoped = ServiceDescriptor.Scoped<DisposableMarker, DisposableMarker>();
+        var singleton = ServiceDescriptor.Singleton<DisposableMarker, DisposableMarker>();
+        registry.Register("owner", scoped);
+        registry.Register("owner", singleton);
+
+        registry.Unregister("owner", scoped);
+
+        await Assert.That(registry.GetDynamicLifetime(typeof(DisposableMarker))).IsEqualTo(ServiceLifetime.Singleton);
+        var resolved = new FurionCrossPluginResolver(registry).Resolve(typeof(DisposableMarker), "consumer");
+        await Assert.That(resolved?.Instance).IsTypeOf<DisposableMarker>();
+    }
+
+    /// <summary>
+    /// 验证带键实现类型构造时拿到受限视图
+    /// </summary>
+    [Test]
+    public async Task Register_KeyedImplementationType_BridgesRestrictedScope()
+    {
+        var hostList = new List<int> { 9 };
+        var root = new ServiceCollection()
+            .AddSingleton<IReadOnlyList<int>>(hostList)
+            .AddSingleton<IFurionPluginRegistry>(new TestHelpers.FakeRouteRegistry())
+            .BuildServiceProvider();
+        var registry = new FurionDynamicServiceRegistry(root);
+        var view = NewView("demo", registry);
+        view.AddKeyedSingleton<BridgedService, BridgedService>("k");
+
+        var keyed = (IKeyedServiceProvider)registry.GetPluginProvider("demo");
+        var resolved = (await Assert.That(keyed.GetRequiredKeyedService(typeof(BridgedService), "k")).IsTypeOf<BridgedService>())!;
+
+        await Assert.That(resolved.Control).IsNull();
+        await Assert.That(resolved.Host).IsSameReferenceAs(hostList);
+    }
+
+    /// <summary>
     /// 验证实例描述符按注册实例原样解析
     /// </summary>
     [Test]

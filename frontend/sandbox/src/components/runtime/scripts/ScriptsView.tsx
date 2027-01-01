@@ -43,7 +43,8 @@ export function ScriptsView({ createTick }: ScriptsViewProps) {
   const toast = useToast();
   const refreshAfterWrite = useRefreshAfterWrite();
   const canManage = useSession((state) => state.account?.capabilities.settingsManage === true);
-  const { apps } = usePluginApps(true);
+  const canViewPlugins = useSession((state) => state.account?.capabilities.pluginsView === true);
+  const { apps } = usePluginApps(canViewPlugins);
   const response = useFrontendScripts(true);
   const mutation = useFrontendScriptsMutation();
   const [editor, setEditor] = useState<EditorTarget | null>(null);

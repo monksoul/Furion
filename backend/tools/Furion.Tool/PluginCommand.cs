@@ -450,7 +450,11 @@ internal static class PluginCommand
         FurionDefaults.PluginDowngradeDeniedCode => ("Pass --allow-downgrade to accept the lower version explicitly.", $"furion {subcommand} --http <management-base> --allow-downgrade <package.fpkg>"),
         FurionDefaults.PluginTrustUnsignedCode => ("Pass --allow-unsigned to accept this unsigned package once, or sign it with the author key.", $"furion {subcommand} --http <management-base> --allow-unsigned <package.fpkg>"),
         FurionDefaults.PluginIdReservedCode => ("Pass --override-reserved-identity only when the reserved identity really belongs to this package.", $"furion {subcommand} --http <management-base> --override-reserved-identity <package.fpkg>"),
-        FurionDefaults.PluginSystemProtectedCode => ("Pass --confirm-system only after confirming the system plugin may be changed.", PluginSystemProtectedCommand(subcommand)),
+        FurionDefaults.PluginSystemProtectedCode => (
+            subcommand == "enable"
+                ? "The enable command has no confirmation option; retry the enable request."
+                : "Pass --confirm-system only after confirming the system plugin may be changed.",
+            PluginSystemProtectedCommand(subcommand)),
         _ => ("Inspect the host logs for the attributed error code, then retry.", null)
     };
 
@@ -465,7 +469,8 @@ internal static class PluginCommand
     private static string PluginSystemProtectedCommand(string subcommand) => subcommand switch
     {
         "install" or "upgrade" => $"furion {subcommand} --http <management-base> --confirm-system <package.fpkg>",
-        "uninstall" or "enable" or "disable" or "reload" => $"furion {subcommand} --http <management-base> --confirm-system <plugin-id>",
+        "uninstall" or "disable" or "reload" => $"furion {subcommand} --http <management-base> --confirm-system <plugin-id>",
+        "enable" => $"furion enable --http <management-base> <plugin-id>",
         _ => $"furion {subcommand} --http <management-base>"
     };
 

@@ -37,6 +37,10 @@ export interface AccessSelectionDialogProps {
   isLoading: boolean;
   /** 读取错误 */
   error: unknown;
+  /** 重新读取回调 */
+  onRetry?: () => void;
+  /** 重试请求是否进行中 */
+  isRetrying?: boolean;
   /** 保存中 */
   isSaving: boolean;
   /** 保存错误 */
@@ -54,6 +58,8 @@ export function AccessSelectionDialog({
   selected,
   isLoading,
   error,
+  onRetry,
+  isRetrying = false,
   isSaving,
   saveError,
   onSave,
@@ -65,6 +71,8 @@ export function AccessSelectionDialog({
     setDraft(selected);
   }, [selected, isOpen]);
 
+  const hasError = error !== undefined && error !== null;
+  const cannotSave = isSaving || isLoading || hasError;
   const toggle = (id: string, checked: boolean): void => {
     setDraft((current) => (checked ? [...current, id] : current.filter((item) => item !== id)));
   };
@@ -81,21 +89,24 @@ export function AccessSelectionDialog({
             label={common('save')}
             variant="primary"
             isLoading={isSaving}
-            isDisabled={isSaving || isLoading}
-            onClick={() => onSave(draft)}
+            isDisabled={cannotSave}
+            onClick={() => {
+              if (cannotSave) return;
+              onSave(draft);
+            }}
           />
         </HStack>
       }
     >
       <VStack gap={3} width="100%">
         {isLoading ? <LoadingSection /> : null}
-        {!isLoading && error !== undefined && error !== null ? <ErrorState error={error} compact /> : null}
-        {!isLoading && (error === undefined || error === null) && options.length === 0 ? (
+        {!isLoading && hasError ? <ErrorState error={error} onRetry={onRetry} isRetrying={isRetrying} compact /> : null}
+        {!isLoading && !hasError && options.length === 0 ? (
           <Text type="supporting" color="secondary">
             {common('noItems')}
           </Text>
         ) : null}
-        {!isLoading && (error === undefined || error === null)
+        {!isLoading && !hasError
           ? options.map((option) => (
               <CheckboxInput
                 key={option.id}

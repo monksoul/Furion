@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 import useSWR, { type SWRResponse } from 'swr';
 import { apiKeys } from '@/lib/api/keys';
@@ -28,6 +29,26 @@ import {
   type TrustedAuthor,
 } from '@/lib/api/schemas';
 import { read } from './read';
+
+/** 未清项复核间隔，短于后端 30 秒清扫周期 */
+const ATTENTION_POLL_INTERVAL_MS = 5000;
+
+/** 后台清理成功会移除的待重启原因 */
+const CLEANUP_REMOVABLE_RESTART_REASONS = new Set(['unload', 'disable', 'upgrade']);
+
+/** 有未清项时周期复核，清空即停，页签隐藏跳过 */
+function useAttentionPolling(active: boolean, revalidate: () => Promise<unknown>): void {
+  const revalidateRef = useRef(revalidate);
+  revalidateRef.current = revalidate;
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void revalidateRef.current();
+    }, ATTENTION_POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [active]);
+}
 
 /** 完整插件列表 */
 export function usePlugins(enabled = true): SWRResponse<PluginList, ApiError> {
@@ -62,16 +83,20 @@ export function usePluginProcess(id: string | null, refreshMs: number): SWRRespo
 
 /** 等待下次宿主重启生效的操作 */
 export function usePendingRestarts(enabled = true): SWRResponse<PendingRestart[], ApiError> {
-  return useSWR(enabled ? apiKeys.pendingRestarts : null, () =>
-    read(z.array(PendingRestartSchema), '/plugins/pending-restarts'),
-  );
+  const key = enabled ? apiKeys.pendingRestarts : null;
+  const response = useSWR(key, () => read(z.array(PendingRestartSchema), '/plugins/pending-restarts'));
+  const active =
+    key !== null && (response.data ?? []).some((entry) => CLEANUP_REMOVABLE_RESTART_REASONS.has(entry.reason));
+  useAttentionPolling(active, response.mutate);
+  return response;
 }
 
 /** 等待下次宿主重启后物理清理的文件 */
 export function usePendingCleanup(enabled = true): SWRResponse<PendingCleanup[], ApiError> {
-  return useSWR(enabled ? apiKeys.pendingCleanup : null, () =>
-    read(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'),
-  );
+  const key = enabled ? apiKeys.pendingCleanup : null;
+  const response = useSWR(key, () => read(z.array(PendingCleanupSchema), '/plugins/pending-cleanup'));
+  useAttentionPolling(key !== null && (response.data?.length ?? 0) > 0, response.mutate);
+  return response;
 }
 
 /** 每个插件最近一次卸载残留报告 */

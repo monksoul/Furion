@@ -729,6 +729,41 @@ public sealed class FurionCacheAnchorTests
     }
 
     /// <summary>
+    /// 验证静态回调锚点识别并摘除捕获插件对象的主机闭包处理器
+    /// </summary>
+    [Test]
+    public async Task StaticCallbackAnchor_RemovesHandlerWhoseClosureCapturesPluginObject()
+    {
+        var loader = new CollectiblePluginContext();
+        ConsoleCancelEventHandler? handler = null;
+        try
+        {
+            var assembly = loader.LoadFromAssemblyPath(_fixture.AssemblyPath);
+            var pluginType = assembly.GetType("Plugin.PluginDto", throwOnError: true)!;
+            var pluginInstance = Activator.CreateInstance(pluginType)!;
+            handler = (_, _) => GC.KeepAlive(pluginInstance);
+
+            Console.CancelKeyPress += handler;
+            await Assert.That(ReadConsoleCancelHandlers()).Contains(handler);
+
+            using var services = new ServiceCollection().BuildServiceProvider();
+            new FurionStaticCallbackAnchor().Evict(new FurionCacheEvictionContext("closure-callback-anchor", assembly, loader, services));
+
+            await Assert.That(ReadConsoleCancelHandlers()).DoesNotContain(handler)
+                .Because("a host closure that captures a plugin object still pins the plugin load context");
+        }
+        finally
+        {
+            if (handler is not null)
+            {
+                Console.CancelKeyPress -= handler;
+            }
+
+            loader.Unload();
+        }
+    }
+
+    /// <summary>
     /// 验证静态回调锚点摘掉默认上下文事件与网络变更事件的插件处理器
     /// </summary>
     [Test]
@@ -913,6 +948,37 @@ public sealed class FurionCacheAnchorTests
         {
             Newtonsoft.Json.JsonConvert.DefaultSettings = null;
             resolver = null!;
+            loader.Unload();
+        }
+    }
+
+    /// <summary>
+    /// 验证 Json.NET 锚点清除插件持有的默认设置委托
+    /// </summary>
+    [Test]
+    public async Task JsonNetAnchor_ClearsPluginOwnedDefaultSettingsFactory()
+    {
+        var loader = new CollectiblePluginContext();
+        try
+        {
+            var assembly = loader.LoadFromAssemblyPath(_fixture.AssemblyPath);
+            var pluginType = assembly.GetType("Plugin.PluginDto", throwOnError: true)!;
+            var pluginInstance = Activator.CreateInstance(pluginType)!;
+            Newtonsoft.Json.JsonConvert.DefaultSettings = () =>
+            {
+                GC.KeepAlive(pluginInstance);
+                return new Newtonsoft.Json.JsonSerializerSettings();
+            };
+
+            using var services = new ServiceCollection().BuildServiceProvider();
+            new FurionJsonNetCacheAnchor().Evict(new FurionCacheEvictionContext("jsonnet-default-settings-owner", assembly, loader, services));
+
+            await Assert.That(Newtonsoft.Json.JsonConvert.DefaultSettings is null).IsTrue()
+                .Because("the default settings delegate belongs to the removed plugin and must not stay subscribed");
+        }
+        finally
+        {
+            Newtonsoft.Json.JsonConvert.DefaultSettings = null;
             loader.Unload();
         }
     }

@@ -429,7 +429,12 @@ internal sealed class FurionPendingLedger
         using var dataLock = AcquireDataLock();
         lock (_sync)
         {
-            if (!TryLoadForMutation(dataLock is not null, out var document) || document.Operations.Count == 0)
+            if (!TryLoadForMutation(dataLock is not null, out var document))
+            {
+                LogUnavailable();
+                return;
+            }
+            if (document.Operations.Count == 0)
             {
                 return;
             }
@@ -748,24 +753,6 @@ internal sealed class FurionPendingLedger
     }
 
     /// <summary>
-    /// 读取清单文档并返回是否可用
-    /// </summary>
-    /// <param name="document">读到的清单文档</param>
-    /// <returns>读到返回真，暂时读不到返回假</returns>
-    private bool TryLoad(out FurionPendingLedgerDocument document)
-    {
-        var loaded = Load();
-        if (loaded is null)
-        {
-            document = null!;
-            return false;
-        }
-
-        document = loaded;
-        return true;
-    }
-
-    /// <summary>
     /// 改写前重新读取磁盘上的最新清单文档
     /// </summary>
     /// <param name="dataLockHeld">调用方已获取数据目录写锁时为真</param>
@@ -787,18 +774,21 @@ internal sealed class FurionPendingLedger
 
         var cached = _document;
         var fresh = LoadFromDisk();
-        if (fresh is not null)
+        if (fresh is null)
         {
-            if (_cleanupFailureDirty && cached is not null)
-            {
-                MergeCleanupFailureState(fresh, cached);
-            }
-
-            ApplyPendingCleanupRemovals(fresh);
-            _document = fresh;
+            document = null!;
+            return false;
         }
 
-        return TryLoad(out document);
+        if (_cleanupFailureDirty && cached is not null)
+        {
+            MergeCleanupFailureState(fresh, cached);
+        }
+
+        ApplyPendingCleanupRemovals(fresh);
+        _document = fresh;
+        document = fresh;
+        return true;
     }
 
     /// <summary>

@@ -18,12 +18,21 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSection } from '@/components/common/LoadingSection';
 import { usePluginConfiguration, usePluginConfigurationMutation } from '@/lib/api/hooks';
 import { useRefreshAfterWrite } from '@/hooks/use-refresh-after-write';
-import { MAX_PLUGIN_CONFIGURATION_LENGTH } from '@/lib/constants';
+import { MAX_PLUGIN_CONFIGURATION_DEPTH, MAX_PLUGIN_CONFIGURATION_LENGTH } from '@/lib/constants';
 import { ApiError } from '@/lib/errors';
 import { useSession } from '@/stores/session';
 
 /** 文档校验结果 */
-type DocumentIssue = 'invalid' | 'notObject' | 'tooLarge';
+type DocumentIssue = 'invalid' | 'notObject' | 'tooLarge' | 'tooDeep' | 'invalidKey';
+
+/** 校验属性名是否含控制字符 */
+function hasControlCharacter(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f)) return true;
+  }
+  return false;
+}
 
 /** 插件配置对话框属性 */
 export interface PluginConfigurationDialogProps {
@@ -33,15 +42,52 @@ export interface PluginConfigurationDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/** 校验配置值的嵌套深度与属性名 */
+function inspectValue(value: unknown, depth: number): DocumentIssue | null {
+  if (depth > MAX_PLUGIN_CONFIGURATION_DEPTH) return 'tooDeep';
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const issue = inspectValue(item, depth + 1);
+      if (issue !== null) return issue;
+    }
+    return null;
+  }
+  if (value !== null && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (key.trim().length === 0 || key.includes(':') || hasControlCharacter(key)) return 'invalidKey';
+      const issue = inspectValue(child, depth + 1);
+      if (issue !== null) return issue;
+    }
+  }
+  return null;
+}
+
 /** 校验配置文档 */
 function inspectDocument(text: string): DocumentIssue | null {
   if (text.length > MAX_PLUGIN_CONFIGURATION_LENGTH) return 'tooLarge';
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(text);
-    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return 'notObject';
-    return null;
+    parsed = JSON.parse(text);
   } catch {
     return 'invalid';
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return 'notObject';
+  return inspectValue(parsed, 0);
+}
+
+/** 校验结果的提示文案 */
+function issueMessageKey(issue: DocumentIssue): string {
+  switch (issue) {
+    case 'invalid':
+      return 'invalidJson';
+    case 'notObject':
+      return 'notObject';
+    case 'tooLarge':
+      return 'tooLarge';
+    case 'tooDeep':
+      return 'tooDeep';
+    default:
+      return 'invalidKey';
   }
 }
 
@@ -70,6 +116,7 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
   const [baseline, setBaseline] = useState('');
   const [writeError, setWriteError] = useState<unknown>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const payload =
     configuration.data !== undefined && configuration.data.pluginId === pluginId ? configuration.data : undefined;
   const payloadJson = payload?.json ?? null;
@@ -83,6 +130,7 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
 
   const issue = inspectDocument(draft);
   const dirty = draft !== baseline;
+  const submitting = mutation.isMutating || saving;
   const notApplied =
     writeError instanceof ApiError && (writeError.status === 503 || writeError.code === 'configuration.unavailable');
   const storageLabel =
@@ -94,9 +142,12 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
   const issueMessage =
     issue === null
       ? undefined
-      : t(issue === 'invalid' ? 'invalidJson' : issue === 'notObject' ? 'notObject' : 'tooLarge');
+      : issue === 'tooDeep'
+        ? t('tooDeep', { limit: MAX_PLUGIN_CONFIGURATION_DEPTH })
+        : t(issueMessageKey(issue));
 
   const requestClose = (): void => {
+    if (submitting) return;
     if (dirty) {
       setDiscardOpen(true);
       return;
@@ -105,8 +156,9 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
   };
 
   const submit = async (): Promise<void> => {
-    if (pluginId === null || issue !== null) return;
+    if (pluginId === null || issue !== null || submitting) return;
     setWriteError(null);
+    setSaving(true);
     try {
       const result = await mutation.trigger({ pluginId, json: draft });
       toast({
@@ -121,11 +173,13 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
           </VStack>
         ),
       });
+      await refreshAfterWrite(() => configuration.mutate());
     } catch (error) {
       setWriteError(error);
       return;
+    } finally {
+      setSaving(false);
     }
-    await refreshAfterWrite(() => configuration.mutate());
     onOpenChange(false);
   };
 
@@ -145,16 +199,16 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
               label={t('format')}
               variant="ghost"
               icon={<Icon icon={Braces} size="sm" />}
-              isDisabled={!canManage || payload === undefined || issue !== null || !dirty}
+              isDisabled={!canManage || payload === undefined || issue !== null || !dirty || submitting}
               onClick={() => setDraft(formatDocument(draft))}
             />
             <HStack gap={2} vAlign="center" wrap="wrap">
-              <Button label={common('cancel')} variant="secondary" onClick={requestClose} />
+              <Button label={common('cancel')} variant="secondary" isDisabled={submitting} onClick={requestClose} />
               <Button
                 label={t('save')}
                 variant="primary"
-                isLoading={mutation.isMutating}
-                isDisabled={!canManage || payload === undefined || issue !== null || !dirty}
+                isLoading={submitting}
+                isDisabled={!canManage || payload === undefined || issue !== null || !dirty || submitting}
                 onClick={() => void submit()}
               />
             </HStack>
@@ -198,11 +252,13 @@ export function PluginConfigurationDialog({ pluginId, onOpenChange }: PluginConf
                 label={t('editorLabel')}
                 description={t('editorHint')}
                 value={draft}
-                onChange={setDraft}
+                onChange={(value) => {
+                  if (!submitting) setDraft(value);
+                }}
                 rows={16}
                 hasSpellCheck={false}
                 width="100%"
-                isReadOnly={!canManage}
+                isReadOnly={!canManage || submitting}
                 status={issueMessage === undefined ? undefined : { type: 'error', message: issueMessage }}
               />
               {writeError !== null ? (

@@ -62,6 +62,7 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
     /// <returns>仍然存活的选项实例序列</returns>
     internal static IEnumerable<JsonSerializerOptions> EnumerateTrackedJsonOptions()
     {
+        var seen = new HashSet<JsonSerializerOptions>(ReferenceEqualityComparer.Instance);
         var trackedType = typeof(JsonSerializerOptions).GetNestedType("TrackedOptionsInstances", BindingFlags.NonPublic);
         if (trackedType?.GetProperty("All", StaticMembers)?.GetValue(null) is IEnumerable entries)
         {
@@ -76,7 +77,7 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
                 {
                 }
 
-                if (options is not null)
+                if (options is not null && seen.Add(options))
                 {
                     yield return options;
                 }
@@ -85,7 +86,10 @@ internal sealed class FurionJsonCacheAnchor : IFurionCacheAnchor
 
         foreach (var options in EnumerateTrackedCachingContexts())
         {
-            yield return options;
+            if (seen.Add(options))
+            {
+                yield return options;
+            }
         }
     }
 

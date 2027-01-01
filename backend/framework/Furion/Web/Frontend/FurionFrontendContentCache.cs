@@ -96,10 +96,17 @@ internal sealed class FurionFrontendContentCache
     {
         lock (_sync)
         {
-            if (!_entries.TryGetValue(key, out var node)
-                || node.Value.LastModified != lastModified
-                || node.Value.Length != length)
+            if (!_entries.TryGetValue(key, out var node))
             {
+                content = null;
+                return false;
+            }
+
+            if (node.Value.LastModified != lastModified || node.Value.Length != length)
+            {
+                _entries.Remove(key);
+                _lru.Remove(node);
+                _bytes -= node.Value.Content.Length;
                 content = null;
                 return false;
             }

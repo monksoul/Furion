@@ -394,7 +394,7 @@ internal static partial class FurionResidueDumper
         try
         {
             using var client = new ToolManagementClient(httpBase, bearerToken, TimeSpan.FromSeconds(5));
-            var response = await client.GetAsync("/plugins/residue", cancellationToken).ConfigureAwait(false);
+            var response = await client.GetAsync(ResidueEndpoint, cancellationToken).ConfigureAwait(false);
             return response.IsSuccessStatusCode ? response.Body : null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

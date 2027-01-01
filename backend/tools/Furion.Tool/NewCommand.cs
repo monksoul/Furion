@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Dependency;
 using Furion.Plugins.Identity;
 using Furion.Plugins.Storage;
 using System.Diagnostics;
@@ -17,6 +18,11 @@ namespace Furion.Tool;
 /// </remarks>
 internal static partial class NewCommand
 {
+    /// <summary>
+    /// dotnet new 模板包标识
+    /// </summary>
+    private const string TemplatePackageId = "Furion.Plugin.Template";
+
     /// <summary>
     /// dotnet new 模板短名
     /// </summary>
@@ -186,12 +192,16 @@ internal static partial class NewCommand
         }
 
         CliOutput.WriteHuman($"Installing template from local package: {localPackage}");
-        var installExit = await RunDotnetAsync(["new", "install", localPackage], capture: false).ConfigureAwait(false);
+        var captureInstall = CliAmbient.Globals.Json;
+        var installExit = await RunDotnetAsync(["new", "install", localPackage], capture: captureInstall).ConfigureAwait(false);
         if (installExit != 0)
         {
+            var detail = captureInstall && !string.IsNullOrWhiteSpace(LastCapturedOutput)
+                ? LastCapturedOutput.ReplaceLineEndings(" ")
+                : null;
             CliOutput.WriteFailure("new",
                 new CliFailure(CliErrorCodes.PackageUnreadable, $"Failed to install template package: {localPackage}",
-                    "Install the package manually with `dotnet new install` and retry."));
+                    "Install the package manually with `dotnet new install` and retry.", Detail: detail));
             return false;
         }
 
@@ -221,25 +231,40 @@ internal static partial class NewCommand
     /// </summary>
     private static async Task WarnIfTemplateOutdatedAsync()
     {
-        if (await RunDotnetAsync(["new", "details", TemplateShortName], capture: true).ConfigureAwait(false) != 0)
+        if (await RunDotnetAsync(["new", "details", TemplatePackageId], capture: true, englishOutput: true).ConfigureAwait(false) != 0)
         {
             return;
         }
 
-        var match = TemplateVersionPattern().Match(LastCapturedOutput);
-        var installed = match.Success ? match.Groups[1].Value : null;
+        var installed = ParseInstalledTemplateVersion(LastCapturedOutput);
         var local = FindLocalTemplatePackage();
-        var localVersion = local is null ? null : ParseTemplateVersion(local).ToString();
+        var localVersion = local is null ? null : ParseTemplateVersion(local)?.ToString();
         if (IsTemplateVersionOlder(installed, localVersion))
         {
-            CliOutput.WriteWarning("new.template_stale", "the installed 'furion-plugin' template is older than the local package; reinstall it with 'dotnet new install <nupkg> --force'.");
+            CliOutput.WriteWarning("new.template_stale", $"the installed 'furion-plugin' template is older than the local package {local}; reinstall it with 'dotnet new install \"{local}\" --force'.");
         }
+    }
+
+    /// <summary>
+    /// 从模板详情输出取已安装版本
+    /// </summary>
+    /// <param name="output">dotnet new details 的输出文本</param>
+    /// <returns>版本字符串，取不到为空</returns>
+    internal static string? ParseInstalledTemplateVersion(string? output)
+    {
+        if (string.IsNullOrEmpty(output))
+        {
+            return null;
+        }
+
+        var match = TemplateVersionPattern().Match(output);
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     /// <summary>
     /// 模板详情里的版本行
     /// </summary>
-    [GeneratedRegex(@"Version:\s*([0-9]+(?:\.[0-9]+){1,3})")]
+    [GeneratedRegex(@"Package\s+version:\s*([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)")]
     private static partial Regex TemplateVersionPattern();
 
     /// <summary>
@@ -250,9 +275,19 @@ internal static partial class NewCommand
     /// <returns>已安装更旧时返回真</returns>
     internal static bool IsTemplateVersionOlder(string? installedVersion, string? localVersion)
     {
-        return Version.TryParse(installedVersion, out var installed)
-               && Version.TryParse(localVersion, out var local)
-               && installed < local;
+        if (string.IsNullOrWhiteSpace(installedVersion) || string.IsNullOrWhiteSpace(localVersion))
+        {
+            return false;
+        }
+
+        if (FurionSemanticVersion.TryParse(installedVersion, out var installed) && FurionSemanticVersion.TryParse(localVersion, out var local))
+        {
+            return installed < local;
+        }
+
+        return Version.TryParse(installedVersion, out var installedValue)
+               && Version.TryParse(localVersion, out var localValue)
+               && installedValue < localValue;
     }
 
     /// <summary>
@@ -277,27 +312,36 @@ internal static partial class NewCommand
             return null;
         }
 
-        foreach (var relative in s_localPackageDirectories)
+        var candidates = new List<(string Path, int Priority, FurionSemanticVersion Version)>();
+        for (var priority = 0; priority < s_localPackageDirectories.Length; priority++)
         {
-            var candidate = Path.Combine(root.FullName, relative);
-            if (!Directory.Exists(candidate))
+            var directory = Path.Combine(root.FullName, s_localPackageDirectories[priority]);
+            if (!Directory.Exists(directory))
             {
                 continue;
             }
 
-            var package = Directory.GetFiles(candidate, "Furion.Plugin.Template.*.nupkg")
-                .Where(path => !path.EndsWith(".snupkg", StringComparison.OrdinalIgnoreCase))
-                .Select(path => new { Path = path, Version = ParseTemplateVersion(path) })
-                .OrderByDescending(item => item.Version)
-                .ThenByDescending(item => item.Path, StringComparer.OrdinalIgnoreCase)
-                .FirstOrDefault();
-            if (package is not null)
+            foreach (var path in Directory.GetFiles(directory, "Furion.Plugin.Template.*.nupkg"))
             {
-                return package.Path;
+                if (path.EndsWith(".snupkg", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var version = ParseTemplateVersion(path);
+                if (version is not null)
+                {
+                    candidates.Add((path, priority, version));
+                }
             }
         }
 
-        return null;
+        return candidates
+            .OrderByDescending(static item => item.Version)
+            .ThenBy(static item => item.Priority)
+            .ThenByDescending(static item => item.Path, StringComparer.OrdinalIgnoreCase)
+            .Select(static item => item.Path)
+            .FirstOrDefault();
     }
 
     /// <summary>
@@ -326,19 +370,13 @@ internal static partial class NewCommand
     /// 从模板包文件名解析版本
     /// </summary>
     /// <param name="path">nupkg 路径</param>
-    /// <returns>可比较版本，解析失败为 0.0</returns>
-    private static Version ParseTemplateVersion(string path)
+    /// <returns>可比较版本，解析失败为空</returns>
+    private static FurionSemanticVersion? ParseTemplateVersion(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path);
         const string prefix = "Furion.Plugin.Template.";
         var version = name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? name[prefix.Length..] : name;
-        var separator = version.IndexOf('-');
-        if (separator >= 0)
-        {
-            version = version[..separator];
-        }
-
-        return Version.TryParse(version, out var parsed) ? parsed : new Version(0, 0);
+        return FurionSemanticVersion.TryParse(version, out var parsed) ? parsed : null;
     }
 
     /// <summary>
@@ -603,9 +641,10 @@ internal static partial class NewCommand
     /// </summary>
     /// <param name="arguments">dotnet 之后的参数列表</param>
     /// <param name="capture">是否捕获标准输出与错误输出，为真时不转发到控制台</param>
+    /// <param name="englishOutput">是否强制 dotnet 输出英文，默认假</param>
     /// <returns>进程退出码，超时返回 -1</returns>
-    private static Task<int> RunDotnetAsync(IReadOnlyList<string> arguments, bool capture)
-        => RunProcessAsync("dotnet", arguments, capture);
+    private static Task<int> RunDotnetAsync(IReadOnlyList<string> arguments, bool capture, bool englishOutput = false)
+        => RunProcessAsync("dotnet", arguments, capture, englishOutput);
 
     /// <summary>
     /// 运行外部进程并等待退出
@@ -617,9 +656,10 @@ internal static partial class NewCommand
     /// <param name="fileName">可执行文件名</param>
     /// <param name="arguments">参数列表</param>
     /// <param name="capture">是否捕获标准输出与错误输出</param>
+    /// <param name="englishOutput">是否强制 dotnet 输出英文，默认假</param>
     /// <returns>进程退出码，超时返回 -1</returns>
     /// <exception cref="OperationCanceledException">用户取消时抛出</exception>
-    internal static async Task<int> RunProcessAsync(string fileName, IReadOnlyList<string> arguments, bool capture)
+    internal static async Task<int> RunProcessAsync(string fileName, IReadOnlyList<string> arguments, bool capture, bool englishOutput = false)
     {
         using var nullInput = File.OpenNullHandle();
         var startInfo = new ProcessStartInfo
@@ -631,6 +671,11 @@ internal static partial class NewCommand
             StandardInputHandle = nullInput,
             InheritedHandles = []
         };
+
+        if (englishOutput)
+        {
+            startInfo.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
+        }
 
         foreach (var argument in arguments)
         {

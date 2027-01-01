@@ -89,14 +89,17 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
   const canConfig = account?.capabilities.settingsView === true;
   const canMonitor = account?.capabilities.hostView === true;
   const canHost = account?.capabilities.hostRestart === true;
+  const canHostTab = canHost || account?.capabilities.pluginsView === true || account?.capabilities.healthView === true;
   const canEnter = canConfig || canMonitor || canHost;
-  const defaultView = canConfig || canHost ? 'host' : 'monitor';
+  const defaultView = canHost ? 'host' : canConfig ? 'config' : canMonitor ? 'monitor' : 'host';
   const parsed = readQueryView(params.get('view'), VIEWS, defaultView);
+  const hostBlocked = parsed.view === 'host' && !canHostTab;
   const configBlocked = parsed.view === 'config' && !canConfig;
   const scriptsBlocked = parsed.view === 'scripts' && !canConfig;
   const monitorBlocked = parsed.view === 'monitor' && !canMonitor;
   const compositionBlocked = parsed.view === 'composition' && !canMonitor;
-  const view = configBlocked || scriptsBlocked || monitorBlocked || compositionBlocked ? defaultView : parsed.view;
+  const view =
+    hostBlocked || configBlocked || scriptsBlocked || monitorBlocked || compositionBlocked ? defaultView : parsed.view;
   const canManageScripts = account?.capabilities.settingsManage === true;
   const scripts = useFrontendScripts(view === 'scripts');
   const [scriptsCreateTick, setScriptsCreateTick] = useState(0);
@@ -104,7 +107,7 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
     if (view !== 'scripts') setScriptsCreateTick(0);
   }, [view]);
   const tabs = [
-    { value: 'host', label: t('hostView') },
+    ...(canHostTab ? [{ value: 'host', label: t('hostView') }] : []),
     ...(canMonitor ? [{ value: 'monitor', label: t('monitorView') }] : []),
     ...(canConfig ? [{ value: 'config', label: t('configView') }] : []),
     ...(canConfig ? [{ value: 'scripts', label: t('scriptsView') }] : []),
@@ -116,6 +119,13 @@ export function RuntimeView({ locale }: RuntimeViewProps) {
         key="unknown"
         titleKey="common.noticeUnknownView"
         descriptionKey="common.noticeUnknownViewDescription"
+      />
+    ) : null,
+    hostBlocked ? (
+      <QueryViewNotice
+        key="host"
+        titleKey="runtime.hostViewForbidden"
+        descriptionKey="runtime.hostViewForbiddenDescription"
       />
     ) : null,
     configBlocked ? (

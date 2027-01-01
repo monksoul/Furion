@@ -422,11 +422,11 @@ internal static partial class FurionCacheReflection
     }
 
     /// <summary>
-    /// 判断委托是否引用指定装载上下文里的代码
+    /// 判断委托是否引用指定装载上下文的代码或对象
     /// </summary>
     /// <param name="callback">待判定委托</param>
     /// <param name="context">插件装载上下文</param>
-    /// <returns>委托目标或方法声明类型属于插件返回真</returns>
+    /// <returns>委托目标、目标字段图或方法声明类型引用插件时返回真</returns>
     /// <exception cref="ArgumentNullException">参数为空时抛出</exception>
     public static bool DelegateReferencesContext(Delegate callback, AssemblyLoadContext context)
     {
@@ -435,9 +435,19 @@ internal static partial class FurionCacheReflection
 
         foreach (var handler in callback.GetInvocationList())
         {
-            if (handler.Target is { } target && OwnedByContext(target.GetType(), context))
+            if (handler.Target is { } target)
             {
-                return true;
+                if (OwnedByContext(target.GetType(), context))
+                {
+                    return true;
+                }
+
+                var budget = 64;
+                if (TargetGraphReferencesContext(target, context, 2,
+                        new HashSet<object>(ReferenceEqualityComparer.Instance), ref budget))
+                {
+                    return true;
+                }
             }
 
             if (handler.Method.DeclaringType is { } declaring && OwnedByContext(declaring, context))

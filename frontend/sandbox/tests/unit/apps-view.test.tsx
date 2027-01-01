@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import zhCN from '../../messages/zh-CN.json';
 import { AppsView } from '@/components/apps/AppsView';
 import { applyTestTokens, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
-import { stubApi } from '../support/api';
+import { jsonResponse, stubApi } from '../support/api';
+import { MAX_APP_SETTINGS_PINNED } from '@/lib/apps-settings-validation';
 import { usePreferences } from '@/stores/preferences';
 import { useAppWindows } from '@/stores/app-windows';
 import { setQueryNavigator } from '@/lib/query';
@@ -319,6 +320,98 @@ describe('应用工作区', () => {
     expect(await screen.findByText(zhCN.apps.unavailableTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.apps.unavailableDescription)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: zhCN.apps.clearSelection })).toBeInTheDocument();
+  });
+
+  it('搜索同时过滤置顶应用与全部应用', async () => {
+    stubApi([
+      {
+        path: '/apps/settings',
+        body: { pinnedPluginIds: ['demo'], groups: [], ungroupedPluginIds: ['acme'], aliases: {} },
+      },
+      { path: '/plugins', body: { items: [DEMO, ACME] } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } },
+    ]);
+    renderApps(null);
+
+    expect(await screen.findByText(zhCN.apps.pinnedTitle)).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox'), 'demo');
+    expect(screen.queryByText(zhCN.apps.pinnedTitle)).toBeNull();
+    expect(screen.getByText(zhCN.apps.searchResultsTitle)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Demo' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Acme Plugin' })).toBeNull();
+  });
+
+  it('达到置顶数量上限时本地阻止保存并提示', async () => {
+    const pinnedPluginIds = Array.from({ length: MAX_APP_SETTINGS_PINNED }, (_, index) => 'gone-' + index);
+    const requested = stubApi([
+      { path: '/apps/settings', body: { pinnedPluginIds, groups: [], ungroupedPluginIds: [], aliases: {} } },
+      { path: '/plugins', body: { items: [DEMO] } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } },
+    ]);
+    renderApps(null);
+
+    const pin = await screen.findByRole('button', {
+      name: zhCN.apps.pinFor.replace('{name}', 'Demo'),
+    });
+    await userEvent.click(pin);
+    expect(await screen.findByText(zhCN.apps.pinLimitTitle)).toBeInTheDocument();
+    expect(
+      screen.getByText(zhCN.apps.pinLimitDescription.replace('{limit}', String(MAX_APP_SETTINGS_PINNED))),
+    ).toBeInTheDocument();
+    expect(requested.filter((url) => url.includes('/apps/settings'))).toHaveLength(1);
+  });
+
+  it('置顶保存失败时在总览显示错误', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        const method = init?.method ?? 'GET';
+        if (url.includes('/apps/settings')) {
+          if (method === 'PUT') return jsonResponse({ code: 'test.failure', detail: 'pin failed' }, 500);
+          return jsonResponse({ pinnedPluginIds: [], groups: [], ungroupedPluginIds: [], aliases: {} });
+        }
+        if (url.includes('/plugins')) return jsonResponse({ items: [DEMO] });
+        if (url.includes('/frontend')) return jsonResponse({ apiPrefix: '/furion', brainVersion: '', plugins: [] });
+        return jsonResponse({ code: 'test.not_found' }, 404);
+      }),
+    );
+    renderApps(null);
+
+    const pin = await screen.findByRole('button', {
+      name: zhCN.apps.pinFor.replace('{name}', 'Demo'),
+    });
+    await userEvent.click(pin);
+    expect(await screen.findByText(zhCN.errors.server.message)).toBeInTheDocument();
+  });
+
+  it('应用设置初始读取失败时隐藏管理入口并显示错误与重试', async () => {
+    stubApi([
+      { path: '/apps/settings', status: 503, body: { code: 'host.unavailable', detail: 'settings unavailable' } },
+      { path: '/plugins', body: { items: [DEMO] } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } },
+    ]);
+    renderApps(null);
+
+    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.errors.unavailable.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: zhCN.apps.openSettings })).toBeNull();
+    expect(screen.queryByRole('button', { name: zhCN.apps.pinFor.replace('{name}', 'Demo') })).toBeNull();
+  });
+
+  it('只读账号读取应用设置失败时同样显示错误与重试', async () => {
+    signIn({ settingsManage: false });
+    stubApi([
+      { path: '/apps/settings', status: 503, body: { code: 'host.unavailable', detail: 'settings unavailable' } },
+      { path: '/plugins', body: { items: [DEMO] } },
+      { path: '/frontend', body: { apiPrefix: '/furion', brainVersion: '', plugins: [] } },
+    ]);
+    renderApps(null);
+
+    expect(await screen.findByText('Demo')).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.errors.unavailable.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
   });
 
   it('插件列表失败时显示可重试错误态', async () => {

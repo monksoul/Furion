@@ -12,47 +12,60 @@ namespace Furion.Plugins.Residue;
 /// 检查接口描述缓存是否还持有插件
 /// </summary>
 /// <param name="services">宿主服务提供器</param>
-internal sealed class FurionApiDescriptionResidueProbe(IServiceProvider services) : IFurionPluginResidueProbe
+internal sealed class FurionApiDescriptionResidueProbe(IServiceProvider services) : IFurionPluginResidueProbe, IFurionPluginResidueProbeWithOutcome
 {
     /// <inheritdoc />
     public string Source => FurionPluginResidueSources.ApiDescriptions;
 
     /// <inheritdoc />
     public FurionPluginResidueLeak? Inspect(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext)
+        => InspectOutcome(pluginId, unloadedContext).Leak;
+
+    /// <inheritdoc />
+    public FurionPluginResidueProbeOutcome InspectOutcome(string pluginId, WeakReference<AssemblyLoadContext>? unloadedContext)
     {
         if (unloadedContext is null || !unloadedContext.TryGetTarget(out var context))
         {
-            return null;
+            return FurionPluginResidueProbeOutcome.Clean;
         }
 
-        if (services.GetService<IApiDescriptionGroupCollectionProvider>() is not { } provider)
+        try
         {
-            return null;
-        }
-
-        if (!FurionApiDescriptionCache.TryRead(provider, out var groups, out _))
-        {
-            return null;
-        }
-
-        var retained = 0;
-        foreach (var group in groups)
-        {
-            foreach (var description in group.Items)
+            if (services.GetService<IApiDescriptionGroupCollectionProvider>() is not { } provider)
             {
-                if (HoldsContext(description, context))
+                return FurionPluginResidueProbeOutcome.Clean;
+            }
+
+            if (!FurionApiDescriptionCache.TryRead(provider, out var groups, out var missingTarget))
+            {
+                return FurionPluginResidueProbeOutcome.Incomplete(
+                    $"{missingTarget ?? FurionCacheAnchorTargets.ApiDescriptionGroupCollectionProvider} could not be resolved");
+            }
+
+            var retained = 0;
+            foreach (var group in groups)
+            {
+                foreach (var description in group.Items)
                 {
-                    retained++;
+                    if (HoldsContext(description, context))
+                    {
+                        retained++;
+                    }
                 }
             }
-        }
 
-        return retained > 0
-            ? new FurionPluginResidueLeak(
-                Source,
-                "Remove cached API descriptions that still reference the unloaded plugin; restart the host if they remain.",
-                retained)
-            : null;
+            return retained > 0
+                ? FurionPluginResidueProbeOutcome.FromLeak(new FurionPluginResidueLeak(
+                    Source,
+                    "Remove cached API descriptions that still reference the unloaded plugin; restart the host if they remain.",
+                    retained))
+                : FurionPluginResidueProbeOutcome.Clean;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return FurionPluginResidueProbeOutcome.Incomplete(
+                $"The API description cache scan failed with {exception.GetType().Name}");
+        }
     }
 
     /// <summary>

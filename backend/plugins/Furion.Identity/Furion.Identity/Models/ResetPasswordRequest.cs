@@ -10,8 +10,8 @@ namespace Furion.Identity.Models;
 /// <summary>
 /// 重置口令请求
 /// </summary>
-/// <param name="NewPassword">新口令，8 到 128 个字符</param>
+/// <param name="NewPassword">新口令，最多 128 个字符</param>
 public sealed record ResetPasswordRequest(
     [Required]
-    [StringLength(FurionIdentityPasswordPolicy.MaximumLength, MinimumLength = 8)]
+    [StringLength(FurionIdentityPasswordPolicy.MaximumLength)]
     string NewPassword);

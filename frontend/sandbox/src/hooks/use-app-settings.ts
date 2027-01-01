@@ -13,6 +13,10 @@ export interface AppSettingsState {
   settings: AppSettings;
   /** 是否仍在加载 */
   isLoading: boolean;
+  /** 是否已成功读到设置 */
+  hasData: boolean;
+  /** 是否正在重新读取 */
+  isValidating: boolean;
   /** 加载失败的错误 */
   error: ApiError | undefined;
   /** 是否正在保存 */
@@ -114,11 +118,22 @@ export function useAppSettingsState(enabled: boolean): AppSettingsState {
     () => ({
       settings,
       isLoading: response.isLoading,
+      hasData: response.data !== undefined,
+      isValidating: response.isValidating,
       error: response.error,
       isSaving: mutation.isMutating,
       save,
       reload,
     }),
-    [mutation.isMutating, reload, response.error, response.isLoading, save, settings],
+    [
+      mutation.isMutating,
+      reload,
+      response.data,
+      response.error,
+      response.isLoading,
+      response.isValidating,
+      save,
+      settings,
+    ],
   );
 }

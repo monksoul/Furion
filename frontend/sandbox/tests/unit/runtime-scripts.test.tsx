@@ -222,6 +222,19 @@ describe('运行时脚本注入', () => {
     expect(lastPut(calls).map((item) => item.title)).toEqual(['乙']);
   });
 
+  it('缺少 plugins.view 时脚本视图不请求插件列表与引导载荷，保留目标标识', async () => {
+    signIn({ settingsView: true, settingsManage: true, pluginsView: false });
+    const calls = stubScriptsApi([
+      { title: '按插件注入', targetPluginId: 'demo', placement: 'head', content: '<script>x()</script>' },
+    ]);
+    renderWithIntl(<ScriptsView createTick={0} />);
+
+    expect(await screen.findByText('按插件注入')).toBeInTheDocument();
+    expect(screen.getByText('demo')).toBeInTheDocument();
+    expect(calls.some((call) => call.url.includes('/plugins'))).toBe(false);
+    expect(calls.some((call) => call.url.includes('/frontend') && !call.url.includes('/frontend/scripts'))).toBe(false);
+  });
+
   it('只读账号只提供查看对话框', async () => {
     signIn({ settingsManage: false });
     stubScriptsApi([{ title: '只读脚本', targetPluginId: null, placement: 'head', content: '<script>r()</script>' }]);

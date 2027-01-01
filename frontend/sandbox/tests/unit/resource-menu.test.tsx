@@ -5,7 +5,7 @@ import zhCN from '../../messages/zh-CN.json';
 import { CommandBar } from '@/components/shell/CommandBar';
 import { LocationProvider } from '@/lib/location';
 import { applyTestTokens, NOW_UTC, renderWithIntl, resetConsoleSession, signIn } from '../support/render';
-import { stubApi } from '../support/api';
+import { jsonResponse, stubApi } from '../support/api';
 
 const goToQueryUrl = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/query', async (importOriginal) => {
@@ -132,5 +132,33 @@ describe('顶栏资源概览下拉', () => {
     const dialog = await screen.findByRole('dialog', { name: zhCN.commandBar.resources });
 
     expect(await within(dialog).findByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
+  });
+
+  it('已有快照后刷新失败仍在弹出层显示错误，同时保留上次读数', async () => {
+    let monitorReads = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes('/host/monitor')) {
+          monitorReads++;
+          return monitorReads === 1
+            ? jsonResponse(MONITOR)
+            : jsonResponse({ code: 'server_error', detail: 'monitor failed' }, 500);
+        }
+        const route = ATTENTION_ROUTES.find((entry) => url.includes(entry.path));
+        return route === undefined ? jsonResponse({ code: 'test.not_found' }, 404) : jsonResponse(route.body);
+      }),
+    );
+    renderBar();
+    await userEvent.click(await screen.findByRole('button', { name: zhCN.commandBar.resources }));
+    const dialog = await screen.findByRole('dialog', { name: zhCN.commandBar.resources });
+    expect(await within(dialog).findByText('12.5%')).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.common.refresh }));
+
+    expect(await within(dialog).findByText(zhCN.errors.server.message)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: zhCN.common.retry })).toBeInTheDocument();
+    expect(within(dialog).getByText('12.5%')).toBeInTheDocument();
   });
 });

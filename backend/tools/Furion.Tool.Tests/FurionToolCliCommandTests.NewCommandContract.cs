@@ -38,6 +38,12 @@ public sealed partial class FurionToolCliCommandTests
         await Assert.That(NewCommand.IsTemplateVersionOlder("6.0.0", "6.0.0")).IsFalse();
         await Assert.That(NewCommand.IsTemplateVersionOlder("6.0.1", "6.0.0")).IsFalse();
         await Assert.That(NewCommand.IsTemplateVersionOlder(null, "6.0.0")).IsFalse();
+        await Assert.That(NewCommand.IsTemplateVersionOlder("6.0.0-preview.41", "6.0.0-preview.42")).IsTrue();
+        await Assert.That(NewCommand.IsTemplateVersionOlder("6.0.0-preview.42", "6.0.0")).IsTrue();
+        await Assert.That(NewCommand.IsTemplateVersionOlder("6.0.0", "6.0.0-preview.42")).IsFalse();
+        await Assert.That(NewCommand.ParseInstalledTemplateVersion("   Package version: 6.0.0-preview.42\n"))
+            .IsEqualTo("6.0.0-preview.42");
+        await Assert.That(NewCommand.ParseInstalledTemplateVersion("no version line")).IsNull();
     }
 
     /// <summary>

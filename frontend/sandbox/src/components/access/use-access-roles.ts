@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@astryxdesign/core/Toast';
 import { apiKeys } from '@/lib/api/keys';
@@ -15,6 +15,8 @@ export interface AccessRolesActions {
   isSaving: boolean;
   /** 最近一次保存错误 */
   saveError: unknown;
+  /** 清空最近一次保存错误 */
+  clearSaveError: () => void;
   /** 新建或更新角色 */
   saveRole: (values: AccessRoleFormValues, role: AccessRole | null) => Promise<boolean>;
   /** 全量替换角色权限 */
@@ -30,6 +32,7 @@ export function useAccessRolesActions(refresh: () => Promise<unknown>): AccessRo
   const refreshAfterWrite = useRefreshAfterWrite();
   const mutation = useAccessMutation();
   const [saveError, setSaveError] = useState<unknown>(null);
+  const clearSaveError = useCallback(() => setSaveError(null), []);
 
   const run = async (input: { path: string; method: 'POST' | 'PUT' | 'DELETE'; body?: unknown }): Promise<boolean> => {
     setSaveError(null);
@@ -45,6 +48,7 @@ export function useAccessRolesActions(refresh: () => Promise<unknown>): AccessRo
   return {
     isSaving: mutation.isMutating,
     saveError,
+    clearSaveError,
     saveRole: async (values, role) => {
       const body = { name: values.name, description: values.description.length > 0 ? values.description : null };
       const ok = await run(

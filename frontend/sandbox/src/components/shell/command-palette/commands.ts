@@ -196,9 +196,11 @@ export function buildCommands({
     );
   }
   if (canRuntime) {
-    add('view-runtime-host', t('viewRuntimeHost'), viewGroup, 'view', ['runtime', 'host'], () =>
-      actions.go('runtime?view=host'),
-    );
+    if (permissions.hostRestart || permissions.pluginsView || permissions.healthView) {
+      add('view-runtime-host', t('viewRuntimeHost'), viewGroup, 'view', ['runtime', 'host'], () =>
+        actions.go('runtime?view=host'),
+      );
+    }
     if (permissions.hostView === true) {
       add('view-runtime-monitor', t('viewRuntimeMonitor'), viewGroup, 'view', ['runtime', 'monitor', 'resource'], () =>
         actions.go('runtime?view=monitor'),

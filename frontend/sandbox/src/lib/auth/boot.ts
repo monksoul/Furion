@@ -3,6 +3,7 @@
 import { ApiError } from '@/lib/errors';
 import { fetchSessionAccount } from '@/lib/api/hooks';
 import { clearSession, hasRefreshToken, renewAccessToken } from '@/lib/auth/session';
+import { clearSessionTasks } from '@/lib/auth/session-cleanup';
 import { useSession } from '@/stores/session';
 
 let booting: Promise<void> | null = null;
@@ -13,12 +14,14 @@ async function runBoot(force: boolean): Promise<void> {
   session.setBooting();
   if (!hasRefreshToken()) {
     session.setAnonymous();
+    clearSessionTasks();
     return;
   }
   const renewal = await renewAccessToken();
   if (renewal === 'rejected') {
     clearSession();
     session.setAnonymous();
+    clearSessionTasks();
     return;
   }
   if (renewal === 'transient') {
@@ -31,6 +34,7 @@ async function runBoot(force: boolean): Promise<void> {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       clearSession();
       session.setAnonymous();
+      clearSessionTasks();
       return;
     }
     session.setUnavailable();

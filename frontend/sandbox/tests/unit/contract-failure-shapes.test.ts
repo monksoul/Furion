@@ -188,6 +188,23 @@ describe('管理 API 失败形状', () => {
     expect(error.message).toBe('The new host process did not start.');
   });
 
+  it('普通 JSON 错误体的 message 字段作为兜底原文', async () => {
+    stubResponse(
+      new Response(
+        JSON.stringify({
+          code: 'host.garbage_collection_in_progress',
+          message: 'A garbage collection is already running.',
+        }),
+        { status: 409, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+
+    const error = await failureOf('host/memory/collect');
+    expect(error.kind).toBe('problem');
+    expect(error.code).toBe('host.garbage_collection_in_progress');
+    expect(error.message).toBe('A garbage collection is already running.');
+  });
+
   it('设置写入 503 保留后端 note 供界面展示未应用原因', async () => {
     const note = 'The runtime configuration writer is not available; the change was not applied.';
     stubResponse(

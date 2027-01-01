@@ -190,10 +190,13 @@ describe('命令构建', () => {
     expect(ids(withoutAudits)).not.toContain('view-access-audits');
 
     const withoutMonitor = commands({ settingsView: true });
-    expect(ids(withoutMonitor)).toContain('view-runtime-host');
+    expect(ids(withoutMonitor)).not.toContain('view-runtime-host');
     expect(ids(withoutMonitor)).toContain('view-runtime-config');
     expect(ids(withoutMonitor)).not.toContain('view-runtime-monitor');
     expect(ids(withoutMonitor)).not.toContain('view-runtime-composition');
+
+    const withHostEntry = commands({ settingsView: true, pluginsView: true });
+    expect(ids(withHostEntry)).toContain('view-runtime-host');
   });
 
   it('仅 audits.view 时仍可进入访问导航与审计视图', () => {

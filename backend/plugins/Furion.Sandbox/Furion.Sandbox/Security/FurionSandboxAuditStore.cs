@@ -12,9 +12,9 @@ namespace Furion.Sandbox.Security;
 /// 管理操作审计的落盘存储
 /// </summary>
 /// <remarks>
-/// 记录以 JSON 行追加到审计目录下的 <c>management-audit.jsonl</c>，文件权限收紧到仅当前账号访问。
-/// 文件超过上限时只保留最近 2000 条。
-/// 读取按新到旧，损坏行跳过。
+/// 记录以 JSON 行追加到审计目录下的 <c>management-audit.jsonl</c>。
+/// 文件权限收紧到仅当前账号、SYSTEM 与管理员组可访问。
+/// 超过上限时只保留最近 2000 条，读取按新到旧并跳过损坏行。
 /// </remarks>
 public sealed class FurionSandboxAuditStore
 {
@@ -74,11 +74,6 @@ public sealed class FurionSandboxAuditStore
     private readonly ILogger<FurionSandboxAuditStore>? _logger;
 
     /// <summary>
-    /// 审计文件权限是否已收紧
-    /// </summary>
-    private bool _restricted;
-
-    /// <summary>
     /// 初始化审计存储
     /// </summary>
     /// <param name="dataPath">审计文件所在目录</param>
@@ -129,19 +124,14 @@ public sealed class FurionSandboxAuditStore
     }
 
     /// <summary>
-    /// 保证审计文件存在且权限只允许当前账号
+    /// 保证审计文件存在且权限收紧
     /// </summary>
     /// <remarks>
-    /// 先建空文件再收紧权限，记录内容不会落在宽权限下。
-    /// 权限只在首次写入时收紧一次。
+    /// 文件被外部删除或替换后，下一次写入前重新收紧权限。
+    /// 权限收紧在写入前完成，记录内容不会落在宽权限下。
     /// </remarks>
     private void EnsureRestrictedFile()
     {
-        if (_restricted)
-        {
-            return;
-        }
-
         if (!File.Exists(_path))
         {
             using (File.Create(_path))
@@ -150,7 +140,6 @@ public sealed class FurionSandboxAuditStore
         }
 
         FurionSandboxOwnerOnlyAcl.Apply(_path);
-        _restricted = true;
     }
 
     /// <summary>

@@ -9,6 +9,7 @@ const KEYS = {
   warning: 'levelWarning',
   error: 'levelError',
   critical: 'levelCritical',
+  none: 'levelNone',
 } as const;
 
 /** 把日志与事件级别翻译为当前语言 */

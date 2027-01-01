@@ -54,7 +54,10 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
     task.kind === 'uninstall' &&
     (task.status === 'success' || task.status === 'pending' || task.status === 'blocked' || task.status === 'accepted');
   const confirmationPending = isConfirmationStatus(task.status);
-  const reselectFile = task.file === null && task.feed == null && confirmationPending;
+  const packageFileLost =
+    (task.kind === 'install' || task.kind === 'upgrade') && task.file === null && task.feed == null;
+  const reselectFile =
+    packageFileLost && (confirmationPending || task.status === 'error' || task.status === 'interrupted');
   const uninstallingAccepted = task.resultState === 'uninstalling' && task.status !== 'success';
   const goRestart = (): void => setRestartOpen(true);
   const confirmRestart = (): void => {

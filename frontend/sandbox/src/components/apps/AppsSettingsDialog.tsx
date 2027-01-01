@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowDown, ArrowUp, LayoutList, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -206,13 +206,25 @@ export function AppsSettingsDialog({
   const [isAddingGroup, setIsAddingGroup] = useState(false);
   const isNarrow = useMediaQuery(`(max-width: ${DEFAULT_WIDTH_BREAKPOINTS.md}px)`, true);
 
+  const syncedSettings = useRef<string | null>(null);
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) {
+      syncedSettings.current = null;
+      return;
+    }
+    const settingsKey = JSON.stringify(settings);
+    if (syncedSettings.current === null) {
+      syncedSettings.current = settingsKey;
       setDraft(settings);
       setNewGroupName('');
       setIsAddingGroup(false);
+      return;
     }
-  }, [isOpen, settings]);
+    if (settingsKey !== syncedSettings.current && JSON.stringify(draft) === syncedSettings.current) {
+      syncedSettings.current = settingsKey;
+      setDraft(settings);
+    }
+  }, [draft, isOpen, settings]);
 
   const groupOptions = [
     { value: UNGROUPED, label: t('ungrouped') },

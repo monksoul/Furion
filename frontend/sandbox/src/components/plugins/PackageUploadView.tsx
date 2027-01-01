@@ -56,7 +56,8 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
   const canTrust = account?.capabilities.pluginsTrust === true || account?.capabilities.pluginsManage === true;
   const canViewPlugins = account?.capabilities.pluginsView === true;
   const upgrading = kind === 'upgrade';
-  const plugins = usePlugins(upgrading);
+  const needsPluginList = upgrading && targetId !== null && canViewPlugins;
+  const plugins = usePlugins(needsPluginList);
   const actions = useTaskActions();
   const trayOpen = useUi((state) => state.taskTrayOpen);
   const [taskId, setTaskId] = useState<string | null>(() => (upgrading ? readUpgradeTaskPointer(targetId) : null));
@@ -97,7 +98,13 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
         onClose();
         return;
       }
-      goToQueryUrl(consoleHref(base, locale, 'plugins?view=detail&id=' + encodeURIComponent(targetId)));
+      goToQueryUrl(
+        consoleHref(
+          base,
+          locale,
+          canViewPlugins ? 'plugins?view=detail&id=' + encodeURIComponent(targetId) : 'overview',
+        ),
+      );
       return;
     }
     if (task.status === 'success' && task.resultPlugins.length > 0) {
@@ -116,11 +123,29 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
     }
   }, [base, canViewPlugins, locale, onClose, targetId, task, upgrading]);
 
-  if (upgrading && plugins.isLoading && plugins.data === undefined) return <LoadingSection rows={6} />;
-  if (upgrading && plugins.error !== undefined && plugins.data === undefined) {
+  if (upgrading && targetId === null) {
+    return (
+      <EmptyState
+        title={t('upgradeForm.targetMissing')}
+        description={t('upgradeForm.targetMissingDescription')}
+        actions={
+          <Button
+            label={t('backToList')}
+            variant="secondary"
+            onClick={() => goToQueryUrl(consoleHref(base, locale, canViewPlugins ? 'plugins?view=list' : 'overview'))}
+          />
+        }
+        icon={<Icon icon={MousePointerClick} size="lg" color="secondary" />}
+      />
+    );
+  }
+  if (needsPluginList && plugins.isLoading && plugins.data === undefined) {
+    return <LoadingSection rows={6} />;
+  }
+  if (needsPluginList && plugins.error !== undefined && plugins.data === undefined) {
     return <ErrorState error={plugins.error} onRetry={() => void plugins.mutate()} />;
   }
-  if (upgrading && target === null) {
+  if (upgrading && canViewPlugins && target === null) {
     return (
       <EmptyState
         title={t('selectPlugin')}
@@ -137,6 +162,15 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
     );
   }
 
+  const cancelPath = upgrading
+    ? targetId !== null && canViewPlugins
+      ? 'plugins?view=detail&id=' + encodeURIComponent(targetId)
+      : 'overview'
+    : canViewPlugins
+      ? 'plugins?view=list'
+      : 'overview';
+  const upgradeTargetId = target?.pluginId ?? targetId;
+
   const onSubmit = form.handleSubmit((values) => {
     const options = upgrading
       ? {
@@ -146,11 +180,18 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
         }
       : { allowUnsigned: values.allowUnsigned, confirmSystem: values.confirmSystem };
     const id =
-      upgrading && target !== null
-        ? actions.startPackage('upgrade', values.file, options, target.name, target.pluginId, target.version)
+      upgrading && upgradeTargetId !== null
+        ? actions.startPackage(
+            'upgrade',
+            values.file,
+            options,
+            target?.name ?? upgradeTargetId,
+            upgradeTargetId,
+            target?.version ?? null,
+          )
         : actions.startPackage('install', values.file, options, values.file.name, null);
     setTaskId(id);
-    if (upgrading && target !== null) writeUpgradeTaskPointer(target.pluginId, id);
+    if (upgrading && upgradeTargetId !== null) writeUpgradeTaskPointer(upgradeTargetId, id);
   });
 
   return (
@@ -161,15 +202,22 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
           description={upgrading ? t('upgradeDescription') : t('installDescription')}
         >
           <VStack gap={3}>
-            {upgrading && target !== null ? (
+            {upgrading && targetId !== null ? (
               <VStack gap={1}>
                 <Text type="body" maxLines={1}>
-                  {target.name} · {t('upgradeForm.currentVersion')}: {target.version}
+                  {target !== null
+                    ? target.name + ' · ' + t('upgradeForm.currentVersion') + ': ' + target.version
+                    : t('upgradeForm.targetId', { id: targetId })}
                 </Text>
                 <Text type="supporting" color="secondary">
                   {t('upgradeForm.targetHint')}
                 </Text>
-                {target.pluginId === SANDBOX_PLUGIN_ID ? (
+                {target === null ? (
+                  <Text type="supporting" color="secondary">
+                    {t('upgradeForm.targetUnavailable')}
+                  </Text>
+                ) : null}
+                {target?.pluginId === SANDBOX_PLUGIN_ID ? (
                   <Text type="supporting" color="secondary">
                     {t('selfOperationPrefacing')}
                   </Text>
@@ -210,17 +258,7 @@ export function PackageUploadView({ locale, kind, targetId, onClose }: PackageUp
                       onClose();
                       return;
                     }
-                    goToQueryUrl(
-                      consoleHref(
-                        base,
-                        locale,
-                        upgrading && target !== null
-                          ? 'plugins?view=detail&id=' + encodeURIComponent(target.pluginId)
-                          : canViewPlugins
-                            ? 'plugins?view=list'
-                            : 'overview',
-                      ),
-                    );
+                    goToQueryUrl(consoleHref(base, locale, cancelPath));
                   }}
                 />
               </HStack>

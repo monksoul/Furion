@@ -21,5 +21,5 @@ export function auditTargetLabel(
     if (action.includes('Role')) return labels.role(target);
   }
 
-  return auditTargetDisplayName(action, target, names, hostLabel);
+  return auditTargetDisplayName(target, names, hostLabel);
 }

@@ -10,6 +10,7 @@ function app(pluginId: string): PluginApp {
     version: '1.0.0',
     iconUrl: null,
     installedAtUtc: null,
+    description: null,
     url: '/' + pluginId + '/',
   };
 }

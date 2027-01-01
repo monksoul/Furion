@@ -7,7 +7,7 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
 import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
-import { usePlugins } from '@/lib/api/hooks';
+import { usePendingRestarts, usePlugins } from '@/lib/api/hooks';
 import { useAdminBase } from '@/lib/location';
 import { useWideDesktop } from '@/lib/media';
 import { goToQueryUrl } from '@/lib/query';
@@ -48,6 +48,11 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
   const locale = useLocale();
   const base = useAdminBase(locale);
   const plugins = usePlugins();
+  const pendingRestarts = usePendingRestarts();
+  const pendingRestartIds = useMemo(
+    () => new Set((pendingRestarts.data ?? []).map((entry) => entry.pluginId)),
+    [pendingRestarts.data],
+  );
   const filtersApi = usePluginFilters();
   const wide = useWideDesktop();
   const isPanel = variant === 'panel';
@@ -113,13 +118,20 @@ export function PluginsListPanel({ onSelect, variant = 'page', selectedId = null
         empty={empty}
       >
         {showTable ? (
-          <PluginsTable rows={filtered} onSelect={onSelect} onRowAction={handleRowAction} empty={empty} />
+          <PluginsTable
+            rows={filtered}
+            onSelect={onSelect}
+            onRowAction={handleRowAction}
+            pendingRestartIds={pendingRestartIds}
+            empty={empty}
+          />
         ) : (
           <PluginsMobileList
             rows={filtered}
             onSelect={onSelect}
             onRowAction={handleRowAction}
             selectedId={selectedId}
+            pendingRestartIds={pendingRestartIds}
           />
         )}
       </AsyncSection>

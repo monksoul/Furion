@@ -131,8 +131,8 @@ internal static class FurionStaticCallbackReflection
             truncated = discoveryTruncated;
             if (!discoveryTruncated)
             {
-                s_staticFields = discovered;
-                s_assemblySignature = signature;
+                Volatile.Write(ref s_staticFields, discovered);
+                Volatile.Write(ref s_assemblySignature, signature);
             }
             else
             {

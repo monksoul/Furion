@@ -137,4 +137,18 @@ describe('关于页版本信息', () => {
 
     expect(screen.queryByRole('button', { name: zhCN.about.upgradeOnline })).toBeNull();
   });
+
+  it('缺少 plugins.view 但具备 plugins.upgrade 时仍显示在线升级按钮且不读取引导载荷', async () => {
+    const navigate = vi.fn();
+    setQueryNavigator(navigate);
+    signIn({ pluginsView: false, pluginsUpgrade: true });
+    const requested = stubApi([]);
+    renderAbout(<AboutView />);
+
+    expect(screen.getByText(zhCN.about.bootstrapUnavailable)).toBeInTheDocument();
+    const upgrade = screen.getByRole('button', { name: zhCN.about.upgradeOnline });
+    await userEvent.click(upgrade);
+    expect(navigate).toHaveBeenCalledWith('/zh-CN/plugins/?view=upgrade&id=furion-sandbox');
+    expect(requested).toEqual([]);
+  });
 });

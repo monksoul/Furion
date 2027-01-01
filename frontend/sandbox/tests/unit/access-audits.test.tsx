@@ -70,6 +70,7 @@ describe('管理审计视图', () => {
     expect(screen.getByText(zhCN.access.audits.outcomeSucceeded)).toBeInTheDocument();
     expect(screen.getByText(zhCN.access.audits.outcomeFaulted)).toBeInTheDocument();
     expect(screen.getByText('500')).toBeInTheDocument();
+    expect(screen.getByText(zhCN.common.hostScope)).toBeInTheDocument();
     expect(screen.getByText(zhCN.access.audits.statusNote)).toBeInTheDocument();
     expect(screen.getByText(zhCN.access.audits.retentionNote)).toBeInTheDocument();
     expect(requested.some((url) => url.includes('/plugins/audits') && url.includes('limit=20'))).toBe(true);

@@ -82,7 +82,15 @@ describe('日志视图', () => {
   });
 
   it('事件与日志共用同一级别清单', () => {
-    expect([...OBSERVABILITY_LEVELS]).toEqual(['trace', 'debug', 'information', 'warning', 'error', 'critical']);
+    expect([...OBSERVABILITY_LEVELS]).toEqual([
+      'trace',
+      'debug',
+      'information',
+      'warning',
+      'error',
+      'critical',
+      'none',
+    ]);
   });
 
   it('首屏加载显示骨架', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@astryxdesign/core/Toast';
 import { apiKeys } from '@/lib/api/keys';
@@ -15,6 +15,8 @@ export interface AccessUsersActions {
   isSaving: boolean;
   /** 最近一次保存错误 */
   saveError: unknown;
+  /** 清空最近一次保存错误 */
+  clearSaveError: () => void;
   /** 新建或更新用户 */
   saveUser: (values: AccessUserFormValues, user: AccessUser | null) => Promise<boolean>;
   /** 重置口令 */
@@ -32,6 +34,7 @@ export function useAccessUsersActions(refresh: () => Promise<unknown>): AccessUs
   const refreshAfterWrite = useRefreshAfterWrite();
   const mutation = useAccessMutation();
   const [saveError, setSaveError] = useState<unknown>(null);
+  const clearSaveError = useCallback(() => setSaveError(null), []);
 
   const run = async (input: { path: string; method: 'POST' | 'PUT' | 'DELETE'; body?: unknown }): Promise<boolean> => {
     setSaveError(null);
@@ -47,6 +50,7 @@ export function useAccessUsersActions(refresh: () => Promise<unknown>): AccessUs
   return {
     isSaving: mutation.isMutating,
     saveError,
+    clearSaveError,
     saveUser: async (values, user) => {
       const ok = await run(
         user === null

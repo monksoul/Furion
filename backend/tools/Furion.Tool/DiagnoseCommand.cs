@@ -396,7 +396,7 @@ internal static class DiagnoseCommand
             managementReport,
             [.. findings, timeoutFinding],
             failureReason: $"Dump analysis exceeded the {s_analysisTimeout.TotalMinutes:0} minute budget and was stopped.");
-        EmitReport(settings, processId, finding);
+        EmitReport(settings, processId, finding, dumpRetained: true);
         WriteDumpRetained(dumpPath);
         return ResolveExitCode(finding);
     }

@@ -6,7 +6,6 @@ import { ArrowUpCircle, Ban, Eye, MoreHorizontal, Play, RefreshCw, Trash2 } from
 import { DropdownMenu, type DropdownMenuOption } from '@astryxdesign/core/DropdownMenu';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
-import { usePendingRestarts } from '@/lib/api/hooks';
 import { isActiveStatus, useTasks } from '@/stores/tasks';
 import { useSession } from '@/stores/session';
 import {
@@ -41,19 +40,19 @@ export function PluginActionIcon({ action }: { action: PluginActionKind }): Reac
 export interface PluginRowActionMenuProps {
   /** 列表行数据 */
   plugin: PluginRow;
+  /** 该插件是否等待重启后生效 */
+  pendingRestart: boolean;
   /** 选中菜单项后的回调 */
   onAction: (action: PluginRowAction) => void;
 }
 
 /** 行内动作菜单 */
-export function PluginRowActionMenu({ plugin, onAction }: PluginRowActionMenuProps) {
+export function PluginRowActionMenu({ plugin, pendingRestart, onAction }: PluginRowActionMenuProps) {
   const t = useTranslations('plugins');
   const capabilities = useSession((state) => state.account?.capabilities);
   const isBusy = useTasks((state) =>
     state.tasks.some((task) => task.targetId === plugin.pluginId && isActiveStatus(task.status)),
   );
-  const { data: restarts } = usePendingRestarts();
-  const pendingRestart = (restarts ?? []).some((entry) => entry.pluginId === plugin.pluginId);
   const matrix = resolvePluginActions({
     state: plugin.state,
     source: plugin.source,

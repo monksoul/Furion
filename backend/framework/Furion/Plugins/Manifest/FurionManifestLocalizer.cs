@@ -28,6 +28,16 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
     private readonly ConcurrentDictionary<CacheKey, CacheEntry> _cache = new();
 
     /// <summary>
+    /// 按安装目录缓存的覆盖文件索引
+    /// </summary>
+    private readonly ConcurrentDictionary<string, OverlayFileMap> _overlayMaps = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 覆盖文件索引缓存上限
+    /// </summary>
+    private const int MaxOverlayMapEntries = 256;
+
+    /// <summary>
     /// 日志记录器
     /// </summary>
     private readonly ILogger _logger;
@@ -60,14 +70,9 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
         var cultures = new List<string>();
         try
         {
-            foreach (var path in Directory.EnumerateFiles(installPath, FurionManifestLocalizationFile.SearchPattern,
-                         SearchOption.TopDirectoryOnly))
+            foreach (var culture in ReadOverlayFiles(installPath).Keys)
             {
-                if (FurionManifestLocalizationFile.TryParse(Path.GetFileName(path), out var culture)
-                    && FurionManifestLocalizationParser.IsValidCultureName(culture))
-                {
-                    cultures.Add(culture.ToLowerInvariant());
-                }
+                cultures.Add(culture.ToLowerInvariant());
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -133,7 +138,7 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
     /// <param name="installPath">插件安装目录</param>
     /// <param name="culture">请求语言</param>
     /// <returns>最后修改时间戳，读取失败时为 0</returns>
-    private static long ComputeStamp(string installPath, string? culture)
+    private long ComputeStamp(string installPath, string? culture)
     {
         try
         {
@@ -144,9 +149,13 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
 
             var stamp = Directory.GetLastWriteTimeUtc(installPath).Ticks;
             stamp = Math.Max(stamp, Stamp(Path.Combine(installPath, FurionDefaults.ManifestFileName)));
+            var overlays = GetOverlayMap(installPath);
             foreach (var candidate in BuildCandidates(culture))
             {
-                stamp = Math.Max(stamp, Stamp(Path.Combine(installPath, FurionManifestLocalizationFile.Name(candidate))));
+                if (overlays.Files.TryGetValue(candidate, out var overlayPath))
+                {
+                    stamp = Math.Max(stamp, Stamp(overlayPath));
+                }
             }
 
             return stamp;
@@ -156,6 +165,83 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
             return 0;
         }
     }
+
+    /// <summary>
+    /// 读取安装目录的覆盖文件索引
+    /// </summary>
+    /// <remarks>
+    /// 目录变化后索引更新，文化名匹配不区分大小写。
+    /// </remarks>
+    /// <param name="installPath">插件安装目录</param>
+    /// <returns>覆盖文件索引</returns>
+    private OverlayFileMap GetOverlayMap(string installPath)
+    {
+        long directoryStamp;
+        try
+        {
+            directoryStamp = Directory.GetLastWriteTimeUtc(installPath).Ticks;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return OverlayFileMap.Empty;
+        }
+
+        if (_overlayMaps.TryGetValue(installPath, out var cached) && cached.DirectoryStamp == directoryStamp)
+        {
+            return cached;
+        }
+
+        Dictionary<string, string> files;
+        try
+        {
+            files = ReadOverlayFiles(installPath);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return OverlayFileMap.Empty;
+        }
+
+        var built = new OverlayFileMap(directoryStamp, files.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
+        if (_overlayMaps.Count >= MaxOverlayMapEntries)
+        {
+            _overlayMaps.Clear();
+        }
+
+        _overlayMaps[installPath] = built;
+        return built;
+    }
+
+    /// <summary>
+    /// 列出安装目录根级的合法覆盖文件
+    /// </summary>
+    /// <param name="installPath">插件安装目录</param>
+    /// <returns>文化名到覆盖文件路径的映射</returns>
+    /// <exception cref="IOException">目录读取失败时抛出</exception>
+    /// <exception cref="UnauthorizedAccessException">无权读取目录时抛出</exception>
+    private static Dictionary<string, string> ReadOverlayFiles(string installPath)
+    {
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in Directory.EnumerateFiles(installPath, FurionManifestLocalizationFile.SearchPattern,
+                     SearchOption.TopDirectoryOnly))
+        {
+            if (FurionManifestLocalizationFile.TryParse(Path.GetFileName(path), out var culture)
+                && FurionManifestLocalizationParser.IsValidCultureName(culture))
+            {
+                files.TryAdd(culture, path);
+            }
+        }
+
+        return files;
+    }
+
+    /// <summary>
+    /// 定位指定语言的覆盖文件
+    /// </summary>
+    /// <param name="installPath">插件安装目录</param>
+    /// <param name="culture">文化名</param>
+    /// <returns>覆盖文件完整路径，不存在时为空</returns>
+    private string? FindOverlayPath(string installPath, string culture) =>
+        GetOverlayMap(installPath).Files.GetValueOrDefault(culture);
 
     /// <summary>
     /// 读取文件最后修改时间
@@ -182,23 +268,27 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
     private static List<string> BuildCandidates(string? culture)
     {
         var candidates = new List<string>();
-        if (!string.IsNullOrWhiteSpace(culture))
-        {
-            candidates.Add(culture);
-        }
-
-        var current = CultureInfo.CurrentCulture.Name;
-        if (!candidates.Contains(current, StringComparer.OrdinalIgnoreCase))
-        {
-            candidates.Add(current);
-        }
-
-        if (!candidates.Contains("en", StringComparer.OrdinalIgnoreCase))
-        {
-            candidates.Add("en");
-        }
-
+        AddCandidate(candidates, culture);
+        AddCandidate(candidates, CultureInfo.CurrentCulture.Name);
+        AddCandidate(candidates, "en");
         return candidates;
+    }
+
+    /// <summary>
+    /// 追加一个合法的候选语言
+    /// </summary>
+    /// <param name="candidates">候选语言清单</param>
+    /// <param name="culture">待追加的文化名，为空或非法时跳过</param>
+    private static void AddCandidate(List<string> candidates, string? culture)
+    {
+        if (string.IsNullOrWhiteSpace(culture)
+            || !FurionManifestLocalizationParser.IsValidCultureName(culture)
+            || candidates.Contains(culture, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        candidates.Add(culture);
     }
 
     /// <summary>
@@ -217,6 +307,19 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
     private readonly record struct CacheEntry(long Stamp, FurionPluginManifest Result);
 
     /// <summary>
+    /// 一个安装目录的覆盖文件索引
+    /// </summary>
+    /// <param name="DirectoryStamp">目录最后修改时间刻度</param>
+    /// <param name="Files">文化名到覆盖文件路径的映射</param>
+    private sealed record OverlayFileMap(long DirectoryStamp, FrozenDictionary<string, string> Files)
+    {
+        /// <summary>
+        /// 空索引
+        /// </summary>
+        public static OverlayFileMap Empty { get; } = new(-1, FrozenDictionary<string, string>.Empty);
+    }
+
+    /// <summary>
     /// 加载指定文化的覆盖声明
     /// </summary>
     /// <param name="installPath">插件安装目录</param>
@@ -231,8 +334,8 @@ internal sealed class FurionManifestLocalizer : IFurionManifestLocalizer
         }
 
         FurionManifestLocalization? result = null;
-        var path = Path.Combine(installPath, FurionManifestLocalizationFile.Name(culture));
-        if (!File.Exists(path))
+        var path = FindOverlayPath(installPath, culture);
+        if (path is null)
         {
             return result;
         }

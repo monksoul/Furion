@@ -59,6 +59,10 @@ export interface AccessPermissionsDialogProps {
   isLoading: boolean;
   /** 读取错误 */
   error: unknown;
+  /** 重新读取回调 */
+  onRetry?: () => void;
+  /** 重试请求是否进行中 */
+  isRetrying?: boolean;
   /** 保存中 */
   isSaving: boolean;
   /** 保存错误 */
@@ -77,6 +81,8 @@ export function AccessPermissionsDialog({
   granted,
   isLoading,
   error,
+  onRetry,
+  isRetrying = false,
   isSaving,
   saveError,
   onSave,
@@ -130,6 +136,11 @@ export function AccessPermissionsDialog({
   };
 
   const hasError = error !== undefined && error !== null;
+  const cannotSave = locked || isLoading || hasError || entries.length === 0;
+  const saveDraft = (): void => {
+    if (cannotSave) return;
+    onSave(hasWildcard && !draft.includes('*') ? [...draft, '*'] : draft);
+  };
 
   return (
     <AppDialog
@@ -144,15 +155,15 @@ export function AccessPermissionsDialog({
             label={common('save')}
             variant="primary"
             isLoading={isSaving}
-            isDisabled={locked || isLoading}
-            onClick={() => onSave(draft)}
+            isDisabled={cannotSave}
+            onClick={saveDraft}
           />
         </HStack>
       }
     >
       <VStack gap={4} width="100%">
         {isLoading ? <LoadingSection /> : null}
-        {!isLoading && hasError ? <ErrorState error={error} compact /> : null}
+        {!isLoading && hasError ? <ErrorState error={error} onRetry={onRetry} isRetrying={isRetrying} compact /> : null}
         {!isLoading && !hasError && entries.length === 0 ? (
           <Text type="supporting" color="secondary">
             {common('noItems')}

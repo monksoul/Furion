@@ -59,6 +59,7 @@ describe('运行中插件应用', () => {
       version: '1.0.0',
       iconUrl: null,
       installedAtUtc: null,
+      description: null,
       url: '/furion/demo/',
     });
   });
@@ -106,6 +107,7 @@ describe('运行中插件应用', () => {
         version: '1.0.0',
         iconUrl: null,
         installedAtUtc: null,
+        description: null,
         url: '/',
       },
     ]);
@@ -129,7 +131,7 @@ describe('运行中插件应用', () => {
           pluginId: 'demo',
           version: '1.0.0',
           name: 'Demo',
-          description: null,
+          description: 'Demo plugin',
           assetsBase: '/furion/demo/app',
           frontend: { path: 'wwwroot', entry: 'index.html', icon: null, basePath: 'app', cachePolicy: null },
         },
@@ -138,6 +140,7 @@ describe('运行中插件应用', () => {
     );
 
     expect(apps[0]?.url).toBe('/furion/demo/app/');
+    expect(apps[0]?.description).toBe('Demo plugin');
   });
 
   it('插件有根公开地址时先走根地址，以前端资源地址兜底', () => {
@@ -187,6 +190,7 @@ describe('运行中插件应用', () => {
         version: '1.0.0',
         iconUrl: null,
         installedAtUtc: null,
+        description: null,
         url: '/furion/only-frontend/',
       },
     ]);

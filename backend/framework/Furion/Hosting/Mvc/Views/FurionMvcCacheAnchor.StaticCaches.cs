@@ -275,8 +275,8 @@ internal sealed partial class FurionMvcCacheAnchor
             truncated = discoveryTruncated;
             if (!discoveryTruncated)
             {
-                s_staticTypeKeyedDictionaryFields = discovered;
-                s_staticFieldCacheSignature = signature;
+                Volatile.Write(ref s_staticTypeKeyedDictionaryFields, discovered);
+                Volatile.Write(ref s_staticFieldCacheSignature, signature);
             }
             else
             {

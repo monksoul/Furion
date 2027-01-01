@@ -9,7 +9,17 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { AppDialog } from '@/components/common/AppDialog';
 import { ErrorState } from '@/components/common/ErrorState';
+import { errorMessageKey } from '@/lib/errors';
+import { serverErrorField } from '@/lib/server-field-errors';
 import type { AccessUser } from '@/lib/api/schemas';
+
+/** 服务端用户字段名到表单字段名 */
+const USER_FIELD_ALIASES: Readonly<Record<string, string>> = {
+  username: 'username',
+  displayname: 'displayName',
+  email: 'email',
+  password: 'password',
+};
 
 /** 用户表单值 */
 export interface AccessUserFormValues {
@@ -58,6 +68,7 @@ export function AccessUserDialog({
 }: AccessUserDialogProps) {
   const t = useTranslations('access');
   const common = useTranslations('common');
+  const rootT = useTranslations();
   const [values, setValues] = useState<AccessUserFormValues>(EMPTY);
 
   useEffect(() => {
@@ -75,6 +86,11 @@ export function AccessUserDialog({
   }, [user, isOpen]);
 
   const isCreate = user === null;
+  const hasSaveError = saveError !== undefined && saveError !== null;
+  const errorField = hasSaveError ? serverErrorField(saveError, USER_FIELD_ALIASES) : null;
+  const errorText = hasSaveError ? rootT(errorMessageKey(saveError)) : undefined;
+  const fieldStatus = (field: string) =>
+    errorField === field && errorText !== undefined ? { type: 'error' as const, message: errorText } : undefined;
   const statusLockMessage =
     statusLockReason === 'self'
       ? t('statusLockedSelf')
@@ -107,6 +123,7 @@ export function AccessUserDialog({
           isDisabled={isSaving || !isCreate}
           isRequired={isCreate}
           width="100%"
+          status={fieldStatus('username')}
           onChange={(next) => setValues((current) => ({ ...current, username: next }))}
         />
         <TextInput
@@ -115,6 +132,7 @@ export function AccessUserDialog({
           isDisabled={isSaving}
           isRequired
           width="100%"
+          status={fieldStatus('displayName')}
           onChange={(next) => setValues((current) => ({ ...current, displayName: next }))}
         />
         <TextInput
@@ -122,6 +140,7 @@ export function AccessUserDialog({
           value={values.email}
           isDisabled={isSaving}
           width="100%"
+          status={fieldStatus('email')}
           onChange={(next) => setValues((current) => ({ ...current, email: next }))}
         />
         {isCreate ? (
@@ -132,6 +151,7 @@ export function AccessUserDialog({
             isDisabled={isSaving}
             isRequired
             width="100%"
+            status={fieldStatus('password')}
             onChange={(next) => setValues((current) => ({ ...current, password: next }))}
           />
         ) : (
@@ -143,7 +163,7 @@ export function AccessUserDialog({
             onChange={(checked) => setValues((current) => ({ ...current, isEnabled: checked }))}
           />
         )}
-        {saveError !== undefined && saveError !== null ? <ErrorState error={saveError} compact /> : null}
+        {hasSaveError ? <ErrorState error={saveError} compact /> : null}
       </VStack>
     </AppDialog>
   );

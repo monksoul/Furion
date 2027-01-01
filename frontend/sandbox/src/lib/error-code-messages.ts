@@ -288,7 +288,6 @@ const ERROR_CODE_KEYS: Readonly<Record<string, ErrorCodeKeys>> = {
     message: 'errors.reservedIdentityOverridden.message',
     next: 'errors.reservedIdentityOverridden.next',
   },
-  'plugin.signature.untrusted': { message: 'errors.trustUntrusted.message', next: 'errors.trustUntrusted.next' },
   'authentication.external_login_unavailable': {
     message: 'errors.authExternalUnavailable.message',
     next: 'errors.authExternalUnavailable.next',

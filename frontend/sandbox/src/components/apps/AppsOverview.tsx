@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppWindow, ArrowRight, Eye, LayoutGrid, List, Pin, PinOff, Plus, Search, Settings2 } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -52,6 +52,8 @@ export interface AppsOverviewProps {
   onTogglePin: (pluginId: string) => void;
   /** 打开应用设置 */
   onOpenSettings: () => void;
+  /** 总览上方的提示区 */
+  notice?: ReactNode;
 }
 
 /** 置顶按钮属性 */
@@ -85,32 +87,57 @@ function PinButton({ displayName, isPinned, onTogglePin }: PinButtonProps) {
 
 /** 应用简介属性 */
 interface AppDescriptionProps {
-  /** 插件标识 */
-  pluginId: string;
+  /** 插件应用 */
+  app: PluginApp;
   /** 最多显示几行 */
   maxLines: number;
 }
 
-/** 应用简介，加载中显示骨架，没有简介时显示占位文案 */
-function AppDescription({ pluginId, maxLines }: AppDescriptionProps) {
+/** 应用简介，懒加载详情，加载中显示骨架，没有简介时显示占位文案 */
+function AppDescription({ app, maxLines }: AppDescriptionProps) {
   const t = useTranslations('apps');
-  const detail = usePluginDetail(pluginId);
-  const description = detail.data?.about.description ?? null;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const provided = app.description != null && app.description.length > 0 ? app.description : null;
+
+  useEffect(() => {
+    if (provided !== null || visible) return;
+    const node = containerRef.current;
+    if (node === null || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [provided, visible]);
+
+  const detail = usePluginDetail(provided === null && visible ? app.pluginId : null);
+  const description = provided ?? detail.data?.about.description ?? null;
+
+  let content: React.ReactNode;
   if (description !== null) {
-    return (
+    content = (
       <Text type="supporting" color="secondary" maxLines={maxLines}>
         {description}
       </Text>
     );
+  } else if (provided === null && (!visible || detail.isLoading)) {
+    content = <Skeleton width="60%" height={14} />;
+  } else {
+    content = (
+      <Text type="supporting" color="secondary" maxLines={maxLines}>
+        {t('noDescription')}
+      </Text>
+    );
   }
 
-  return detail.isLoading ? (
-    <Skeleton width="60%" height={14} />
-  ) : (
-    <Text type="supporting" color="secondary" maxLines={maxLines}>
-      {t('noDescription')}
-    </Text>
-  );
+  return <div ref={containerRef}>{content}</div>;
 }
 
 /** 应用入口卡片属性 */
@@ -166,7 +193,7 @@ function AppEntryCard({
               <PinButton displayName={displayName} isPinned={isPinned} onTogglePin={onTogglePin} />
             ) : null}
           </HStack>
-          <AppDescription pluginId={app.pluginId} maxLines={2} />
+          <AppDescription app={app} maxLines={2} />
         </VStack>
         <VStack gap={2}>
           <Text type="supporting" color="secondary" maxLines={1}>
@@ -223,7 +250,7 @@ function AppCompactCard({ app, displayName, isPinned, onOpen, onTogglePin, canMa
             <Heading level={3} maxLines={1}>
               {displayName}
             </Heading>
-            <AppDescription pluginId={app.pluginId} maxLines={1} />
+            <AppDescription app={app} maxLines={1} />
           </VStack>
         </StackItem>
         {canManageSettings ? (
@@ -290,6 +317,7 @@ export function AppsOverview({
   onInstall,
   onTogglePin,
   onOpenSettings,
+  notice,
 }: AppsOverviewProps) {
   const t = useTranslations('apps');
   const [query, setQuery] = useState('');
@@ -336,13 +364,16 @@ export function AppsOverview({
   };
   const pinnedIds = useMemo(() => new Set(pinned.map((app) => app.pluginId)), [pinned]);
   const restApps = useMemo(() => apps.filter((app) => !pinnedIds.has(app.pluginId)), [apps, pinnedIds]);
-  const visibleApps = useMemo(() => filterApps(restApps, query, aliases), [restApps, query, aliases]);
+  const isCompact = appsView === 'compact';
+  const isSearching = query.trim().length > 0;
+  const visibleApps = useMemo(
+    () => filterApps(isSearching ? apps : restApps, query, aliases),
+    [aliases, apps, isSearching, query, restApps],
+  );
   const desktopApps = useMemo(
     () => filterApps([...pinned, ...restApps], query, aliases),
     [pinned, restApps, query, aliases],
   );
-  const isCompact = appsView === 'compact';
-  const isSearching = query.trim().length > 0;
   const viewModeValue = windowMode ? 'window' : appsView;
 
   const renderCards = (items: readonly PluginApp[]): React.ReactNode => {
@@ -452,6 +483,11 @@ export function AppsOverview({
         ) : undefined
       }
     >
+      {notice !== undefined ? (
+        <Section variant="transparent" padding={4}>
+          {notice}
+        </Section>
+      ) : null}
       {windowMode ? (
         <Section variant="transparent" padding={4}>
           {apps.length === 0 ? (

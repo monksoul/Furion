@@ -2,6 +2,7 @@
 //
 // 此源代码遵循位于源代码树根目录中的 LICENSE 文件的许可证。
 
+using Furion.Plugins.Dependency;
 using Furion.Web.Endpoints;
 using Furion.Web.Responses;
 using Microsoft.AspNetCore.Mvc;
@@ -68,6 +69,23 @@ public sealed class FurionExceptionFilterTests
         var result = (await Assert.That(context.Result).IsTypeOf<ObjectResult>())!;
         await Assert.That(result.StatusCode).IsEqualTo(StatusCodes.Status400BadRequest);
         await Assert.That(Serialize(result)).Contains("acme-jobs.import.failed");
+    }
+
+    /// <summary>
+    /// 验证反向依赖阻止回写 409 并带依赖字段
+    /// </summary>
+    [Test]
+    public async Task OnExceptionAsync_DependencyBlocked_WritesConflictWithDependentsField()
+    {
+        var context = CreateContext(FurionPluginDependencyException.BlockedBy("b", ["a", "c"]));
+
+        await new FurionExceptionFilter().OnExceptionAsync(context);
+
+        var result = (await Assert.That(context.Result).IsTypeOf<ObjectResult>())!;
+        await Assert.That(result.StatusCode).IsEqualTo(StatusCodes.Status409Conflict);
+        var payload = Serialize(result);
+        await Assert.That(payload).Contains("\"code\":\"plugin.dependency.blocked_by\"");
+        await Assert.That(payload).Contains("\"details\":{\"field\":\"dependents\"}");
     }
 
     /// <summary>

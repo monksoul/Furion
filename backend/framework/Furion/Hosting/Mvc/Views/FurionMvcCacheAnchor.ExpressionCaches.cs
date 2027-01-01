@@ -393,7 +393,7 @@ internal sealed partial class FurionMvcCacheAnchor
         var compilerType = FindTypeByName(FurionCacheAnchorTargets.CachedExpressionCompiler);
         if (compilerType is null)
         {
-            return (false, null);
+            return (false, "the compiled expression cache target " + FurionCacheAnchorTargets.CachedExpressionCompiler + " could not be resolved");
         }
 
         var candidates = PrepareExpressionCachePairs(loadContext);

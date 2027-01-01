@@ -3,9 +3,9 @@
 import { apiRequest } from '@/lib/api/client';
 import { resetApiPrefix } from '@/lib/api/base';
 import { clearSession, getAccessToken, getProvider } from '@/lib/auth/session';
+import { clearSessionScopedState } from '@/lib/auth/session-cleanup';
 import { SESSION_KEYS } from '@/lib/constants';
 import { useSession } from '@/stores/session';
-import { useTasks } from '@/stores/tasks';
 
 /** 本地退出 */
 export async function signOut(): Promise<{ revoked: boolean }> {
@@ -27,7 +27,7 @@ export async function signOut(): Promise<{ revoked: boolean }> {
   clearSession();
   resetApiPrefix();
   useSession.getState().setAnonymous();
-  useTasks.setState({ tasks: [] });
+  clearSessionScopedState();
   if (attempted && !revoked) {
     try {
       window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.revokeFailed');

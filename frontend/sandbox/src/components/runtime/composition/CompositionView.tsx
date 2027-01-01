@@ -119,9 +119,9 @@ function ServiceList({ services, desktop, density, sourceLabel, lifetimeLabel }:
     />
   ) : (
     <List hasDividers density={density}>
-      {services.map((row) => (
+      {services.map((row, index) => (
         <ListItem
-          key={row.serviceTypeName}
+          key={row.serviceTypeName + '|' + row.lifetime + '|' + row.source + '|' + index}
           startContent={<Icon icon={Layers3} size="sm" color="secondary" />}
           label={
             <Text type="code" maxLines={1}>
@@ -294,6 +294,29 @@ export function CompositionView() {
                         width: pixel(110),
                         renderCell: (row) => <Badge variant="neutral" label={sourceLabel(row.source)} />,
                       },
+                      {
+                        key: 'ordering',
+                        header: t('compositionOrdering'),
+                        renderCell: (row) =>
+                          row.afterTypeNames.length === 0 && row.beforeTypeNames.length === 0 ? (
+                            <Text type="supporting" color="secondary">
+                              —
+                            </Text>
+                          ) : (
+                            <VStack gap={0.5}>
+                              {row.afterTypeNames.length > 0 ? (
+                                <Text type="supporting" color="secondary">
+                                  {t('compositionAfterTypes', { names: row.afterTypeNames.join(', ') })}
+                                </Text>
+                              ) : null}
+                              {row.beforeTypeNames.length > 0 ? (
+                                <Text type="supporting" color="secondary">
+                                  {t('compositionBeforeTypes', { names: row.beforeTypeNames.join(', ') })}
+                                </Text>
+                              ) : null}
+                            </VStack>
+                          ),
+                      },
                     ]}
                   />
                 ) : (
@@ -316,6 +339,16 @@ export function CompositionView() {
                               {row.pluginId === null ? common('hostScope') : pluginLabel(row.pluginId)} ·{' '}
                               {row.assemblyName}
                             </Text>
+                            {row.afterTypeNames.length > 0 ? (
+                              <Text type="supporting" color="secondary">
+                                {t('compositionAfterTypes', { names: row.afterTypeNames.join(', ') })}
+                              </Text>
+                            ) : null}
+                            {row.beforeTypeNames.length > 0 ? (
+                              <Text type="supporting" color="secondary">
+                                {t('compositionBeforeTypes', { names: row.beforeTypeNames.join(', ') })}
+                              </Text>
+                            ) : null}
                           </VStack>
                         }
                       />

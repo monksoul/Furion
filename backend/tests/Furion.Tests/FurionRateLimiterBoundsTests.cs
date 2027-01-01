@@ -346,8 +346,8 @@ public sealed class FurionRateLimiterBoundsTests
         await Task.WhenAll(workers).WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
 
         await Assert.That(maxObserved).IsGreaterThan(0);
-        await Assert.That(maxObserved).IsLessThanOrEqualTo(maxTrackedClients + workerCount);
-        await Assert.That(limiter.TrackedClientCount).IsLessThanOrEqualTo(maxTrackedClients + workerCount);
+        await Assert.That(maxObserved).IsLessThanOrEqualTo(maxTrackedClients);
+        await Assert.That(limiter.TrackedClientCount).IsLessThanOrEqualTo(maxTrackedClients);
         await Assert.That(limiter.SweepCount).IsGreaterThanOrEqualTo(8);
     }
 

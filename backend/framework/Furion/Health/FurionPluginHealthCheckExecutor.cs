@@ -436,11 +436,7 @@ internal sealed class FurionPluginHealthCheckExecutor
         var handedOff = false;
         try
         {
-            var (probe, abandoned) = await RunCheckCoreAsync(pluginId, entry, onAbandonedSettled: () =>
-            {
-                FurionPluginWatchdog.ReleaseAbandonedInFlight(pluginId);
-                gate.Release();
-            }, cancellationToken).ConfigureAwait(false);
+            var (probe, abandoned) = await RunCheckCoreAsync(pluginId, entry, onAbandonedSettled: () => gate.Release(), cancellationToken).ConfigureAwait(false);
             handedOff = abandoned;
             return probe;
         }

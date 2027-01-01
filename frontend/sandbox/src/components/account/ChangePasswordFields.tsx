@@ -12,6 +12,7 @@ import { useChangePassword } from '@/lib/api/hooks';
 import { ChangePasswordSchema, type ChangePasswordValues } from '@/lib/account/password';
 import { ErrorState } from '@/components/common/ErrorState';
 import { clearSession } from '@/lib/auth/session';
+import { clearSessionScopedState } from '@/lib/auth/session-cleanup';
 import { SESSION_KEYS } from '@/lib/constants';
 import { useSession } from '@/stores/session';
 import { consoleHref } from '@/lib/api/base';
@@ -47,6 +48,7 @@ export function ChangePasswordFields({ locale, base, submitFullWidth = false }: 
         form.reset();
         clearSession();
         useSession.getState().setAnonymous();
+        clearSessionScopedState();
         try {
           window.sessionStorage.setItem(SESSION_KEYS.flash, 'auth.passwordChanged');
         } catch {

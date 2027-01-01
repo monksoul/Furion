@@ -303,6 +303,20 @@ describe('插件包上传视图', () => {
     expect(window.sessionStorage.getItem(SESSION_KEYS.upgradeTask)).toBeNull();
   });
 
+  it('仅有 plugins.upgrade 权限时升级视图降级显示目标标识且不请求插件列表', async () => {
+    signIn({ pluginsView: false, pluginsUpgrade: true });
+    const navigator = vi.fn();
+    setQueryNavigator(navigator);
+    const requested = stubApi(pluginRoutes());
+    renderWithIntl(<PackageUploadView locale="zh-CN" kind="upgrade" targetId="demo" />);
+
+    expect(await screen.findByText(zhCN.plugins.upgradeForm.targetId.replace('{id}', 'demo'))).toBeInTheDocument();
+    expect(screen.getByText(zhCN.plugins.upgradeForm.targetUnavailable)).toBeInTheDocument();
+    await waitFor(() => expect(requested.some((url) => url.includes('/plugins'))).toBe(false));
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.cancel }));
+    expect(navigator).toHaveBeenCalledWith('/zh-CN/overview/');
+  });
+
   it('仅有 plugins.install 权限时安装视图不请求插件列表，取消回到总览', async () => {
     signIn({ pluginsView: false, pluginsInstall: true });
     const navigator = vi.fn();

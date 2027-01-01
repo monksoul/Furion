@@ -579,7 +579,19 @@ internal sealed partial class FurionDynamicServiceRegistry
         }
         else if (descriptor.KeyedImplementationType is { } keyedType)
         {
-            services.Add(descriptor);
+            if (RequiresActivationView(keyedType))
+            {
+                var subject = descriptor.ServiceType.FullName ?? descriptor.ServiceType.Name;
+                services.Add(ServiceDescriptor.DescribeKeyed(descriptor.ServiceType, descriptor.ServiceKey,
+                    (current, _) => FurionPluginWatchdog.GuardActivation(
+                        () => ActivatorUtilities.CreateInstance(ActivationView(pluginId, current, descriptor.Lifetime), keyedType),
+                        pluginId, FurionDefaults.WatchdogActivationPhase, subject, Logger),
+                    descriptor.Lifetime));
+            }
+            else
+            {
+                services.Add(descriptor);
+            }
         }
         else
         {

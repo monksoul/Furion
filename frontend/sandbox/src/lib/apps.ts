@@ -16,6 +16,8 @@ export interface PluginApp {
   iconUrl: string | null;
   /** 插件安装或升级时间 */
   installedAtUtc: string | null;
+  /** 插件简介，来自引导载荷 */
+  description?: string | null;
   /** 插件前端访问地址 */
   url: string;
 }
@@ -85,6 +87,7 @@ export function pluginApps(
       version: item.version,
       iconUrl: item.iconUrl,
       installedAtUtc: item.installedAtUtc ?? null,
+      description: frontend?.description ?? null,
       url,
     });
   }
@@ -101,6 +104,7 @@ export function pluginApps(
       version: frontend.version,
       iconUrl: row?.iconUrl ?? null,
       installedAtUtc: row?.installedAtUtc ?? null,
+      description: frontend.description,
       url,
     });
   }

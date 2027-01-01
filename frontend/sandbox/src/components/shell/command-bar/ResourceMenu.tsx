@@ -90,81 +90,85 @@ export function ResourceMenu({ locale }: ResourceMenuProps) {
             logical: formatNumber(hardware.logicalProcessors, locale),
           });
 
-  const content =
-    hardware === undefined ? (
-      monitor.error !== undefined ? (
+  const content = (
+    <>
+      {monitor.error !== undefined ? (
         <ErrorState
           error={monitor.error}
           onRetry={() => void monitor.mutate()}
           isRetrying={monitor.isValidating}
           compact
         />
+      ) : null}
+      {hardware === undefined ? (
+        monitor.error === undefined ? (
+          <LoadingSection rows={4} compact />
+        ) : null
       ) : (
-        <LoadingSection rows={4} compact />
-      )
-    ) : (
-      <>
-        <VStack gap={2} width="100%">
-          <ResourceRow
-            label={hostT('cpuUsage')}
-            value={formatPercent(hardware.cpuUsagePercent, locale)}
-            hint={
-              <VStack gap={0.5}>
-                <Text type="supporting" color="secondary">
-                  {processors}
-                </Text>
-                {hardware.cpuUsagePercent === null ? (
+        <>
+          <VStack gap={2} width="100%">
+            <ResourceRow
+              label={hostT('cpuUsage')}
+              value={formatPercent(hardware.cpuUsagePercent, locale)}
+              hint={
+                <VStack gap={0.5}>
                   <Text type="supporting" color="secondary">
-                    {hostT('sampling')}
+                    {processors}
                   </Text>
-                ) : null}
-              </VStack>
-            }
-          />
+                  {hardware.cpuUsagePercent === null ? (
+                    <Text type="supporting" color="secondary">
+                      {hostT('sampling')}
+                    </Text>
+                  ) : null}
+                </VStack>
+              }
+            />
+            <Divider />
+            <ResourceRow
+              label={hostT('memoryUsage')}
+              value={formatPercent(hardware.memoryUsagePercent, locale)}
+              hint={
+                hardware.usedMemoryBytes !== null && hardware.totalMemoryBytes !== null
+                  ? hostT('memoryDetail', {
+                      used: formatBytes(hardware.usedMemoryBytes, locale),
+                      total: formatBytes(hardware.totalMemoryBytes, locale),
+                    })
+                  : hostT('unavailable')
+              }
+            />
+            <Divider />
+            <ResourceRow
+              label={hostT('diskIo')}
+              value={formatBytesRate(
+                hardware.diskReadBytesPerSecond === null || hardware.diskWriteBytesPerSecond === null
+                  ? null
+                  : hardware.diskReadBytesPerSecond + hardware.diskWriteBytesPerSecond,
+                locale,
+              )}
+              hint={
+                hardware.diskReadBytesPerSecond === null || hardware.diskWriteBytesPerSecond === null
+                  ? hostT('sampling')
+                  : hostT('diskIoDetail', {
+                      read: formatBytesRate(hardware.diskReadBytesPerSecond, locale),
+                      write: formatBytesRate(hardware.diskWriteBytesPerSecond, locale),
+                    })
+              }
+            />
+            <Divider />
+            <ResourceRow
+              label={hostT('processCount')}
+              value={hardware.processCount === null ? '—' : formatNumber(hardware.processCount, locale)}
+              hint={hardware.processCount === null ? hostT('unavailable') : undefined}
+            />
+          </VStack>
           <Divider />
-          <ResourceRow
-            label={hostT('memoryUsage')}
-            value={formatPercent(hardware.memoryUsagePercent, locale)}
-            hint={
-              hardware.usedMemoryBytes !== null && hardware.totalMemoryBytes !== null
-                ? hostT('memoryDetail', {
-                    used: formatBytes(hardware.usedMemoryBytes, locale),
-                    total: formatBytes(hardware.totalMemoryBytes, locale),
-                  })
-                : hostT('unavailable')
-            }
-          />
-          <Divider />
-          <ResourceRow
-            label={hostT('diskIo')}
-            value={formatBytesRate(
-              hardware.diskReadBytesPerSecond === null || hardware.diskWriteBytesPerSecond === null
-                ? null
-                : hardware.diskReadBytesPerSecond + hardware.diskWriteBytesPerSecond,
-              locale,
-            )}
-            hint={
-              hardware.diskReadBytesPerSecond === null || hardware.diskWriteBytesPerSecond === null
-                ? hostT('sampling')
-                : hostT('diskIoDetail', {
-                    read: formatBytesRate(hardware.diskReadBytesPerSecond, locale),
-                    write: formatBytesRate(hardware.diskWriteBytesPerSecond, locale),
-                  })
-            }
-          />
-          <Divider />
-          <ResourceRow
-            label={hostT('processCount')}
-            value={hardware.processCount === null ? '—' : formatNumber(hardware.processCount, locale)}
-            hint={hardware.processCount === null ? hostT('unavailable') : undefined}
-          />
-        </VStack>
-        <Divider />
-        <HStack justify="end">
-          <Button label={t('viewAllResources')} variant="secondary" size="sm" onClick={openResources} />
-        </HStack>
-      </>
-    );
+          <HStack justify="end">
+            <Button label={t('viewAllResources')} variant="secondary" size="sm" onClick={openResources} />
+          </HStack>
+        </>
+      )}
+    </>
+  );
 
   return (
     <Popover

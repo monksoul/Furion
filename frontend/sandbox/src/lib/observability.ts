@@ -1,7 +1,7 @@
 import { tryPrettyJson } from '@/lib/format';
 
 /** 事件与日志的级别筛选值 */
-export const OBSERVABILITY_LEVELS = ['trace', 'debug', 'information', 'warning', 'error', 'critical'] as const;
+export const OBSERVABILITY_LEVELS = ['trace', 'debug', 'information', 'warning', 'error', 'critical', 'none'] as const;
 
 /** 把查询串里的级别规范为已知级别 */
 export function normalizeLevelFilter(value: string | null): string | null {
@@ -57,16 +57,13 @@ export function pluginDisplayName(
   return names?.get(pluginId) ?? pluginId;
 }
 
-/** 把审计目标转换为展示名称，无目标时返回空短横线 */
+/** 把审计目标转换为展示名称，无目标时回退宿主 */
 export function auditTargetDisplayName(
-  action: string,
   target: string | null | undefined,
   names: ReadonlyMap<string, string> | undefined,
   hostLabel: string,
 ): string {
-  if (target === null || target === undefined || target.length === 0) {
-    return action.startsWith('Host.') ? hostLabel : '—';
-  }
+  if (target === null || target === undefined || target.length === 0) return hostLabel;
   if (target === HOST_AUDIT_TARGET || target === BRAIN_PUBLISHER_ID) return hostLabel;
   return names?.get(target) ?? target;
 }

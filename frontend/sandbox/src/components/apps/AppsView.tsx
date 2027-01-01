@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppWindow } from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Layout } from '@astryxdesign/core/Layout';
 import { Section } from '@astryxdesign/core/Section';
+import { VStack } from '@astryxdesign/core/VStack';
 import { consoleHref } from '@/lib/api/base';
 import { openApp as openAppWindow, openPluginInstallWindow } from '@/lib/app-window';
 import { useAppWindows } from '@/stores/app-windows';
@@ -17,6 +19,7 @@ import { useSession } from '@/stores/session';
 import { usePreferences } from '@/stores/preferences';
 import { usePluginApps } from '@/hooks/use-plugin-apps';
 import { orderedApps, pinnedApps, useAppSettingsState } from '@/hooks/use-app-settings';
+import { MAX_APP_SETTINGS_PINNED } from '@/lib/apps-settings-validation';
 import type { AppSettings } from '@/lib/api/schemas';
 import { CapabilityGate } from '@/components/common/CapabilityGate';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -45,6 +48,7 @@ export function AppsView({ locale }: AppsViewProps) {
   const appSettings = useAppSettingsState(canView);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saveError, setSaveError] = useState<unknown>(null);
+  const [pinError, setPinError] = useState<'limit' | { failure: unknown } | null>(null);
   const pinned = useMemo(() => pinnedApps(apps, appSettings.settings), [apps, appSettings.settings]);
   const ordered = useMemo(() => orderedApps(apps, appSettings.settings), [apps, appSettings.settings]);
   const params = useQueryParams();
@@ -92,17 +96,22 @@ export function AppsView({ locale }: AppsViewProps) {
   );
 
   const togglePin = (pluginId: string): void => {
-    if (!canManageSettings) return;
+    if (!canManageSettings || !appSettings.hasData) return;
     const current = appSettings.settings.pinnedPluginIds;
-    const next = current.includes(pluginId) ? current.filter((id) => id !== pluginId) : [...current, pluginId];
-    setSaveError(null);
+    const removing = current.includes(pluginId);
+    if (!removing && new Set(current).size >= MAX_APP_SETTINGS_PINNED) {
+      setPinError('limit');
+      return;
+    }
+    const next = removing ? current.filter((id) => id !== pluginId) : [...current, pluginId];
+    setPinError(null);
     void appSettings.save({ ...appSettings.settings, pinnedPluginIds: next }).catch((failure: unknown) => {
-      setSaveError(failure);
+      setPinError({ failure });
     });
   };
 
   const saveSettings = async (next: AppSettings): Promise<unknown> => {
-    if (!canManageSettings) return appSettings.settings;
+    if (!canManageSettings || !appSettings.hasData) return appSettings.settings;
     setSaveError(null);
     try {
       return await appSettings.save(next);
@@ -112,6 +121,34 @@ export function AppsView({ locale }: AppsViewProps) {
     }
   };
 
+  const settingsLoadFailed = canView && !appSettings.hasData && appSettings.error !== undefined;
+  const pinNotice =
+    pinError === null && !settingsLoadFailed ? undefined : (
+      <VStack gap={2} width="100%">
+        {pinError === null ? null : pinError === 'limit' ? (
+          <Banner
+            role="alert"
+            status="error"
+            title={t('pinLimitTitle')}
+            description={t('pinLimitDescription', { limit: MAX_APP_SETTINGS_PINNED })}
+            collapsible={false}
+          />
+        ) : (
+          <ErrorState error={pinError.failure} compact />
+        )}
+        {settingsLoadFailed ? (
+          <ErrorState
+            error={appSettings.error}
+            onRetry={appSettings.reload}
+            isRetrying={appSettings.isValidating}
+            compact
+          />
+        ) : null}
+      </VStack>
+    );
+
+  const settingsReady = canManageSettings && appSettings.hasData;
+
   const overview = (
     <>
       <AppsOverview
@@ -119,17 +156,19 @@ export function AppsView({ locale }: AppsViewProps) {
         pinned={pinned}
         aliases={appSettings.settings.aliases}
         canInstall={canInstall}
-        canManageSettings={canManageSettings}
+        canManageSettings={settingsReady}
         onOpenApp={openApp}
         onViewDetails={openPluginDetail}
         onInstall={openInstall}
         onTogglePin={togglePin}
         onOpenSettings={() => {
           setSaveError(null);
+          setPinError(null);
           setSettingsOpen(true);
         }}
+        notice={pinNotice}
       />
-      {canManageSettings ? (
+      {settingsReady ? (
         <AppsSettingsDialog
           isOpen={settingsOpen}
           onOpenChange={setSettingsOpen}

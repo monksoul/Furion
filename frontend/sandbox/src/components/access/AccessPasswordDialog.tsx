@@ -8,6 +8,14 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { AppDialog } from '@/components/common/AppDialog';
 import { ErrorState } from '@/components/common/ErrorState';
+import { errorMessageKey } from '@/lib/errors';
+import { serverErrorField } from '@/lib/server-field-errors';
+
+/** 服务端口令字段名到表单字段名 */
+const PASSWORD_FIELD_ALIASES: Readonly<Record<string, string>> = {
+  newpassword: 'newPassword',
+  password: 'newPassword',
+};
 
 /** 重置口令对话框属性 */
 export interface AccessPasswordDialogProps {
@@ -36,11 +44,15 @@ export function AccessPasswordDialog({
 }: AccessPasswordDialogProps) {
   const t = useTranslations('access');
   const common = useTranslations('common');
+  const rootT = useTranslations();
   const [password, setPassword] = useState('');
 
   useEffect(() => {
     setPassword('');
   }, [isOpen]);
+
+  const hasSaveError = saveError !== undefined && saveError !== null;
+  const hasFieldError = hasSaveError && serverErrorField(saveError, PASSWORD_FIELD_ALIASES) === 'newPassword';
 
   return (
     <AppDialog
@@ -69,9 +81,10 @@ export function AccessPasswordDialog({
           isDisabled={isSaving}
           isRequired
           width="100%"
+          status={hasFieldError ? { type: 'error', message: rootT(errorMessageKey(saveError)) } : undefined}
           onChange={setPassword}
         />
-        {saveError !== undefined && saveError !== null ? <ErrorState error={saveError} compact /> : null}
+        {hasSaveError ? <ErrorState error={saveError} compact /> : null}
       </VStack>
     </AppDialog>
   );

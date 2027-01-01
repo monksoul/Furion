@@ -8,7 +8,15 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { AppDialog } from '@/components/common/AppDialog';
 import { ErrorState } from '@/components/common/ErrorState';
+import { errorMessageKey } from '@/lib/errors';
+import { serverErrorField } from '@/lib/server-field-errors';
 import type { AccessRole } from '@/lib/api/schemas';
+
+/** 服务端角色字段名到表单字段名 */
+const ROLE_FIELD_ALIASES: Readonly<Record<string, string>> = {
+  name: 'name',
+  description: 'description',
+};
 
 /** 角色表单值 */
 export interface AccessRoleFormValues {
@@ -38,11 +46,18 @@ export interface AccessRoleDialogProps {
 export function AccessRoleDialog({ isOpen, onOpenChange, role, isSaving, saveError, onSave }: AccessRoleDialogProps) {
   const t = useTranslations('access');
   const common = useTranslations('common');
+  const rootT = useTranslations();
   const [values, setValues] = useState<AccessRoleFormValues>({ name: '', description: '' });
 
   useEffect(() => {
     setValues(role === null ? { name: '', description: '' } : { name: role.name, description: role.description ?? '' });
   }, [role, isOpen]);
+
+  const hasSaveError = saveError !== undefined && saveError !== null;
+  const errorField = hasSaveError ? serverErrorField(saveError, ROLE_FIELD_ALIASES) : null;
+  const errorText = hasSaveError ? rootT(errorMessageKey(saveError)) : undefined;
+  const fieldStatus = (field: string) =>
+    errorField === field && errorText !== undefined ? { type: 'error' as const, message: errorText } : undefined;
 
   return (
     <AppDialog
@@ -69,6 +84,7 @@ export function AccessRoleDialog({ isOpen, onOpenChange, role, isSaving, saveErr
           isDisabled={isSaving}
           isRequired
           width="100%"
+          status={fieldStatus('name')}
           onChange={(next) => setValues((current) => ({ ...current, name: next }))}
         />
         <TextInput
@@ -76,9 +92,10 @@ export function AccessRoleDialog({ isOpen, onOpenChange, role, isSaving, saveErr
           value={values.description}
           isDisabled={isSaving}
           width="100%"
+          status={fieldStatus('description')}
           onChange={(next) => setValues((current) => ({ ...current, description: next }))}
         />
-        {saveError !== undefined && saveError !== null ? <ErrorState error={saveError} compact /> : null}
+        {hasSaveError ? <ErrorState error={saveError} compact /> : null}
       </VStack>
     </AppDialog>
   );

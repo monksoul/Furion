@@ -24,31 +24,46 @@ internal sealed class FurionActivatorUtilitiesCacheAnchor : IFurionCacheAnchor
         ArgumentNullException.ThrowIfNull(context);
         var logger = context.Services.GetService<ILoggerFactory>()?.CreateLogger(FurionLogCategories.RuntimeCache);
         var removed = 0;
+        var matched = false;
 
         foreach (var field in typeof(ActivatorUtilities).GetFields(BindingFlags.Static | BindingFlags.NonPublic))
         {
-            if (field.GetValue(null) is not { } value)
-            {
-                continue;
-            }
-
-            var cache = value;
-            var cacheType = field.FieldType;
+            var fieldType = field.FieldType;
+            var cacheType = fieldType;
             if (cacheType.IsGenericType && cacheType.GetGenericTypeDefinition() == typeof(Lazy<>))
             {
-                cache = cacheType.GetProperty("Value")?.GetValue(cache);
-                cacheType = cache?.GetType() ?? cacheType;
+                cacheType = cacheType.GetGenericArguments()[0];
             }
 
             if (!cacheType.IsGenericType
                 || cacheType.GetGenericTypeDefinition() != typeof(ConcurrentDictionary<,>)
-                || cacheType.GetGenericArguments()[0] != typeof(Type)
-                || cache is not IDictionary dictionary)
+                || cacheType.GetGenericArguments()[0] != typeof(Type))
             {
                 continue;
             }
 
-            removed += RemoveMatchingEntries(dictionary, key => key is Type type && OwnedByPlugin(type, context));
+            matched = true;
+            if (field.GetValue(null) is not { } cache)
+            {
+                continue;
+            }
+
+            if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(Lazy<>))
+            {
+                cache = fieldType.GetProperty("Value")?.GetValue(cache);
+            }
+
+            if (cache is IDictionary dictionary)
+            {
+                removed += RemoveMatchingEntries(dictionary, key => key is Type type && OwnedByPlugin(type, context));
+            }
+        }
+
+        if (!matched)
+        {
+            context.ReportMissingTarget(FurionCacheAnchorTargets.ActivatorUtilities);
+            logger?.LogWarning("The required cache eviction target {TargetType} was not found; the removed plugin assembly may stay referenced until the process restarts.", FurionCacheAnchorTargets.ActivatorUtilities);
+            return;
         }
 
         logger?.LogDebug("Removed {Count} ActivatorUtilities constructor cache entry or entries of plugin {PluginId}.",

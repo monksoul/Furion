@@ -20,7 +20,7 @@ import type { PluginRow } from '@/lib/api/schemas';
 /** 状态筛选项 */
 const STATES: PluginRow['state'][] = ['enabled', 'disabled', 'failed', 'installed', 'unknown'];
 /** 槽位筛选项 */
-const SLOTS = ['plugin', 'admin', 'root', 'fixed'];
+const SLOTS = ['plugin', 'admin', 'root', 'fixed', 'unknown'];
 
 interface FilterSelector {
   key: 'state' | 'source' | 'slot' | 'system';

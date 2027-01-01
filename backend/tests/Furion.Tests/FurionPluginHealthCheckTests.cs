@@ -756,6 +756,64 @@ public sealed class FurionPluginHealthCheckTests
     }
 
     /// <summary>
+    /// 验证健康检查超时放弃只递减一次在途放弃计数
+    /// </summary>
+    /// <param name="cancellationToken">取消令牌</param>
+    [Test]
+    public async Task Evaluate_AbandonedCheck_DecrementsCensusOnceAsync(CancellationToken cancellationToken)
+    {
+        const string pluginId = "p.census-once";
+        const string source = """
+            using Microsoft.Extensions.Diagnostics.HealthChecks;
+            using System.Threading; using System.Threading.Tasks;
+            namespace PluginHealth { public sealed class WaitHealthCheck : IHealthCheck
+            {
+                public static readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext c, CancellationToken t)
+                {
+                    await Gate.Task;
+                    return HealthCheckResult.Healthy();
+                }
+            } }
+            """;
+        var (executor, checks, context) = BuildSinglePluginExecutor(pluginId, source, TimeSpan.FromMilliseconds(150));
+        var handlerGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var type = (await Assert.That(checks.Snapshot(pluginId)).HasSingleItem())!.Check.GetType();
+            var healthGate = (TaskCompletionSource)type.GetField("Gate")!.GetValue(null)!;
+
+            var handlerOutcome = await FurionPluginWatchdog.RunEventHandlerAsync(
+                _ => handlerGate.Task,
+                TimeSpan.FromMilliseconds(100),
+                pluginId,
+                new object(),
+                NullLogger.Instance,
+                TimeProvider.System);
+            await Assert.That(handlerOutcome).IsEqualTo(FurionEventHandlerOutcome.TimedOut);
+            await Assert.That(FurionAbandonedInvocationCensus.Count(pluginId)).IsEqualTo(1);
+
+            _ = await executor.EvaluateOneAsync(pluginId, cancellationToken);
+            await Assert.That(FurionAbandonedInvocationCensus.Count(pluginId)).IsEqualTo(2);
+
+            healthGate.TrySetResult();
+            await Assert.That(SpinWait.SpinUntil(() => FurionAbandonedInvocationCensus.Count(pluginId) == 1,
+                TimeSpan.FromSeconds(5))).IsTrue();
+
+            handlerGate.TrySetResult();
+            await Assert.That(SpinWait.SpinUntil(() => FurionAbandonedInvocationCensus.Count(pluginId) == 0,
+                TimeSpan.FromSeconds(5))).IsTrue();
+        }
+        finally
+        {
+            handlerGate.TrySetResult();
+            FurionInvocationTimeoutQuarantine.Remove(pluginId);
+            FurionAbandonedInvocationCensus.Clear(pluginId);
+            context.Unload();
+        }
+    }
+
+    /// <summary>
     /// 验证插件隔离时健康检查返回不健康说明
     /// </summary>
     /// <remarks>

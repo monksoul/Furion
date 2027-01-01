@@ -4,6 +4,7 @@ import { ApiError, parseRetryAfter, type IdentityDenial, type TrustDenial } from
 interface ProblemFields {
   code: string | null;
   detail: string | null;
+  message: string | null;
   traceId: string | null;
   title: string | null;
 }
@@ -14,7 +15,13 @@ const ProblemSchema = {
       const candidate = value[key];
       return typeof candidate === 'string' && candidate.length > 0 ? candidate : null;
     };
-    return { code: text('code'), detail: text('detail'), traceId: text('traceId'), title: text('title') };
+    return {
+      code: text('code'),
+      detail: text('detail'),
+      message: text('message'),
+      traceId: text('traceId'),
+      title: text('title'),
+    };
   },
 };
 
@@ -97,6 +104,7 @@ function jsonApiError(response: Response, value: Record<string, unknown>, retryA
     message:
       failureReason ??
       problem.detail ??
+      problem.message ??
       note ??
       problem.title ??
       problem.code ??

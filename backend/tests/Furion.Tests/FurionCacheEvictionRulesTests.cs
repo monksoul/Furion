@@ -76,6 +76,20 @@ public sealed class FurionCacheEvictionRulesTests
     }
 
     /// <summary>
+    /// 验证可选目标缺失时规则保持启用
+    /// </summary>
+    [Test]
+    public async Task RuleWithMissingOptionalTarget_StaysEnabled()
+    {
+        var optional = FurionCacheAnchorTargets.MvcOptions;
+        var statuses = FurionCacheEvictionRules.Evaluate(new Version(11, 0), target => target != optional, []);
+
+        var jsonRule = (await Assert.That(statuses).HasSingleItem(static status => status.Name == FurionCacheEvictionRules.Json))!;
+        await Assert.That(jsonRule.Enabled).IsTrue();
+        await Assert.That(jsonRule.Reason).IsEqualTo(FurionCacheEvictionRules.AppliedReason);
+    }
+
+    /// <summary>
     /// 验证规则表不含运行时 BCL 缓存规则
     /// </summary>
     [Test]

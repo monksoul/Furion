@@ -221,19 +221,32 @@ internal sealed class FurionIpRateLimiter : RateLimiter
     /// <returns>地址自己的计数桶或共享的溢出计数桶</returns>
     private Counter ResolveUntrackedCounter(IPAddress address, long nowTicks)
     {
-        if (Volatile.Read(ref _trackedCount) >= _maxTrackedClients)
+        while (true)
         {
-            return _overflowCounter;
-        }
+            if (_counters.TryGetValue(address, out var existing))
+            {
+                return existing;
+            }
 
-        var created = new Counter { LastSeenTicks = nowTicks };
-        if (_counters.TryAdd(address, created))
-        {
-            Interlocked.Increment(ref _trackedCount);
-            return created;
-        }
+            var tracked = Volatile.Read(ref _trackedCount);
+            if (tracked >= _maxTrackedClients)
+            {
+                return _overflowCounter;
+            }
 
-        return _counters.GetValueOrDefault(address, _overflowCounter);
+            if (Interlocked.CompareExchange(ref _trackedCount, tracked + 1, tracked) != tracked)
+            {
+                continue;
+            }
+
+            var created = new Counter { LastSeenTicks = nowTicks };
+            if (_counters.TryAdd(address, created))
+            {
+                return created;
+            }
+
+            Interlocked.Decrement(ref _trackedCount);
+        }
     }
 
     /// <summary>

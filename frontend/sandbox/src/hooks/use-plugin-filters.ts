@@ -30,10 +30,10 @@ export function usePluginFilters() {
   const debounced = useDebouncedValue(query, 250);
 
   useEffect(() => {
-    if (urlQuery !== debounced) {
+    if (query === debounced && urlQuery !== debounced) {
       setQueryValue('q', debounced.length > 0 ? debounced : null, 'replace');
     }
-  }, [debounced, urlQuery]);
+  }, [debounced, query, urlQuery]);
 
   const filters: PluginFilterState = {
     q: urlQuery,

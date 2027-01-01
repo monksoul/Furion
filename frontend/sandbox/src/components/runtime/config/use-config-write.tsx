@@ -95,6 +95,7 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
   };
 
   const requestClose = (): void => {
+    if (mutation.isMutating) return;
     if (formDirty) {
       setDiscardOpen(true);
       return;
@@ -103,17 +104,19 @@ export function useConfigWrite({ storage, onWritten }: ConfigWriteOptions): Conf
   };
 
   const cancelDiscard = (): void => {
+    if (mutation.isMutating) return;
     setDiscardOpen(false);
   };
 
   const confirmDiscard = (): void => {
+    if (mutation.isMutating) return;
     setDiscardOpen(false);
     setEditing(null);
     form.reset({ value: '', remove: false, isSecret: false });
   };
 
   const submit = form.handleSubmit(async (values) => {
-    if (editing === null) return;
+    if (editing === null || mutation.isMutating) return;
     setWriteError(null);
     setNotApplied(false);
     if (!values.remove && values.value.length === 0) {

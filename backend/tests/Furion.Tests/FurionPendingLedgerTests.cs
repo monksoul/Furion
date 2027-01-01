@@ -546,6 +546,38 @@ public sealed class FurionPendingLedgerTests
     }
 
     /// <summary>
+    /// 验证缓存后文件不可读时跳过变更且读取不到本次写入
+    /// </summary>
+    [Test]
+    public async Task RegisterRestart_LoadedLedgerBecomesUnreadable_SkipsChangeWithoutPhantomEntry()
+    {
+        var directory = TestHelpers.CreateTempDirectory();
+        var environment = new TestHelpers.FakeEnvironment(directory);
+        var path = Path.Combine(directory, new FurionOptions().PluginHost.DataDirectory, "pending.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var original = """{"restarts":[{"pluginId":"other","version":"1.0.0","reason":"install"}],"cleanups":[]}""";
+        File.WriteAllText(path, original);
+        var ledger = new FurionPendingLedger(new FurionOptions(), environment, NullLogger<FurionPendingLedger>.Instance);
+        await Assert.That(ledger.GetRestarts()).HasSingleItem();
+
+        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            ledger.RegisterRestart("dropped", "1.0.0", "install");
+
+            await Assert.That(ledger.GetRestarts()).DoesNotContain(static entry => entry.PluginId == "dropped");
+        }
+
+        await Assert.That(File.ReadAllText(path)).IsEqualTo(original);
+
+        ledger.RegisterRestart("recovered", "1.0.0", "install");
+
+        var restarts = ledger.GetRestarts();
+        await Assert.That(restarts).Contains(static entry => entry.PluginId == "other");
+        await Assert.That(restarts).Contains(static entry => entry.PluginId == "recovered");
+        await Assert.That(restarts).DoesNotContain(static entry => entry.PluginId == "dropped");
+    }
+
+    /// <summary>
     /// 验证台账恢复可读后重新读取并持久化后续写入
     /// </summary>
     [Test]

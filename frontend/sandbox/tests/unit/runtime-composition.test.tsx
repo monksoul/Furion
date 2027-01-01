@@ -25,8 +25,8 @@ const COMPOSITION = {
       assemblyName: 'Demo.Host',
       pluginId: null,
       source: 'platform',
-      afterTypeNames: [],
-      beforeTypeNames: [],
+      afterTypeNames: ['Demo.BaseModule'],
+      beforeTypeNames: ['Demo.TailModule'],
     },
   ],
   services: [
@@ -93,6 +93,12 @@ describe('运行工作区装配视图', () => {
     expect(await screen.findByText('Demo.HostModule')).toBeInTheDocument();
     expect(screen.getByText('Demo.IService')).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.compositionSourcePlatform)).toBeInTheDocument();
+    expect(
+      screen.getByText(zhCN.runtime.compositionAfterTypes.replace('{names}', 'Demo.BaseModule')),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(zhCN.runtime.compositionBeforeTypes.replace('{names}', 'Demo.TailModule')),
+    ).toBeInTheDocument();
     expect(screen.getByText(zhCN.runtime.compositionLifetimeSingleton)).toBeInTheDocument();
     expect(screen.getByText('Demo.Abstractions')).toBeInTheDocument();
     expect(screen.getByText('Other.Lib')).toBeInTheDocument();

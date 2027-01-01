@@ -505,7 +505,8 @@ internal sealed partial class FurionDynamicServiceRegistry
             var index = -1;
             for (var cursor = entries.Count - 1; cursor >= 0; cursor--)
             {
-                if (string.Equals(entries[cursor].PluginId, pluginId, StringComparison.Ordinal))
+                if (string.Equals(entries[cursor].PluginId, pluginId, StringComparison.Ordinal)
+                    && entries[cursor].Lifetime == descriptor.Lifetime)
                 {
                     index = cursor;
                     break;
@@ -646,9 +647,12 @@ internal sealed partial class FurionDynamicServiceRegistry
 
         if (!_perConsumerView.Index.ContainsKey((key.Service, owner)))
         {
-            _perConsumerSingletons.TryRemove(key, out _);
-            var staleCall = new FurionPluginGuardCall(owner, FurionDefaults.WatchdogDisposePhase, _disposeTimeout, Logger, _timeProvider);
-            FurionPluginWatchdog.DisposeResource(adopted, staleCall);
+            if (_perConsumerSingletons.TryRemove(key, out var removed))
+            {
+                var staleCall = new FurionPluginGuardCall(owner, FurionDefaults.WatchdogDisposePhase, _disposeTimeout, Logger, _timeProvider);
+                FurionPluginWatchdog.DisposeResource(removed, staleCall);
+            }
+
             return null;
         }
 

@@ -110,8 +110,11 @@ internal static class FurionPluginPaths
         var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         var fullPath = Path.GetFullPath(path);
         var comparison = PathComparison;
+        var prefix = Path.EndsInDirectorySeparator(fullRoot)
+            ? fullRoot
+            : fullRoot + Path.DirectorySeparatorChar;
         return string.Equals(fullPath, fullRoot, comparison)
-               || fullPath.StartsWith(fullRoot + Path.DirectorySeparatorChar, comparison);
+               || fullPath.StartsWith(prefix, comparison);
     }
 
     /// <summary>

@@ -45,7 +45,8 @@ export function PluginsView({ locale }: PluginsViewProps) {
   const dualPane = useMasterDetail();
   const desktop = useDesktop();
   const parsed = readQueryView(params.get('view'), VIEWS, 'list');
-  const selectedId = params.get('id');
+  const rawId = params.get('id');
+  const selectedId = rawId === null || rawId.length === 0 ? null : rawId;
   const action = params.get('action');
   const detailMissingId = parsed.view === 'detail' && selectedId === null;
   const isDetail = parsed.view === 'detail' && selectedId !== null;
@@ -90,6 +91,16 @@ export function PluginsView({ locale }: PluginsViewProps) {
       <CapabilityGate capability="pluginsInstall" locale={locale}>
         <PageLayout title={t('title')} description={t('subtitle')}>
           <PackageUploadView locale={locale} kind="install" targetId={null} />
+        </PageLayout>
+      </CapabilityGate>
+    );
+  }
+
+  if (!canView && parsed.view === 'upgrade') {
+    return (
+      <CapabilityGate capability="pluginsUpgrade" locale={locale}>
+        <PageLayout title={t('title')} description={t('subtitle')}>
+          <PackageUploadView locale={locale} kind="upgrade" targetId={selectedId} />
         </PageLayout>
       </CapabilityGate>
     );

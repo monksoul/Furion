@@ -11,11 +11,11 @@ namespace Furion.Identity.Models;
 /// 自助改密请求
 /// </summary>
 /// <param name="CurrentPassword">当前口令</param>
-/// <param name="NewPassword">新口令，8 到 128 个字符</param>
+/// <param name="NewPassword">新口令，最多 128 个字符</param>
 public sealed record ChangePasswordRequest(
     [Required]
     [StringLength(FurionIdentityPasswordPolicy.MaximumLength, MinimumLength = 1)]
     string CurrentPassword,
     [Required]
-    [StringLength(FurionIdentityPasswordPolicy.MaximumLength, MinimumLength = 8)]
+    [StringLength(FurionIdentityPasswordPolicy.MaximumLength)]
     string NewPassword);

@@ -50,7 +50,12 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
         size="form"
         footer={
           <HStack gap={2} justify="end" wrap="wrap">
-            <Button label={common('cancel')} variant="secondary" onClick={write.requestClose} />
+            <Button
+              label={common('cancel')}
+              variant="secondary"
+              isDisabled={isSubmitting}
+              onClick={write.requestClose}
+            />
             <Button
               label={t('writeConfirm')}
               variant="primary"
@@ -88,7 +93,7 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
                 type={editing?.isSecret ? 'password' : 'text'}
                 value={field.value}
                 onChange={field.onChange}
-                isDisabled={removeChecked}
+                isDisabled={removeChecked || isSubmitting}
                 width="100%"
               />
             )}
@@ -97,7 +102,12 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
             control={form.control}
             name="remove"
             render={({ field }) => (
-              <CheckboxInput label={t('removeValue')} value={field.value} onChange={field.onChange} />
+              <CheckboxInput
+                label={t('removeValue')}
+                value={field.value}
+                onChange={field.onChange}
+                isDisabled={isSubmitting}
+              />
             )}
           />
           {removeChecked && editing?.isSecret ? (
@@ -115,6 +125,7 @@ export function ConfigWriteDialog({ write }: ConfigWriteDialogProps) {
                   description={t('markSecretHint')}
                   value={field.value}
                   onChange={field.onChange}
+                  isDisabled={isSubmitting}
                 />
               )}
             />

@@ -20,7 +20,7 @@ namespace Furion.Identity.Tests;
 /// 自助改密请求的口令长度契约测试
 /// </summary>
 /// <remarks>
-/// 两个请求模型与登录入口使用同一长度上限。
+/// 改密、重置与创建请求模型与登录入口共用同一长度上限。
 /// </remarks>
 public sealed class FurionIdentityProfilePasswordLengthTests
 {
@@ -87,18 +87,39 @@ public sealed class FurionIdentityProfilePasswordLengthTests
     }
 
     /// <summary>
-    /// 验证两个请求模型共用登录口令长度上限
+    /// 验证请求模型不写死口令最小长度
+    /// </summary>
+    [Test]
+    public async Task RequestModels_DoNotEnforceMinimumLengthBeforePasswordPolicy()
+    {
+        object[] models =
+        [
+            new ChangePasswordRequest("Valid1!Password", "abc"),
+            new ResetPasswordRequest("abc"),
+            new CreateUserRequest("new-user", "New User", null, "abc")
+        ];
+
+        foreach (var model in models)
+        {
+            var modelState = ValidateWithMvc(model);
+            await Assert.That(modelState.ErrorCount).IsEqualTo(0)
+                .Because("password minimum length belongs to the configured password policy, not request model validation");
+        }
+    }
+
+    /// <summary>
+    /// 验证改密、重置与创建请求模型共用登录口令长度上限
     /// </summary>
     [Test]
     public async Task RequestModels_UseLoginMaximumLength()
     {
         var change = LengthAttributeOf<ChangePasswordRequest>("NewPassword");
         var reset = LengthAttributeOf<ResetPasswordRequest>("NewPassword");
+        var create = LengthAttributeOf<CreateUserRequest>("Password");
 
         await Assert.That(change.MaximumLength).IsEqualTo(FurionIdentityPasswordPolicy.MaximumLength);
-        await Assert.That(change.MinimumLength).IsEqualTo(8);
         await Assert.That(reset.MaximumLength).IsEqualTo(FurionIdentityPasswordPolicy.MaximumLength);
-        await Assert.That(reset.MinimumLength).IsEqualTo(8);
+        await Assert.That(create.MaximumLength).IsEqualTo(FurionIdentityPasswordPolicy.MaximumLength);
     }
 
     /// <summary>

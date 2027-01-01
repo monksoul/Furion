@@ -183,4 +183,18 @@ public sealed class FurionPluginPathSafetyTests
         await Assert.That(FurionPluginPaths.IsSafeEntryName("lib/net11.0/")).IsTrue();
         await Assert.That(FurionPluginPaths.IsSafeEntryName("wwwroot\\assets\\")).IsTrue();
     }
+
+    /// <summary>
+    /// 验证文件系统根目录也能作为包含判断的根
+    /// </summary>
+    [Test]
+    public async Task IsWithin_FileSystemRoot_ContainsDescendants()
+    {
+        var root = Path.GetPathRoot(Path.GetFullPath(Environment.CurrentDirectory))!;
+        var child = Path.Combine(root, "furion-within-check", "file.txt");
+
+        await Assert.That(FurionPluginPaths.IsWithin(root, root)).IsTrue();
+        await Assert.That(FurionPluginPaths.IsWithin(root, child)).IsTrue();
+        await Assert.That(FurionPluginPaths.IsWithin(child, root)).IsFalse();
+    }
 }

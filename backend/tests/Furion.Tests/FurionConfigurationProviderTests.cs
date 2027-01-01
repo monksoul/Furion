@@ -200,6 +200,27 @@ public sealed class FurionConfigurationProviderTests
     }
 
     /// <summary>
+    /// 验证同一节的多个键只列出一个子键名
+    /// </summary>
+    [Test]
+    public async Task GetChildKeys_NestedKeys_ReturnsDistinctChildren()
+    {
+        var provider = new FurionConfigurationProvider();
+        await Assert.That(provider.Set("Section:First", "1", null)).IsTrue();
+        await Assert.That(provider.Set("Section:Second", "2", null)).IsTrue();
+        await Assert.That(provider.Set("Section:Nested:Deep", "3", null)).IsTrue();
+        await Assert.That(provider.Set("Other", "4", null)).IsTrue();
+
+        var rootChildren = provider.GetChildKeys(["Other", "Extra"], null).ToArray();
+        await Assert.That(rootChildren.Length).IsEqualTo(3);
+        await Assert.That(rootChildren).IsEquivalentTo(["Extra", "Other", "Section"], CollectionOrdering.Matching);
+
+        var sectionChildren = provider.GetChildKeys([], "Section").ToArray();
+        await Assert.That(sectionChildren.Length).IsEqualTo(3);
+        await Assert.That(sectionChildren).IsEquivalentTo(["First", "Nested", "Second"], CollectionOrdering.Matching);
+    }
+
+    /// <summary>
     /// 直接往运行时层落一个键
     /// </summary>
     /// <param name="provider">运行时配置提供程序</param>

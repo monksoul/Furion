@@ -12,7 +12,10 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Claims;
+using System.Security.Principal;
 
 namespace Furion.Sandbox.Tests;
 
@@ -79,7 +82,41 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
-    /// 审计记录按从新到旧读取
+    /// 验证审计文件被外部删除或替换后重新收紧权限
+    /// </summary>
+    [Test]
+    public async Task AuditStore_ExternalDeleteOrReplace_ReappliesOwnerOnlyPermissions()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var path = Path.Combine(directory, FurionSandboxAuditStore.FileName);
+            await Assert.That(store.Record(NewEntry("Plugins.Enable", "first"))).IsTrue();
+            await AssertOwnerOnlyAsync(path);
+
+            File.Delete(path);
+            await File.WriteAllTextAsync(path, "recreated" + Environment.NewLine);
+            RelaxPermissions(path);
+            await Assert.That(store.Record(NewEntry("Plugins.Disable", "second"))).IsTrue();
+            await AssertOwnerOnlyAsync(path);
+
+            var replacement = Path.Combine(directory, "replacement.tmp");
+            await File.WriteAllTextAsync(replacement, "replaced" + Environment.NewLine);
+            RelaxPermissions(replacement);
+            File.Move(replacement, path, overwrite: true);
+            await Assert.That(store.Record(NewEntry("Plugins.Reload", "third"))).IsTrue();
+            await AssertOwnerOnlyAsync(path);
+            await Assert.That(store.Recent(1)[0].Action).IsEqualTo("Plugins.Reload");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证审计记录按从新到旧读取
     /// </summary>
     [Test]
     public async Task AuditStore_RecordAndRecent_ReturnsNewestFirst()
@@ -575,6 +612,53 @@ public sealed class FurionSandboxAuditTests
         descriptor.RouteValues["controller"] = controller;
         descriptor.RouteValues["action"] = action;
         return new ActionContext(httpContext, new RouteData(), descriptor);
+    }
+
+    /// <summary>
+    /// 放宽文件权限
+    /// </summary>
+    /// <param name="path">文件路径</param>
+    private static void RelaxPermissions(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        }
+    }
+
+    /// <summary>
+    /// 校验文件访问权限已收紧
+    /// </summary>
+    /// <param name="path">文件路径</param>
+    private static async Task AssertOwnerOnlyAsync(string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            await AssertWindowsOwnerOnlyDaclAsync(path);
+            return;
+        }
+
+        await Assert.That(File.GetUnixFileMode(path)).IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    /// <summary>
+    /// 校验 Windows 文件访问规则
+    /// </summary>
+    /// <param name="path">文件路径</param>
+    [SupportedOSPlatform("windows")]
+    private static async Task AssertWindowsOwnerOnlyDaclAsync(string path)
+    {
+        var security = new FileInfo(path).GetAccessControl();
+        var identities = security
+            .GetAccessRules(includeExplicit: true, includeInherited: false, targetType: typeof(SecurityIdentifier))
+            .Cast<FileSystemAccessRule>()
+            .Select(rule => (SecurityIdentifier)rule.IdentityReference)
+            .ToArray();
+
+        await Assert.That(security.AreAccessRulesProtected).IsTrue().Because("the audit file must not inherit broad access rules");
+        await Assert.That(identities).DoesNotContain(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null));
+        await Assert.That(identities).DoesNotContain(new SecurityIdentifier(WellKnownSidType.WorldSid, null));
+        await Assert.That(identities).Contains(WindowsIdentity.GetCurrent().User!);
     }
 
     /// <summary>

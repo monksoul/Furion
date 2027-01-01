@@ -142,8 +142,12 @@ export function ConsoleShell({ locale, children }: ConsoleShellProps) {
     );
   }
 
-  if (mustChangePassword || managingBlocked) {
+  if (mustChangePassword) {
     return <MustChangePasswordGate locale={locale} />;
+  }
+
+  if (managingBlocked) {
+    return <MustChangePasswordGate locale={locale} mode="access" />;
   }
 
   return (

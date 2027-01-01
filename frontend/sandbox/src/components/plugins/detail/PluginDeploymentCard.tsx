@@ -21,12 +21,15 @@ export function PluginDeploymentCard({ deployment }: PluginDeploymentCardProps) 
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const slotLabel = usePluginSlotLabel();
-  const shapeText =
+  const shapeKey =
     deployment.shape === 'process'
-      ? t('shapeProcess')
+      ? 'shapeProcess'
       : deployment.shape === 'frontend'
-        ? t('shapeFrontend')
-        : t('shapeInProcess');
+        ? 'shapeFrontend'
+        : deployment.shape === 'inProcess'
+          ? 'shapeInProcess'
+          : 'shapeUnknown';
+  const shapeText = t(shapeKey);
 
   return (
     <PluginDetailCard title={t('deployment')} description={t('deploymentDescription')}>

@@ -14,6 +14,7 @@ import { setRequestCulture } from '@/lib/api/culture';
 import { useBootstrap } from '@/lib/api/hooks';
 import { retryDelayFor } from '@/lib/errors';
 import { SESSION_EXPIRED_EVENT } from '@/lib/auth/session';
+import { clearSessionScopedState } from '@/lib/auth/session-cleanup';
 import { bootSession } from '@/lib/auth/boot';
 import { usePreferences, type ThemeMode } from '@/stores/preferences';
 import { PREFERENCE_KEYS } from '@/lib/constants';
@@ -109,6 +110,7 @@ export function AppProviders({ locale, children }: AppProvidersProps) {
 
     const onExpired = (): void => {
       useSession.getState().setAnonymous();
+      clearSessionScopedState();
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);

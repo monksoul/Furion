@@ -133,4 +133,38 @@ describe('受信作者视图', () => {
     expect(await screen.findByText(zhCN.plugins.trust.errorNotFoundTitle)).toBeInTheDocument();
     expect(screen.getByText(zhCN.plugins.trust.errorNotFound)).toBeInTheDocument();
   });
+
+  it('宿主返回原生字段校验错误时映射到指纹输入框', async () => {
+    requests = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        const method = init?.method ?? 'GET';
+        requests.push({ url, method });
+        if (method === 'POST') {
+          return jsonResponse(
+            {
+              title: 'One or more validation errors occurred.',
+              status: 400,
+              errors: { fingerprint: ['Fingerprint must contain exactly 64 hexadecimal characters.'] },
+            },
+            400,
+          );
+        }
+        return jsonResponse(AUTHORS);
+      }),
+    );
+    renderView();
+
+    await screen.findByText(ADMIN_FINGERPRINT);
+    await userEvent.click(screen.getByRole('button', { name: zhCN.plugins.trust.add }));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByRole('textbox', { name: /64 位十六进制指纹/ });
+    await userEvent.type(input, 'C'.repeat(64));
+    await userEvent.click(within(dialog).getByRole('button', { name: zhCN.plugins.trust.add }));
+
+    expect(await screen.findByText(zhCN.validation.fingerprintFormat)).toBeInTheDocument();
+    expect(requests.some((entry) => entry.method === 'POST')).toBe(true);
+  });
 });

@@ -115,7 +115,7 @@ describe('运行工作区资源视图', () => {
     renderConsole(<RuntimeView locale="zh-CN" />);
 
     expect(await screen.findByRole('heading', { name: zhCN.hostMonitor.overviewTitle })).toBeInTheDocument();
-    expect(screen.getByText(zhCN.runtime.hostView)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.runtime.hostView)).toBeNull();
     expect(screen.getAllByText(zhCN.runtime.monitorView).length).toBeGreaterThan(0);
     expect(screen.queryByText(zhCN.runtime.configView)).toBeNull();
     expect(screen.queryByRole('button', { name: zhCN.runtime.restart })).toBeNull();

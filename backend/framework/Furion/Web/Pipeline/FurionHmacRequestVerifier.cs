@@ -163,6 +163,7 @@ internal static class FurionHmacRequestVerifier
     /// <remarks>
     /// 多个问题并存时返回最先命中的结论。
     /// 请求体超限与协议专属检查先于签名长度不符返回。
+    /// 随机串保留两倍防重放窗口加一秒。
     /// </remarks>
     /// <param name="context">HTTP 上下文</param>
     /// <param name="protocol">签名协议描述</param>
@@ -228,7 +229,10 @@ internal static class FurionHmacRequestVerifier
             return FurionHmacVerification.From(FurionHmacOutcome.InvalidSignature);
         }
 
-        return FurionHmacVerification.From(nonces.TryConsume(protocol.NonceKey(context, headers), protocol.ReplayWindowSeconds,
+        var retentionSeconds = protocol.ReplayWindowSeconds > int.MaxValue / 2
+            ? int.MaxValue
+            : protocol.ReplayWindowSeconds * 2 + 1;
+        return FurionHmacVerification.From(nonces.TryConsume(protocol.NonceKey(context, headers), retentionSeconds,
             protocol.Partition(context, headers)) ? FurionHmacOutcome.Replay : FurionHmacOutcome.Valid);
     }
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Card } from '@astryxdesign/core/Card';
 import { Link } from '@astryxdesign/core/Link';
@@ -13,6 +13,7 @@ import {
   useTableRowsVirtualization,
   type TableColumn,
   type TableDensity,
+  type TablePlugin,
 } from '@astryxdesign/core/Table';
 import { useTableDensity } from '@/hooks/use-table-density';
 import { usePluginSlotLabel, usePluginStateLabel } from '@/hooks/use-enum-label';
@@ -43,12 +44,14 @@ export interface PluginsTableProps {
   onRowAction: (plugin: PluginRow, action: PluginRowAction) => void;
   /** 打开插件详情 */
   onSelect: (pluginId: string) => void;
+  /** 等待重启生效的插件标识 */
+  pendingRestartIds: ReadonlySet<string>;
   /** 无数据时的占位内容 */
   empty: ReactNode;
 }
 
 /** 插件桌面表格 */
-export function PluginsTable({ rows, onRowAction, onSelect, empty }: PluginsTableProps) {
+export function PluginsTable({ rows, onRowAction, onSelect, pendingRestartIds, empty }: PluginsTableProps) {
   const t = useTranslations('plugins');
   const common = useTranslations('common');
   const stateLabel = usePluginStateLabel();
@@ -57,6 +60,35 @@ export function PluginsTable({ rows, onRowAction, onSelect, empty }: PluginsTabl
   const rowHeight = ROW_HEIGHTS[density];
   const virtualization = useTableRowsVirtualization({ rowHeight, initialViewportHeight: 480 });
   const isLong = rows.length >= VIRTUALIZE_FROM;
+  const plugins = useMemo<Record<string, TablePlugin<PluginTableRow>>>(
+    () => ({
+      rowClick: {
+        rowModel: 'flat',
+        transformBodyRow: (props, item) => {
+          const existingClick = props.htmlProps.onClick;
+          return {
+            ...props,
+            htmlProps: {
+              ...props.htmlProps,
+              onClick: (event) => {
+                existingClick?.(event);
+                if (event.defaultPrevented) return;
+                const target = event.target;
+                if (
+                  target instanceof Element &&
+                  target.closest('a, button, input, select, textarea, [role="menu"], [role="menuitem"]') !== null
+                ) {
+                  return;
+                }
+                onSelect(item.pluginId);
+              },
+            },
+          };
+        },
+      },
+    }),
+    [onSelect],
+  );
 
   const columns: TableColumn<PluginTableRow>[] = [
     {
@@ -110,7 +142,13 @@ export function PluginsTable({ rows, onRowAction, onSelect, empty }: PluginsTabl
       key: 'actions',
       header: t('table.actions'),
       width: pixel(64),
-      renderCell: (row) => <PluginRowActionMenu plugin={row} onAction={(action) => onRowAction(row, action)} />,
+      renderCell: (row) => (
+        <PluginRowActionMenu
+          plugin={row}
+          pendingRestart={pendingRestartIds.has(row.pluginId)}
+          onAction={(action) => onRowAction(row, action)}
+        />
+      ),
     },
   ];
 
@@ -124,6 +162,7 @@ export function PluginsTable({ rows, onRowAction, onSelect, empty }: PluginsTabl
       dividers="rows"
       textOverflow="truncate"
       emptyState={empty}
+      plugins={plugins}
       virtualization={isLong ? virtualization : undefined}
     />
   );

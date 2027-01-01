@@ -361,6 +361,40 @@ describe('任务卡片', () => {
     expect(useTasks.getState().tasks).toEqual([]);
   });
 
+  it('刷新后丢失文件的失败或中断安装任务提示重新选择并可移除', async () => {
+    const task = sampleTask({
+      status: 'interrupted',
+      stage: 'stage.interrupted',
+      finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+      file: null,
+    });
+    useTasks.setState({ tasks: [task] });
+    renderCard(task, 'inline');
+
+    expect(screen.getByText(zhCN.task.reselectFile)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.task.reselectFileNext)).toBeInTheDocument();
+    expect(screen.queryByText(zhCN.task.fileUnavailable)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.remove }));
+    expect(useTasks.getState().tasks).toEqual([]);
+  });
+
+  it('取消重启等待后提示宿主可能仍在重启', () => {
+    renderCard(
+      sampleTask({
+        kind: 'restart',
+        targetId: null,
+        targetLabel: 'host',
+        status: 'canceled',
+        stage: 'stage.canceled',
+        finishedAt: Date.parse('2026-01-02T03:05:05Z'),
+        file: null,
+      }),
+      'tray',
+    );
+
+    expect(screen.getByText(zhCN.task.restartCanceled)).toBeInTheDocument();
+  });
+
   it('点击打开目标会先收起任务托盘', async () => {
     useUi.setState({ taskTrayOpen: true });
     renderCard(sampleTask({ targetId: 'demo', targetLabel: 'Demo' }), 'tray');

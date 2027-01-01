@@ -67,14 +67,14 @@ export function safeReturnTo(raw: string | null, base: string, locale: string): 
 /** 把登录失败错误转成当前语言的提示文案 */
 export function loginErrorMessage(error: unknown, t: ReturnType<typeof useTranslations>): string {
   if (!(error instanceof ApiError)) return t(errorMessageKey(error));
-  const byCode = errorCodeMessageKey(error.code);
-  if (byCode !== null) return t(byCode);
   if (error.kind === 'schema') return t(errorMessageKey(error));
   if (error.status === 401) return t('auth.invalidCredentials');
   if (error.status === 429) return t('auth.rateLimited');
   if (error.status === 404) return t('auth.providerNotFound');
   if (error.status === 502) return t('auth.providerFaulted');
   if (error.status === 0 || error.status >= 500) return t('auth.serviceUnavailable');
+  const byCode = errorCodeMessageKey(error.code);
+  if (byCode !== null) return t(byCode);
   return t(errorMessageKey(error));
 }
 

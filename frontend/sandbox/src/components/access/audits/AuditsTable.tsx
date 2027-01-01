@@ -75,7 +75,7 @@ export function AuditsTable({ entries, locale, pluginNames }: AuditsTableProps) 
             if (target === null) {
               return (
                 <Text type="supporting" color="secondary">
-                  {action.startsWith('Host.') ? common('hostScope') : '—'}
+                  {common('hostScope')}
                 </Text>
               );
             }
