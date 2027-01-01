@@ -325,6 +325,124 @@ public sealed class FurionSandboxAuditTests
     }
 
     /// <summary>
+    /// 验证应用设置写入落固定目标标识
+    /// </summary>
+    [Test]
+    public async Task AppSettingsWrite_RecordsGlobalResourceAsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "PUT");
+            var actionContext = CreateActionContext(context, "AppSettings", "Write");
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object()) { Result = new OkObjectResult(null) };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Action).IsEqualTo("AppSettings.Write");
+            await Assert.That(entries[0].Target).IsEqualTo("apps/settings")
+                .Because("a global settings write has no route id but must still name its target");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证全局单例写操作抛异常时仍落固定目标标识
+    /// </summary>
+    [Test]
+    public async Task GlobalSingletonWrite_ExceptionStillRecordsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "PUT");
+            var actionContext = CreateActionContext(context, "FrontendScripts", "Write");
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => filter.OnActionExecutionAsync(executing, () => throw new InvalidOperationException("boom")));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Outcome).IsEqualTo(FurionSandboxAuditStore.FaultedOutcome);
+            await Assert.That(entries[0].Target).IsEqualTo("frontend/scripts")
+                .Because("a failed global write must still name the resource being modified");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证前端脚本写入落固定目标标识
+    /// </summary>
+    [Test]
+    public async Task FrontendScriptsWrite_RecordsGlobalResourceAsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "PUT");
+            var actionContext = CreateActionContext(context, "FrontendScripts", "Write");
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object()) { Result = new OkObjectResult(null) };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Action).IsEqualTo("FrontendScripts.Write");
+            await Assert.That(entries[0].Target).IsEqualTo("frontend/scripts");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
+    /// 验证强制内存回收落固定目标标识
+    /// </summary>
+    [Test]
+    public async Task HostMemoryCollect_RecordsGlobalResourceAsTarget()
+    {
+        var directory = CreateTempDirectory();
+        try
+        {
+            var store = new FurionSandboxAuditStore(directory);
+            var filter = new FurionSandboxAuditAttribute();
+            var context = CreateHttpContext(store, "operator-1", "POST");
+            var actionContext = CreateActionContext(context, "HostMemory", "Collect");
+            var executing = new ActionExecutingContext(actionContext, [], new Dictionary<string, object?>(), new object());
+            var executed = new ActionExecutedContext(actionContext, [], new object()) { Result = new OkObjectResult(null) };
+
+            await filter.OnActionExecutionAsync(executing, () => Task.FromResult(executed));
+
+            var entries = store.Recent();
+            await Assert.That(entries.Count).IsEqualTo(1);
+            await Assert.That(entries[0].Action).IsEqualTo("HostMemory.Collect");
+            await Assert.That(entries[0].Target).IsEqualTo("host/memory");
+        }
+        finally
+        {
+            DeleteDirectory(directory);
+        }
+    }
+
+    /// <summary>
     /// 验证审计查询端点返回已落盘记录
     /// </summary>
     [Test]
@@ -448,12 +566,14 @@ public sealed class FurionSandboxAuditTests
     /// 生成控制器动作上下文
     /// </summary>
     /// <param name="httpContext">HTTP 上下文</param>
+    /// <param name="controller">控制器名，默认插件控制器</param>
+    /// <param name="action">动作名，默认安装</param>
     /// <returns>动作上下文</returns>
-    private static ActionContext CreateActionContext(DefaultHttpContext httpContext)
+    private static ActionContext CreateActionContext(DefaultHttpContext httpContext, string controller = "Plugins", string action = "Install")
     {
-        var descriptor = new ControllerActionDescriptor { ControllerName = "Plugins", ActionName = "Install" };
-        descriptor.RouteValues["controller"] = "Plugins";
-        descriptor.RouteValues["action"] = "Install";
+        var descriptor = new ControllerActionDescriptor { ControllerName = controller, ActionName = action };
+        descriptor.RouteValues["controller"] = controller;
+        descriptor.RouteValues["action"] = action;
         return new ActionContext(httpContext, new RouteData(), descriptor);
     }
 

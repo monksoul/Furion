@@ -87,6 +87,7 @@ export function TaskCard({ task, locale, variant }: TaskCardProps) {
             task={task}
             isTray={isTray}
             canRemove={finished || confirmationPending}
+            showInlineRemove={reselectFile}
             targetGone={targetGone}
             onRemove={() => remove(task.id)}
             locale={locale}

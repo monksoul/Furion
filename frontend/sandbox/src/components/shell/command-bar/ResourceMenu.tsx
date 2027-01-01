@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Gauge, RefreshCw } from 'lucide-react';
 import { Button } from '@astryxdesign/core/Button';
@@ -36,7 +36,7 @@ interface ResourceRowProps {
   /** 主数值 */
   value: string;
   /** 数值补充 */
-  hint?: string;
+  hint?: ReactNode;
 }
 
 /** 单条资源读数 */
@@ -108,7 +108,18 @@ export function ResourceMenu({ locale }: ResourceMenuProps) {
           <ResourceRow
             label={hostT('cpuUsage')}
             value={formatPercent(hardware.cpuUsagePercent, locale)}
-            hint={hardware.cpuUsagePercent === null ? hostT('sampling') : processors}
+            hint={
+              <VStack gap={0.5}>
+                <Text type="supporting" color="secondary">
+                  {processors}
+                </Text>
+                {hardware.cpuUsagePercent === null ? (
+                  <Text type="supporting" color="secondary">
+                    {hostT('sampling')}
+                  </Text>
+                ) : null}
+              </VStack>
+            }
           />
           <Divider />
           <ResourceRow

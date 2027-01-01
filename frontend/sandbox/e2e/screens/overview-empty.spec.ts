@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { mockConsole } from '../support/fixtures';
 
-const OUTPUT_ROOT = path.resolve(process.cwd(), '../../.frontend-refactor/screenshots/overview-empty');
+const OUTPUT_ROOT = path.resolve(process.cwd(), 'test-results/screenshots/overview-empty');
 
 test('capture overview with empty attention', async ({ browser }) => {
   for (const viewport of [

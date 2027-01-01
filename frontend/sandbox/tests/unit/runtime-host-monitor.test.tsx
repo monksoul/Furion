@@ -215,7 +215,8 @@ describe('运行工作区资源视图', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: zhCN.hostMonitor.collectGarbage }));
 
-    expect(await screen.findByText(zhCN.hostMonitor.collectGarbageBusy)).toBeInTheDocument();
+    expect(await screen.findByText(zhCN.errors.gcInProgress.message)).toBeInTheDocument();
+    expect(screen.getByText(zhCN.errors.gcInProgress.next)).toBeInTheDocument();
     expect(screen.queryByText('A garbage collection is already running.')).toBeNull();
   });
 

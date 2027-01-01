@@ -121,6 +121,18 @@ describe('初始化页状态', () => {
     expect(screen.getByLabelText(/^确认口令/)).toBeInTheDocument();
   });
 
+  it('初始化状态探测失败时显示错误并提供重试', async () => {
+    const requested = stubApi([
+      { path: '/auth/providers', body: [PROVIDER] },
+      { path: STATUS_PATH, body: { code: 'test.unavailable', detail: 'unavailable' }, status: 503 },
+    ]);
+    renderSetup();
+
+    expect(await screen.findByText(zhCN.setup.statusErrorTitle)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.setup.retryStatus }));
+    await waitFor(() => expect(requested.filter((url) => url.includes(STATUS_PATH)).length).toBeGreaterThan(1));
+  });
+
   it('英文界面显示英文初始化文案', async () => {
     stubApi([
       { path: '/auth/providers', body: [PROVIDER] },

@@ -242,8 +242,10 @@ interface TaskCardActionsProps {
   task: TaskRecord;
   /** 是否为托盘完整版 */
   isTray: boolean;
-  /** 是否允许从托盘移除 */
+  /** 是否允许移除 */
   canRemove: boolean;
+  /** 行内变体是否显示移除按钮 */
+  showInlineRemove: boolean;
   /** 卸载目标是否已不存在 */
   targetGone: boolean;
   /** 从托盘移除该任务 */
@@ -253,7 +255,15 @@ interface TaskCardActionsProps {
 }
 
 /** 动作区 */
-export function TaskCardActions({ task, isTray, canRemove, targetGone, onRemove, locale }: TaskCardActionsProps) {
+export function TaskCardActions({
+  task,
+  isTray,
+  canRemove,
+  showInlineRemove,
+  targetGone,
+  onRemove,
+  locale,
+}: TaskCardActionsProps) {
   const t = useTranslations('task');
   const common = useTranslations('common');
   const base = useAdminBase(locale);
@@ -322,6 +332,15 @@ export function TaskCardActions({ task, isTray, canRemove, targetGone, onRemove,
               />
             ) : null}
           </>
+        ) : null}
+        {!isTray && canRemove && showInlineRemove ? (
+          <Button
+            label={common('remove')}
+            variant="ghost"
+            size="sm"
+            icon={<Icon icon={X} size="sm" />}
+            onClick={onRemove}
+          />
         ) : null}
       </HStack>
     </>

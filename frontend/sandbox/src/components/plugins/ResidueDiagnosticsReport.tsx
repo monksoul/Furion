@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { HStack } from '@astryxdesign/core/HStack';
 import { List, ListItem } from '@astryxdesign/core/List';
 import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList';
 import { Text } from '@astryxdesign/core/Text';
@@ -9,6 +10,7 @@ import type { Residue } from '@/lib/api/schemas';
 import { residuePresentation } from '@/lib/attention-presentation';
 import { formatDateTime } from '@/lib/format';
 import { probeDotTone } from '@/lib/status-tone';
+import { CopyButton } from '@/components/common/CopyButton';
 import { StatusLabel } from '@/components/common/StatusLabel';
 
 /** 残留诊断文案的翻译函数类型 */
@@ -180,9 +182,12 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
                   <VStack as="span" gap={1}>
                     <Text type="body">{leak.recommendation}</Text>
                     {leak.detail ? (
-                      <Text type="supporting" color="secondary">
-                        {leak.detail}
-                      </Text>
+                      <HStack gap={1} vAlign="center" wrap="wrap">
+                        <Text type="supporting" color="secondary">
+                          {leak.detail}
+                        </Text>
+                        <CopyButton text={leak.detail} label={common('copy')} />
+                      </HStack>
                     ) : null}
                   </VStack>
                 }
@@ -200,7 +205,10 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
       ) : null}
       {report.suspectedCauses.length > 0 ? (
         <VStack gap={1}>
-          <Text type="label">{t('suspectedCauses')}</Text>
+          <HStack gap={2} vAlign="center" justify="between" wrap="wrap">
+            <Text type="label">{t('suspectedCauses')}</Text>
+            <CopyButton text={report.suspectedCauses.join('\n')} label={common('copy')} />
+          </HStack>
           <List listStyle="disc" density="compact">
             {report.suspectedCauses.map((cause) => (
               <ListItem
@@ -218,9 +226,12 @@ export function ResidueDiagnosticsReport({ report, canRestart }: ResidueDiagnost
       {report.deepDiagnosisHint ? (
         <VStack gap={1}>
           <Text type="label">{t('deepDiagnosisHint')}</Text>
-          <Text type="supporting" color="secondary">
-            {report.deepDiagnosisHint}
-          </Text>
+          <HStack gap={2} vAlign="start" justify="between" wrap="wrap">
+            <Text type="supporting" color="secondary">
+              {report.deepDiagnosisHint}
+            </Text>
+            <CopyButton text={report.deepDiagnosisHint} label={common('copy')} />
+          </HStack>
         </VStack>
       ) : null}
       {needsHostRestart(report.status) && !canRestart ? (

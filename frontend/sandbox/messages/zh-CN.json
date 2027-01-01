@@ -1980,7 +1980,6 @@
     "applicationDescription": "宿主进程、监听地址与运行时长。",
     "collectGarbage": "回收内存",
     "collectGarbageDone": "托管内存 {before} → {after}，耗时 {duration} 毫秒",
-    "collectGarbageBusy": "已有回收在进行中，请稍后再试",
     "collectGarbageFailed": "托管内存回收未完成，请稍后重试。",
     "appVersion": "应用版本",
     "processPath": "应用程序路径",

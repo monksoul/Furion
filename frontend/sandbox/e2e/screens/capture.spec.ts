@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { mockConsole } from '../support/fixtures';
 
-const OUTPUT_ROOT = path.resolve(process.cwd(), '../../.frontend-refactor/screenshots');
+const OUTPUT_ROOT = path.resolve(process.cwd(), 'test-results/screenshots');
 
 const PAGES = [
   { name: 'login', url: 'zh-CN/login/', authenticated: false, ready: 'form' },

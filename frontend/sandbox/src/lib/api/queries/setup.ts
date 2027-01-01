@@ -51,6 +51,7 @@ export function useFirstSetupStatus(
     key,
     async () => {
       let first: SetupProviderStatus | null = null;
+      let lastError: unknown = null;
       for (const providerId of providerIds ?? []) {
         try {
           const status = await read(SetupStatusSchema, apiKeys.setupStatus(providerId), true);
@@ -58,10 +59,11 @@ export function useFirstSetupStatus(
             return { providerId, status };
           }
           first ??= { providerId, status };
-        } catch {
-          continue;
+        } catch (error) {
+          lastError = error;
         }
       }
+      if (first === null && lastError !== undefined) throw lastError;
       return first;
     },
     {

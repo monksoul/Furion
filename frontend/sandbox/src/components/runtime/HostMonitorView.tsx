@@ -71,7 +71,13 @@ export function HostMonitorView({ locale }: HostMonitorViewProps) {
     } catch (error) {
       const message =
         error instanceof ApiError && error.status === 409 ? (
-          t('collectGarbageBusy')
+          <VStack gap={0.5}>
+            <Text type="body" weight="semibold">
+              {rootT(errorMessageKey(error))}
+            </Text>
+            <Text type="supporting">{rootT(errorNextStepKey(error))}</Text>
+            <Diagnostics error={error} />
+          </VStack>
         ) : error instanceof ApiError ? (
           <VStack gap={0.5}>
             <Text type="body" weight="semibold">

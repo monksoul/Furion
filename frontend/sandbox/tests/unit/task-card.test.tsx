@@ -340,6 +340,27 @@ describe('任务卡片', () => {
     expect(useTasks.getState().tasks).toEqual([]);
   });
 
+  it('行内丢失文件的待确认任务可直接移除', async () => {
+    const task = sampleTask({
+      status: 'needs-trust',
+      stage: 'stage.trustRequired',
+      trust: {
+        pluginId: 'demo',
+        fingerprint: 'A'.repeat(64),
+        signer: 'Acme',
+        code: 'plugin.trust_untrusted',
+        message: 'untrusted',
+      },
+      file: null,
+    });
+    useTasks.setState({ tasks: [task] });
+    renderCard(task, 'inline');
+
+    expect(screen.getByText(zhCN.task.reselectFile)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: zhCN.common.remove }));
+    expect(useTasks.getState().tasks).toEqual([]);
+  });
+
   it('点击打开目标会先收起任务托盘', async () => {
     useUi.setState({ taskTrayOpen: true });
     renderCard(sampleTask({ targetId: 'demo', targetLabel: 'Demo' }), 'tray');

@@ -1980,7 +1980,6 @@
     "applicationDescription": "Host process, listening addresses, and uptime.",
     "collectGarbage": "Collect memory",
     "collectGarbageDone": "Managed memory {before} → {after} in {duration} ms",
-    "collectGarbageBusy": "A garbage collection is already running; try again later",
     "collectGarbageFailed": "Managed memory collection did not finish; try again later.",
     "appVersion": "Application version",
     "processPath": "Application path",

@@ -26,7 +26,7 @@ const SKIP_REASON =
   String(trustPolicy) +
   '，trustFpkg=' +
   String(trustFpkg) +
-  '。准备步骤见 e2e/real-host/trust.spec.ts 顶部注释或 .frontend-refactor/research/real-host-e2e.md';
+  '。需准备未受信作者签名的 .fpkg 并设置 FURION_TRUST_POLICY=Strict 与 FURION_TRUST_FPKG';
 
 test.describe('安装期信任确认（Strict）', () => {
   test.skip(trustPolicy !== 'Strict' || trustFpkg === null, SKIP_REASON);

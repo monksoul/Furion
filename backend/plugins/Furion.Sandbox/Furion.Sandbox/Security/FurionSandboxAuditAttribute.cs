@@ -16,7 +16,7 @@ namespace Furion.Sandbox.Security;
 /// </summary>
 /// <remarks>
 /// 只记非 GET 请求，成功、拒绝与失败都落一条记录，控制器自行记录时跳过。
-/// 动作名取控制器与动作，目标优先取路由参数，其次取响应里的插件标识。
+/// 动作名取控制器与动作，目标依次取路由参数、响应目标与全局资源标识。
 /// 审计写失败不影响操作结果。
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
@@ -26,6 +26,16 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
     /// 控制器记录本请求审计的标记键
     /// </summary>
     internal const string ControllerAuditOwnedItemKey = "Furion.Sandbox.ControllerAuditOwned";
+
+    /// <summary>
+    /// 按控制器与动作名登记的全局资源标识
+    /// </summary>
+    private static readonly Dictionary<string, string> s_globalTargets = new(StringComparer.Ordinal)
+    {
+        ["AppSettings.Write"] = "apps/settings",
+        ["FrontendScripts.Write"] = "frontend/scripts",
+        ["HostMemory.Collect"] = "host/memory"
+    };
 
     /// <inheritdoc />
     /// <exception cref="ArgumentNullException">过滤器上下文或后续委托为空时抛出</exception>
@@ -97,7 +107,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
         var action = (routeValues.TryGetValue("controller", out var controller) ? controller : "unknown")
             + "."
             + (routeValues.TryGetValue("action", out var name) ? name : "unknown");
-        var target = ResolveTarget(context, executed);
+        var target = ResolveTarget(context, executed, action);
         var recorded = store.Record(new FurionSandboxAuditEntry(
             DateTimeOffset.UtcNow,
             FurionSandboxAuditStore.SanitizeText(context.HttpContext.User.Identity?.Name ?? "unknown"),
@@ -119,13 +129,14 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
     /// </summary>
     /// <remarks>
     /// 优先取路由里的 id、fingerprint 或 key。
-    /// 没有路由目标时，取操作链最终插件、信任批准行或冲突响应里的标识。
-    /// 都没有时为空。
+    /// 没有路由目标时，取响应里的插件、作者指纹或访问标识。
+    /// 都没有时，对全局单例写操作取固定资源标识，其余为空。
     /// </remarks>
     /// <param name="context">动作执行上下文</param>
     /// <param name="executed">动作执行结果，异常路径为空</param>
+    /// <param name="action">控制器与动作名</param>
     /// <returns>目标标识，没有目标时为空</returns>
-    private static string? ResolveTarget(ActionExecutingContext context, ActionExecutedContext? executed)
+    private static string? ResolveTarget(ActionExecutingContext context, ActionExecutedContext? executed, string action)
     {
         var routeTarget = new[] { "id", "fingerprint", "key" }
             .Select(key => context.RouteData.Values.TryGetValue(key, out var value) ? value?.ToString() : null)
@@ -135,7 +146,7 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
             return routeTarget;
         }
 
-        return executed?.Result switch
+        var responseTarget = executed?.Result switch
         {
             ConflictObjectResult { Value: FurionSandboxTrustDenial denial } => denial.PluginId,
             ConflictObjectResult { Value: FurionSandboxIdentityDenial denial } => denial.PluginId,
@@ -144,5 +155,8 @@ public sealed class FurionSandboxAuditAttribute : Attribute, IAsyncActionFilter
             ObjectResult { Value: FurionSandboxOperationResult result } when result.Plugins.Count > 0 => result.Plugins[^1],
             _ => null
         };
+        return !string.IsNullOrWhiteSpace(responseTarget)
+            ? responseTarget
+            : s_globalTargets.TryGetValue(action, out var globalTarget) ? globalTarget : null;
     }
 }

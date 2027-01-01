@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { mockConsole } from '../support/fixtures';
 
-const OUTPUT_ROOT = path.resolve(process.cwd(), '../../.frontend-refactor/screenshots/phase2');
+const OUTPUT_ROOT = path.resolve(process.cwd(), 'test-results/screenshots/phase2');
 
 const PAGES = [
   { name: 'overview', url: 'zh-CN/overview/', en: 'en/overview/', api: '/furion/health', scrollable: true },
